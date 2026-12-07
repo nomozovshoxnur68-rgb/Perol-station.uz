@@ -1,0 +1,149 @@
+/**
+ * Sahifalar ro'yxati (marshrutlar).
+ * Menyu bo'limlari src/app/navigation.ts dan olinadi.
+ *
+ *   /login          — kirish sahifasi (hamma uchun ochiq)
+ *   /admin/...     — admin panel (faqat administrator, AdminRoute)
+ *   /  va boshqalar — faqat tizimga kirgan faol foydalanuvchilar uchun (RequireAuth);
+ *                     har bir bo'lim foydalanuvchi roliga qarab ochiladi (RequireModule)
+ */
+import { createBrowserRouter, type RouteObject } from 'react-router'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { RequireAuth } from '@/features/auth/RequireAuth'
+import { RequireModule } from '@/features/auth/RequireModule'
+import { ComingSoonPage, type ModuleKey } from '@/features/modules/ComingSoonPage'
+import { AdminRoute } from './AdminRoute'
+import {
+  AdminActivityPage,
+  AdminDashboardPage,
+  AdminResourcePage,
+  AdminRolesPage,
+  AdminSettingsPage,
+  AdminStationPage,
+  AdminSystemPage,
+  AdminUsersPage,
+  CamerasPage,
+  DashboardPage,
+  ExcelPage,
+  FuelPage,
+  ReportsPage,
+  SettingsPage,
+  VehiclesPage,
+} from './lazyPages'
+import { ADMIN_PATH, NAV_ITEMS } from './navigation'
+import { NotFoundPage } from './NotFoundPage'
+import { RouteErrorPage } from './RouteErrorPage'
+
+/** Tayyor bo'limlar */
+const readyRoutes: RouteObject[] = [
+  {
+    path: 'vehicles',
+    element: (
+      <RequireModule module="vehicles">
+        <VehiclesPage />
+      </RequireModule>
+    ),
+  },
+  {
+    path: 'fuel',
+    element: (
+      <RequireModule module="fuel">
+        <FuelPage />
+      </RequireModule>
+    ),
+  },
+  {
+    path: 'reports',
+    element: (
+      <RequireModule module="reports">
+        <ReportsPage />
+      </RequireModule>
+    ),
+  },
+  {
+    path: 'excel',
+    element: (
+      <RequireModule module="excel">
+        <ExcelPage />
+      </RequireModule>
+    ),
+  },
+  {
+    path: 'cameras',
+    element: (
+      <RequireModule module="cameras">
+        <CamerasPage />
+      </RequireModule>
+    ),
+  },
+  {
+    path: 'settings',
+    element: (
+      <RequireModule module="settings">
+        <SettingsPage />
+      </RequireModule>
+    ),
+  },
+]
+
+/** Admin panel sahifalari (/admin/...) */
+const adminRoutes: RouteObject[] = [
+  { index: true, element: <AdminDashboardPage /> },
+  { path: 'users', element: <AdminUsersPage /> },
+  { path: 'roles', element: <AdminRolesPage /> },
+  { path: 'activity', element: <AdminActivityPage /> },
+  { path: 'employees', element: <AdminResourcePage resource="employees" /> },
+  { path: 'shifts', element: <AdminResourcePage resource="shifts" /> },
+  { path: 'sales', element: <AdminResourcePage resource="sales" /> },
+  { path: 'fuel', element: <AdminResourcePage resource="fuelTypes" /> },
+  { path: 'deliveries', element: <AdminResourcePage resource="deliveries" /> },
+  { path: 'stock', element: <AdminResourcePage resource="stock" /> },
+  { path: 'cameras', element: <AdminResourcePage resource="cameras" /> },
+  { path: 'income', element: <AdminResourcePage resource="income" /> },
+  { path: 'expenses', element: <AdminResourcePage resource="expenses" /> },
+  { path: 'cash', element: <AdminResourcePage resource="cash" /> },
+  { path: 'categories', element: <AdminResourcePage resource="categories" /> },
+  { path: 'settings', element: <AdminSettingsPage /> },
+  { path: 'station', element: <AdminStationPage /> },
+  { path: 'system', element: <AdminSystemPage /> },
+  { path: '*', element: <NotFoundPage /> },
+]
+
+const READY_PATHS = new Set(readyRoutes.map((route) => route.path))
+
+/** Hali qurilmagan bo'limlar — keyingi bosqichlarda haqiqiy sahifalar bilan almashadi */
+const comingSoonRoutes: RouteObject[] = NAV_ITEMS.filter(
+  (item) => item.key !== 'dashboard' && !READY_PATHS.has(item.path.slice(1)),
+).map((item) => ({
+  path: item.path.slice(1),
+  element: (
+    <RequireModule module={item.key}>
+      <ComingSoonPage moduleKey={item.key as ModuleKey} />
+    </RequireModule>
+  ),
+}))
+
+/** Marshrutlar ro'yxati (testlarda ham shu ro'yxat ishlatiladi) */
+export const routes: RouteObject[] = [
+  { path: '/login', element: <LoginPage />, errorElement: <RouteErrorPage /> },
+  {
+    element: <RequireAuth />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      { path: ADMIN_PATH, element: <AdminRoute />, children: adminRoutes },
+      {
+        path: '/',
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          ...readyRoutes,
+          ...comingSoonRoutes,
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+]
+
+export const router = createBrowserRouter(routes)

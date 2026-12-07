@@ -1,0 +1,51 @@
+import { CalendarDays } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { useCurrentProfile } from '@/features/auth/useAuth'
+import { useLanguage } from '@/i18n/useLanguage'
+import { formatLongDate, formatTime, formatWeekday } from '@/lib/dates'
+import { useNow } from '@/lib/useNow'
+import { StationIllustration } from './StationIllustration'
+
+/** Dashboard boshidagi salomlashish bloki: tungi zapravka, bugungi sana va soat (Toshkent) */
+export function WelcomeBanner() {
+  const { t } = useTranslation()
+  const language = useLanguage()
+  const now = useNow(30_000)
+  const { fullName } = useCurrentProfile()
+  const name = fullName.trim().split(/\s+/)[0] ?? ''
+
+  return (
+    <section className="relative isolate overflow-hidden rounded-3xl glass">
+      {/* Fon: chapdan to'q, o'ngga qarab ko'k yorug'lik */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-linear-to-r from-[#050d27] via-[#0b1d52]/80 to-[#123a9c]/50"
+      />
+      <StationIllustration className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-full opacity-70 sm:w-[78%] sm:opacity-100" />
+
+      <div className="flex min-h-40 flex-col justify-between gap-4 p-5 sm:min-h-52 sm:p-7 lg:min-h-60">
+        <div className="max-w-[62%] sm:max-w-[48%]">
+          <h1 className="text-2xl leading-tight font-extrabold break-words text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-3xl xl:text-4xl">
+            {name ? t('dashboard.greetingName', { name }) : t('dashboard.greeting')}
+          </h1>
+          <p className="mt-2 text-sm text-blue-100/80 sm:text-base">{t('dashboard.subtitle')}</p>
+        </div>
+
+        <div className="inline-flex w-fit items-center gap-3 rounded-2xl px-4 py-2.5 glass sm:absolute sm:top-5 sm:right-5">
+          <CalendarDays className="size-5 text-accent" aria-hidden="true" />
+          <div className="leading-tight">
+            <p className="text-sm font-semibold text-ink">{formatLongDate(now, language)}</p>
+            <p className="text-xs text-ink-muted">{formatWeekday(now, language)}</p>
+          </div>
+          <span aria-hidden="true" className="mx-1 h-8 w-px bg-glass-line" />
+          <time
+            dateTime={now.toISOString()}
+            className="text-xl font-bold text-white tabular-nums sm:text-2xl"
+          >
+            {formatTime(now)}
+          </time>
+        </div>
+      </div>
+    </section>
+  )
+}

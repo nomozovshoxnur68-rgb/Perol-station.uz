@@ -1,0 +1,85 @@
+/**
+ * Menyu bo'limlari — sidebar, telefon menyusi, qidiruv va sahifalar ro'yxati
+ * hammasi shu bitta ro'yxatdan olinadi. Yangi bo'lim qo'shish uchun shu yerga yozing.
+ */
+import {
+  ArrowLeftRight,
+  CalendarClock,
+  Car,
+  Cctv,
+  ChartColumn,
+  FileSpreadsheet,
+  Fuel,
+  LayoutDashboard,
+  Settings,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+
+export type NavKey =
+  | 'dashboard'
+  | 'vehicles'
+  | 'fuel'
+  | 'finance'
+  | 'cash'
+  | 'employees'
+  | 'shifts'
+  | 'reports'
+  | 'excel'
+  | 'cameras'
+  | 'settings'
+
+export interface NavItem {
+  key: NavKey
+  path: string
+  icon: LucideIcon
+  /** Qaysi bosqichda to'liq ishlaydigan bo'ladi */
+  stage: number
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { key: 'dashboard', path: '/', icon: LayoutDashboard, stage: 2 },
+  { key: 'vehicles', path: '/vehicles', icon: Car, stage: 4 },
+  { key: 'fuel', path: '/fuel', icon: Fuel, stage: 4 },
+  { key: 'finance', path: '/finance', icon: ArrowLeftRight, stage: 5 },
+  { key: 'cash', path: '/cash', icon: Wallet, stage: 5 },
+  { key: 'employees', path: '/employees', icon: Users, stage: 5 },
+  { key: 'shifts', path: '/shifts', icon: CalendarClock, stage: 5 },
+  { key: 'reports', path: '/reports', icon: ChartColumn, stage: 6 },
+  { key: 'excel', path: '/excel', icon: FileSpreadsheet, stage: 7 },
+  { key: 'cameras', path: '/cameras', icon: Cctv, stage: 8 },
+  { key: 'settings', path: '/settings', icon: Settings, stage: 3 },
+]
+
+/** Admin panel manzili (faqat administratorlar uchun, alohida ko'rinish) */
+export const ADMIN_PATH = '/admin'
+
+/**
+ * Telefonning pastki menyusi: o'rtada "+" tugmasi, chetlarda 3 ta bo'lim va "Profil".
+ * Bo'limlar shu tartibda tanlanadi — foydalanuvchi roliga ruxsat berilganlaridan birinchi 3 tasi
+ * (masalan, kassir hisobot va kamerani ko'rmaydi — unga mashinalar va kirim-chiqim chiqadi).
+ */
+export const MOBILE_PRIORITY: readonly NavKey[] = [
+  'dashboard',
+  'reports',
+  'cameras',
+  'vehicles',
+  'fuel',
+  'finance',
+  'cash',
+]
+export const MOBILE_SLOTS = 3
+
+/** Ruxsat berilgan bo'limlardan pastki menyuga chiqadiganlari */
+export function pickMobilePrimary(items: readonly NavItem[]): NavItem[] {
+  return MOBILE_PRIORITY.map((key) => items.find((item) => item.key === key))
+    .filter((item): item is NavItem => item !== undefined)
+    .slice(0, MOBILE_SLOTS)
+}
+
+export function getNavItem(key: NavKey): NavItem {
+  const item = NAV_ITEMS.find((candidate) => candidate.key === key)
+  if (!item) throw new Error(`Menyu bo'limi topilmadi: ${key}`)
+  return item
+}

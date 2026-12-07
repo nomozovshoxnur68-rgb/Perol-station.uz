@@ -1,0 +1,379 @@
+/**
+ * Ma'lumotlar bazasi jadvallarining TypeScript turlari.
+ *
+ * Manba: supabase/migrations/*.sql. Jadval o'zgarsa, shu fayl ham yangilanadi.
+ * Hozircha ilova ishlatadigan jadvallar yozilgan; qolganlari o'z bosqichida qo'shiladi.
+ *
+ * Eslatma: numeric ustunlar (pul, miqdor) API orqali son bo'lib keladi, lekin
+ * ehtiyot uchun ilovada doim toNumber() orqali o'qiladi (src/lib/api-client.ts).
+ */
+
+export type AppRole = 'admin' | 'manager' | 'cashier' | 'operator' | 'accountant'
+export type PaymentMethodEnum = 'cash' | 'card' | 'transfer'
+export type FuelKindEnum = 'methane' | 'propane' | 'petrol' | 'diesel'
+export type FuelUnitEnum = 'l' | 'm3' | 'kg'
+export type VehicleTypeEnum =
+  'car' | 'taxi' | 'minibus' | 'bus' | 'truck' | 'motorcycle' | 'special' | 'other'
+
+type Enums = {
+  app_role: AppRole
+  payment_method: PaymentMethodEnum
+  fuel_kind: FuelKindEnum
+  fuel_unit: FuelUnitEnum
+  shift_status: 'scheduled' | 'open' | 'closed' | 'cancelled'
+  vehicle_type: VehicleTypeEnum
+  finance_category_type: 'income' | 'expense'
+  cash_record_type: 'opening' | 'closing' | 'cash_in' | 'cash_out'
+  camera_event_type:
+    | 'vehicle_arrival'
+    | 'vehicle_departure'
+    | 'motion'
+    | 'camera_offline'
+    | 'camera_online'
+    | 'other'
+  camera_event_source: 'camera' | 'manual'
+  camera_event_status: 'new' | 'confirmed' | 'dismissed'
+  report_type:
+    'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom' | 'shift_closing' | 'fuel_reconciliation'
+  audit_action: 'insert' | 'update' | 'delete'
+}
+
+export type ProfileRow = {
+  id: string
+  email: string | null
+  full_name: string
+  phone: string | null
+  role: AppRole
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type StationSettingsRow = {
+  id: number
+  station_name: string
+  address: string | null
+  phone: string | null
+  tax_id: string | null
+  currency_code: string
+  updated_at: string
+}
+
+export type FuelCategoryRow = {
+  id: string
+  kind: FuelKindEnum
+  name_uz: string
+  name_ru: string
+  unit: FuelUnitEnum
+  price_per_unit: number
+  tank_capacity: number | null
+  color_slot: number
+  sort_order: number
+  is_active: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+type FuelCategoryWritable = Pick<
+  FuelCategoryRow,
+  | 'kind'
+  | 'name_uz'
+  | 'name_ru'
+  | 'unit'
+  | 'price_per_unit'
+  | 'tank_capacity'
+  | 'color_slot'
+  | 'sort_order'
+  | 'is_active'
+>
+
+export type FuelDeliveryRow = {
+  id: string
+  fuel_category_id: string
+  quantity: number
+  unit_cost: number | null
+  total_cost: number | null
+  supplier: string | null
+  document_number: string | null
+  delivered_at: string
+  employee_id: string | null
+  shift_id: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+type FuelDeliveryWritable = Pick<
+  FuelDeliveryRow,
+  | 'fuel_category_id'
+  | 'quantity'
+  | 'unit_cost'
+  | 'total_cost'
+  | 'supplier'
+  | 'document_number'
+  | 'delivered_at'
+  | 'notes'
+>
+
+export type FuelStockCountRow = {
+  id: string
+  fuel_category_id: string
+  measured_quantity: number
+  book_quantity: number
+  difference: number
+  counted_at: string
+  employee_id: string | null
+  shift_id: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type FuelStockRow = {
+  fuel_category_id: string
+  stock: number
+  last_counted_at: string | null
+}
+
+/** dashboard_summary() javobi */
+export type DashboardSummaryJson = {
+  today: string
+  daily: { day: string; revenue: number; expenses: number; vehicles: number }[] | null
+  weekly: { start: string; revenue: number }[] | null
+  monthly: { start: string; revenue: number }[] | null
+  fuel: {
+    id: string
+    name_uz: string
+    name_ru: string
+    kind: FuelKindEnum
+    unit: FuelUnitEnum
+    color_slot: number
+    capacity: number | null
+    stock: number
+    sold_today: number
+  }[]
+  cash: Record<PaymentMethodEnum, number>
+  recent: {
+    id: string
+    kind: 'fuel_sale' | 'fuel_delivery' | 'income' | 'expense' | 'salary'
+    amount: number
+    occurred_at: string
+    name_uz: string | null
+    name_ru: string | null
+    description: string | null
+    quantity: number | null
+    unit: FuelUnitEnum | null
+  }[]
+  shift: { id: string; employee_name: string; opened_at: string } | null
+}
+
+/** list_vehicle_sales() javobi */
+export type VehicleSalesJson = {
+  total_rows: number
+  vehicle_count: number
+  total_amount: number
+  by_fuel: { fuel_category_id: string; quantity: number; amount: number }[]
+  rows: {
+    id: string
+    transaction_id: string | null
+    recorded_at: string
+    plate_number: string | null
+    vehicle_type: VehicleTypeEnum
+    notes: string | null
+    fuel_category_id: string | null
+    quantity: number | null
+    unit_price: number | null
+    amount: number | null
+    payment_method: PaymentMethodEnum | null
+    employee_name: string | null
+    created_by_name: string | null
+  }[]
+}
+
+/** report_summary() javobi */
+export type ReportSummaryJson = {
+  from: string
+  to: string
+  days:
+    | {
+        day: string
+        vehicles: number
+        fuel_revenue: number
+        other_income: number
+        expenses: number
+      }[]
+    | null
+  fuel_daily: { day: string; fuel_category_id: string; quantity: number; amount: number }[]
+  fuel: {
+    id: string
+    name_uz: string
+    name_ru: string
+    kind: FuelKindEnum
+    unit: FuelUnitEnum
+    color_slot: number
+    quantity: number
+    amount: number
+  }[]
+  expense_categories: { id: string; name_uz: string; name_ru: string; amount: number }[]
+}
+
+/** admin_overview() javobi */
+export type AdminOverviewJson = {
+  today: string
+  users: {
+    total: number
+    active: number
+    pending: number
+    by_role: Partial<Record<AppRole, number>>
+  }
+  activity: { day: string; vehicles: number; revenue: number; changes: number }[] | null
+  tables: Record<string, number>
+  last_change_at: string | null
+}
+
+/** audit_logs jadvali qatori */
+export type AuditLogRow = {
+  id: number
+  occurred_at: string
+  actor_id: string | null
+  actor_role: AppRole | null
+  action: 'insert' | 'update' | 'delete'
+  table_name: string
+  record_id: string | null
+  old_data: Record<string, unknown> | null
+  new_data: Record<string, unknown> | null
+}
+
+/** Yozuvni kim kiritgani: <jadval>.created_by → profiles.id */
+type CreatedByRelationship<T extends string> = {
+  foreignKeyName: `${T}_created_by_fkey`
+  columns: ['created_by']
+  isOneToOne: false
+  referencedRelation: 'profiles'
+  referencedColumns: ['id']
+}
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: ProfileRow
+        Insert: never
+        Update: Partial<Pick<ProfileRow, 'full_name' | 'phone' | 'role' | 'is_active'>>
+        Relationships: []
+      }
+      station_settings: {
+        Row: StationSettingsRow
+        Insert: never
+        Update: Partial<Pick<StationSettingsRow, 'station_name' | 'address' | 'phone' | 'tax_id'>>
+        Relationships: []
+      }
+      fuel_categories: {
+        Row: FuelCategoryRow
+        Insert: Partial<FuelCategoryWritable> &
+          Pick<FuelCategoryRow, 'kind' | 'name_uz' | 'name_ru' | 'unit'>
+        Update: Partial<FuelCategoryWritable>
+        Relationships: []
+      }
+      fuel_deliveries: {
+        Row: FuelDeliveryRow
+        Insert: Partial<FuelDeliveryWritable> &
+          Pick<FuelDeliveryRow, 'fuel_category_id' | 'quantity'>
+        Update: Partial<FuelDeliveryWritable>
+        Relationships: [CreatedByRelationship<'fuel_deliveries'>]
+      }
+      fuel_stock_counts: {
+        Row: FuelStockCountRow
+        Insert: never
+        Update: Partial<Pick<FuelStockCountRow, 'notes'>>
+        Relationships: [CreatedByRelationship<'fuel_stock_counts'>]
+      }
+      vehicles: {
+        Row: {
+          id: string
+          recorded_at: string
+          plate_number: string | null
+          vehicle_type: VehicleTypeEnum
+          employee_id: string | null
+          shift_id: string | null
+          notes: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        // Mashina va sotuv save_vehicle_sale() orqali birga yoziladi
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      audit_logs: {
+        Row: AuditLogRow
+        // Jurnalni faqat bazadagi triggerlar yozadi
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+    }
+    Views: {
+      fuel_stock: {
+        Row: FuelStockRow
+        Relationships: []
+      }
+    }
+    Functions: {
+      save_vehicle_sale: {
+        Args: {
+          p_vehicle_id: string | null
+          p_recorded_at: string
+          p_plate_number: string | null
+          p_vehicle_type: VehicleTypeEnum
+          p_fuel_category_id: string
+          p_quantity: number
+          p_amount: number
+          p_payment_method: PaymentMethodEnum
+          p_notes: string | null
+        }
+        Returns: string
+      }
+      list_vehicle_sales: {
+        Args: {
+          p_from: string
+          p_to: string
+          p_fuel_category_id?: string | null
+          p_payment_method?: PaymentMethodEnum | null
+          p_vehicle_type?: VehicleTypeEnum | null
+          p_plate?: string | null
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: VehicleSalesJson
+      }
+      record_fuel_count: {
+        Args: {
+          p_fuel_category_id: string
+          p_measured_quantity: number
+          p_counted_at?: string | null
+          p_notes?: string | null
+        }
+        Returns: string
+      }
+      dashboard_summary: {
+        Args: Record<string, never>
+        Returns: DashboardSummaryJson
+      }
+      report_summary: {
+        Args: { p_from: string; p_to: string }
+        Returns: ReportSummaryJson
+      }
+      admin_overview: {
+        Args: Record<string, never>
+        Returns: AdminOverviewJson
+      }
+    }
+    Enums: Enums
+    CompositeTypes: { [_ in never]: never }
+  }
+}

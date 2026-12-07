@@ -1,0 +1,261 @@
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
+import {
+  ExternalLink,
+  Fuel,
+  LoaderCircle,
+  LogOut,
+  Monitor,
+  Moon,
+  PanelLeft,
+  RefreshCw,
+  Settings,
+  Sun,
+} from 'lucide-react'
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useCurrentProfile } from '@/features/auth/useAuth'
+import { useSignOut } from '@/features/auth/useSignOut'
+import { cn } from '@/lib/cn'
+import './admin.css'
+import { ADMIN_ITEMS, ADMIN_NAV, adminPageFromPath, adminPath } from './admin-nav'
+import { Skel, ToastProvider } from './kit'
+import { initial } from './toast'
+import { setThemePref, useResolvedTheme, useThemePref, type ThemePref } from '@/lib/theme'
+import { setPref, useAdminPrefs } from './prefs'
+import { ADMIN_KEYS, useAdminUsers } from './queries'
+
+const THEMES: readonly { value: ThemePref; icon: typeof Sun }[] = [
+  { value: 'light', icon: Sun },
+  { value: 'dark', icon: Moon },
+  { value: 'system', icon: Monitor },
+]
+
+/** Yorug' · qorong'i · qurilma bo'yicha — sayt sarlavhasidagi uchta kichik tugma */
+export function ThemeSeg() {
+  const { t } = useTranslation()
+  const pref = useThemePref()
+  return (
+    <div className="theme-seg" role="radiogroup" aria-label={t('admin.theme.label')}>
+      {THEMES.map(({ value, icon: Icon }) => (
+        <button
+          key={value}
+          type="button"
+          role="radio"
+          aria-checked={pref === value}
+          aria-label={t(`admin.theme.${value}`)}
+          title={t(`admin.theme.${value}`)}
+          className={cn(pref === value && 'on')}
+          onClick={() => setThemePref(value)}
+        >
+          <Icon aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
+  const { t } = useTranslation()
+  const { signOut, pending } = useSignOut()
+  const users = useAdminUsers()
+  const pendingUsers = users.data?.filter((user) => !user.isActive).length ?? 0
+
+  return (
+    <aside className={cn('adm-side', open && 'open')} aria-label={t('admin.navLabel')}>
+      <Link className="adm-brand" to={adminPath('')} onClick={onNavigate}>
+        <span className="logo" aria-hidden="true">
+          <Fuel />
+        </span>
+        <div>
+          <strong>Zapravka Manager</strong>
+          <small>{t('admin.title')}</small>
+        </div>
+      </Link>
+      <nav className="adm-nav">
+        {ADMIN_NAV.map((group) => (
+          <div key={group.key}>
+            <div className="nav-label">{t(`admin.groups.${group.key}`)}</div>
+            {group.items.map((item) => (
+              <NavLink
+                key={item.key}
+                to={adminPath(item.segment)}
+                end={item.segment === ''}
+                onClick={onNavigate}
+                className={({ isActive }) => cn('nav-item', isActive && 'active')}
+              >
+                <item.icon aria-hidden="true" />
+                <span className="fill">{t(`admin.pages.${item.key}`)}</span>
+                {item.key === 'users' && pendingUsers > 0 ? (
+                  <span className="pill" title={t('admin.kpi.pending')}>
+                    {pendingUsers}
+                  </span>
+                ) : item.isNew ? (
+                  <span className="nav-new">{t('admin.new')}</span>
+                ) : null}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+        <div className="nav-label" aria-hidden="true" />
+        <Link className="nav-item" to="/" onClick={onNavigate}>
+          <ExternalLink aria-hidden="true" />
+          <span className="fill">{t('admin.backToApp')}</span>
+        </Link>
+        <button
+          type="button"
+          className="nav-item"
+          onClick={() => void signOut()}
+          disabled={pending}
+        >
+          {pending ? <LoaderCircle aria-hidden="true" /> : <LogOut aria-hidden="true" />}
+          <span className="fill">{t('auth.logout')}</span>
+        </button>
+      </nav>
+    </aside>
+  )
+}
+
+/** Panel ochilganda tanlangan "boshlang'ich sahifa"ga o'tadi (faqat /admin manzilida, bir marta) */
+function useStartPage() {
+  const prefs = useAdminPrefs()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current) return
+    done.current = true
+    const target = ADMIN_ITEMS.find((item) => item.segment === prefs.start)
+    if (target && target.segment && adminPageFromPath(pathname).segment === '') {
+      navigate(
+        { pathname: adminPath(target.segment), search: window.location.search },
+        { replace: true },
+      )
+    }
+  }, [prefs.start, pathname, navigate])
+}
+
+/**
+ * Admin panel ko'rinishi — ielts-x.uz/admin bilan bir xil: chapda guruhlangan menyu,
+ * tepada menyuni yig'ish tugmasi, sahifa nomi, "Yangilash", mavzu tugmalari, sozlamalar va foydalanuvchi.
+ */
+export function AdminLayout() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const profile = useCurrentProfile()
+  const prefs = useAdminPrefs()
+  const theme = useResolvedTheme()
+  const queryClient = useQueryClient()
+  const fetching = useIsFetching({ queryKey: ADMIN_KEYS.all }) > 0
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [shownPath, setShownPath] = useState(pathname)
+  // Boshqa sahifaga o'tilganda telefondagi menyu yopiladi
+  if (shownPath !== pathname) {
+    setShownPath(pathname)
+    setMenuOpen(false)
+  }
+  const page = adminPageFromPath(pathname)
+  const title = t(`admin.pages.${page.key}`)
+  useStartPage()
+
+  useEffect(() => {
+    document.title = `${title} · ${t('admin.title')}`
+  }, [title, t])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+
+  // Raqamlarni avtomatik yangilash (Sozlamalar → "Raqamlarni yangilash")
+  useEffect(() => {
+    if (!prefs.refresh) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      if (document.querySelector('.modal-backdrop, .drawer-backdrop')) return
+      void queryClient.invalidateQueries({ queryKey: ADMIN_KEYS.all })
+    }, prefs.refresh * 1000)
+    return () => window.clearInterval(timer)
+  }, [prefs.refresh, queryClient])
+
+  function toggleMenu() {
+    if (window.matchMedia('(max-width: 900px)').matches) setMenuOpen((open) => !open)
+    else setPref('sidebar', prefs.sidebar === 'collapsed' ? 'open' : 'collapsed')
+  }
+
+  return (
+    <div
+      className={cn(
+        'adm',
+        prefs.density === 'compact' && 'compact',
+        prefs.text === 'large' && 'text-lg',
+        prefs.sidebar === 'collapsed' && 'side-collapsed',
+        !prefs.newBadges && 'no-new',
+        prefs.motion === 'reduced' && 'reduce-motion',
+      )}
+      data-theme={theme}
+      style={{ '--side': '256px' } as CSSProperties}
+    >
+      <ToastProvider>
+        <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+        <button
+          type="button"
+          className={cn('scrim', menuOpen && 'open')}
+          aria-label={t('common.close')}
+          tabIndex={-1}
+          onClick={() => setMenuOpen(false)}
+        />
+        <div className="adm-main">
+          <header className="topbar">
+            <button
+              type="button"
+              className="menu-btn"
+              onClick={toggleMenu}
+              aria-label={t('admin.toggleMenu')}
+              title={t('admin.toggleMenu')}
+            >
+              <PanelLeft aria-hidden="true" />
+            </button>
+            <span className="topbar-sep" aria-hidden="true" />
+            <div className="topbar-title">{title}</div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => void queryClient.invalidateQueries({ queryKey: ADMIN_KEYS.all })}
+              disabled={fetching}
+              title={t('admin.refreshHint')}
+            >
+              <RefreshCw className={cn(fetching && 'animate-spin')} aria-hidden="true" />
+              <span className="refresh-label">{t('admin.refresh')}</span>
+            </button>
+            <ThemeSeg />
+            <Link
+              className="icon-btn"
+              to={adminPath('settings')}
+              aria-label={t('admin.pages.settings')}
+              title={t('admin.pages.settings')}
+            >
+              <Settings aria-hidden="true" />
+            </Link>
+            <div className="admin-user">
+              <div>
+                <strong>{profile.fullName}</strong>
+                <div className="muted sm">{profile.email ?? t('admin.fullAccess')}</div>
+              </div>
+              <Link to={adminPath('settings')} title={t('admin.pages.settings')}>
+                <div className="avatar" aria-hidden="true">
+                  {initial(profile.fullName)}
+                </div>
+              </Link>
+            </div>
+          </header>
+          <main className="page" id="admin-main">
+            <Suspense fallback={<Skel height={320} />}>
+              <Outlet />
+            </Suspense>
+          </main>
+        </div>
+      </ToastProvider>
+    </div>
+  )
+}

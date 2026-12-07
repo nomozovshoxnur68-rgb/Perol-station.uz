@@ -1,0 +1,102 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PGlite, type Results } from '@electric-sql/pglite'
+
+/**
+ * Bazani sinash uchun yordamchilar.
+ *
+ * PGlite — kompyuter xotirasida ishlaydigan haqiqiy PostgreSQL. Supabase'ning
+ * o'ziga xos qismlari (auth.users jadvali, auth.uid() funksiyasi, anon/authenticated
+ * rollari) bu yerda soddalashtirilgan holda yaratiladi, keyin bizning migratsiya
+ * fayllarimiz xuddi Supabase'dagidek ishga tushiriladi.
+ */
+
+const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')
+
+const SUPABASE_STUBS = `
+  create role anon nologin noinherit;
+  create role authenticated nologin noinherit;
+  create role service_role nologin noinherit bypassrls;
+
+  create schema auth;
+  create table auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text,
+    raw_user_meta_data jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now()
+  );
+  -- Supabase'da ham auth.uid() so'rovdagi JWT'dan foydalanuvchi id sini oladi
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  grant usage on schema auth to anon, authenticated, service_role;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+
+  -- Yangi Supabase loyihalaridagi standart ruxsatlar ("Automatically expose new tables"
+  -- o'chiq). Haqiqiy loyihadagi pg_default_acl bilan solishtirilgan (2026-12-07):
+  -- yangi jadvallarda API rollari faqat truncate/references/trigger oladi —
+  -- select/insert/update/delete YO'Q; sekvensiya va funksiyalarga ruxsat berilmaydi.
+  -- Shuning uchun kerakli ruxsatlarni migratsiyalar o'zi aniq berishi shart.
+  grant usage on schema public to anon, authenticated, service_role;
+  alter default privileges in schema public
+    grant truncate, references, trigger on tables to anon, authenticated, service_role;
+  alter default privileges in schema public revoke execute on functions from public;
+`
+
+/** Yangi, toza baza: Supabase "qolipi" + barcha migratsiyalar */
+export async function createTestDatabase(): Promise<PGlite> {
+  const db = new PGlite()
+  await db.exec(SUPABASE_STUBS)
+  const files = readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()
+  for (const file of files) {
+    await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))
+  }
+  return db
+}
+
+/** Supabase Auth'da akkaunt yaratilishini taqlid qiladi (profil trigger orqali yaratiladi) */
+export async function createAuthUser(
+  db: PGlite,
+  email: string,
+  fullName?: string,
+): Promise<string> {
+  const result = await db.query<{ id: string }>(
+    'insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id',
+    [email, JSON.stringify(fullName ? { full_name: fullName } : {})],
+  )
+  const row = result.rows[0]
+  if (!row) throw new Error('auth user was not created')
+  return row.id
+}
+
+/** Kim nomidan so'rov yuboriladi: foydalanuvchi id si, "anon" yoki "service" */
+export type Actor = string | 'anon' | 'service'
+
+/**
+ * Bitta SQL so'rovni berilgan foydalanuvchi nomidan bajaradi — xuddi
+ * Supabase API orqali kelgandek (RLS qoidalari ishlaydi).
+ * commit: false bo'lsa, o'zgarishlar bekor qilinadi.
+ */
+export async function queryAs<T = Record<string, unknown>>(
+  db: PGlite,
+  actor: Actor,
+  sql: string,
+  params: unknown[] = [],
+  { commit = true }: { commit?: boolean } = {},
+): Promise<Results<T>> {
+  const role = actor === 'anon' ? 'anon' : actor === 'service' ? 'service_role' : 'authenticated'
+  const userId = actor === 'anon' || actor === 'service' ? '' : actor
+  await db.exec('begin')
+  try {
+    await db.exec(`set local role ${role}`)
+    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [userId])
+    const result = await db.query<T>(sql, params)
+    await db.exec(commit ? 'commit' : 'rollback')
+    return result
+  } catch (error) {
+    await db.exec('rollback')
+    throw error
+  }
+}

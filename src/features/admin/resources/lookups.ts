@@ -1,0 +1,108 @@
+import { useQuery } from '@tanstack/react-query'
+import { toNumber } from '@/lib/api-client'
+import { isDemoMode } from '@/lib/demo'
+import type { Language } from '@/lib/language'
+import type { FuelUnitEnum } from '@/types/database'
+import { fetchLookupRows } from './api'
+
+/**
+ * Tanlov maydonlari va jadvaldagi nomlar uchun qisqa ro'yxatlar:
+ * yoqilg'i turlari, xodimlar, moliya toifalari, foydalanuvchilar.
+ */
+export interface LookupFuel {
+  id: string
+  name_uz: string
+  name_ru: string
+  unit: FuelUnitEnum
+  price_per_unit: number
+  is_active: boolean
+}
+
+export interface LookupEmployee {
+  id: string
+  full_name: string
+  is_active: boolean
+  profile_id: string | null
+}
+
+export interface LookupCategory {
+  id: string
+  type: 'income' | 'expense'
+  name_uz: string
+  name_ru: string
+  is_active: boolean
+}
+
+export interface LookupUser {
+  id: string
+  full_name: string
+  email: string | null
+}
+
+export interface Lookups {
+  fuels: LookupFuel[]
+  employees: LookupEmployee[]
+  categories: LookupCategory[]
+  users: LookupUser[]
+}
+
+export const EMPTY_LOOKUPS: Lookups = { fuels: [], employees: [], categories: [], users: [] }
+
+async function fetchLookups(): Promise<Lookups> {
+  const [fuels, employees, categories, users] = await Promise.all([
+    fetchLookupRows<LookupFuel>(
+      'fuel_categories',
+      'id, name_uz, name_ru, unit, price_per_unit, is_active',
+      'sort_order',
+    ),
+    fetchLookupRows<LookupEmployee>(
+      'employees',
+      'id, full_name, is_active, profile_id',
+      'full_name',
+    ),
+    fetchLookupRows<LookupCategory>(
+      'finance_categories',
+      'id, type, name_uz, name_ru, is_active',
+      'sort_order',
+    ),
+    fetchLookupRows<LookupUser>('profiles', 'id, full_name, email', 'full_name'),
+  ])
+  return {
+    fuels: fuels.map((fuel) => ({ ...fuel, price_per_unit: toNumber(fuel.price_per_unit) })),
+    employees,
+    categories,
+    users,
+  }
+}
+
+export function useLookups() {
+  const demo = import.meta.env.DEV && isDemoMode()
+  return useQuery<Lookups>({
+    queryKey: ['admin', 'lookups', demo ? 'demo' : 'live'],
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? import('./demo').then((module) => module.demoLookups())
+        : fetchLookups(),
+    staleTime: demo ? Infinity : 30_000,
+  })
+}
+
+/** Nomlarni topish uchun yordamchilar */
+export function lookupNames(lookups: Lookups, language: Language) {
+  const fuel = new Map(lookups.fuels.map((item) => [item.id, item]))
+  const employee = new Map(lookups.employees.map((item) => [item.id, item.full_name]))
+  const category = new Map(
+    lookups.categories.map((item) => [item.id, language === 'ru' ? item.name_ru : item.name_uz]),
+  )
+  const user = new Map(lookups.users.map((item) => [item.id, item.full_name || item.email || '']))
+  return {
+    fuel: (id: unknown) => {
+      const item = fuel.get(String(id))
+      return item ? (language === 'ru' ? item.name_ru : item.name_uz) : '—'
+    },
+    fuelItem: (id: unknown) => fuel.get(String(id)) ?? null,
+    employee: (id: unknown) => (id ? (employee.get(String(id)) ?? '—') : '—'),
+    category: (id: unknown) => category.get(String(id)) ?? '—',
+    user: (id: unknown) => (id ? (user.get(String(id)) ?? '—') : '—'),
+  }
+}

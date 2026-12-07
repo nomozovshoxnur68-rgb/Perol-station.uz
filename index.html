@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f8fa" />
+    <meta
+      name="description"
+      content="Zapravka Manager — yoqilgʻi quyish shoxobchasini boshqarish tizimi"
+    />
+    <title>Zapravka Manager</title>
+    <script>
+      // Mavzu (yorug'/qorong'i) sahifa chizilishidan oldin qo'yiladi — oq/qora miltillash bo'lmasin.
+      // Batafsil: src/lib/theme.ts
+      ;(function () {
+        var pref = 'system'
+        try {
+          pref = localStorage.getItem('zapravka.theme') || 'system'
+        } catch (e) {}
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

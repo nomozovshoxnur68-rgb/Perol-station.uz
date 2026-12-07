@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a8bff"/>
+      <stop offset="100%" stop-color="#1546d8"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a5f3fc"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4C32 4 11 27.5 11 40.5C11 52.4 20.4 61 32 61C43.6 61 53 52.4 53 40.5C53 27.5 32 4 32 4Z" fill="url(#drop)"/>
+  <path d="M32.5 25C32.5 25 23 34.5 23 42.5C23 48 27 52 32 52C37 52 41 48 41 43C41 38.5 38 34.5 36 32.5C36 36 34.8 38.2 32.8 39.2C34 34 32.5 29 32.5 25Z" fill="url(#flame)"/>
+</svg>

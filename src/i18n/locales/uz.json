@@ -1,0 +1,1217 @@
+{
+  "app": {
+    "name": "Zapravka Manager",
+    "tagline": "Yoqilgʻi quyish shoxobchasini boshqarish tizimi"
+  },
+  "common": {
+    "close": "Yopish",
+    "retry": "Qayta urinish",
+    "loadError": "Maʼlumotlarni yuklab boʻlmadi",
+    "viewAll": "Barchasi",
+    "skipToContent": "Asosiy qismga oʻtish",
+    "currency": "soʻm",
+    "showPassword": "Parolni koʻrsatish",
+    "hidePassword": "Parolni yashirish",
+    "cancel": "Bekor qilish",
+    "save": "Saqlash",
+    "edit": "Oʻzgartirish",
+    "delete": "Oʻchirish",
+    "actions": "Amallar",
+    "all": "Hammasi",
+    "select": "Tanlang…",
+    "pagination": "Sahifalar",
+    "pageRange": "{{from}}–{{to}} / {{total}}",
+    "previousPage": "Oldingi sahifa",
+    "nextPage": "Keyingi sahifa",
+    "notes": "Izoh",
+    "unknownUser": "Nomaʼlum",
+    "unknownFuel": "Nomaʼlum yoqilgʻi",
+    "loading": "Yuklanmoqda…"
+  },
+  "language": {
+    "label": "Til",
+    "uz": "Oʻzbekcha",
+    "ru": "Русский"
+  },
+  "nav": {
+    "label": "Asosiy menyu",
+    "dashboard": "Bosh sahifa",
+    "vehicles": "Mashinalar",
+    "fuel": "Yoqilgʻi",
+    "finance": "Kirim-chiqim",
+    "employees": "Xodimlar",
+    "reports": "Hisobotlar",
+    "excel": "Excel",
+    "cameras": "Kameralar",
+    "settings": "Sozlamalar",
+    "cash": "Kassa",
+    "shifts": "Smenalar",
+    "profile": "Profil"
+  },
+  "navShort": {
+    "dashboard": "Asosiy",
+    "vehicles": "Mashinalar",
+    "fuel": "Yoqilgʻi",
+    "finance": "Moliya",
+    "cash": "Kassa",
+    "employees": "Xodimlar",
+    "shifts": "Smenalar",
+    "reports": "Hisobot",
+    "excel": "Excel",
+    "cameras": "Kamera",
+    "settings": "Sozlamalar"
+  },
+  "header": {
+    "search": "Qidiruv",
+    "searchPlaceholder": "Boʻlim qidirish… (Ctrl+K)",
+    "searchNoResults": "Hech narsa topilmadi",
+    "collapseSidebar": "Menyuni yigʻish",
+    "expandSidebar": "Menyuni yoyish",
+    "notifications": "Bildirishnomalar",
+    "noNotifications": "Yangi bildirishnoma yoʻq",
+    "lowStock": "{{name}} kam qoldi",
+    "criticalStock": "{{name}} tugayapti!",
+    "stockLeft": "Qoldiq: {{amount}}",
+    "back": "Orqaga"
+  },
+  "dashboard": {
+    "greeting": "Assalomu alaykum!",
+    "subtitle": "Bugungi moliyaviy holatingiz",
+    "notConnected": "Bosh sahifa hali yozuvlarga ulanmagan. Haqiqiy raqamlar mashina, yoqilgʻi va moliya yozuvlari kiritila boshlagach (4–5-bosqichlar) shu yerda paydo boʻladi.",
+    "demoBanner": "NAMUNA MAʼLUMOT — raqamlar haqiqiy emas, faqat dizaynni koʻrish uchun (ishlab chiqish rejimi).",
+    "kpi": {
+      "revenue": "Bugungi kirim",
+      "expenses": "Bugungi chiqim",
+      "net": "Sof natija",
+      "vehicles": "Mashinalar soni",
+      "vehiclesUnit": "ta",
+      "vsYesterday": "kechagi kunga nisbatan",
+      "noData": "Hali yozuv yoʻq",
+      "fuelSold": "Sotilgan yoqilgʻi"
+    },
+    "fuel": {
+      "title": "Yoqilgʻi qoldigʻi",
+      "soldToday": "Bugun sotildi: {{amount}}",
+      "low": "Kam qoldi",
+      "critical": "Tugayapti",
+      "noTank": "Sigʻim belgilanmagan",
+      "empty": "Yoqilgʻi turlari hali qoʻshilmagan",
+      "emptyHint": "Yoqilgʻi boʻlimida yoqilgʻi turlarini qoʻshing."
+    },
+    "sales": {
+      "title": "Savdo dinamikasi",
+      "day": "Kun",
+      "week": "Hafta",
+      "month": "Oy",
+      "periodLabel": "Davrni tanlash",
+      "total": "Jami: {{amount}}",
+      "empty": "Grafik uchun maʼlumot yoʻq",
+      "emptyHint": "Sotuvlar yozila boshlagach, grafik shu yerda koʻrinadi.",
+      "showTable": "Jadval koʻrinishi",
+      "showChart": "Grafik koʻrinishi",
+      "periodColumn": "Davr",
+      "revenueColumn": "Savdo",
+      "weekOf": "{{date}} dan boshlangan hafta",
+      "chartLabel": "Savdo dinamikasi: {{period}}"
+    },
+    "recent": {
+      "title": "Soʻnggi operatsiyalar",
+      "empty": "Hali operatsiya yoʻq",
+      "emptyHint": "Sotuv, kirim va xarajatlar shu yerda koʻrinadi.",
+      "kinds": {
+        "fuel_sale": "{{fuel}} sotildi",
+        "fuel_delivery": "{{fuel}} qabul qilindi",
+        "income": "Kirim",
+        "expense": "Xarajat",
+        "salary": "Ish haqi"
+      },
+      "received": "+{{amount}}"
+    },
+    "quick": {
+      "title": "Tezkor amallar",
+      "sale": "Sotuv qoʻshish",
+      "expense": "Xarajat qoʻshish",
+      "delivery": "Yoqilgʻi qabul qilish",
+      "report": "Hisobot olish",
+      "camera": "Kamera",
+      "excel": "Excel jadval"
+    },
+    "cash": {
+      "title": "Bugungi kassa",
+      "total": "Jami tushum",
+      "cash": "Naqd",
+      "card": "Karta",
+      "transfer": "Oʻtkazma",
+      "empty": "Bugun hali tushum yoʻq"
+    },
+    "shift": {
+      "title": "Joriy smena",
+      "active": "Ochiq",
+      "none": "Smena ochilmagan",
+      "since": "{{time}} dan beri ishlamoqda",
+      "open": "Smenani ochish",
+      "view": "Smenani koʻrish"
+    },
+    "greetingName": "Assalomu alaykum, {{name}}!",
+    "shortcuts": "Tezkor oʻtish",
+    "daily": {
+      "title": "Kunlik statistika",
+      "subtitle": "Soʻnggi 7 kun: kirim va chiqim",
+      "chartLabel": "Soʻnggi 7 kunlik kirim va chiqim",
+      "empty": "Bu hafta hali yozuv yoʻq",
+      "emptyHint": "Sotuv va xarajatlar kiritilgach, grafik shu yerda koʻrinadi.",
+      "totalIncome": "Jami kirim",
+      "totalExpense": "Jami chiqim",
+      "totalNet": "Sof natija"
+    },
+    "fuelShare": {
+      "title": "Yoqilgʻi turlari",
+      "subtitle": "Bugungi savdo ulushi",
+      "center": "bugungi savdo",
+      "chartLabel": "Bugungi savdo ulushi: {{parts}}",
+      "empty": "Bugun hali sotuv yoʻq",
+      "emptyHint": "Sotuvlar kiritilgach, ulush shu yerda koʻrinadi."
+    },
+    "vehicles": {
+      "title": "Soʻnggi avtomobillar",
+      "empty": "Bugun hali mashina kelmagan",
+      "emptyHint": "Mashinalar boʻlimida sotuv kiritilgach, shu yerda chiqadi.",
+      "plate": "Davlat raqami",
+      "fuel": "Yoqilgʻi",
+      "quantity": "Miqdor",
+      "amount": "Summa",
+      "time": "Vaqt"
+    }
+  },
+  "modules": {
+    "vehicles": "Mashinalar kelishi, davlat raqami, yoqilgʻi turi va miqdori, toʻlov usuli, xodim va smena boʻyicha yozuvlar.",
+    "fuel": "Metan, propan, benzin va dizel: qabul qilish, sotuv, qoldiq va tafovut hisobotlari.",
+    "finance": "Kirimlar, naqd, karta va oʻtkazma toʻlovlari, foyda-zarar va kunlik kassa solishtiruvi.",
+    "employees": "Xodimlar roʻyxati, lavozimlar, ish haqi va ishlagan vaqt.",
+    "reports": "Kunlik, haftalik, oylik va yillik hisobotlar — sana, xodim va yoqilgʻi turi boʻyicha filtrlar bilan.",
+    "excel": "XLSX/CSV import, jadvalni tahrirlash, SUM va AVERAGE formulalari, XLSX va PDF eksport.",
+    "cameras": "IP kamera va NVR/DVR integratsiyasi, mashina aniqlash hodisalari va qoʻlda tasdiqlash.",
+    "settings": "Foydalanuvchilar va rollar, shoxobcha maʼlumotlari, til, valyuta va zaxira nusxa.",
+    "cash": "Kunlik kassa: naqd, karta va oʻtkazma tushumlari, kassani topshirish va solishtirish.",
+    "shifts": "Smena jadvali, smenani ochish va yopish, smena hisobotlari."
+  },
+  "comingSoon": {
+    "stage": "Bu boʻlim {{stage}}-bosqichda ishga tushadi",
+    "back": "Bosh sahifaga qaytish"
+  },
+  "notFound": {
+    "title": "Sahifa topilmadi",
+    "back": "Bosh sahifaga qaytish"
+  },
+  "errorPage": {
+    "title": "Kutilmagan xatolik yuz berdi",
+    "description": "Sahifani yangilab koʻring. Xato takrorlansa, administratorga xabar bering.",
+    "reload": "Sahifani yangilash"
+  },
+  "auth": {
+    "loading": "Yuklanmoqda…",
+    "title": "Tizimga kirish",
+    "subtitle": "Email va parolingizni kiriting",
+    "heroTitle": "Shoxobchangiz — bir qarashda",
+    "email": "Email",
+    "password": "Parol",
+    "submit": "Kirish",
+    "submitting": "Kirilmoqda…",
+    "noAccount": "Akkauntni faqat administrator yaratadi. Parolingizni unutsangiz, administratorga murojaat qiling.",
+    "logout": "Chiqish",
+    "userMenu": "Foydalanuvchi menyusi",
+    "errors": {
+      "invalidCredentials": "Email yoki parol notoʻgʻri.",
+      "emailNotConfirmed": "Email hali tasdiqlanmagan. Administratorga murojaat qiling.",
+      "rateLimited": "Juda koʻp urinish boʻldi. Bir necha daqiqadan keyin qayta urinib koʻring.",
+      "network": "Serverga ulanib boʻlmadi. Internet aloqasini tekshiring.",
+      "unknown": "Kirib boʻlmadi. Birozdan keyin qayta urinib koʻring."
+    },
+    "config": {
+      "missing": "Maʼlumotlar bazasi (Supabase) hali ulanmagan.",
+      "invalid-url": "Supabase manzili notoʻgʻri: u https:// bilan boshlanishi kerak.",
+      "secret-key": "Xavfli sozlama: maxfiy (secret) kalit ishlatilgan. Bunday kalit bilan ilova ishlamaydi.",
+      "devHint": "Loyiha papkasidagi .env.local fayliga Supabase manzili va Publishable kalitni yozing (namuna: .env.example), keyin serverni qayta ishga tushiring.",
+      "prodHint": "Ilova toʻgʻri sozlanmagan. Administratorga murojaat qiling.",
+      "openDemo": "Namuna rejimida koʻrish"
+    },
+    "problem": {
+      "check": "Qayta tekshirish",
+      "inactive": {
+        "title": "Akkaunt hali faol emas",
+        "text": "Administrator akkauntingizni tasdiqlashi va rol berishi kerak. Tasdiqlangach, “Qayta tekshirish” tugmasini bosing."
+      },
+      "no-profile": {
+        "title": "Profil topilmadi",
+        "text": "Akkauntingiz bor, lekin tizimda profilingiz yaratilmagan. Administratorga murojaat qiling."
+      },
+      "error": {
+        "title": "Profilni yuklab boʻlmadi",
+        "text": "Server bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring."
+      }
+    }
+  },
+  "roles": {
+    "admin": "Administrator",
+    "manager": "Menejer",
+    "cashier": "Kassir",
+    "operator": "Operator",
+    "accountant": "Buxgalter"
+  },
+  "forbidden": {
+    "title": "Bu boʻlimga ruxsat yoʻq",
+    "text": "Sizning rolingiz: {{role}}. Bu boʻlim kerak boʻlsa, administratorga murojaat qiling."
+  },
+  "validation": {
+    "required": "Toʻldirish shart",
+    "emailInvalid": "Email notoʻgʻri. Masalan: ism@example.com",
+    "tooLong": "Juda uzun",
+    "phoneInvalid": "Telefon raqami notoʻgʻri. Masalan: +998 90 123 45 67",
+    "taxIdInvalid": "STIR 9 ta raqamdan iborat boʻlishi kerak",
+    "passwordTooShort": "Parol kamida {{min}} ta belgidan iborat boʻlishi kerak",
+    "passwordMismatch": "Parollar bir xil emas",
+    "numberInvalid": "Son kiriting. Masalan: 25 yoki 12,5",
+    "mustBePositive": "0 dan katta boʻlishi kerak",
+    "mustNotBeNegative": "Manfiy boʻlishi mumkin emas",
+    "numberTooLarge": "Juda katta qiymat",
+    "tooManyDecimals": "Verguldan keyingi raqamlar juda koʻp",
+    "dateInvalid": "Sana va vaqtni toʻliq kiriting",
+    "dateInFuture": "Kelajakdagi vaqtni kiritib boʻlmaydi",
+    "plateInvalid": "Raqam 2–15 ta harf va raqamdan iborat boʻlishi kerak. Masalan: 01 A 123 BC"
+  },
+  "errors": {
+    "notConfigured": "Maʼlumotlar bazasi ulanmagan.",
+    "demo": "Namuna rejimida bu amal ishlamaydi (maʼlumotlar bazasi ulanmagan).",
+    "network": "Serverga ulanib boʻlmadi. Internet aloqasini tekshirib, qayta urinib koʻring.",
+    "forbidden": "Bu amal uchun ruxsatingiz yoʻq.",
+    "lastAdmin": "Kamida bitta faol administrator qolishi shart. Avval boshqa foydalanuvchini administrator qiling.",
+    "invalidInput": "Kiritilgan maʼlumot notoʻgʻri. Maydonlarni tekshiring.",
+    "weakPassword": "Parol juda oddiy. Harf va raqamlardan iborat uzunroq parol tanlang.",
+    "samePassword": "Yangi parol eskisidan farq qilishi kerak.",
+    "reauthenticate": "Xavfsizlik uchun tizimdan chiqib, qaytadan kiring.",
+    "unknown": "Kutilmagan xatolik. Birozdan keyin qayta urinib koʻring.",
+    "inUse": "Bu yozuvga boshqa yozuvlar bogʻlangan, shuning uchun oʻchirib boʻlmaydi.",
+    "duplicate": "Bunday nomli yozuv allaqachon bor.",
+    "timeInFuture": "Kelajakdagi vaqtni kiritib boʻlmaydi.",
+    "fuelUnavailable": "Bu yoqilgʻi turi topilmadi yoki faol emas. Sahifani yangilang.",
+    "multiLineSale": "Bu yozuvda bir nechta yoqilgʻi sotuvi bor — uni bu forma orqali oʻzgartirib boʻlmaydi.",
+    "migrationMissing": "Maʼlumotlar bazasida kerakli funksiya topilmadi. Yangi migratsiyani (supabase/migrations) Supabase → SQL Editor orqali ishga tushiring."
+  },
+  "settings": {
+    "title": "Sozlamalar",
+    "subtitle": "Profilingiz, shoxobcha maʼlumotlari va foydalanuvchilar",
+    "save": "Saqlash",
+    "saving": "Saqlanmoqda…",
+    "saved": "Saqlandi",
+    "tabs": {
+      "profile": "Profil",
+      "station": "Shoxobcha",
+      "users": "Foydalanuvchilar"
+    },
+    "profile": {
+      "title": "Shaxsiy maʼlumotlar",
+      "fullName": "Ism va familiya",
+      "phone": "Telefon",
+      "email": "Email",
+      "role": "Rol"
+    },
+    "password": {
+      "title": "Parolni oʻzgartirish",
+      "new": "Yangi parol",
+      "confirm": "Yangi parolni takrorlang",
+      "hint": "Kamida {{min}} ta belgi. Harf va raqamlarni aralashtiring.",
+      "submit": "Parolni oʻzgartirish",
+      "changed": "Parol oʻzgartirildi"
+    },
+    "station": {
+      "title": "Shoxobcha maʼlumotlari",
+      "name": "Shoxobcha nomi",
+      "address": "Manzil",
+      "phone": "Telefon",
+      "taxId": "STIR",
+      "taxIdHint": "Soliq toʻlovchining identifikatsiya raqami (9 ta raqam)",
+      "currency": "Valyuta",
+      "currencyName": "Oʻzbek soʻmi",
+      "adminOnly": "Bu maʼlumotlarni faqat administrator oʻzgartira oladi."
+    },
+    "users": {
+      "title": "Foydalanuvchilar va rollar",
+      "description": "Kim tizimga kira oladi va qaysi boʻlimlarni koʻradi",
+      "you": "Siz",
+      "pending": "Tasdiqlanmagan",
+      "active": "Faol",
+      "inactive": "Faol emas",
+      "roleFor": "{{name}} roli",
+      "activeFor": "{{name}} — faol",
+      "pendingNotice": "Tasdiqlanmagan foydalanuvchilar: {{n}}. Ularga rol tanlang va “faol” qilib yoqing — shundan keyingina ular tizimdan foydalana oladi.",
+      "addTitle": "Yangi foydalanuvchi qoʻshish",
+      "addStep1": "Supabase saytida loyihangizni oching → Authentication → Users → Add user → Create new user.",
+      "addStep2": "Email va vaqtinchalik parol yozing, “Auto Confirm User” belgisini qoʻying va yarating.",
+      "addStep3": "Shu sahifani yangilang: yangi foydalanuvchi “Tasdiqlanmagan” boʻlib chiqadi — unga rol tanlab, faol qiling.",
+      "addNote": "Xavfsizlik uchun yangi akkauntlar avtomatik faol boʻlmaydi. Foydalanuvchi birinchi kirgach, parolini Sozlamalar → Profil boʻlimida oʻzgartirsin."
+    }
+  },
+  "fuelKinds": {
+    "methane": "Metan",
+    "propane": "Propan",
+    "petrol": "Benzin",
+    "diesel": "Dizel"
+  },
+  "fuelUnits": {
+    "l": "Litr (L)",
+    "m3": "Kub metr (m³)",
+    "kg": "Kilogramm (kg)"
+  },
+  "paymentMethods": {
+    "cash": "Naqd",
+    "card": "Karta",
+    "transfer": "Oʻtkazma"
+  },
+  "vehicleTypes": {
+    "car": "Yengil mashina",
+    "taxi": "Taksi",
+    "minibus": "Mikroavtobus",
+    "bus": "Avtobus",
+    "truck": "Yuk mashinasi",
+    "motorcycle": "Mototsikl",
+    "special": "Maxsus texnika",
+    "other": "Boshqa"
+  },
+  "vehicles": {
+    "title": "Mashinalar",
+    "subtitle": "Kelgan mashinalar va yoqilgʻi sotuvi",
+    "add": "Yangi yozuv",
+    "addTitle": "Yangi mashina va sotuv",
+    "editTitle": "Yozuvni oʻzgartirish",
+    "saved": "Yozuv saqlandi",
+    "deleted": "Yozuv oʻchirildi",
+    "deleteTitle": "Yozuv oʻchirilsinmi?",
+    "deleteText": "{{when}} dagi “{{plate}}” yozuvi va uning sotuvi oʻchiriladi. Bu amalni ortga qaytarib boʻlmaydi.",
+    "editFor": "{{name}} — oʻzgartirish",
+    "deleteFor": "{{name}} — oʻchirish",
+    "noPlate": "Raqamsiz",
+    "noSale": "Sotuv yoʻq",
+    "readOnly": "Siz yozuvlarni faqat koʻra olasiz.",
+    "period": {
+      "label": "Davr",
+      "today": "Bugun",
+      "yesterday": "Kecha",
+      "week": "7 kun",
+      "month": "Shu oy",
+      "day": "Boshqa sana"
+    },
+    "filters": {
+      "title": "Filtrlar",
+      "fuel": "Yoqilgʻi",
+      "payment": "Toʻlov",
+      "type": "Mashina turi",
+      "plate": "Davlat raqami",
+      "platePlaceholder": "Raqam boʻyicha qidirish",
+      "reset": "Filtrlarni tozalash"
+    },
+    "summary": {
+      "vehicles": "Mashinalar",
+      "amount": "Jami summa",
+      "byFuel": "Yoqilgʻi boʻyicha"
+    },
+    "columns": {
+      "time": "Vaqt",
+      "plate": "Raqam",
+      "type": "Turi",
+      "fuel": "Yoqilgʻi",
+      "quantity": "Miqdor",
+      "amount": "Summa",
+      "payment": "Toʻlov",
+      "employee": "Xodim"
+    },
+    "empty": "Bu davrda yozuv yoʻq",
+    "emptyHint": "Mashina kelganda “Yangi yozuv” tugmasini bosing.",
+    "emptyFiltered": "Filtrga mos yozuv topilmadi",
+    "form": {
+      "recordedAt": "Kelgan vaqti",
+      "plate": "Davlat raqami",
+      "plateHint": "Ixtiyoriy. Masalan: 01 A 123 BC",
+      "type": "Mashina turi",
+      "fuel": "Yoqilgʻi turi",
+      "quantity": "Miqdor ({{unit}})",
+      "amount": "Toʻlangan summa (soʻm)",
+      "payment": "Toʻlov usuli",
+      "notes": "Izoh",
+      "price": "Narx: {{price}} / {{unit}}",
+      "expected": "Narx boʻyicha: {{amount}}",
+      "mismatch": "Narx boʻyicha {{amount}} boʻlishi kerak edi. Chegirma yoki yaxlitlash boʻlsa, shunday qoldiring.",
+      "noFuel": "Avval Yoqilgʻi boʻlimida yoqilgʻi turini qoʻshing.",
+      "saveAndNew": "Saqlab, yana qoʻshish",
+      "inactiveFuel": "{{name}} (faol emas)"
+    }
+  },
+  "fuel": {
+    "title": "Yoqilgʻi",
+    "subtitle": "Qoldiq, qabul qilish, turlar va narxlar",
+    "tabs": {
+      "stock": "Qoldiq",
+      "deliveries": "Qabul qilish",
+      "types": "Turlar va narxlar",
+      "overview": "Umumiy"
+    },
+    "stock": {
+      "current": "Hisobdagi qoldiq",
+      "capacity": "Sigʻim: {{amount}}",
+      "noCapacity": "Sigʻim belgilanmagan",
+      "lastCount": "Oxirgi oʻlchov: {{when}}",
+      "neverCounted": "Hali oʻlchanmagan",
+      "negative": "Qoldiq manfiy: qabul qilingan yoqilgʻi yoki oʻlchov kiritilmagan boʻlishi mumkin.",
+      "count": "Oʻlchov kiritish",
+      "countTitle": "Rezervuar oʻlchovi",
+      "countsTitle": "Soʻnggi oʻlchovlar",
+      "countsEmpty": "Hali oʻlchov kiritilmagan",
+      "explain": "Qoldiq = oxirgi oʻlchov + undan keyin qabul qilingan − undan keyin sotilgan. Oʻlchov boʻlmasa: barcha qabul qilingan − barcha sotilgan.",
+      "measured": "Oʻlchangan",
+      "book": "Hisob boʻyicha",
+      "difference": "Farq",
+      "fuel": "Yoqilgʻi turi",
+      "measuredLabel": "Oʻlchangan miqdor ({{unit}})",
+      "countedAt": "Oʻlchangan vaqti",
+      "bookNow": "Hisob boʻyicha hozir: {{amount}}",
+      "countHint": "Ortiqcha yoki kamomad saqlangandan keyin hisoblanadi va shu yerda koʻrinadi.",
+      "countSaved": "Oʻlchov saqlandi",
+      "empty": "Faol yoqilgʻi turi yoʻq",
+      "emptyHint": "“Turlar va narxlar” boʻlimida yoqilgʻi turini qoʻshing.",
+      "soldToday": "Bugun sotildi"
+    },
+    "deliveries": {
+      "add": "Qabul qilish",
+      "addTitle": "Yoqilgʻi qabul qilish",
+      "editTitle": "Qabulni oʻzgartirish",
+      "fuel": "Yoqilgʻi turi",
+      "quantity": "Miqdor ({{unit}})",
+      "unitCost": "Birlik narxi (soʻm)",
+      "totalCost": "Umumiy summa (soʻm)",
+      "totalHint": "Miqdor va birlik narxi yozilsa, avtomatik hisoblanadi",
+      "supplier": "Yetkazib beruvchi",
+      "document": "Hujjat (nakladnoy) raqami",
+      "deliveredAt": "Qabul qilingan vaqti",
+      "empty": "Hali qabul yozuvi yoʻq",
+      "emptyHint": "Yoqilgʻi kelganda “Qabul qilish” tugmasini bosing.",
+      "saved": "Qabul saqlandi",
+      "deleted": "Qabul oʻchirildi",
+      "deleteTitle": "Qabul yozuvi oʻchirilsinmi?",
+      "deleteText": "{{when}} dagi {{amount}} {{fuel}} qabuli oʻchiriladi va qoldiq qayta hisoblanadi.",
+      "filter": "Yoqilgʻi turi boʻyicha",
+      "columns": {
+        "date": "Sana",
+        "fuel": "Yoqilgʻi",
+        "quantity": "Miqdor",
+        "unitCost": "Narx",
+        "total": "Summa",
+        "supplier": "Yetkazib beruvchi",
+        "by": "Kiritgan"
+      }
+    },
+    "types": {
+      "add": "Yangi tur",
+      "addTitle": "Yangi yoqilgʻi turi",
+      "editTitle": "Yoqilgʻi turini oʻzgartirish",
+      "kind": "Yoqilgʻi",
+      "nameUz": "Nomi (oʻzbekcha)",
+      "nameRu": "Nomi (ruscha)",
+      "unit": "Oʻlchov birligi",
+      "price": "Sotuv narxi (soʻm, 1 birlik uchun)",
+      "priceHint": "Yangi sotuvlarga qoʻllanadi. Oldingi sotuvlar oʻz narxida qoladi.",
+      "capacity": "Rezervuar sigʻimi",
+      "capacityHint": "Ixtiyoriy. Metan quvurdan kelsa, boʻsh qoldiring.",
+      "active": "Faol (sotuvda bor)",
+      "inactive": "Faol emas",
+      "perUnit": "{{price}} / {{unit}}",
+      "readOnly": "Turlar va narxlarni faqat administrator yoki menejer oʻzgartiradi.",
+      "empty": "Yoqilgʻi turlari qoʻshilmagan",
+      "emptyHint": "Metan, propan, benzin yoki dizelni qoʻshing.",
+      "saved": "Saqlandi",
+      "deleted": "Yoqilgʻi turi oʻchirildi",
+      "deleteTitle": "Yoqilgʻi turi oʻchirilsinmi?",
+      "deleteText": "“{{name}}” butunlay oʻchiriladi. Agar u boʻyicha sotuv yoki qabul boʻlsa, oʻchirib boʻlmaydi — uning oʻrniga “Faol emas” qiling.",
+      "activeFor": "{{name}} — faol",
+      "presets": {
+        "methane": "Metan",
+        "propane": "Propan",
+        "petrol": "Benzin AI-92",
+        "diesel": "Dizel"
+      }
+    },
+    "overview": {
+      "date": "Sana",
+      "vsYesterday": "kechagi kunga nisbatan",
+      "dailySales": "Kunlik sotuv",
+      "dailySalesHint": "Soʻnggi 7 kun, turlar boʻyicha (soʻm)",
+      "remaining": "Qoldiq miqdor",
+      "warehouse": "Ombor holati",
+      "details": "Batafsil",
+      "levelHint": "{{total}} ta rezervuardan {{ok}} tasi meʼyorda",
+      "level": {
+        "ok": "Normal",
+        "low": "Kam qolgan tur bor",
+        "critical": "Tugayotgan tur bor",
+        "unknown": "Sigʻim belgilanmagan"
+      }
+    }
+  },
+  "charts": {
+    "income": "Kirim",
+    "expense": "Chiqim",
+    "net": "Natija",
+    "total": "Jami",
+    "date": "Sana",
+    "showChart": "Grafik koʻrinishi",
+    "showTable": "Jadval koʻrinishi",
+    "dateRange": "Sanalar oraligʻi",
+    "from": "Boshlanish sanasi",
+    "to": "Tugash sanasi"
+  },
+  "reports": {
+    "title": "Hisobotlar",
+    "subtitle": "Toʻliq statistik maʼlumotlar",
+    "notConnected": "Hisobot hali yozuvlarga ulanmagan: maʼlumotlar bazasi sozlanmagan.",
+    "vsPrevious": "oldingi davrga nisbatan",
+    "empty": "Bu davr uchun maʼlumot yoʻq",
+    "emptyHint": "Sotuvlar kiritilgach, grafik shu yerda koʻrinadi.",
+    "export": "Eksport qilish",
+    "exportError": "Faylni yaratib boʻlmadi. Qayta urinib koʻring.",
+    "period": {
+      "label": "Davr",
+      "today": "Bugun",
+      "week": "Hafta",
+      "month": "Oy",
+      "year": "Yil"
+    },
+    "kpi": {
+      "vehicles": "Avtomobillar",
+      "fuel": "Sotilgan yoqilgʻi",
+      "revenue": "Umumiy kirim",
+      "expenses": "Umumiy chiqim"
+    },
+    "fuelChart": {
+      "title": "Yoqilgʻi savdosi grafigi",
+      "subtitle": "Turlar boʻyicha savdo (soʻm)",
+      "lastWeek": "Soʻnggi 7 kun, turlar boʻyicha (soʻm)"
+    },
+    "share": {
+      "title": "Umumiy taqsimot",
+      "subtitle": "Yoqilgʻi turlari ulushi (soʻm)",
+      "center": "jami savdo"
+    },
+    "flow": {
+      "title": "Kirim va chiqim",
+      "subtitle": "Davr natijasi: {{net}}"
+    },
+    "expenses": {
+      "title": "Xarajatlar tarkibi",
+      "subtitle": "Davrdagi chiqimlar toifalar boʻyicha",
+      "empty": "Bu davrda xarajat yoʻq"
+    },
+    "table": {
+      "title": "Kunlik hisobot",
+      "monthlyTitle": "Oylik hisobot",
+      "date": "Sana",
+      "vehicles": "Avtomobillar",
+      "income": "Kirim",
+      "expense": "Chiqim",
+      "result": "Natija",
+      "total": "Jami"
+    },
+    "fuel": {
+      "title": "Yoqilgʻi",
+      "name": "Yoqilgʻi turi",
+      "quantity": "Miqdor",
+      "unit": "Birlik",
+      "amount": "Summa (soʻm)"
+    }
+  },
+  "cameras": {
+    "title": "Kamera nazorati",
+    "subtitle": "Avtomobillarni kuzatish va raqamni aniqlash",
+    "online": "Online · {{n}}/{{total}}",
+    "onlineShort": "Online",
+    "offline": "Offline",
+    "notConnectedShort": "Ulanmagan",
+    "select": "Kamerani tanlash",
+    "cameraName": "Kamera {{number}}",
+    "places": {
+      "entrance": "Kirish",
+      "pumps": "Kolonkalar",
+      "exit": "Chiqish"
+    },
+    "feed": "Kamera tasviri",
+    "feedLabel": "Kameradan jonli tasvir (namuna)",
+    "notConnected": "Kamera hali ulanmagan",
+    "notConnectedHint": "IP kamera yoki NVR/DVR ulanishi 8-bosqichda qoʻshiladi. Hozircha pastda mashina yozuvlari koʻrinadi.",
+    "offlineTitle": "Kamera bilan aloqa yoʻq",
+    "offlineHint": "Kamera oʻchirilgan yoki tarmoqqa ulanmagan.",
+    "detected": "Aniqlandi",
+    "stats": {
+      "today": "Bugungi avtomobillar",
+      "last": "Oxirgi kirgan",
+      "fuel": "Yoqilgʻi turi"
+    },
+    "events": {
+      "title": "Soʻnggi hodisalar",
+      "subtitle": "Bugun qayd etilgan avtomobillar",
+      "empty": "Bugun hali avtomobil qayd etilmagan",
+      "emptyHint": "Mashinalar boʻlimida sotuv kiritilgach, shu yerda chiqadi."
+    },
+    "archive": {
+      "title": "Kamera arxivi",
+      "subtitle": "Yozib olingan videolar",
+      "today": "Bugun",
+      "records": "{{n}} ta kamera",
+      "hours": "soat",
+      "watch": "Koʻrish",
+      "empty": "Arxiv hali yoʻq",
+      "emptyHint": "Kameralar ulangach (8-bosqich), videolar shu yerda saqlanadi."
+    }
+  },
+  "excel": {
+    "title": "Excel Manager",
+    "subtitle": "Hisobotlar jadvalda: tahrirlash, formulalar, import va eksport",
+    "import": "Import",
+    "export": "Eksport",
+    "importError": "Faylni oʻqib boʻlmadi. U .xlsx formatida ekanini tekshiring.",
+    "exportError": "Faylni yaratib boʻlmadi. Qayta urinib koʻring.",
+    "notConnected": "Maʼlumotlar bazasi ulanmagan — jadvallar boʻsh. Excel faylni import qilib ishlashingiz mumkin.",
+    "reset": "Asl holiga qaytarish",
+    "formulaBar": "{{cell}} katagi: qiymat yoki formula",
+    "sheetsLabel": "Varaqlar",
+    "addSheet": "Yangi varaq",
+    "newSheet": "Varaq {{number}}",
+    "month": "Oy",
+    "sheets": {
+      "daily": "Kunlik hisobot",
+      "monthly": "Oylik hisobot"
+    },
+    "tools": {
+      "bold": "Qalin (Ctrl+B)",
+      "italic": "Kursiv (Ctrl+I)",
+      "underline": "Tagiga chizilgan (Ctrl+U)",
+      "left": "Chapga",
+      "center": "Markazga",
+      "right": "Oʻngga"
+    },
+    "status": {
+      "sum": "Yigʻindi",
+      "average": "Oʻrtacha",
+      "count": "Soni"
+    },
+    "hint": "Formulalar: =SUM(B2:B31), =AVERAGE(C2:C31), =MIN, =MAX, =COUNT, + − * /. Oʻzgarishlar faqat shu oynada turadi — saqlab qolish uchun Excel faylga eksport qiling."
+  },
+  "admin": {
+    "title": "Admin panel",
+    "fullAccess": "Toʻliq ruxsat",
+    "refresh": "Yangilash",
+    "backToApp": "Ilovaga qaytish",
+    "lastChange": "Soʻnggi oʻzgarish: {{time}}",
+    "groups": {
+      "overview": "Umumiy",
+      "people": "Odamlar",
+      "sales": "Savdo va yoqilgʻi",
+      "finance": "Moliya",
+      "settings": "Sozlamalar"
+    },
+    "pages": {
+      "overview": "Boshqaruv paneli",
+      "system": "Tizim holati",
+      "users": "Foydalanuvchilar",
+      "employees": "Xodimlar",
+      "shifts": "Smenalar",
+      "roles": "Rollar va ruxsatlar",
+      "activity": "Faollik jurnali",
+      "sales": "Sotuvlar",
+      "fuelTypes": "Yoqilgʻi turlari",
+      "deliveries": "Yoqilgʻi qabuli",
+      "stock": "Rezervuar oʻlchovlari",
+      "cameras": "Kamera hodisalari",
+      "income": "Kirimlar",
+      "expenses": "Xarajatlar",
+      "cash": "Kassa",
+      "categories": "Moliya toifalari",
+      "settings": "Sozlamalar",
+      "station": "Shoxobcha"
+    },
+    "quick": {
+      "fuel": "Narx va turlar",
+      "sales": "Mashina va sotuv qoʻshish",
+      "employees": "Xodim qoʻshish",
+      "income": "Kirim yozish",
+      "expenses": "Xarajat yozish",
+      "settings": "Panel koʻrinishi"
+    },
+    "kpi": {
+      "users": "Jami foydalanuvchilar",
+      "pending": "Tasdiq kutmoqda"
+    },
+    "attention": {
+      "title": "Eʼtibor talab qiladi",
+      "none": "Hammasi joyida — kutilayotgan ish yoʻq",
+      "lowStock": "{{name}} kam qoldi"
+    },
+    "newest": {
+      "title": "Yangi foydalanuvchilar"
+    },
+    "latest": {
+      "title": "Soʻnggi oʻzgarishlar"
+    },
+    "users": {
+      "title": "Foydalanuvchilar",
+      "demoNote": "NAMUNA — bu odamlar haqiqiy emas. Oʻzgarishlar faqat ekranda koʻrinadi, hech qayerga saqlanmaydi.",
+      "statusFilter": "Holat boʻyicha",
+      "search": "Ism, email yoki telefon…",
+      "roleFilter": "Rol boʻyicha",
+      "allRoles": "Barcha rollar",
+      "sort": "Tartiblash",
+      "sorts": {
+        "newest": "Avval yangilar",
+        "oldest": "Avval eskilar",
+        "name": "Ism (A–Z)"
+      },
+      "empty": "Hech kim topilmadi",
+      "columns": {
+        "name": "Foydalanuvchi",
+        "phone": "Telefon",
+        "role": "Rol",
+        "status": "Holat",
+        "joined": "Qoʻshilgan"
+      },
+      "sub": "Kim tizimga kira oladi va qaysi rol bilan",
+      "statTotal": "Jami",
+      "statAdmins": "Administratorlar",
+      "open": "Ochish",
+      "pendingBadge": "Kutmoqda",
+      "howToSub": "Yangi akkaunt Supabase orqali yaratiladi, keyin shu yerda faollashtiriladi",
+      "access": "Kirish huquqi",
+      "accessHint": "Rol foydalanuvchi qaysi boʻlimlarni koʻrishini belgilaydi. Faol boʻlmagan foydalanuvchi tizimga kira olmaydi.",
+      "accessSaved": "Kirish huquqi saqlandi",
+      "canSignIn": "Tizimga kira oladi",
+      "cannotSignIn": "Tizimga kira olmaydi",
+      "selfNote": "Oʻzingizning rolingiz va faolligingizni oʻzgartira olmaysiz — boshqa administrator oʻzgartirishi kerak.",
+      "profile": "Profil",
+      "linkedEmployee": "Bogʻlangan xodim",
+      "noEmployee": "Xodim bogʻlanmagan",
+      "manageEmployees": "Xodimlar boʻlimi",
+      "recent": "Soʻnggi oʻzgarishlari",
+      "noRecent": "Bu foydalanuvchi hali hech narsa oʻzgartirmagan"
+    },
+    "roles": {
+      "note": "Bu jadval ilova menyusini koʻrsatadi. Haqiqiy himoya maʼlumotlar bazasida (RLS): ruxsati yoʻq odam brauzer orqali ham maʼlumotni ololmaydi.",
+      "modules": "Boʻlimlar",
+      "modulesHint": "Qaysi rol qaysi boʻlimni ochadi",
+      "actions": "Amallar",
+      "actionsHint": "Qaysi rol nimani qila oladi",
+      "allowed": "Ruxsat bor",
+      "denied": "Ruxsat yoʻq",
+      "can": {
+        "recordSales": "Mashina va sotuv kiritish",
+        "editRecords": "Yozuvni oʻzgartirish va oʻchirish",
+        "receiveFuel": "Yoqilgʻi qabul qilish",
+        "manageFuel": "Yoqilgʻi turlari, narxlar va oʻlchovlar",
+        "deleteFuelType": "Yoqilgʻi turini oʻchirish",
+        "manageUsers": "Foydalanuvchilar va admin panel"
+      },
+      "sub": "Har bir rol qaysi boʻlimni koʻradi va nima qila oladi",
+      "activeUsers": "faol foydalanuvchi"
+    },
+    "log": {
+      "title": "Faollik jurnali",
+      "subtitle": "Bazadagi har bir qoʻshish, oʻzgartirish va oʻchirish avtomatik yoziladi",
+      "tableFilter": "Jadval",
+      "allTables": "Barcha jadvallar",
+      "actionFilter": "Amal",
+      "allActions": "Barcha amallar",
+      "actions": {
+        "insert": "Qoʻshildi",
+        "update": "Oʻzgartirildi",
+        "delete": "Oʻchirildi"
+      },
+      "columns": {
+        "when": "Qachon",
+        "who": "Kim",
+        "action": "Amal",
+        "table": "Jadval",
+        "details": "Tafsilot"
+      },
+      "show": "Koʻrish",
+      "empty": "Hali yozuv yoʻq",
+      "emptyHint": "Maʼlumotlar kiritilgach, har bir oʻzgarish shu yerda koʻrinadi.",
+      "system": "Tizim",
+      "noDetails": "Koʻrsatiladigan tafsilot yoʻq",
+      "changedTo": "oʻzgardi:",
+      "userFilter": "Foydalanuvchi",
+      "allUsers": "Barcha foydalanuvchilar"
+    },
+    "tables": {
+      "profiles": "Foydalanuvchilar",
+      "station_settings": "Shoxobcha sozlamalari",
+      "fuel_categories": "Yoqilgʻi turlari",
+      "fuel_deliveries": "Yoqilgʻi qabuli",
+      "fuel_stock_counts": "Rezervuar oʻlchovlari",
+      "vehicles": "Mashinalar",
+      "fuel_transactions": "Yoqilgʻi sotuvlari",
+      "finance_categories": "Moliya toifalari",
+      "income": "Kirimlar",
+      "expenses": "Xarajatlar",
+      "cash_records": "Kassa yozuvlari",
+      "employees": "Xodimlar",
+      "shifts": "Smenalar",
+      "camera_events": "Kamera hodisalari",
+      "reports": "Saqlangan hisobotlar",
+      "audit_logs": "Faollik jurnali"
+    },
+    "system": {
+      "title": "Tizim holati",
+      "database": "Maʼlumotlar bazasi (Supabase)",
+      "connected": "Ulangan",
+      "notConfigured": "Ulanmagan — .env faylida Supabase manzili va kaliti yoʻq",
+      "migrations": "Migratsiyalar",
+      "checking": "Tekshirilmoqda…",
+      "migrationsOk": "Hisobot va admin funksiyalari ishlayapti",
+      "migrationMissing": "Yangi migratsiya ishga tushirilmagan (20261209120000_reports_and_admin.sql)",
+      "timeZone": "Vaqt mintaqasi",
+      "timeZoneValue": "Shoxobcha: {{station}} · Brauzer: {{browser}}",
+      "demo": "Namuna rejimi",
+      "demoOn": "Yoqilgan — raqamlar haqiqiy emas",
+      "demoOff": "Oʻchirilgan",
+      "tables": "Jadvallardagi yozuvlar",
+      "tablesHint": "Har bir jadvaldagi qatorlar soni",
+      "noTables": "Maʼlumot yoʻq",
+      "levels": {
+        "ok": "Joyida",
+        "warning": "Diqqat",
+        "error": "Xato"
+      },
+      "sub": "Baza, migratsiyalar va jadvallar holati"
+    },
+    "new": "YANGI",
+    "navLabel": "Admin panel menyusi",
+    "toggleMenu": "Menyuni yigʻish / ochish",
+    "refreshHint": "Raqamlarni qayta yuklash",
+    "theme": {
+      "label": "Mavzu",
+      "light": "Yorugʻ",
+      "dark": "Qorongʻi",
+      "system": "Qurilma boʻyicha"
+    },
+    "dash": {
+      "greeting": {
+        "night": "Xayrli tun, {{name}}",
+        "morning": "Xayrli tong, {{name}}",
+        "afternoon": "Xayrli kun, {{name}}",
+        "evening": "Xayrli kech, {{name}}"
+      },
+      "summary": "Soʻnggi 7 kunda {{vehicles}} ta mashina va {{changes}} ta oʻzgarish",
+      "waiting": "{{n}} ta foydalanuvchi tasdiq kutmoqda",
+      "nothingWaiting": "kutilayotgan ish yoʻq",
+      "noChange": "Oʻzgarishsiz",
+      "new": "Yangi",
+      "deltaHint": "Oldingi 7 kunga nisbatan",
+      "kpiVehicles": "Mashinalar (7 kun)",
+      "kpiVehiclesSub": "Bugun: {{today}} · 14 kunda: {{total}}",
+      "kpiRevenue": "Yoqilgʻi savdosi (7 kun)",
+      "kpiRevenueSub": "Bugun: {{today}} soʻm",
+      "kpiUsersSub": "Faol: {{active}} · Kutmoqda: {{pending}}",
+      "pendingBadge": "{{n}} kutmoqda",
+      "kpiChanges": "Oʻzgarishlar (7 kun)",
+      "kpiChangesSub": "Bugun: {{today}}",
+      "activity": "Faollik",
+      "activitySub": "Soʻnggi 14 kun, kunlar boʻyicha",
+      "both": "Ikkalasi",
+      "seriesVehicles": "Mashinalar",
+      "seriesChanges": "Oʻzgarishlar",
+      "team": "Jamoa",
+      "teamSub": "Faol foydalanuvchilar rollar boʻyicha",
+      "activeUsers": "faol",
+      "activeShare": "Faollar ulushi",
+      "allClear": "Hammasi joyida",
+      "pendingTitle": "{{n}} ta foydalanuvchi tasdiq kutmoqda",
+      "review": "Koʻrib chiqish",
+      "receive": "Qabul qilish",
+      "tanks": "Rezervuarlar",
+      "tanksSub": "Qoldiq va sigʻimga nisbatan",
+      "noTank": "sigʻim yoʻq",
+      "quick": "Tezkor amallar",
+      "newestSub": "Oxirgi roʻyxatdan oʻtganlar",
+      "allUsers": "Hammasi",
+      "latestSub": "Bazadagi soʻnggi qoʻshish, oʻzgartirish va oʻchirishlar",
+      "allActivity": "Jurnal"
+    },
+    "settings": {
+      "sub": "Admin panel koʻrinishi — faqat shu brauzerda saqlanadi",
+      "appearance": "Koʻrinish",
+      "appearanceSub": "Yorugʻ, qorongʻi yoki qurilmangiz mavzusi",
+      "layout": "Joylashuv",
+      "layoutSub": "Zichlik, matn oʻlchami va menyu",
+      "density": "Zichlik",
+      "densitySub": "Jadval va kartalar orasidagi boʻsh joy",
+      "comfortable": "Qulay",
+      "compact": "Zich",
+      "text": "Matn oʻlchami",
+      "textSub": "Koʻzga qulay boʻlishi uchun kattaroq matn",
+      "textDefault": "Oddiy",
+      "textLarge": "Katta",
+      "sidebar": "Chap menyuni koʻrsatish",
+      "sidebarSub": "Oʻchirilsa, menyu yigʻiladi (tepadagi tugma bilan ochiladi)",
+      "newBadges": "“YANGI” belgilari",
+      "newBadgesSub": "Menyudagi yangi boʻlimlar yonidagi belgi",
+      "motion": "Kam harakat",
+      "motionSub": "Animatsiyalarni oʻchiradi",
+      "behaviour": "Ishlash tartibi",
+      "behaviourSub": "Panel qaysi sahifada ochilishi va raqamlar yangilanishi",
+      "startPage": "Boshlangʻich sahifa",
+      "startPageSub": "Admin panel ochilganda koʻrinadigan boʻlim",
+      "refresh": "Raqamlarni yangilash",
+      "refreshSub": "Raqamlar avtomatik qayta yuklanadi (oyna ochiq boʻlsa)",
+      "refreshOff": "Oʻchiq",
+      "everyMinutes": "Har {{n}} daqiqada",
+      "site": "Sayt sozlamalari",
+      "siteSub": "Shoxobcha, yoqilgʻi, toifalar va ruxsatlar",
+      "links": {
+        "station": "Nomi, manzili, telefoni, STIR",
+        "fuelTypes": "Turlar, narxlar va sigʻim",
+        "categories": "Kirim va xarajat toifalari",
+        "roles": "Kim nimani koʻradi",
+        "system": "Baza va migratsiyalar",
+        "activity": "Kim nimani oʻzgartirdi"
+      },
+      "account": "Hisob",
+      "accountSub": "Siz shu akkaunt bilan kirgansiz",
+      "reset": "Sozlamalarni tiklash",
+      "resetDone": "Panel sozlamalari asl holiga qaytdi",
+      "stationSub": "Hisobot va cheklarda koʻrinadigan maʼlumotlar",
+      "stationCardSub": "Hisobotlar va Excel fayllar sarlavhasida chiqadi"
+    },
+    "crud": {
+      "records": "Yozuvlar",
+      "count": "Topildi: {{n}}",
+      "search": "Qidirish…",
+      "filter": "Saralash",
+      "noMatch": "Qidiruv boʻyicha hech narsa topilmadi",
+      "created": "Qoʻshildi",
+      "updated": "Saqlandi",
+      "deleted": "Oʻchirildi",
+      "deleteTitle": "Oʻchirilsinmi?",
+      "deleteBody": "“{{name}}” butunlay oʻchiriladi. Bu amalni qaytarib boʻlmaydi.",
+      "demoNote": "NAMUNA — maʼlumotlar haqiqiy emas. Qoʻshish va oʻzgartirishlar faqat ekranda koʻrinadi, bazaga yozilmaydi.",
+      "active": "Faol",
+      "inactive": "Faol emas",
+      "none": "— Tanlanmagan —",
+      "total": "Jami",
+      "today": "Bugun",
+      "thisMonth": "Shu oy",
+      "categories": "Toifalar",
+      "needCategories": "Avval “Moliya toifalari” boʻlimida toifa qoʻshing"
+    },
+    "f": {
+      "fullName": "Toʻliq ism",
+      "jobTitle": "Lavozimi",
+      "phone": "Telefon",
+      "hiredOn": "Ishga kirgan sana",
+      "account": "Tizimdagi akkaunt",
+      "accountHint": "Xodim tizimga kirsa — uning akkauntini tanlang",
+      "activeEmployee": "Hozir ishlayapti",
+      "notes": "Izoh",
+      "employee": "Xodim",
+      "status": "Holat",
+      "scheduledStart": "Reja: boshlanishi",
+      "scheduledEnd": "Reja: tugashi",
+      "openedAt": "Ochilgan vaqt",
+      "closedAt": "Yopilgan vaqt",
+      "plan": "Reja",
+      "when": "Vaqt",
+      "plate": "Davlat raqami",
+      "vehicleType": "Mashina turi",
+      "fuel": "Yoqilgʻi",
+      "quantity": "Miqdor",
+      "amount": "Summa (soʻm)",
+      "amountHint": "Boʻsh qoldirilsa — miqdor × narx",
+      "paymentMethod": "Toʻlov usuli",
+      "nameUz": "Nomi (oʻzbekcha)",
+      "nameRu": "Nomi (ruscha)",
+      "name": "Nomi",
+      "kind": "Turi",
+      "unit": "Oʻlchov birligi",
+      "price": "Narxi (1 birlik, soʻm)",
+      "capacity": "Rezervuar sigʻimi",
+      "capacityHint": "Boʻsh qoldirilsa — “kam qoldi” ogohlantirishi chiqmaydi",
+      "color": "Rang",
+      "colorN": "{{n}}-rang",
+      "sortOrder": "Tartib raqami",
+      "activeFuel": "Sotuvda bor",
+      "unitCost": "Birlik narxi (soʻm)",
+      "totalCost": "Jami narxi (soʻm)",
+      "totalCostHint": "Biri yozilsa, ikkinchisi hisoblanadi",
+      "supplier": "Yetkazib beruvchi",
+      "document": "Hujjat raqami",
+      "measured": "Oʻlchangan qoldiq",
+      "measuredHint": "Hisobdagi qoldiq va farq avtomatik hisoblanadi",
+      "book": "Hisobdagi qoldiq",
+      "difference": "Farq",
+      "category": "Toifa",
+      "description": "Tavsif",
+      "cashType": "Yozuv turi",
+      "type": "Turi",
+      "activeCategory": "Ishlatilmoqda",
+      "camera": "Kamera",
+      "eventType": "Hodisa turi",
+      "detectedPlate": "Kamera oʻqigan raqam",
+      "correctedPlate": "Tuzatilgan raqam",
+      "correctedHint": "Kamera xato oʻqigan boʻlsa",
+      "source": "Manba"
+    },
+    "enums": {
+      "shift": {
+        "scheduled": "Rejalashtirilgan",
+        "open": "Ochiq",
+        "closed": "Yopilgan",
+        "cancelled": "Bekor qilingan"
+      },
+      "cash": {
+        "opening": "Kun boshidagi qoldiq",
+        "closing": "Kun oxiridagi qoldiq",
+        "cash_in": "Kassaga kirim",
+        "cash_out": "Kassadan chiqim"
+      },
+      "finance": {
+        "income": "Kirim",
+        "expense": "Xarajat"
+      },
+      "camera": {
+        "vehicle_arrival": "Mashina keldi",
+        "vehicle_departure": "Mashina ketdi",
+        "motion": "Harakat",
+        "camera_offline": "Kamera uzildi",
+        "camera_online": "Kamera ulandi",
+        "other": "Boshqa"
+      },
+      "cameraStatus": {
+        "new": "Yangi",
+        "confirmed": "Tasdiqlangan",
+        "dismissed": "Rad etilgan"
+      },
+      "source": {
+        "camera": "Kamera",
+        "manual": "Qoʻlda"
+      }
+    },
+    "valid": {
+      "shiftNeedsStart": "Rejalashtirilgan smena uchun boshlanish vaqtini yozing",
+      "shiftNeedsOpen": "Ochiq yoki yopilgan smena uchun ochilgan vaqtni yozing",
+      "shiftNeedsClose": "Yopilgan smena uchun yopilgan vaqtni yozing",
+      "endAfterStart": "Tugash vaqti boshlanishidan keyin boʻlishi kerak"
+    },
+    "res": {
+      "employees": {
+        "title": "Xodimlar",
+        "sub": "Shoxobchada ishlaydigan odamlar",
+        "add": "Xodim qoʻshish",
+        "new": "Yangi xodim",
+        "edit": "Xodimni tahrirlash",
+        "empty": "Hali xodim qoʻshilmagan",
+        "statTotal": "Jami xodimlar",
+        "statLinked": "Akkaunti bor",
+        "statLinkedSub": "tizimga kira oladi"
+      },
+      "shifts": {
+        "title": "Smenalar",
+        "sub": "Ish jadvali: kim, qachon ishlaydi",
+        "add": "Smena qoʻshish",
+        "new": "Yangi smena",
+        "edit": "Smenani tahrirlash",
+        "empty": "Hali smena yoʻq",
+        "statOpen": "Hozir ochiq",
+        "statToday": "Bugungi smenalar"
+      },
+      "sales": {
+        "title": "Sotuvlar",
+        "sub": "Kelgan mashinalar va quyilgan yoqilgʻi (soʻnggi 90 kun)",
+        "add": "Sotuv qoʻshish",
+        "new": "Yangi sotuv",
+        "edit": "Sotuvni tahrirlash",
+        "empty": "Hali sotuv yoʻq",
+        "statVehicles": "Bugun mashinalar",
+        "statRevenue": "Bugungi savdo",
+        "statMonth": "Shu oy savdosi",
+        "statRows": "Yozuvlar",
+        "statRowsSub": "soʻnggi 90 kun"
+      },
+      "fuelTypes": {
+        "title": "Yoqilgʻi turlari",
+        "sub": "Turlar, narxlar va rezervuar sigʻimi",
+        "add": "Tur qoʻshish",
+        "new": "Yangi yoqilgʻi turi",
+        "edit": "Yoqilgʻi turini tahrirlash",
+        "empty": "Hali yoqilgʻi turi yoʻq",
+        "statTotal": "Jami turlar",
+        "statTanks": "Sigʻimi kiritilgan"
+      },
+      "deliveries": {
+        "title": "Yoqilgʻi qabuli",
+        "sub": "Yetkazib berilgan yoqilgʻi va narxi",
+        "add": "Qabul qoʻshish",
+        "new": "Yangi qabul",
+        "edit": "Qabulni tahrirlash",
+        "empty": "Hali qabul yoʻq",
+        "statMonth": "Shu oy qabullar",
+        "statCost": "Shu oy summasi",
+        "statSuppliers": "Yetkazib beruvchilar"
+      },
+      "stock": {
+        "title": "Rezervuar oʻlchovlari",
+        "sub": "Haqiqiy qoldiq oʻlchovlari va farqlar",
+        "add": "Oʻlchov qoʻshish",
+        "new": "Yangi oʻlchov",
+        "edit": "Oʻlchov",
+        "empty": "Hali oʻlchov yoʻq"
+      },
+      "income": {
+        "title": "Kirimlar",
+        "sub": "Yoqilgʻidan tashqari tushumlar",
+        "add": "Kirim qoʻshish",
+        "new": "Yangi kirim",
+        "edit": "Kirimni tahrirlash",
+        "empty": "Hali kirim yoʻq"
+      },
+      "expenses": {
+        "title": "Xarajatlar",
+        "sub": "Ish haqi, kommunal, taʼmir va boshqa xarajatlar",
+        "add": "Xarajat qoʻshish",
+        "new": "Yangi xarajat",
+        "edit": "Xarajatni tahrirlash",
+        "empty": "Hali xarajat yoʻq"
+      },
+      "cash": {
+        "title": "Kassa",
+        "sub": "Kassa qoldigʻi, kirim va chiqimlari",
+        "add": "Yozuv qoʻshish",
+        "new": "Yangi kassa yozuvi",
+        "edit": "Kassa yozuvini tahrirlash",
+        "empty": "Hali kassa yozuvi yoʻq",
+        "statClosing": "Oxirgi qoldiq",
+        "statIn": "Shu oy kirim",
+        "statOut": "Shu oy chiqim"
+      },
+      "categories": {
+        "title": "Moliya toifalari",
+        "sub": "Kirim va xarajatlar qaysi toifaga yoziladi",
+        "add": "Toifa qoʻshish",
+        "new": "Yangi toifa",
+        "edit": "Toifani tahrirlash",
+        "empty": "Hali toifa yoʻq"
+      },
+      "cameras": {
+        "title": "Kamera hodisalari",
+        "sub": "Kamera qayd etgan mashinalar va hodisalar",
+        "add": "Hodisa qoʻshish",
+        "new": "Yangi hodisa",
+        "edit": "Hodisani tahrirlash",
+        "empty": "Hali hodisa yoʻq",
+        "statNew": "Koʻrib chiqilmagan"
+      }
+    }
+  }
+}

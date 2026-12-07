@@ -1,0 +1,68 @@
+import { Suspense, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Outlet, useLocation } from 'react-router'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { usePersistentBoolean } from '@/lib/usePersistentBoolean'
+import { BackgroundGlow } from './BackgroundGlow'
+import { BottomNav } from './BottomNav'
+import { Header } from './Header'
+import { Sidebar } from './Sidebar'
+
+/** Sahifa kodi yuklanayotganda ko'rinadigan oddiy "skelet" */
+export function PageLoader() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <Skeleton className="h-36 w-full rounded-2xl" />
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-32 rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Ilovaning umumiy ko'rinishi:
+ *  - kompyuterda: chapda shisha sidebar, tepada qidiruv paneli
+ *  - telefon/planshetda: tepada sarlavha, pastda "+" tugmali menyu
+ * Har bir sahifa <Outlet /> o'rniga chiziladi.
+ */
+export function AppLayout() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const [collapsed, setCollapsed] = usePersistentBoolean('zapravka.sidebarCollapsed', false)
+
+  // Boshqa sahifaga o'tilganda tepadan boshlansin
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return (
+    <div className="relative isolate flex min-h-dvh">
+      <BackgroundGlow />
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        {t('common.skipToContent')}
+      </a>
+
+      <Sidebar collapsed={collapsed} />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed(!collapsed)} />
+        <main
+          id="main"
+          className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-4 pb-32 sm:px-6 lg:px-6 lg:pt-1 lg:pb-8 print:p-0"
+        >
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
+
+      <BottomNav />
+    </div>
+  )
+}
