@@ -4,7 +4,7 @@
 // Brauzerda bajarib bo'lmaydigan (maxfiy kalit talab qiladigan) ishlar:
 //   create        — yangi foydalanuvchi: email, parol, ism, telefon, rol, faolligi
 //   resetPassword — foydalanuvchiga yangi parol berish
-//   delete        — akkauntni butunlay o'chirish
+//   delete        — akkauntni butunlay o'chirish (xodim yoki mijoz)
 //
 // Faqat FAOL ADMIN chaqira oladi: har bir so'rovda chaqirgan odamning tokeni
 // tekshiriladi va uning profilidagi rol bazadan o'qiladi. Admin 2FA kodi bilan
@@ -144,18 +144,32 @@ Deno.serve(async (request) => {
       password,
       email_confirm: true,
       user_metadata: { full_name: fullName },
+      // Xodim belgisi: baza bu akkauntni mijoz emas, xodim qilib yaratadi
+      // (supabase/migrations/20261213120000_customers_branches.sql). Uni faqat server kaliti
+      // qo'ya oladi — saytda ro'yxatdan o'tgan odam o'zini xodim qilib ko'rsata olmaydi.
+      app_metadata: { zapravka_staff: true },
     })
     if (error || !created.user) {
       const exists = /already|registered|exists/i.test(error?.message ?? '')
       return reply({ error: exists ? 'EMAIL_TAKEN' : 'CREATE_FAILED' }, exists ? 409 : 500)
     }
 
-    // Profilni bazaning o'zi yaratadi (faol emas operator) — rol va ma'lumotlarni qo'yamiz
-    const { error: profileError } = await admin
-      .from('profiles')
-      .update({ full_name: fullName || email.split('@')[0], phone, role, is_active: isActive })
-      .eq('id', created.user.id)
+    // Profilni bazaning o'zi yaratadi (faol emas operator) — rol va ma'lumotlarni qo'yamiz.
+    // Baza hali eski bo'lsa ham ishlashi uchun: profil bo'lmasa — yaratamiz, mijoz yozuvi
+    // paydo bo'lgan bo'lsa — olib tashlaymiz (bu odam xodim).
+    const { error: profileError } = await admin.from('profiles').upsert(
+      {
+        id: created.user.id,
+        email,
+        full_name: fullName || email.split('@')[0],
+        phone,
+        role,
+        is_active: isActive,
+      },
+      { onConflict: 'id' },
+    )
     if (profileError) return reply({ error: 'PROFILE_FAILED', userId: created.user.id }, 500)
+    await admin.from('customers').delete().eq('id', created.user.id)
 
     return reply({ ok: true, userId: created.user.id })
   }

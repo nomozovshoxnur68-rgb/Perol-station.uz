@@ -5,10 +5,11 @@
  *   /login          — kirish sahifasi (hamma uchun ochiq)
  *   /admin/...     — admin panel (faqat administrator, AdminRoute)
  *   /kassa, /terminal, /rahbar — kassir/ega panellari (PanelRoute, admin panel uslubida)
+ *   /mijoz/...     — oddiy foydalanuvchi (mijoz) paneli: 3 ta bo'lim (CustomerRoute)
  *   /  va boshqalar — faqat tizimga kirgan faol foydalanuvchilar uchun (RequireAuth);
  *                     har bir bo'lim foydalanuvchi roliga qarab ochiladi (RequireModule)
  */
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
@@ -16,8 +17,11 @@ import { RequireModule } from '@/features/auth/RequireModule'
 import { ComingSoonPage, type ModuleKey } from '@/features/modules/ComingSoonPage'
 import { RequirePanel } from '@/features/panels/RequirePanel'
 import { AdminRoute } from './AdminRoute'
+import { CustomerRoute } from './CustomerRoute'
 import {
   AdminActivityPage,
+  AdminBranchesPage,
+  AdminCustomersPage,
   AdminDailyPage,
   AdminDashboardPage,
   AdminResourcePage,
@@ -28,6 +32,9 @@ import {
   AdminSystemPage,
   AdminUsersPage,
   CamerasPage,
+  CustomerHomePage,
+  CustomerLocationsPage,
+  CustomerPricesPage,
   DashboardPage,
   ExcelPage,
   FinancePage,
@@ -39,7 +46,7 @@ import {
   TerminalPage,
   VehiclesPage,
 } from './lazyPages'
-import { ADMIN_PATH, isPanelKey, NAV_ITEMS } from './navigation'
+import { ADMIN_PATH, CUSTOMER_PATH, isPanelKey, NAV_ITEMS } from './navigation'
 import { NotFoundPage } from './NotFoundPage'
 import { PanelRoute } from './PanelRoute'
 import { RouteErrorPage } from './RouteErrorPage'
@@ -128,6 +135,8 @@ const adminRoutes: RouteObject[] = [
   { path: 'station', element: <AdminStationPage /> },
   { path: 'system', element: <AdminSystemPage /> },
   { path: 'security', element: <AdminSecurityPage /> },
+  { path: 'branches', element: <AdminBranchesPage /> },
+  { path: 'customers', element: <AdminCustomersPage /> },
   { path: '*', element: <NotFoundPage /> },
 ]
 
@@ -161,6 +170,14 @@ const panelRoutes: RouteObject[] = [
   },
 ]
 
+/** Mijoz paneli (/mijoz/...) — faqat shu 3 ta sahifa, boshqa manzillar bosh sahifaga qaytadi */
+const customerRoutes: RouteObject[] = [
+  { index: true, element: <CustomerHomePage /> },
+  { path: 'narxlar', element: <CustomerPricesPage /> },
+  { path: 'manzillar', element: <CustomerLocationsPage /> },
+  { path: '*', element: <Navigate to={CUSTOMER_PATH} replace /> },
+]
+
 /** Hali qurilmagan bo'limlar — keyingi bosqichlarda haqiqiy sahifalar bilan almashadi */
 const comingSoonRoutes: RouteObject[] = NAV_ITEMS.filter(
   (item) =>
@@ -183,6 +200,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: ADMIN_PATH, element: <AdminRoute />, children: adminRoutes },
       { element: <PanelRoute />, children: panelRoutes },
+      { path: CUSTOMER_PATH, element: <CustomerRoute />, children: customerRoutes },
       {
         path: '/',
         element: <AppLayout />,

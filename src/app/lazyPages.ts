@@ -127,3 +127,41 @@ export const TerminalPage = lazy(() =>
 export const RahbarPage = lazy(() =>
   import('@/features/panels/RahbarPage').then((module) => ({ default: module.RahbarPage })),
 )
+
+// Admin → Filiallar va narxlar, Mijozlar
+export const AdminBranchesPage = lazy(() =>
+  import('@/features/admin/AdminBranchesPage').then((module) => ({
+    default: module.AdminBranchesPage,
+  })),
+)
+
+export const AdminCustomersPage = lazy(() =>
+  import('@/features/admin/AdminCustomersPage').then((module) => ({
+    default: module.AdminCustomersPage,
+  })),
+)
+
+// Mijoz (oddiy foydalanuvchi) paneli — faqat 3 ta bo'lim
+export const CustomerLayout = lazy(() =>
+  import('@/features/customer/CustomerLayout').then((module) => ({
+    default: module.CustomerLayout,
+  })),
+)
+
+export const CustomerHomePage = lazy(() =>
+  import('@/features/customer/CustomerHomePage').then((module) => ({
+    default: module.CustomerHomePage,
+  })),
+)
+
+export const CustomerPricesPage = lazy(() =>
+  import('@/features/customer/CustomerPricesPage').then((module) => ({
+    default: module.CustomerPricesPage,
+  })),
+)
+
+export const CustomerLocationsPage = lazy(() =>
+  import('@/features/customer/CustomerLocationsPage').then((module) => ({
+    default: module.CustomerLocationsPage,
+  })),
+)

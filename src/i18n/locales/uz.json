@@ -239,12 +239,12 @@
     "password": "Parol",
     "submit": "Kirish",
     "submitting": "Kirilmoqda…",
-    "noAccount": "Akkauntni faqat administrator yaratadi. Parolingizni unutsangiz, administratorga murojaat qiling.",
+    "noAccount": "Akkauntingiz yoʻqmi? “Roʻyxatdan oʻtish” ni bosing yoki Google orqali kiring. Xodimlar akkauntini administrator yaratadi.",
     "logout": "Chiqish",
     "userMenu": "Foydalanuvchi menyusi",
     "errors": {
       "invalidCredentials": "Email yoki parol notoʻgʻri.",
-      "emailNotConfirmed": "Email hali tasdiqlanmagan. Administratorga murojaat qiling.",
+      "emailNotConfirmed": "Email hali tasdiqlanmagan. Pochtangizga kelgan xatdagi havolani bosing.",
       "rateLimited": "Juda koʻp urinish boʻldi. Bir necha daqiqadan keyin qayta urinib koʻring.",
       "network": "Serverga ulanib boʻlmadi. Internet aloqasini tekshiring.",
       "unknown": "Kirib boʻlmadi. Birozdan keyin qayta urinib koʻring."
@@ -300,6 +300,37 @@
       "text": "Uzoq vaqt hech narsa bosilmadi. {{seconds}} soniyadan keyin xavfsizlik uchun tizimdan chiqasiz.",
       "stay": "Davom etish",
       "loggedOut": "Uzoq vaqt faol boʻlmaganingiz uchun xavfsizlik maqsadida tizimdan chiqarildingiz. Qayta kiring."
+    },
+    "heroText": "Mijozlar uchun: yoqilgʻi narxlari, bosim, ish vaqti va filiallar manzili. Xodimlar uchun: shoxobcha boshqaruvi.",
+    "modes": "Kirish yoki roʻyxatdan oʻtish",
+    "or": "yoki",
+    "google": {
+      "button": "Google orqali kirish",
+      "off": "Google orqali kirish hali yoqilmagan",
+      "failed": "Google orqali kirib boʻlmadi: {{reason}}"
+    },
+    "signup": {
+      "tab": "Roʻyxatdan oʻtish",
+      "title": "Yangi akkaunt",
+      "subtitle": "Ismingiz, email va parol kiriting",
+      "fullName": "Ismingiz",
+      "confirm": "Parolni takrorlang",
+      "passwordHint": "Kamida {{min}} ta belgi: harf va raqam",
+      "submit": "Roʻyxatdan oʻtish",
+      "submitting": "Yaratilmoqda…",
+      "sentTitle": "Emailingizni tasdiqlang",
+      "sentText": "{{email}} manziliga xat yubordik. Xatdagi havolani bosing — shundan keyin kira olasiz. Xat kelmasa, “Spam” papkasini ham koʻring.",
+      "toSignIn": "Kirish sahifasiga",
+      "closed": "Roʻyxatdan oʻtish hozircha yopiq. Google orqali kiring yoki keyinroq urinib koʻring.",
+      "errors": {
+        "emailTaken": "Bu email bilan akkaunt allaqachon bor. “Kirish” boʻlimidan kiring.",
+        "weakPassword": "Parol juda oddiy. Harf va raqamlardan iborat uzunroq parol tanlang.",
+        "signupDisabled": "Roʻyxatdan oʻtish hozircha yopiq.",
+        "invalidEmail": "Email notoʻgʻri yozilgan.",
+        "rateLimited": "Juda koʻp urinish boʻldi. Bir necha daqiqadan keyin qayta urinib koʻring.",
+        "network": "Serverga ulanib boʻlmadi. Internet aloqasini tekshiring.",
+        "unknown": "Akkaunt yaratib boʻlmadi. Birozdan keyin qayta urinib koʻring."
+      }
     }
   },
   "roles": {
@@ -363,7 +394,9 @@
     "meterHasLater": "Bu kolonkada keyingi yozuv bor — faqat eng oxirgi koʻrsatkichni tuzatish mumkin.",
     "pumpUnavailable": "Kolonka topilmadi, faol emas yoki boshqa yoqilgʻi turiga tegishli.",
     "reasonRequired": "Sababini yozing (kamida 3 ta belgi).",
-    "notFound": "Yozuv topilmadi — u oʻchirilgan boʻlishi mumkin. Sahifani yangilang."
+    "notFound": "Yozuv topilmadi — u oʻchirilgan boʻlishi mumkin. Sahifani yangilang.",
+    "plateTaken": "Bu raqam boshqa akkauntga qoʻshilgan. Mashina sizniki boʻlsa, shoxobcha administratoriga murojaat qiling.",
+    "tooManyPlates": "Eng koʻpi bilan 5 ta mashina raqami qoʻshish mumkin."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -415,7 +448,7 @@
       "addTitle": "Yangi foydalanuvchi qoʻshish",
       "addStep1": "Supabase saytida loyihangizni oching → Authentication → Users → Add user → Create new user.",
       "addStep2": "Email va vaqtinchalik parol yozing, “Auto Confirm User” belgisini qoʻying va yarating.",
-      "addStep3": "Shu sahifani yangilang: yangi foydalanuvchi “Tasdiqlanmagan” boʻlib chiqadi — unga rol tanlab, faol qiling.",
+      "addStep3": "Supabase saytida yaratilgan akkaunt avval Admin → Mijozlar roʻyxatiga tushadi: u yerda “Xodim qilish” ni bosing. Keyin shu sahifada rol tanlab, faol qiling.",
       "addNote": "Xavfsizlik uchun yangi akkauntlar avtomatik faol boʻlmaydi. Foydalanuvchi birinchi kirgach, parolini Sozlamalar → Profil boʻlimida oʻzgartirsin.",
       "roleAdminOnly": "Rolni faqat administrator oʻzgartiradi",
       "ownerNote": "Siz xodimlarni faollashtirishingiz yoki vaqtincha toʻxtatishingiz mumkin. Rol va ruxsatlarni administrator belgilaydi.",
@@ -801,7 +834,8 @@
       "people": "Odamlar",
       "sales": "Savdo va yoqilgʻi",
       "finance": "Moliya",
-      "settings": "Sozlamalar"
+      "settings": "Sozlamalar",
+      "clients": "Mijozlar uchun"
     },
     "pages": {
       "overview": "Boshqaruv paneli",
@@ -824,7 +858,9 @@
       "station": "Shoxobcha",
       "daily": "Kunlik hisob",
       "excel": "Excel",
-      "security": "Xavfsizlik"
+      "security": "Xavfsizlik",
+      "branches": "Filiallar va narxlar",
+      "customers": "Mijozlar"
     },
     "quick": {
       "fuel": "Narx va turlar",
@@ -1510,8 +1546,8 @@
         "open": "Ochish",
         "items": {
           "signups": {
-            "title": "Roʻyxatdan oʻtish yopiq",
-            "text": "Authentication → Sign In / Providers → “Allow new users to sign up” — OʻCHIQ boʻlsin. Akkauntni faqat siz yaratasiz."
+            "title": "Roʻyxatdan oʻtish yoqilgan",
+            "text": "Authentication → Sign In / Providers → “Allow new users to sign up” — YONIQ boʻlsin. Yangi akkaunt faqat mijoz boʻladi va ichki maʼlumotlarni koʻrmaydi. Xodim akkauntini Foydalanuvchilar boʻlimida siz yaratasiz."
           },
           "password": {
             "title": "Kuchli parol talabi",
@@ -1532,9 +1568,120 @@
           "advisor": {
             "title": "Xavfsizlik maslahatchisi",
             "text": "Advisors → Security Advisor: qizil (ERROR) ogohlantirish qolmasin."
+          },
+          "google": {
+            "title": "Google orqali kirish",
+            "text": "Authentication → Sign In / Providers → Google: Google Cloud’dan olingan Client ID va Client Secret’ni yozib, Enable qiling."
           }
         }
       }
+    },
+    "branches": {
+      "sub": "Manzil, ish vaqti, yoqilgʻi narxi va bosimi — mijozlar shu yerda kiritilganini koʻradi",
+      "preview": "Mijoz koʻrinishi",
+      "add": "Filial qoʻshish",
+      "edit": "Filialni oʻzgartirish",
+      "formSub": "Mijozlar filial nomi, manzili, ish vaqti va holatini koʻradi.",
+      "nameUz": "Nomi (oʻzbekcha)",
+      "nameRu": "Nomi (ruscha, ixtiyoriy)",
+      "namePlaceholder": "Masalan: Markaziy shoxobcha",
+      "addressUz": "Manzil (oʻzbekcha)",
+      "addressRu": "Manzil (ruscha, ixtiyoriy)",
+      "location": "Xaritadagi joylashuv",
+      "locationPlaceholder": "Google/Yandex xarita havolasi yoki 41.311081, 69.240562",
+      "locationHint": "Google Maps’da joyni bosib, “Ulashish” havolasini nusxalang va shu yerga qoʻying — yoki koordinatalarni yozing.",
+      "locationOk": "Topildi: {{coords}}",
+      "locationInvalid": "Joylashuvni tushunib boʻlmadi. Xarita havolasini yoki “kenglik, uzunlik” koordinatalarini kiriting.",
+      "myLocation": "Mening joylashuvim",
+      "checkOnMap": "Xaritada tekshirish",
+      "geoDenied": "Joylashuvga ruxsat berilmadi. Brauzerda ruxsat bering yoki xarita havolasini qoʻying.",
+      "geoUnavailable": "Joylashuvni aniqlab boʻlmadi. Xarita havolasini qoʻying.",
+      "phone": "Telefon (ixtiyoriy)",
+      "order": "Tartib raqami",
+      "is24h": "24 soat ochiq",
+      "is24hHint": "Kecha-kunduz ishlaydi — ochilish va yopilish vaqti kerak emas",
+      "opensAt": "Ochiladi",
+      "closesAt": "Yopiladi",
+      "overnightHint": "Yopilish ochilishdan oldin boʻlsa (masalan 06:00–02:00), tungi ish deb hisoblanadi.",
+      "hoursSame": "Ochilish va yopilish vaqti bir xil boʻlmasin.",
+      "daysOff": "Dam olish kunlari",
+      "daysOffHint": "Belgilangan kunlarda filial yopiq deb koʻrsatiladi.",
+      "statusMode": "Holat",
+      "modes": {
+        "auto": "Ish vaqtiga qarab",
+        "open": "Ochiq",
+        "closed": "Yopiq"
+      },
+      "modeSet": {
+        "auto": "Holat endi ish vaqtiga qarab koʻrsatiladi",
+        "open": "Filial “Ochiq” deb belgilandi",
+        "closed": "Filial “Yopiq” deb belgilandi"
+      },
+      "note": "Mijozlarga izoh (ixtiyoriy)",
+      "notePlaceholder": "Masalan: Taʼmirlash ishlari, 15:00 da ochiladi",
+      "isMain": "Asosiy filial",
+      "isMainHint": "Mijoz bosh sahifasida birinchi boʻlib koʻrinadi",
+      "isActive": "Mijozlarga koʻrinadi",
+      "isActiveHint": "Oʻchirilsa, filial faqat admin panelda qoladi",
+      "saved": "Filial saqlandi",
+      "created": "Filial qoʻshildi",
+      "duplicate": "Bunday nomli filial allaqachon bor.",
+      "deleteTitle": "“{{name}}” filialini oʻchirasizmi?",
+      "deleteBody": "Filial va undagi barcha narxlar oʻchiriladi. Bu amalni qaytarib boʻlmaydi.",
+      "deleted": "Filial oʻchirildi",
+      "empty": "Hali filial qoʻshilmagan. Birinchi filialni qoʻshing — mijozlar uning manzili, ish vaqti va narxlarini koʻradi.",
+      "hidden": "Yashirin",
+      "noLocation": "Xaritadagi joylashuv kiritilmagan — mijozlar yoʻl koʻrsatkichini koʻrmaydi",
+      "fuels": "Yoqilgʻi narxlari va bosimi",
+      "fuelAdd": "Yoqilgʻi qoʻshish",
+      "fuelEdit": "Yoqilgʻini oʻzgartirish",
+      "fuelSaved": "Saqlandi",
+      "fuelDuplicate": "Bu filialda shunday nomli yoqilgʻi bor.",
+      "fuelDeleteTitle": "“{{name}}” oʻchirilsinmi?",
+      "fuelDeleteBody": "Bu yoqilgʻi mijozlar sahifasidan olib tashlanadi.",
+      "fuelDeleted": "Yoqilgʻi oʻchirildi",
+      "noFuels": "Hali yoqilgʻi qoʻshilmagan",
+      "import": "Yoqilgʻi turlaridan olish",
+      "importHint": "“Yoqilgʻi turlari” boʻlimidagi nom va narxlarni shu filialga koʻchiradi",
+      "imported": "{{n}} ta yoqilgʻi qoʻshildi",
+      "importNothing": "Qoʻshadigan yangi yoqilgʻi yoʻq — hammasi allaqachon bor",
+      "price": "Narx (soʻm / {{unit}})",
+      "priceCol": "Narx",
+      "pressure": "Bosim (bar)",
+      "pressureCol": "Bosim",
+      "pressureHint": "Metan va propan uchun. Boʻsh qoldirilsa, mijozga koʻrsatilmaydi.",
+      "available": "Sotuvda bor",
+      "availableHint": "Oʻchirilsa, mijozlar “Hozir yoʻq” deb koʻradi",
+      "inStock": "Bor",
+      "updatedCol": "Yangilangan",
+      "quick": "Narx / bosim",
+      "quickTitle": "{{name}}: narx va bosim",
+      "quickSub": "Raqamni oʻzgartiring — mijozlar darhol yangisini koʻradi."
+    },
+    "customers": {
+      "sub": "Saytda roʻyxatdan oʻtgan yoki Google orqali kirgan oddiy foydalanuvchilar",
+      "total": "Jami mijozlar",
+      "withPlates": "Mashina raqami qoʻshganlar",
+      "newWeek": "Shu hafta qoʻshilganlar",
+      "search": "Ism, email, telefon yoki raqam boʻyicha qidirish",
+      "empty": "Hali mijoz yoʻq. Saytda roʻyxatdan oʻtganlar shu yerda koʻrinadi.",
+      "notFound": "Hech narsa topilmadi",
+      "customer": "Mijoz",
+      "phone": "Telefon",
+      "plates": "Mashinalari",
+      "noPlates": "Raqam qoʻshilmagan",
+      "visits": "Tashriflar",
+      "lastVisit": "Soʻnggi tashrif",
+      "joined": "Qoʻshilgan",
+      "removePlate": "{{plate}} raqamini olib tashlash",
+      "removePlateBody": "Raqam “{{name}}” akkauntidan olib tashlanadi. Kimdir boshqaning raqamini qoʻshib olgan boʻlsa, shunday qiling — keyin haqiqiy egasi uni qoʻsha oladi.",
+      "plateRemoved": "Raqam olib tashlandi",
+      "toStaff": "Xodim qilish",
+      "toStaffHint": "Bu akkaunt xodimniki boʻlsa — xodimlar roʻyxatiga oʻtkazish",
+      "toStaffTitle": "“{{name}}” xodim qilinsinmi?",
+      "toStaffBody": "Akkaunt Foydalanuvchilar boʻlimiga “Tasdiqlanmagan” boʻlib oʻtadi — u yerda rol tanlab, faol qiling. Uning mashina raqamlari oʻchiriladi.",
+      "madeStaff": "Xodimlar roʻyxatiga oʻtkazildi — Foydalanuvchilar boʻlimida rol bering",
+      "howVisits": "Tashriflar mashina raqami yozilgan sotuvlardan hisoblanadi (Sotuvlar boʻlimi yoki kameralar). Kassir faqat kunlik jami summani kiritsa, tashrif sanalmaydi. Mijoz raqamini qoʻshgach, oldingi tashriflari ham koʻrinadi."
     }
   },
   "finance": {
@@ -1879,6 +2026,140 @@
         "payment": "Terminal toʻlovi",
         "zreport": "Z-hisobot"
       }
+    }
+  },
+  "customer": {
+    "nav": {
+      "home": "Bosh sahifa",
+      "prices": "Narxlar va holat",
+      "locations": "Manzillar"
+    },
+    "navShort": {
+      "home": "Asosiy",
+      "prices": "Narxlar",
+      "locations": "Manzillar"
+    },
+    "navLabel": "Mijoz menyusi",
+    "brandSub": "Mijoz kabineti",
+    "account": "Akkaunt",
+    "role": "Mijoz",
+    "refresh": "Yangilash",
+    "preview": "Siz mijoz koʻrinishini xodim sifatida koʻryapsiz.",
+    "previewBack": "Filiallarni boshqarishga qaytish",
+    "main": "Asosiy",
+    "noBranches": "Hozircha filiallar haqida maʼlumot yoʻq.",
+    "noFuels": "Narxlar hali kiritilmagan",
+    "unavailable": "Hozir yoʻq",
+    "perUnit": "soʻm / {{unit}}",
+    "pressure": "Bosim",
+    "pressureValue": "{{value}} bar",
+    "updated": "Yangilandi: {{when}}",
+    "call": "Qoʻngʻiroq qilish",
+    "ago": {
+      "now": "hozirgina",
+      "minutes": "{{n}} daqiqa oldin",
+      "hours": "{{n}} soat oldin"
+    },
+    "status": {
+      "open": "Ochiq",
+      "closed": "Yopiq",
+      "openManual": "Hozir ishlayapti",
+      "open24": "24 soat ochiq",
+      "closesSoon": "Tez orada yopiladi · {{time}} da",
+      "until": "{{time}} gacha",
+      "closedManual": "Vaqtincha yopiq",
+      "closedUnknown": "Ish vaqti belgilanmagan",
+      "opens": {
+        "today": "Bugun {{time}} da ochiladi",
+        "tomorrow": "Ertaga {{time}} da ochiladi",
+        "day": "{{day}} kuni {{time}} da ochiladi"
+      }
+    },
+    "hours": {
+      "allDay": "24 soat",
+      "range": "{{from}}–{{to}}",
+      "everyDay": "Har kuni {{hours}}",
+      "workdays": "Ish kunlari {{hours}}",
+      "daysOff": "Dam olish: {{days}}"
+    },
+    "weekdays": {
+      "1": "Dushanba",
+      "2": "Seshanba",
+      "3": "Chorshanba",
+      "4": "Payshanba",
+      "5": "Juma",
+      "6": "Shanba",
+      "7": "Yakshanba"
+    },
+    "home": {
+      "hello": "Salom, {{name}}!",
+      "helloNoName": "Xush kelibsiz!",
+      "summary": "Shoxobchamizga {{n}} marta kelgansiz. Rahmat!",
+      "waiting": "Raqamingiz qoʻshilgan. Keyingi quyishingiz shu yerda hisoblanadi.",
+      "addPlateFirst": "Mashina raqamingizni qoʻshing — shunda necha marta kelganingizni koʻrasiz.",
+      "previewText": "Mijoz bosh sahifasi shunday koʻrinadi. Tashriflar mijozning mashina raqamidan hisoblanadi.",
+      "previewNote": "Siz xodim sifatida kirgansiz: mashina raqami va tashriflar faqat mijoz akkauntida boʻladi.",
+      "total": "Jami tashriflar",
+      "totalSub": "Hali tashrif yoʻq",
+      "since": "{{date}} dan beri",
+      "thisMonth": "Shu oy",
+      "lastMonth": "Oʻtgan oy: {{n}}",
+      "lastVisit": "Soʻnggi tashrif",
+      "noVisitsShort": "Hali kelmagansiz",
+      "spent": "Jami xarid",
+      "spentSub": "Yoqilgʻi uchun toʻlangan",
+      "chartTitle": "Oylik tashriflar",
+      "chartSub": "Oxirgi 12 oy",
+      "chartLabel": "Oxirgi 12 oyda jami {{n}} ta tashrif",
+      "visits": "Tashriflar",
+      "recent": "Soʻnggi tashriflar",
+      "noVisits": "Hali tashrif yoʻq. Mashina raqamingiz yozilgan har bir quyish shu yerda chiqadi.",
+      "nowAt": "Hozir",
+      "allPrices": "Barcha narxlar"
+    },
+    "plates": {
+      "title": "Mening mashinalarim",
+      "hint": "Raqamingizni qoʻshing — shoxobchada yozilgan har bir quyish statistikangizga qoʻshiladi.",
+      "empty": "Hali raqam qoʻshilmagan",
+      "plate": "Davlat raqami",
+      "label": "Izoh (ixtiyoriy)",
+      "labelPlaceholder": "Masalan: Nexia",
+      "add": "Qoʻshish",
+      "added": "Raqam qoʻshildi",
+      "removed": "Raqam olib tashlandi",
+      "remove": "{{plate}} raqamini olib tashlash",
+      "full": "Eng koʻpi bilan 5 ta raqam qoʻshish mumkin."
+    },
+    "prices": {
+      "eyebrow": "Narxlar",
+      "title": "Narxlar va holat",
+      "sub": "Har bir filialda yoqilgʻi narxi, bosimi, ish vaqti va hozir ochiqmi",
+      "filter": "Yoqilgʻi turi",
+      "noKind": "Bu filialda {{kind}} yoʻq",
+      "note": "Narxlarni shoxobcha yangilab boradi. Toʻlovda kassadagi narx amal qiladi."
+    },
+    "locations": {
+      "eyebrow": "Manzillar",
+      "title": "Filiallar manzili",
+      "sub": "Xaritada koʻring va yoʻl koʻrsatkichini oching",
+      "nearest": "Eng yaqinini topish",
+      "denied": "Joylashuvga ruxsat berilmadi. Brauzer sozlamalarida ruxsat bering.",
+      "unavailable": "Joylashuvingizni aniqlab boʻlmadi.",
+      "noAddress": "Manzil kiritilmagan",
+      "mapTitle": "{{name}} xaritada",
+      "google": "Google Maps’da yoʻl",
+      "yandex": "Yandex Xaritada ochish",
+      "all": "Barcha filiallar ({{n}})",
+      "showOnMap": "Xaritada",
+      "route": "Yoʻl",
+      "noMap": "Xaritadagi joylashuvi kiritilmagan"
+    },
+    "profile": {
+      "title": "Profil",
+      "name": "Ismingiz",
+      "phone": "Telefon (ixtiyoriy)",
+      "phoneHint": "Masalan: +998 90 123 45 67",
+      "saved": "Saqlandi"
     }
   }
 }

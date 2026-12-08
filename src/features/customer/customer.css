@@ -1,0 +1,395 @@
+/*
+ * Mijoz paneli (/mijoz) — admin panel uslubining (admin.css, panels.css) davomi.
+ * Telefonda chap menyu o'rniga pastda 3 ta bo'lim tugmasi; ranglar admin.css o'zgaruvchilaridan.
+ */
+
+/* Yoqilg'i turi rangi (har doim bir xil: metan — yashil, propan — sariq, benzin — ko'k, dizel — binafsha) */
+.adm .k-methane {
+  --k: var(--c3);
+}
+.adm .k-propane {
+  --k: var(--c4);
+}
+.adm .k-petrol {
+  --k: var(--c1);
+}
+.adm .k-diesel {
+  --k: var(--c2);
+}
+
+/* ── pastki menyu (telefon) ── */
+.adm .cu-tabs {
+  display: none;
+}
+@media (max-width: 900px) {
+  .adm.cust .menu-btn,
+  .adm.cust .topbar-sep {
+    display: none;
+  }
+  .adm.cust .page {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .adm .cu-tabs {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: var(--topbar);
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+  .adm .cu-tabs a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 4px;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .adm .cu-tabs a svg {
+    width: 21px;
+    height: 21px;
+  }
+  .adm .cu-tabs a.active {
+    color: var(--accent-text);
+    background: var(--accent-soft);
+  }
+}
+
+/* ── xodim mijoz ko'rinishini tekshirayotganda ── */
+.adm .cu-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 13px;
+}
+.adm .cu-preview svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.adm .cu-preview a {
+  margin-left: auto;
+  color: inherit;
+  font-weight: 650;
+}
+
+/* ── holat (ochiq / yopiq) ── */
+.adm .cu-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.adm .cu-status .badge {
+  font-weight: 700;
+}
+.adm .cu-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* ── filial kartasi ── */
+.adm .cu-branches {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+.adm .cu-branch {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.adm .cu-branch-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.adm .cu-branch-head h2,
+.adm .cu-branch-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.adm .cu-meta {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.adm .cu-meta > div {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.adm .cu-meta svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.adm .cu-meta a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.adm .cu-note {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 12.5px;
+}
+.adm .cu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* ── yoqilg'i narxlari ── */
+.adm .cu-fuels {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.adm .cu-fuel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 11px 12px;
+  background: var(--card);
+}
+.adm .cu-fuel + .cu-fuel {
+  border-top: 1px solid var(--line);
+}
+.adm .cu-fuel-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 650;
+}
+.adm .cu-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--k);
+}
+.adm .cu-price {
+  text-align: right;
+  font-weight: 750;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm .cu-price small {
+  margin-left: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.adm .cu-fuel-sub {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.adm .cu-fuel.off .cu-price {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.adm .cu-pressure {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.adm .cu-pressure svg {
+  width: 14px;
+  height: 14px;
+  color: var(--k);
+}
+.adm .cu-meter {
+  width: 64px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.adm .cu-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--k);
+}
+
+/* ── xarita ── */
+.adm .cu-map {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card-2);
+  aspect-ratio: 16 / 9;
+}
+.adm .cu-map iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.adm .cu-map.tall {
+  aspect-ratio: 4 / 3;
+}
+@media (min-width: 901px) {
+  .adm .cu-map.tall {
+    aspect-ratio: 21 / 9;
+  }
+}
+
+/* ── mashinalar (raqamlar) ── */
+.adm .cu-plates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm .cu-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 7px;
+  background: var(--card);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.adm .cu-plate small {
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.adm .cu-plate button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.adm .cu-plate button:hover {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.adm .cu-plate button svg {
+  width: 14px;
+  height: 14px;
+}
+.adm .cu-plate-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .adm .cu-plate-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── bosh sahifa ── */
+.adm .cu-grid-2 {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  margin-bottom: 18px;
+}
+.adm .cu-grid-2 > .card {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .adm .cu-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.adm .cu-visits {
+  display: grid;
+  gap: 0;
+}
+.adm .cu-visit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.adm .cu-visit + .cu-visit {
+  border-top: 1px solid var(--line);
+}
+.adm .cu-visit strong {
+  font-variant-numeric: tabular-nums;
+}
+.adm .cu-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm .cu-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.adm .cu-day:has(input:checked) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.adm .cu-day input {
+  margin: 0;
+}
+.adm .cu-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.adm .cu-inline .field {
+  flex: 1;
+}

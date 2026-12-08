@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { CUSTOMER_PATH, isCustomerPath } from '@/app/navigation'
 import { AccountProblemScreen, SplashScreen } from './AuthScreens'
 import { IdleGuard } from './IdleGuard'
 import { MfaScreen } from './MfaScreen'
@@ -9,7 +10,9 @@ import { useAuth } from './useAuth'
  * Himoyalangan qism: tizimga kirmagan odam login sahifasiga yo'naltiriladi,
  * kirgandan keyin esa ochmoqchi bo'lgan sahifasiga qaytariladi.
  * Admin parol bilan kirgach, avval 2FA kodini kiritadi (MfaScreen).
- * Uzoq vaqt hech narsa bosilmasa — avtomatik chiqariladi (IdleGuard).
+ * Uzoq vaqt hech narsa bosilmasa — avtomatik chiqariladi (IdleGuard, faqat xodimlar).
+ * Mijoz (oddiy foydalanuvchi) faqat /mijoz bo'limini ko'radi — boshqa har qanday
+ * manzil uni o'sha yerga qaytaradi (ichki ma'lumotlarni baza ham bermaydi).
  */
 export function RequireAuth() {
   const { state } = useAuth()
@@ -25,6 +28,8 @@ export function RequireAuth() {
     case 'no-profile':
     case 'error':
       return <AccountProblemScreen kind={state.status} />
+    case 'customer':
+      return isCustomerPath(pathname) ? <Outlet /> : <Navigate to={CUSTOMER_PATH} replace />
     case 'mfa-required':
       return (
         <>

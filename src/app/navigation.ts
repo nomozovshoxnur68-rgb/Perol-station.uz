@@ -85,6 +85,14 @@ export const NAV_GROUPS: readonly { key: NavGroupKey; items: readonly NavKey[] }
 /** Admin panel manzili (faqat administratorlar uchun, alohida ko'rinish) */
 export const ADMIN_PATH = '/admin'
 
+/** Mijoz paneli manzili: oddiy foydalanuvchilar faqat shu yerni ko'radi */
+export const CUSTOMER_PATH = '/mijoz'
+
+/** Manzil mijoz paneliga tegishlimi ("/mijoz", "/mijoz/narxlar" ...) */
+export function isCustomerPath(pathname: string): boolean {
+  return pathname === CUSTOMER_PATH || pathname.startsWith(`${CUSTOMER_PATH}/`)
+}
+
 /**
  * Telefonning pastki menyusi: o'rtada "+" tugmasi, chetlarda 3 ta bo'lim va "Menyu".
  * Bo'limlar shu tartibda tanlanadi — foydalanuvchi roliga ruxsat berilganlaridan birinchi 3 tasi
