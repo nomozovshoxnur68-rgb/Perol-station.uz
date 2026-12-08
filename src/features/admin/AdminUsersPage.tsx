@@ -11,7 +11,7 @@ import { toAppError } from '@/lib/errors'
 import { emptyToNull, validatePhone, validateRequired } from '@/lib/validation'
 import { adminPath } from './admin-nav'
 import { downloadCsv } from './csv'
-import { CloseButton, Drawer, Modal, Skel, Switch, Tabs } from './kit'
+import { CloseButton, Drawer, Skel, Switch, Tabs } from './kit'
 import { initial, useToast } from './toast'
 import {
   useAdminUsers,
@@ -22,6 +22,7 @@ import {
 } from './queries'
 import { useLookups } from './resources/lookups'
 import type { AdminUser } from './types'
+import { CreateUserModal, UserAccountBox, UserPermissionsBox } from './UserAccessBoxes'
 
 type Status = 'all' | 'active' | 'pending'
 type Sort = 'newest' | 'oldest' | 'name'
@@ -31,7 +32,13 @@ const PAGE_SIZE = 25
 function RoleBadge({ role }: { role: AppRole }) {
   const { t } = useTranslation()
   return (
-    <span className={role === 'admin' ? 'badge badge-info' : 'badge'}>{t(`roles.${role}`)}</span>
+    <span
+      className={
+        role === 'admin' ? 'badge badge-info' : role === 'owner' ? 'badge badge-own' : 'badge'
+      }
+    >
+      {t(`roles.${role}`)}
+    </span>
   )
 }
 
@@ -169,6 +176,8 @@ function UserDrawer({ user, onClose }: { user: AdminUser; onClose: () => void })
         <div className="hint">{t('admin.users.accessHint')}</div>
       </div>
 
+      <UserPermissionsBox user={user} />
+
       <form className="box" onSubmit={saveProfile} noValidate>
         <h4>{t('admin.users.profile')}</h4>
         <div className="form-grid">
@@ -226,6 +235,8 @@ function UserDrawer({ user, onClose }: { user: AdminUser; onClose: () => void })
         </div>
       </div>
 
+      <UserAccountBox user={user} isSelf={isSelf} onDeleted={onClose} />
+
       <div className="box">
         <h4>{t('admin.users.recent')}</h4>
         <div className="dash-list">
@@ -273,7 +284,7 @@ export function AdminUsersPage() {
   const [role, setRole] = useState<AppRole | ''>('')
   const [sort, setSort] = useState<Sort>('newest')
   const [page, setPage] = useState(0)
-  const [howTo, setHowTo] = useState(false)
+  const [creating, setCreating] = useState(false)
   const status: Status =
     (['active', 'pending'] as const).find((item) => item === searchParams.get('status')) ?? 'all'
   const openId = searchParams.get('open')
@@ -361,7 +372,7 @@ export function AdminUsersPage() {
             <Download aria-hidden="true" />
             CSV
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => setHowTo(true)}>
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
             <UserPlus aria-hidden="true" />
             {t('settings.users.addTitle')}
           </button>
@@ -555,31 +566,14 @@ export function AdminUsersPage() {
         ) : null}
       </Drawer>
 
-      <Modal
-        open={howTo}
-        onClose={() => setHowTo(false)}
-        title={t('settings.users.addTitle')}
-        sub={t('admin.users.howToSub')}
-        footer={
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setHowTo(false)}
-            data-autofocus
-          >
-            {t('common.close')}
-          </button>
-        }
-      >
-        <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 8 }}>
-          <li>{t('settings.users.addStep1')}</li>
-          <li>{t('settings.users.addStep2')}</li>
-          <li>{t('settings.users.addStep3')}</li>
-        </ol>
-        <div className="alert info" style={{ marginTop: 14, marginBottom: 0 }}>
-          {t('settings.users.addNote')}
-        </div>
-      </Modal>
+      <CreateUserModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(userId) => {
+          setCreating(false)
+          if (userId) setParam('open', userId)
+        }}
+      />
     </div>
   )
 }

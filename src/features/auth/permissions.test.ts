@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { NAV_ITEMS } from '@/app/navigation'
 import {
+  applyOverrides,
+  can,
   canAccess,
   canDeleteFuelType,
   canEditRecords,
@@ -8,19 +10,19 @@ import {
   canManageUsers,
   canReceiveFuel,
   canRecordSales,
-  MODULE_ACCESS,
+  defaultPermissions,
+  parsePermissions,
+  PERMISSION_ACTIONS,
+  PERMISSION_MODULES,
+  ROLE_DEFAULTS,
 } from './permissions'
 import { APP_ROLES } from './types'
 
-describe('rollar boʻyicha ruxsatlar', () => {
-  it('har bir menyu boʻlimi uchun ruxsat yozilgan', () => {
-    for (const item of NAV_ITEMS) {
-      expect(MODULE_ACCESS[item.key].length).toBeGreaterThan(0)
-    }
-  })
-
-  it('admin hamma boʻlimni ochadi', () => {
+describe('rollar boʻyicha boshlangʻich ruxsatlar', () => {
+  it('admin hamma boʻlimni ochadi va hamma amalni bajaradi', () => {
     for (const item of NAV_ITEMS) expect(canAccess('admin', item.key)).toBe(true)
+    for (const module of PERMISSION_MODULES)
+      for (const action of PERMISSION_ACTIONS) expect(can('admin', module, action)).toBe(true)
   })
 
   it('bosh sahifa va sozlamalar hamma uchun ochiq', () => {
@@ -30,6 +32,14 @@ describe('rollar boʻyicha ruxsatlar', () => {
     }
   })
 
+  it('koʻra olmaydigan narsaga boshqa amal berilmagan', () => {
+    for (const perms of Object.values(ROLE_DEFAULTS))
+      for (const module of PERMISSION_MODULES) {
+        const flags = perms[module]
+        if (flags.create || flags.edit || flags.delete) expect(flags.view).toBe(true)
+      }
+  })
+
   it('operator moliya va hisobotlarni koʻrmaydi, kamerani koʻradi', () => {
     expect(canAccess('operator', 'finance')).toBe(false)
     expect(canAccess('operator', 'cash')).toBe(false)
@@ -37,20 +47,62 @@ describe('rollar boʻyicha ruxsatlar', () => {
     expect(canAccess('operator', 'cameras')).toBe(true)
   })
 
-  it('kassir va buxgalter kamerani koʻrmaydi', () => {
+  it('kassir kiritadi, lekin keyin oʻzgartira yoki oʻchira olmaydi', () => {
+    for (const module of ['vehicles', 'finance', 'cash'] as const) {
+      expect(can('cashier', module, 'create')).toBe(true)
+      expect(can('cashier', module, 'edit')).toBe(false)
+      expect(can('cashier', module, 'delete')).toBe(false)
+    }
     expect(canAccess('cashier', 'cameras')).toBe(false)
-    expect(canAccess('accountant', 'cameras')).toBe(false)
   })
 
-  it('foydalanuvchilarni faqat admin boshqaradi', () => {
+  it('ega hamma narsani koʻradi va tuzatadi, lekin foydalanuvchilarni admin boshqaradi', () => {
+    for (const item of NAV_ITEMS) expect(canAccess('owner', item.key)).toBe(true)
+    expect(can('owner', 'finance', 'edit')).toBe(true)
+    expect(can('owner', 'audit', 'view')).toBe(true)
     expect(APP_ROLES.filter(canManageUsers)).toEqual(['admin'])
   })
 
-  it('mashina va yoqilgʻi amallari bazadagi RLS bilan bir xil', () => {
-    expect(APP_ROLES.filter(canRecordSales)).toEqual(['admin', 'manager', 'cashier', 'operator'])
-    expect(APP_ROLES.filter(canEditRecords)).toEqual(['admin', 'manager'])
-    expect(APP_ROLES.filter(canReceiveFuel)).toEqual(['admin', 'manager', 'operator'])
-    expect(APP_ROLES.filter(canManageFuel)).toEqual(['admin', 'manager'])
-    expect(APP_ROLES.filter(canDeleteFuelType)).toEqual(['admin'])
+  it('mashina va yoqilgʻi amallari bazadagi boshlangʻich ruxsatlar bilan bir xil', () => {
+    expect(APP_ROLES.filter(canRecordSales)).toEqual([
+      'admin',
+      'owner',
+      'manager',
+      'cashier',
+      'operator',
+    ])
+    expect(APP_ROLES.filter(canEditRecords)).toEqual(['admin', 'owner', 'manager'])
+    expect(APP_ROLES.filter(canReceiveFuel)).toEqual(['admin', 'owner', 'manager', 'operator'])
+    expect(APP_ROLES.filter(canManageFuel)).toEqual(['admin', 'owner', 'manager'])
+    expect(APP_ROLES.filter(canDeleteFuelType)).toEqual(['admin', 'owner', 'manager'])
+  })
+})
+
+describe('alohida odam uchun ruxsatlar', () => {
+  it('istisno rol ruxsatini ustidan yozadi, null — rol boʻyicha qoladi', () => {
+    const base = defaultPermissions('cashier')
+    const result = applyOverrides(base, {
+      finance: { view: null, create: null, edit: true, delete: null },
+      cash: { view: false, create: false, edit: null, delete: null },
+    })
+    expect(result.finance).toEqual({ view: true, create: true, edit: true, delete: false })
+    expect(result.cash.view).toBe(false)
+    expect(result.vehicles).toEqual(base.vehicles)
+  })
+
+  it('profil oʻz ruxsatlari bilan tekshiriladi', () => {
+    const permissions = applyOverrides(defaultPermissions('operator'), {
+      reports: { view: true, create: null, edit: null, delete: null },
+    })
+    expect(canAccess({ role: 'operator', permissions }, 'reports')).toBe(true)
+    expect(canAccess('operator', 'reports')).toBe(false)
+  })
+
+  it('my_permissions() javobi oʻqiladi, yetishmagani rol boʻyicha toʻldiriladi', () => {
+    const parsed = parsePermissions({ finance: { view: false } }, 'accountant')
+    expect(parsed.finance.view).toBe(false)
+    expect(parsed.finance.create).toBe(true)
+    expect(parsed.reports).toEqual(defaultPermissions('accountant').reports)
+    expect(parsePermissions(null, 'cashier')).toEqual(defaultPermissions('cashier'))
   })
 })

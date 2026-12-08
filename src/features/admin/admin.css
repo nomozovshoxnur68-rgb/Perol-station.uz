@@ -107,26 +107,31 @@
   --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.65);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
 }
-/* Panel ochiq paytda sahifa orqasi ham shu rangda (tortib aylantirganda to'q ko'k ko'rinmasin) */
 
 .adm *,
 .adm *::before,
 .adm *::after {
   box-sizing: border-box;
 }
-/* :where() — oddiy teglarga past ustuvorlik, .btn-primary kabi sinflar ustun bo'lsin */
-.adm :where(button, input, select, textarea) {
-  font: inherit;
-  color: inherit;
-}
-.adm :where(button) {
-  cursor: pointer;
-}
-.adm :where(a) {
-  color: inherit;
-}
-.adm :where(h1, h2, h3, h4, p) {
-  margin: 0;
+/*
+ * Oddiy teglar uchun boshlang'ich qoidalar "base" qatlamida: shunda admin ichiga
+ * qo'yilgan sayt sahifalari (masalan, Excel) Tailwind sinflari bilan to'g'ri chiqadi,
+ * .btn-primary kabi admin sinflari esa baribir ustun qoladi.
+ */
+@layer base {
+  .adm :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+  }
+  .adm :where(button) {
+    cursor: pointer;
+  }
+  .adm :where(a) {
+    color: inherit;
+  }
+  .adm :where(h1, h2, h3, h4, p) {
+    margin: 0;
+  }
 }
 .adm ::selection {
   background: color-mix(in srgb, var(--accent-text) 22%, transparent);
@@ -869,6 +874,10 @@ textarea.field {
 .badge-info {
   background: var(--info-bg);
   color: var(--info);
+}
+.badge-own {
+  background: color-mix(in srgb, var(--c2) 14%, transparent);
+  color: var(--c2);
 }
 
 /* ── modal + drawer ── */
@@ -1834,6 +1843,164 @@ textarea.field {
 }
 
 /* ── panel sozlamalari: zich, katta matn, yig'ilgan menyu, kam harakat ── */
+/* ── kunlik hisob ── */
+.daily-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.daily-toggle svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.tbl tr.daily-detail-row td {
+  background: var(--card-2);
+  padding: 12px 14px 14px;
+}
+.daily-detail .mini-kv {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 0;
+}
+.daily-detail .hint {
+  margin-top: 10px;
+  font-weight: 550;
+  color: var(--bad);
+}
+.tbl tfoot th,
+.tbl tfoot td {
+  padding: 11px 12px;
+  border-top: 2px solid var(--line);
+  background: var(--card-2);
+  font-weight: 650;
+  color: var(--ink);
+}
+@media (max-width: 1000px) {
+  .daily-detail .mini-kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── ruxsatlar jadvali ── */
+.perm-tbl th.perm-col,
+.perm-tbl td.perm-col {
+  width: 92px;
+  text-align: center;
+}
+.perm-tbl.compact th.perm-col,
+.perm-tbl.compact td.perm-col {
+  width: 64px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.perm-tbl.compact th,
+.perm-tbl.compact td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.perm-name {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink) !important;
+  background: transparent !important;
+  white-space: normal !important;
+}
+.perm-name strong {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+}
+.perm-name .muted {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.perm-tbl tbody th {
+  border-bottom: 1px solid var(--line);
+}
+.perm-tbl tbody tr:last-child th {
+  border-bottom: 0;
+}
+.perm-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.perm-check.special {
+  outline: 2px solid var(--c2);
+  outline-offset: 2px;
+  border-radius: 3px;
+  accent-color: var(--c2);
+}
+.perm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.perm-admin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 13px;
+  font-weight: 550;
+}
+.perm-admin svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.perm-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.perm-box-head h4 {
+  margin: 0;
+}
+.perm-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.perm-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+.perm-swatch.special {
+  outline: 2px solid var(--c2);
+  outline-offset: 1px;
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+.input-row .field {
+  flex: 1;
+  min-width: 0;
+}
+.input-row .btn {
+  flex: none;
+}
+
 @media (min-width: 901px) {
   .adm.side-collapsed .adm-side {
     transform: translateX(-100%);
@@ -1969,7 +2136,8 @@ textarea.field {
   .dash-hero h1 {
     font-size: 20px;
   }
-  .refresh-label {
+  .refresh-label,
+  .hide-sm {
     display: none;
   }
 }

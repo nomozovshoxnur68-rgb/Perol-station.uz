@@ -33,6 +33,12 @@
     "uz": "Oʻzbekcha",
     "ru": "Русский"
   },
+  "theme": {
+    "label": "Mavzu",
+    "light": "Yorugʻ",
+    "dark": "Qorongʻi",
+    "system": "Qurilma boʻyicha"
+  },
   "nav": {
     "label": "Asosiy menyu",
     "dashboard": "Bosh sahifa",
@@ -46,7 +52,16 @@
     "settings": "Sozlamalar",
     "cash": "Kassa",
     "shifts": "Smenalar",
-    "profile": "Profil"
+    "profile": "Profil",
+    "menu": "Menyu",
+    "sections": "Boʻlimlar",
+    "groups": {
+      "main": "Asosiy",
+      "sales": "Savdo va yoqilgʻi",
+      "finance": "Moliya",
+      "team": "Jamoa",
+      "tools": "Vositalar"
+    }
   },
   "navShort": {
     "dashboard": "Asosiy",
@@ -256,7 +271,8 @@
     "manager": "Menejer",
     "cashier": "Kassir",
     "operator": "Operator",
-    "accountant": "Buxgalter"
+    "accountant": "Buxgalter",
+    "owner": "Ega"
   },
   "forbidden": {
     "title": "Bu boʻlimga ruxsat yoʻq",
@@ -295,7 +311,9 @@
     "timeInFuture": "Kelajakdagi vaqtni kiritib boʻlmaydi.",
     "fuelUnavailable": "Bu yoqilgʻi turi topilmadi yoki faol emas. Sahifani yangilang.",
     "multiLineSale": "Bu yozuvda bir nechta yoqilgʻi sotuvi bor — uni bu forma orqali oʻzgartirib boʻlmaydi.",
-    "migrationMissing": "Maʼlumotlar bazasida kerakli funksiya topilmadi. Yangi migratsiyani (supabase/migrations) Supabase → SQL Editor orqali ishga tushiring."
+    "migrationMissing": "Maʼlumotlar bazasida kerakli funksiya topilmadi. Yangi migratsiyani (supabase/migrations) Supabase → SQL Editor orqali ishga tushiring.",
+    "serverMissing": "Server funksiyasi (admin-users) hali oʻrnatilmagan. Uni Supabase → Edge Functions boʻlimida yarating.",
+    "emailTaken": "Bu email bilan akkaunt allaqachon bor."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -348,7 +366,12 @@
       "addStep1": "Supabase saytida loyihangizni oching → Authentication → Users → Add user → Create new user.",
       "addStep2": "Email va vaqtinchalik parol yozing, “Auto Confirm User” belgisini qoʻying va yarating.",
       "addStep3": "Shu sahifani yangilang: yangi foydalanuvchi “Tasdiqlanmagan” boʻlib chiqadi — unga rol tanlab, faol qiling.",
-      "addNote": "Xavfsizlik uchun yangi akkauntlar avtomatik faol boʻlmaydi. Foydalanuvchi birinchi kirgach, parolini Sozlamalar → Profil boʻlimida oʻzgartirsin."
+      "addNote": "Xavfsizlik uchun yangi akkauntlar avtomatik faol boʻlmaydi. Foydalanuvchi birinchi kirgach, parolini Sozlamalar → Profil boʻlimida oʻzgartirsin.",
+      "roleAdminOnly": "Rolni faqat administrator oʻzgartiradi",
+      "ownerNote": "Siz xodimlarni faollashtirishingiz yoki vaqtincha toʻxtatishingiz mumkin. Rol va ruxsatlarni administrator belgilaydi.",
+      "addInAdmin": "Yangi akkaunt admin panelning oʻzida yaratiladi: email, parol, rol — bitta oynada. Supabase saytiga kirish shart emas.",
+      "openAdmin": "Admin panel → Foydalanuvchilar",
+      "addByAdmin": "Yangi akkauntni administrator yaratadi. Yangi xodim kerak boʻlsa, unga ayting."
     }
   },
   "fuelKinds": {
@@ -700,7 +723,9 @@
       "average": "Oʻrtacha",
       "count": "Soni"
     },
-    "hint": "Formulalar: =SUM(B2:B31), =AVERAGE(C2:C31), =MIN, =MAX, =COUNT, + − * /. Oʻzgarishlar faqat shu oynada turadi — saqlab qolish uchun Excel faylga eksport qiling."
+    "hint": "Formulalar: =SUM(B2:B31), =AVERAGE(C2:C31), =MIN, =MAX, =COUNT, + − * /. Oʻzgarishlar faqat shu oynada turadi — saqlab qolish uchun Excel faylga eksport qiling.",
+    "fullscreen": "Toʻliq ekran",
+    "exitFullscreen": "Toʻliq ekrandan chiqish (Esc)"
   },
   "admin": {
     "title": "Admin panel",
@@ -733,7 +758,9 @@
       "cash": "Kassa",
       "categories": "Moliya toifalari",
       "settings": "Sozlamalar",
-      "station": "Shoxobcha"
+      "station": "Shoxobcha",
+      "daily": "Kunlik hisob",
+      "excel": "Excel"
     },
     "quick": {
       "fuel": "Narx va turlar",
@@ -1212,6 +1239,237 @@
         "empty": "Hali hodisa yoʻq",
         "statNew": "Koʻrib chiqilmagan"
       }
+    },
+    "perm": {
+      "note": "Bu yerdagi belgilar bazada saqlanadi va darhol amal qiladi: ruxsati yoʻq odam maʼlumotni brauzer orqali ham ololmaydi. Odam oʻzgarishni koʻrishi uchun sahifani yangilashi yetarli.",
+      "editTitle": "Rol ruxsatlari",
+      "editHint": "Rolni tanlang va har bir boʻlim uchun amallarni belgilang",
+      "chooseRole": "Rolni tanlang",
+      "adminAll": "Administrator (siz) hamma boʻlimga toʻliq kiradi — uning ruxsatlarini oʻzgartirib boʻlmaydi.",
+      "autosave": "Har bir belgi darhol saqlanadi. “Koʻrish” olib tashlansa, boshqa amallar ham olinadi.",
+      "reset": "Boshlangʻich holatga qaytarish",
+      "resetConfirm": "“{{role}}” rolining hamma ruxsatlari boshlangʻich holatga qaytariladi.",
+      "resetDone": "“{{role}}” roli boshlangʻich holatga qaytarildi",
+      "userTitle": "Alohida ruxsatlar",
+      "userHint": "Odatda “{{role}}” roli ruxsatlari amal qiladi. Shu odamga qoʻshimcha ruxsat bering yoki olib qoʻying.",
+      "userReset": "Rol boʻyicha qaytarish",
+      "userResetDone": "Alohida ruxsatlar olib tashlandi",
+      "special": "alohida",
+      "legend": "Rangli belgi — rol ruxsatidan farq qiladi (shu odam uchun alohida)",
+      "actions": {
+        "view": "Koʻrish",
+        "create": "Qoʻshish",
+        "edit": "Oʻzgartirish",
+        "delete": "Oʻchirish"
+      },
+      "modules": {
+        "dashboard": "Bosh sahifa",
+        "vehicles": "Mashinalar va sotuv",
+        "fuel": "Yoqilgʻi",
+        "finance": "Kirim-chiqim",
+        "cash": "Kassa",
+        "employees": "Xodimlar",
+        "shifts": "Smenalar",
+        "reports": "Hisobotlar",
+        "excel": "Excel",
+        "cameras": "Kameralar",
+        "audit": "Oʻzgarishlar jurnali"
+      },
+      "hints": {
+        "dashboard": "Bugungi koʻrsatkichlar",
+        "vehicles": "Mashina kiritish, sotuv yozuvlari",
+        "fuel": "Turlar, narxlar, qabul va qoldiq",
+        "finance": "Kirim, chiqim va kunlik hisob",
+        "cash": "Kassa ochish, yopish, inkassa",
+        "employees": "Xodimlar roʻyxati",
+        "shifts": "Smena jadvali",
+        "reports": "Kunlik va oylik hisobotlar",
+        "excel": "Jadval koʻrinishida maʼlumotlar",
+        "cameras": "Kamera hodisalari",
+        "audit": "Kim nimani oʻzgartirgani"
+      }
+    },
+    "accounts": {
+      "title": "Akkaunt",
+      "hint": "Parolni tiklash va akkauntni oʻchirish server funksiyasi orqali ishlaydi.",
+      "resetPassword": "Parolni tiklash",
+      "newPassword": "Yangi parol",
+      "password": "Parol",
+      "passwordHint": "Kamida {{min}} ta belgi. “Yaratish” tugmasi tasodifiy parol beradi.",
+      "passwordShare": "Parolni odamga oʻzingiz yetkazing (masalan, telefon orqali). U kirgach, Sozlamalar → Profil boʻlimida parolini oʻzgartirsin.",
+      "passwordSaved": "Yangi parol saqlandi",
+      "generate": "Yaratish",
+      "delete": "Akkauntni oʻchirish",
+      "deleteConfirm": "“{{name}}” akkaunti butunlay oʻchiriladi va u tizimga kira olmaydi. Uning yozuvlari (sotuvlar, kirim-chiqim) saqlanib qoladi. Buni ortga qaytarib boʻlmaydi.",
+      "deleted": "“{{name}}” akkaunti oʻchirildi",
+      "cannotDeleteSelf": "Oʻz akkauntingizni oʻchira olmaysiz",
+      "createTitle": "Yangi foydalanuvchi",
+      "createSub": "Akkaunt shu yerning oʻzida yaratiladi — Supabase saytiga kirish shart emas.",
+      "create": "Yaratish",
+      "created": "“{{name}}” akkaunti yaratildi",
+      "activeNow": "Darhol faol"
+    },
+    "daily": {
+      "sub": "Har kunning kirim-chiqimi avtomatik hisoblanadi va kun yopiladi",
+      "closeYesterday": "Kechagi kunni yopish",
+      "autoNote": "Server har kuni tunda 00:05 da kechagi kunni oʻzi yopadi: shu kunning toʻliq hisobi saqlab qoʻyiladi. Keyin kimdir eski yozuvni oʻzgartirsa, bu yerda “Yopilgandan keyin oʻzgargan” deb chiqadi.",
+      "changedNote": "{{n}} ta kun yopilgandan keyin oʻzgargan. Kunni oching, tekshiring va kerak boʻlsa qayta yoping.",
+      "statIncome": "Jami kirim",
+      "statExpense": "Jami chiqim",
+      "statNet": "Natija",
+      "statAverage": "Kunlik oʻrtacha natija",
+      "statClosed": "Yopilgan kunlar",
+      "tableTitle": "Kunlar boʻyicha",
+      "tableHint": "Sanani bossangiz — naqd, karta, oʻtkazma va kassa tafsiloti ochiladi",
+      "range": "Davr",
+      "ranges": {
+        "month": "Shu oy",
+        "previous": "Oʻtgan oy",
+        "last30": "30 kun",
+        "custom": "Tanlash"
+      },
+      "from": "Boshlanish sanasi",
+      "to": "Tugash sanasi",
+      "badRange": "Sanalar notoʻgʻri: boshlanishi tugashidan oldin va bugundan kech boʻlmasin",
+      "columns": {
+        "date": "Sana",
+        "vehicles": "Mashina",
+        "income": "Kirim",
+        "fuel": "Yoqilgʻi savdosi",
+        "other": "Boshqa kirim",
+        "expense": "Chiqim",
+        "net": "Natija",
+        "expected": "Kassada boʻlishi kerak",
+        "counted": "Sanoq",
+        "gap": "Farq",
+        "state": "Holat"
+      },
+      "states": {
+        "today": "Bugun — ochiq",
+        "open": "Yopilmagan",
+        "closed": "Yopilgan",
+        "changed": "Yopilgandan keyin oʻzgargan"
+      },
+      "closedAt": "Yopilgan: {{time}} ({{by}})",
+      "byHand": "qoʻlda",
+      "byServer": "server avtomatik",
+      "close": "Kunni yopish",
+      "reclose": "Qayta yopish",
+      "closeTitle": "{{date}} kunini yopish",
+      "closeBody": "Shu kunning hisobi saqlanadi: kirim {{income}}, chiqim {{expense}}, natija {{net}} soʻm. Keyin bu kunning yozuvlari oʻzgarsa, shu yerda koʻrinadi.",
+      "closed": "{{date}} kuni yopildi",
+      "atClosing": "Yopilgan paytda: kirim {{income}}, chiqim {{expense}}, natija {{net}} soʻm",
+      "fuelCash": "Yoqilgʻi — naqd",
+      "fuelCard": "Yoqilgʻi — karta",
+      "fuelTransfer": "Yoqilgʻi — oʻtkazma",
+      "other": "Boshqa kirimlar",
+      "expenseCash": "Chiqim — naqd",
+      "expenseOther": "Chiqim — karta va oʻtkazma",
+      "cashIn": "Kassaga qoʻshilgan",
+      "cashOut": "Kassadan olingan (inkassa)",
+      "opening": "Kun boshidagi sanoq",
+      "cashFlow": "Naqd pul harakati"
+    }
+  },
+  "finance": {
+    "title": "Kirim-chiqim",
+    "subtitle": "Har kunlik kirim, chiqim va kassa — avtomatik hisoblanadi",
+    "income": "Kirim",
+    "expense": "Chiqim",
+    "difference": "Farq",
+    "period": "Davr",
+    "custom": "Tanlash",
+    "addIncome": "Kirim",
+    "addExpense": "Chiqim",
+    "addCash": "Kassa yozuvi",
+    "loadError": "Kirim-chiqimni yuklab boʻlmadi",
+    "kpi": {
+      "income": "Jami kirim",
+      "incomeHint": "Shundan yoqilgʻi: {{fuel}}",
+      "expense": "Jami chiqim",
+      "expenseHint": "Yozuvlar: {{n}}",
+      "net": "Natija (foyda)",
+      "average": "Kuniga oʻrtacha: {{value}}",
+      "cash": "Naqd pul harakati",
+      "cashHint": "Kassaga kirgan − chiqqan naqd"
+    },
+    "methodsTitle": "Toʻlov turlari boʻyicha",
+    "methodsHint": "Kirim va chiqim: naqd, karta, oʻtkazma",
+    "categoriesTitle": "Chiqimlar toifalar boʻyicha",
+    "categoriesHint": "Pul eng koʻp nimaga ketyapti",
+    "noExpenses": "Bu davrda chiqim yoʻq",
+    "bestTitle": "Eng yaxshi kun",
+    "best": "{{date}}: {{value}}",
+    "noData": "Bu davrda hali yozuv yoʻq",
+    "dailyTitle": "Kunlik hisob",
+    "dailyHint": "Har bir kun avtomatik hisoblanadi: sotuv, kirim va chiqim yozuvlaridan. Hech narsani qoʻlda qoʻshish shart emas.",
+    "table": {
+      "date": "Sana",
+      "fuel": "Yoqilgʻi savdosi",
+      "other": "Boshqa kirim",
+      "expense": "Chiqim",
+      "net": "Natija",
+      "expected": "Kassada boʻlishi kerak",
+      "counted": "Sanoq",
+      "gap": "Farq",
+      "time": "Vaqt"
+    },
+    "till": {
+      "title": "Kassa",
+      "opening": "Kun boshidagi sanoq",
+      "flow": "Naqd pul harakati",
+      "expected": "Kassada boʻlishi kerak",
+      "counted": "Kun oxiridagi sanoq",
+      "gap": "Farq",
+      "exact": "Toʻgʻri ✓",
+      "noOpening": "Kun boshidagi sanoq kiritilmagan — shuning uchun kassada qancha boʻlishi kerakligini hisoblab boʻlmaydi.",
+      "countOpening": "Ertalabki sanoq",
+      "countClosing": "Kechki sanoq"
+    },
+    "recordsTitle": "Yozuvlar",
+    "recordsHint": "{{from}} – {{to}}",
+    "tabs": {
+      "income": "Kirimlar",
+      "expense": "Chiqimlar",
+      "cash": "Kassa"
+    },
+    "emptyTitle": "Yozuv yoʻq",
+    "empty": {
+      "income": "Bu davrda boshqa kirim (avtomoyka, doʻkon, xizmat) kiritilmagan. Yoqilgʻi savdosi “Kunlik hisob”da avtomatik koʻrinadi.",
+      "expense": "Bu davrda chiqim kiritilmagan.",
+      "cash": "Bu davrda kassa yozuvi (sanoq, inkassa) yoʻq."
+    },
+    "more": "Yana koʻrsatish ({{n}})",
+    "createOnly": "Siz yozuv qoʻsha olasiz, lekin keyin oʻzgartira olmaysiz. Xato boʻlsa — egasi yoki administratorga ayting.",
+    "noDelete": "Yozuvlarni oʻchirish huquqi sizda yoʻq.",
+    "deleteTitle": "Yozuvni oʻchirish",
+    "deleteBody": "{{date}} dagi {{amount}} yozuvi oʻchiriladi. Kunlik hisob ham oʻzgaradi.",
+    "form": {
+      "kind": "Yozuv turi",
+      "category": "Toifa",
+      "amount": "Summa (soʻm)",
+      "method": "Toʻlov turi",
+      "time": "Vaqt",
+      "description": "Izoh",
+      "descriptionHint": "Masalan: chek raqami yoki nima uchun",
+      "cashType": "Kassa yozuvi turi",
+      "noCategories": "Toifalar hali yoʻq. Administrator ularni admin panel → Moliya toifalari boʻlimida qoʻshadi.",
+      "new": {
+        "income": "Yangi kirim",
+        "expense": "Yangi chiqim",
+        "cash": "Kassa yozuvi"
+      },
+      "edit": {
+        "income": "Kirimni tahrirlash",
+        "expense": "Chiqimni tahrirlash",
+        "cash": "Kassa yozuvini tahrirlash"
+      }
+    },
+    "cashHints": {
+      "opening": "Kun boshida kassadagi pulni sanab yozing",
+      "closing": "Kun oxirida kassadagi pulni sanab yozing — ilova farqni oʻzi hisoblaydi",
+      "cash_in": "Kassaga qoʻshilgan pul (masalan, mayda pul uchun)",
+      "cash_out": "Kassadan olingan pul (inkassa, bankka topshirish)"
     }
   }
 }

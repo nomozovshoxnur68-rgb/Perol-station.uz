@@ -14,8 +14,8 @@ const HEIGHT = 36
 const PADDING = 4
 
 /**
- * Kichik tendensiya chizig'i (so'nggi kunlar). Chiziq yorug'lik bilan, ostida
- * xira soya; oxirgi nuqta (bugun) yorqin — ko'z bugungi qiymatga tushadi.
+ * Kichik tendensiya chizig'i (so'nggi kunlar). Ostida xira soya; oxirgi nuqta
+ * (bugun) alohida belgilangan — ko'z bugungi qiymatga tushadi.
  */
 export function Sparkline({ values, color, className, area = true }: SparklineProps) {
   const gradientId = useId()
@@ -55,7 +55,7 @@ export function Sparkline({ values, color, className, area = true }: SparklinePr
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.35} />
+            <stop offset="0%" stopColor={color} stopOpacity={0.2} />
             <stop offset="100%" stopColor={color} stopOpacity={0} />
           </linearGradient>
         </defs>
@@ -68,17 +68,15 @@ export function Sparkline({ values, color, className, area = true }: SparklinePr
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
-          style={{ filter: `drop-shadow(0 0 4px ${color})` }}
         />
       </svg>
-      {/* Nuqta HTML'da — SVG cho'zilganda ham yumaloq qoladi */}
+      {/* Nuqta HTML'da — SVG cho'zilganda ham yumaloq qoladi; karta rangidagi halqa uni chiziqdan ajratadi */}
       <span
-        className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white/20"
+        className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card"
         style={{
           left: `${(last.x / WIDTH) * 100}%`,
           top: `${(last.y / HEIGHT) * 100}%`,
           backgroundColor: color,
-          boxShadow: `0 0 8px ${color}`,
         }}
       />
     </div>

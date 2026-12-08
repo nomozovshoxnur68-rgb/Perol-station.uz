@@ -67,7 +67,7 @@ export function SearchBox({ mode, inputRef, autoFocus, onNavigate }: SearchBoxPr
   return (
     <div className={cn('relative', mode === 'inline' && 'w-full max-w-md')}>
       <Search
-        className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-ink-muted"
+        className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-ink-faint"
         aria-hidden="true"
       />
       <input
@@ -92,8 +92,10 @@ export function SearchBox({ mode, inputRef, autoFocus, onNavigate }: SearchBoxPr
         onBlur={() => setFocused(false)}
         onKeyDown={handleKeyDown}
         className={cn(
-          'w-full pr-4 pl-11 text-sm text-ink placeholder:text-ink-muted/80 focus:border-brand focus:outline-none',
-          mode === 'inline' ? 'h-11 rounded-full glass' : 'h-11 rounded-xl glass-inset',
+          'w-full pr-3 pl-9 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none',
+          mode === 'inline'
+            ? 'h-9 rounded-lg border border-line bg-card shadow-card'
+            : 'h-11 rounded-lg border border-line bg-panel-2',
         )}
       />
 
@@ -105,7 +107,7 @@ export function SearchBox({ mode, inputRef, autoFocus, onNavigate }: SearchBoxPr
           className={cn(
             'space-y-0.5',
             mode === 'inline'
-              ? 'absolute top-full right-0 left-0 z-50 mt-2 animate-fade-in rounded-xl border border-glass-line bg-panel/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl'
+              ? 'absolute top-full right-0 left-0 z-50 mt-2 animate-fade-in rounded-xl border border-line bg-panel p-1.5 shadow-pop'
               : 'mt-3',
           )}
         >

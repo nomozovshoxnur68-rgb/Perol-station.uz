@@ -8,7 +8,7 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { TextField } from '@/components/ui/Field'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { canManageUsers } from '@/features/auth/permissions'
+import { canEditStation } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { canRetry, toAppError } from '@/lib/errors'
 import {
@@ -168,7 +168,7 @@ export function StationSection() {
       ) : (
         // Forma faqat birinchi yuklashda to'ldiriladi: saqlagandan keyin qayta chizilmaydi,
         // shuning uchun "Saqlandi" xabari ekranda qoladi
-        <StationForm initial={query.data} editable={canManageUsers(role)} />
+        <StationForm initial={query.data} editable={canEditStation(role)} />
       )}
     </Card>
   )

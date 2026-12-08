@@ -96,7 +96,7 @@ export function Sheet({ open, onClose, title, side = 'bottom', children }: Sheet
         tabIndex={-1}
         aria-label={t('common.close')}
         onClick={onClose}
-        className="absolute inset-0 animate-fade-in bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 animate-fade-in bg-slate-950/45 dark:bg-black/60"
       />
       <div
         ref={panelRef}
@@ -105,12 +105,21 @@ export function Sheet({ open, onClose, title, side = 'bottom', children }: Sheet
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'absolute flex flex-col border-glass-line bg-panel/95 shadow-2xl backdrop-blur-xl outline-none',
+          'absolute flex flex-col border-line bg-panel shadow-pop outline-none',
           SIDE_CLASSES[side],
         )}
       >
-        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-          <h2 id={titleId} className="font-semibold">
+        {side === 'bottom' || side === 'drawer' ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong',
+              side === 'drawer' && 'sm:hidden',
+            )}
+          />
+        ) : null}
+        <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-2">
+          <h2 id={titleId} className="font-semibold text-ink">
             {title}
           </h2>
           <button

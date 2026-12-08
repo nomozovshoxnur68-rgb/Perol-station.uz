@@ -1,12 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { LoaderCircle, UserPlus, Users } from 'lucide-react'
+import { LoaderCircle, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { ADMIN_PATH } from '@/app/navigation'
 import { Alert } from '@/components/ui/Alert'
+import { buttonClasses } from '@/components/ui/button-styles'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { INPUT_CLASSES } from '@/components/ui/input-styles'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Switch } from '@/components/ui/Switch'
+import { canManageUsers, canToggleActive } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { UserAvatar } from '@/features/auth/UserAvatar'
 import { APP_ROLES, type AppRole, type Profile } from '@/features/auth/types'
@@ -26,11 +30,17 @@ function UserRow({
   user,
   isSelf,
   pending,
+  canChangeRole,
+  canToggle,
   onChange,
 }: {
   user: Profile
   isSelf: boolean
   pending: boolean
+  /** Rolni faqat admin o'zgartiradi */
+  canChangeRole: boolean
+  /** Faollashtirish: admin — hammani, ega — oddiy xodimlarni */
+  canToggle: boolean
   onChange: (change: AccessChange) => void
 }) {
   const { t } = useTranslation()
@@ -67,7 +77,8 @@ function UserRow({
         <select
           aria-label={t('settings.users.roleFor', { name })}
           value={user.role}
-          disabled={isSelf || pending}
+          disabled={isSelf || pending || !canChangeRole}
+          title={canChangeRole ? undefined : t('settings.users.roleAdminOnly')}
           onChange={(event) => onChange({ userId: user.id, role: event.target.value as AppRole })}
           className={cn(INPUT_CLASSES, 'h-10 flex-1 sm:w-44 sm:flex-none')}
         >
@@ -81,7 +92,7 @@ function UserRow({
           <Switch
             checked={user.isActive}
             label={t('settings.users.activeFor', { name })}
-            disabled={isSelf || pending}
+            disabled={isSelf || pending || !canToggle}
             onChange={(isActive) => onChange({ userId: user.id, isActive })}
           />
           <span className="w-16 text-xs text-ink-muted">
@@ -99,7 +110,7 @@ function UserRow({
   )
 }
 
-/** Foydalanuvchilar va rollar (faqat admin) */
+/** Foydalanuvchilar: admin — rol va holat; ega — faqat xodimlarni faollashtirish/to'xtatish */
 export function UsersSection() {
   const { t } = useTranslation()
   const me = useCurrentProfile()
@@ -113,6 +124,7 @@ export function UsersSection() {
   })
 
   const pendingCount = query.data?.filter((user) => !user.isActive).length ?? 0
+  const isAdmin = canManageUsers(me.role)
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -126,6 +138,11 @@ export function UsersSection() {
         {mutation.isError && (
           <Alert tone="error" className="mb-4">
             {t(`errors.${toAppError(mutation.error).code}`)}
+          </Alert>
+        )}
+        {!isAdmin && (
+          <Alert tone="info" className="mb-4">
+            {t('settings.users.ownerNote')}
           </Alert>
         )}
         {pendingCount > 0 && (
@@ -153,6 +170,8 @@ export function UsersSection() {
                 user={user}
                 isSelf={user.id === me.id}
                 pending={mutation.isPending && mutation.variables.userId === user.id}
+                canChangeRole={isAdmin}
+                canToggle={canToggleActive(me.role, user.role)}
                 onChange={(change) => mutation.mutate(change)}
               />
             ))}
@@ -165,12 +184,20 @@ export function UsersSection() {
           icon={<UserPlus className="size-5" aria-hidden="true" />}
           title={t('settings.users.addTitle')}
         />
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-muted marker:text-accent">
-          <li>{t('settings.users.addStep1')}</li>
-          <li>{t('settings.users.addStep2')}</li>
-          <li>{t('settings.users.addStep3')}</li>
-        </ol>
-        <p className="mt-3 text-xs text-ink-faint">{t('settings.users.addNote')}</p>
+        {isAdmin ? (
+          <>
+            <p className="text-sm text-ink-muted">{t('settings.users.addInAdmin')}</p>
+            <Link
+              to={`${ADMIN_PATH}/users`}
+              className={cn(buttonClasses({ variant: 'primary' }), 'mt-3')}
+            >
+              <ShieldCheck className="size-4" aria-hidden="true" />
+              {t('settings.users.openAdmin')}
+            </Link>
+          </>
+        ) : (
+          <p className="text-sm text-ink-muted">{t('settings.users.addByAdmin')}</p>
+        )}
       </Card>
     </div>
   )

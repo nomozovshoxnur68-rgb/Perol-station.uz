@@ -145,8 +145,8 @@ export function DailyStatsCard({ data, className }: { data: DashboardData; class
                   'mt-0.5 truncate text-sm font-bold tabular-nums',
                   item.key === 'net'
                     ? net >= 0
-                      ? 'text-emerald-300'
-                      : 'text-rose-300'
+                      ? 'text-success-ink'
+                      : 'text-danger-ink'
                     : 'text-ink',
                 )}
                 title={formatUZS(item.value, language)}

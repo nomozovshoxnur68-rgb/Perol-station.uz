@@ -5,7 +5,7 @@ interface LogoMarkProps {
   className?: string
 }
 
-/** Logotip belgisi: ko'k tomchi ichida olov, atrofida yengil yorug'lik */
+/** Logotip belgisi: ko'k tomchi ichida olov */
 export function LogoMark({ className }: LogoMarkProps) {
   // Bir sahifada bir nechta logo bo'lsa ham gradient ID lari to'qnashmasin
   const id = useId()
@@ -13,11 +13,7 @@ export function LogoMark({ className }: LogoMarkProps) {
   const flameId = `${id}-flame`
 
   return (
-    <svg
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      className={cn('size-10 drop-shadow-[0_0_10px_rgba(59,130,246,0.75)]', className)}
-    >
+    <svg viewBox="0 0 64 64" aria-hidden="true" className={cn('size-10', className)}>
       <defs>
         <linearGradient id={dropId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#5ea2ff" />
@@ -40,14 +36,44 @@ export function LogoMark({ className }: LogoMarkProps) {
   )
 }
 
-/** To'liq logo: belgi + "Zapravka Manager" yozuvi */
-export function Logo({ className }: LogoMarkProps) {
+/**
+ * To'liq logo: belgi + "Zapravka Manager" yozuvi.
+ * sm — menyu va sarlavha uchun bir qatorli; lg — kirish sahifasi uchun ikki qatorli.
+ * inverted — to'q ko'k fon ustida (kirish sahifasining chap paneli): oq yozuv.
+ */
+export function Logo({
+  className,
+  size = 'lg',
+  inverted = false,
+}: LogoMarkProps & { size?: 'sm' | 'lg'; inverted?: boolean }) {
+  if (size === 'sm') {
+    return (
+      <div className={cn('flex items-center gap-2.5', className)}>
+        <LogoMark className="size-8" />
+        <div className="leading-tight">
+          <div className="text-[15px] font-bold tracking-tight text-ink">Zapravka Manager</div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className={cn('flex items-center gap-3', className)}>
       <LogoMark className="size-11" />
       <div className="leading-[1.05]">
-        <div className="text-xl font-extrabold tracking-tight text-white">Zapravka</div>
-        <div className="text-xl font-extrabold tracking-tight text-accent drop-shadow-[0_0_10px_rgba(74,168,255,0.55)]">
+        <div
+          className={cn(
+            'text-xl font-extrabold tracking-tight',
+            inverted ? 'text-white' : 'text-ink',
+          )}
+        >
+          Zapravka
+        </div>
+        <div
+          className={cn(
+            'text-xl font-extrabold tracking-tight',
+            inverted ? 'text-blue-300' : 'text-brand dark:text-accent',
+          )}
+        >
           Manager
         </div>
       </div>

@@ -70,7 +70,7 @@ export function Popover({
         <div
           id={panelId}
           className={cn(
-            'absolute top-full z-50 mt-2 min-w-48 animate-fade-in rounded-xl border border-glass-line bg-panel/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl',
+            'absolute top-full z-50 mt-2 min-w-48 animate-fade-in rounded-xl border border-line bg-panel p-1.5 shadow-pop',
             align === 'right' ? 'right-0' : 'left-0',
             panelClassName,
           )}

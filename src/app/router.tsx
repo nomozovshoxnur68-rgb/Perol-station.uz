@@ -16,6 +16,7 @@ import { ComingSoonPage, type ModuleKey } from '@/features/modules/ComingSoonPag
 import { AdminRoute } from './AdminRoute'
 import {
   AdminActivityPage,
+  AdminDailyPage,
   AdminDashboardPage,
   AdminResourcePage,
   AdminRolesPage,
@@ -26,6 +27,7 @@ import {
   CamerasPage,
   DashboardPage,
   ExcelPage,
+  FinancePage,
   FuelPage,
   ReportsPage,
   SettingsPage,
@@ -50,6 +52,14 @@ const readyRoutes: RouteObject[] = [
     element: (
       <RequireModule module="fuel">
         <FuelPage />
+      </RequireModule>
+    ),
+  },
+  {
+    path: 'finance',
+    element: (
+      <RequireModule module="finance">
+        <FinancePage />
       </RequireModule>
     ),
   },
@@ -104,6 +114,9 @@ const adminRoutes: RouteObject[] = [
   { path: 'expenses', element: <AdminResourcePage resource="expenses" /> },
   { path: 'cash', element: <AdminResourcePage resource="cash" /> },
   { path: 'categories', element: <AdminResourcePage resource="categories" /> },
+  { path: 'daily', element: <AdminDailyPage /> },
+  // Saytdagi Excel bilan bir xil (to'liq ekran tugmasi bilan)
+  { path: 'excel', element: <ExcelPage /> },
   { path: 'settings', element: <AdminSettingsPage /> },
   { path: 'station', element: <AdminStationPage /> },
   { path: 'system', element: <AdminSystemPage /> },

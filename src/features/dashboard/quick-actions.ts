@@ -9,8 +9,12 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { getNavItem, type NavKey } from '@/app/navigation'
-import { canAccess, canReceiveFuel, canRecordSales } from '@/features/auth/permissions'
-import type { AppRole } from '@/features/auth/types'
+import {
+  canAccess,
+  canReceiveFuel,
+  canRecordSales,
+  type PermissionSubject,
+} from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 
 export type QuickActionKey = 'sale' | 'report' | 'excel' | 'camera' | 'delivery' | 'expense'
@@ -21,7 +25,7 @@ export interface QuickAction {
   to: string
   target: NavKey
   icon: LucideIcon
-  /** Rang: tugma foni va belgi */
+  /** Belgi ostidagi yumshoq rangli fon va belgi rangi */
   tint: string
 }
 
@@ -30,37 +34,37 @@ const ACTIONS: readonly Omit<QuickAction, 'to'>[] = [
     key: 'sale',
     target: 'vehicles',
     icon: FilePlus2,
-    tint: 'from-blue-500 to-blue-700 shadow-[0_10px_30px_-10px_rgba(59,130,246,0.9)]',
+    tint: 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
   },
   {
     key: 'report',
     target: 'reports',
     icon: FileText,
-    tint: 'from-sky-500 to-indigo-600 shadow-[0_10px_30px_-10px_rgba(14,165,233,0.8)]',
+    tint: 'bg-sky-500/10 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
   },
   {
     key: 'excel',
     target: 'excel',
     icon: FileSpreadsheet,
-    tint: 'from-emerald-500 to-emerald-700 shadow-[0_10px_30px_-10px_rgba(16,185,129,0.8)]',
+    tint: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
   },
   {
     key: 'camera',
     target: 'cameras',
     icon: Cctv,
-    tint: 'from-violet-500 to-indigo-700 shadow-[0_10px_30px_-10px_rgba(139,92,246,0.85)]',
+    tint: 'bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
   },
   {
     key: 'delivery',
     target: 'fuel',
     icon: Truck,
-    tint: 'from-orange-500 to-orange-700 shadow-[0_10px_30px_-10px_rgba(249,115,22,0.8)]',
+    tint: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
   },
   {
     key: 'expense',
     target: 'finance',
     icon: Receipt,
-    tint: 'from-rose-500 to-rose-700 shadow-[0_10px_30px_-10px_rgba(244,63,94,0.8)]',
+    tint: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
   },
 ]
 
@@ -71,7 +75,7 @@ const SEARCH: Partial<Record<QuickActionKey, string>> = {
   expense: '?new=expense',
 }
 
-const ACTION_ALLOWED: Partial<Record<QuickActionKey, (role: AppRole) => boolean>> = {
+const ACTION_ALLOWED: Partial<Record<QuickActionKey, (subject: PermissionSubject) => boolean>> = {
   sale: canRecordSales,
   delivery: canReceiveFuel,
 }
@@ -82,15 +86,16 @@ const ACTION_ALLOWED: Partial<Record<QuickActionKey, (role: AppRole) => boolean>
  * (masalan, buxgalter mashinalarni ko'radi, lekin sotuv kiritmaydi).
  */
 export function useQuickActions(): QuickAction[] {
-  const { role } = useCurrentProfile()
+  const profile = useCurrentProfile()
   return useMemo(
     () =>
       ACTIONS.filter(
-        (action) => canAccess(role, action.target) && (ACTION_ALLOWED[action.key]?.(role) ?? true),
+        (action) =>
+          canAccess(profile, action.target) && (ACTION_ALLOWED[action.key]?.(profile) ?? true),
       ).map((action) => ({
         ...action,
         to: `${getNavItem(action.target).path}${SEARCH[action.key] ?? ''}`,
       })),
-    [role],
+    [profile],
   )
 }

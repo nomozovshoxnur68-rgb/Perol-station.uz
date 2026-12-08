@@ -19,6 +19,8 @@ export type AppErrorCode =
   | 'fuelUnavailable' // yoqilg'i turi topilmadi yoki faol emas
   | 'multiLineSale' // bir nechta yoqilg'i qatori bor sotuvni oddiy forma bilan o'zgartirib bo'lmaydi
   | 'migrationMissing' // bazaga yangi SQL migratsiya hali qo'shilmagan (funksiya yoki jadval yo'q)
+  | 'serverMissing' // server funksiyasi (Edge Function) hali o'rnatilmagan yoki sozlanmagan
+  | 'emailTaken' // bu email bilan akkaunt allaqachon bor
   | 'unknown'
 
 export class AppError extends Error {

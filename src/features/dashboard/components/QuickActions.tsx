@@ -26,12 +26,9 @@ export function QuickActions({ className }: { className?: string }) {
             <li key={action.key}>
               <Link
                 to={action.to}
-                className={cn(
-                  'group flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-linear-to-br px-2 py-3 text-center text-sm font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 hover:brightness-110',
-                  action.tint,
-                )}
+                className="group flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-card px-2 py-3 text-center text-sm font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-panel-3"
               >
-                <span className="grid size-10 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">
+                <span className={cn('grid size-10 place-items-center rounded-lg', action.tint)}>
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="leading-tight">{t(`dashboard.quick.${action.key}`)}</span>

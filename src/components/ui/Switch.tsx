@@ -20,13 +20,13 @@ export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
       onClick={() => onChange(!checked)}
       className={cn(
         'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-        checked ? 'border-success/60 bg-success/80' : 'border-line bg-panel-3',
+        checked ? 'border-brand bg-brand' : 'border-line-strong bg-panel-3',
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'inline-block size-4.5 rounded-full bg-white shadow transition-transform',
+          'inline-block size-4.5 rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform',
           checked ? 'translate-x-5.5' : 'translate-x-0.5',
         )}
       />

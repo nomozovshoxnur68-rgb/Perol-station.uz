@@ -2,10 +2,12 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Building2,
+  CalendarCheck,
   CalendarClock,
   Car,
   Cctv,
   Contact,
+  FileSpreadsheet,
   Fuel,
   Gauge,
   History,
@@ -38,6 +40,8 @@ export type AdminPageKey =
   | 'expenses'
   | 'cash'
   | 'categories'
+  | 'daily'
+  | 'excel'
   | 'settings'
   | 'station'
 
@@ -89,10 +93,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   {
     key: 'finance',
     items: [
+      { key: 'daily', segment: 'daily', icon: CalendarCheck, isNew: true },
       { key: 'income', segment: 'income', icon: ArrowDownLeft, isNew: true },
       { key: 'expenses', segment: 'expenses', icon: ArrowUpRight, isNew: true },
       { key: 'cash', segment: 'cash', icon: Wallet, isNew: true },
       { key: 'categories', segment: 'categories', icon: Tags, isNew: true },
+      { key: 'excel', segment: 'excel', icon: FileSpreadsheet, isNew: true },
     ],
   },
   {

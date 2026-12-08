@@ -1,7 +1,6 @@
 import { LoaderCircle } from 'lucide-react'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackgroundGlow } from '@/components/layout/BackgroundGlow'
 import { canManageUsers } from '@/features/auth/permissions'
 import { ForbiddenPage } from '@/features/auth/RequireModule'
 import { useCurrentProfile } from '@/features/auth/useAuth'
@@ -32,8 +31,7 @@ export function AdminRoute() {
 
   if (!canManageUsers(profile.role)) {
     return (
-      <div className="relative isolate min-h-dvh px-4">
-        <BackgroundGlow />
+      <div className="min-h-dvh bg-app px-4">
         <ForbiddenPage />
       </div>
     )

@@ -46,6 +46,12 @@ export const ExcelPage = lazy(() =>
   })),
 )
 
+export const FinancePage = lazy(() =>
+  import('@/features/finance/FinancePage').then((module) => ({
+    default: module.FinancePage,
+  })),
+)
+
 // Admin panel — alohida ko'rinish va sahifalar (faqat administrator uchun)
 export const AdminLayout = lazy(() =>
   import('@/features/admin/AdminLayout').then((module) => ({ default: module.AdminLayout })),
@@ -55,6 +61,10 @@ export const AdminDashboardPage = lazy(() =>
   import('@/features/admin/AdminDashboardPage').then((module) => ({
     default: module.AdminDashboardPage,
   })),
+)
+
+export const AdminDailyPage = lazy(() =>
+  import('@/features/admin/AdminDailyPage').then((module) => ({ default: module.AdminDailyPage })),
 )
 
 export const AdminUsersPage = lazy(() =>

@@ -2,7 +2,7 @@ import { Building2, UserRound, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { TabBar } from '@/components/ui/TabBar'
-import { canManageUsers } from '@/features/auth/permissions'
+import { canSeeUsers } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { ProfileSection } from './ProfileSection'
 import { StationSection } from './StationSection'
@@ -16,13 +16,13 @@ const TAB_ICONS = {
   users: Users,
 } as const
 
-/** Sozlamalar: profil, shoxobcha va (admin uchun) foydalanuvchilar */
+/** Sozlamalar: profil, shoxobcha va (admin va ega uchun) foydalanuvchilar */
 export function SettingsPage() {
   const { t } = useTranslation()
   const { role } = useCurrentProfile()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const tabs: TabKey[] = canManageUsers(role)
+  const tabs: TabKey[] = canSeeUsers(role)
     ? ['profile', 'station', 'users']
     : ['profile', 'station']
   const requested = searchParams.get('tab')

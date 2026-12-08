@@ -62,14 +62,9 @@ function CameraFeed({
 
   if (!demo || !camera) {
     return (
-      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-2xl border border-glass-line bg-[#040a1d]">
-        <StationIllustration
-          className="absolute inset-0 size-full object-cover opacity-20"
-          fade={false}
-          cars={false}
-        />
-        <div className="relative max-w-sm px-6 text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-panel-3/70 text-ink-muted ring-1 ring-glass-line">
+      <div className="grid aspect-video place-items-center rounded-xl border border-dashed border-line-strong bg-panel-2">
+        <div className="max-w-sm px-6 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-xl border border-line bg-card text-ink-muted">
             <VideoOff className="size-7" aria-hidden="true" />
           </span>
           <p className="mt-4 font-semibold text-ink">{t('cameras.notConnected')}</p>
@@ -81,9 +76,9 @@ function CameraFeed({
 
   if (!camera.online) {
     return (
-      <div className="grid aspect-video place-items-center rounded-2xl border border-rose-400/20 bg-[#0a0716]">
+      <div className="grid aspect-video place-items-center rounded-xl border border-danger/25 bg-danger/5">
         <div className="text-center">
-          <VideoOff className="mx-auto size-10 text-rose-300" aria-hidden="true" />
+          <VideoOff className="mx-auto size-10 text-danger-ink" aria-hidden="true" />
           <p className="mt-3 font-semibold text-ink">{t('cameras.offlineTitle')}</p>
           <p className="mt-1 text-sm text-ink-muted">{t('cameras.offlineHint')}</p>
         </div>
@@ -92,7 +87,7 @@ function CameraFeed({
   }
 
   return (
-    <figure className="relative aspect-video overflow-hidden rounded-2xl border border-glass-line bg-[#040a1d]">
+    <figure className="relative aspect-video overflow-hidden rounded-xl border border-line bg-[#040a1d]">
       <StationIllustration className="absolute inset-0 size-full" fade={false} />
       {/* Kamera "shovqini" va qorong'i chetlar */}
       <div
@@ -134,7 +129,7 @@ function CameraFeed({
             ))}
             <PlateBadge plate={detection.plate} />
           </div>
-          <span className="flex items-center gap-1 rounded-md bg-emerald-500/90 px-2 py-0.5 text-[11px] font-semibold text-white shadow-[0_0_14px_rgba(16,185,129,0.7)]">
+          <span className="flex items-center gap-1 rounded-md bg-emerald-500/90 px-2 py-0.5 text-[11px] font-semibold text-white">
             <ScanLine className="size-3.5" aria-hidden="true" />
             {t('cameras.detected')} · 98%
           </span>
@@ -157,8 +152,8 @@ function InfoTile({
   tone: string
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl p-3.5 glass-inset">
-      <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl ring-1', tone)}>
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-card p-3.5 shadow-card">
+      <span className={cn('grid size-11 shrink-0 place-items-center rounded-lg', tone)}>
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <div className="min-w-0">
@@ -253,7 +248,7 @@ export function CamerasPage() {
           <InfoTile
             icon={Car}
             label={t('cameras.stats.today')}
-            tone="bg-blue-500/20 text-blue-200 ring-blue-300/25"
+            tone="bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"
           >
             {today.isPending ? (
               <Skeleton className="h-6 w-16" />
@@ -266,7 +261,7 @@ export function CamerasPage() {
           <InfoTile
             icon={Clock}
             label={t('cameras.stats.last')}
-            tone="bg-violet-500/20 text-violet-200 ring-violet-300/25"
+            tone="bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400"
           >
             {latest ? (
               <span className="flex items-center gap-2">
@@ -282,7 +277,7 @@ export function CamerasPage() {
           <InfoTile
             icon={Fuel}
             label={t('cameras.stats.fuel')}
-            tone="bg-emerald-500/20 text-emerald-200 ring-emerald-300/25"
+            tone="bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
           >
             {latest ? fuelName(latest) : <span className="text-ink-muted">—</span>}
           </InfoTile>
@@ -312,7 +307,7 @@ export function CamerasPage() {
             <ul className="divide-y divide-glass-line">
               {rows.map((sale) => (
                 <li key={sale.rowKey} className="flex items-center gap-3 py-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/10 text-success-ink">
                     <ScanLine className="size-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">

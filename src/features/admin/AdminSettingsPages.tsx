@@ -39,13 +39,7 @@ import {
 import { ADMIN_ITEMS, adminPath, type AdminPageKey } from './admin-nav'
 import { Seg, Skel, Switch } from './kit'
 import { initial, useToast } from './toast'
-import {
-  DEFAULT_PREFS,
-  REFRESH_OPTIONS,
-  resetPrefs,
-  setPref,
-  useAdminPrefs,
-} from './prefs'
+import { DEFAULT_PREFS, REFRESH_OPTIONS, resetPrefs, setPref, useAdminPrefs } from './prefs'
 
 function PageHead({
   icon: Icon,

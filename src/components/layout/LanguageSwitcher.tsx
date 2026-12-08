@@ -13,7 +13,7 @@ export function LanguageSwitcher() {
   return (
     <Popover
       label={t('language.label')}
-      triggerClassName="glass flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink transition-colors hover:text-white lg:h-11"
+      triggerClassName="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-sm font-semibold text-ink shadow-card transition-colors hover:bg-panel-3"
       trigger={
         <>
           <Globe className="size-4 text-ink-muted" aria-hidden="true" />
@@ -39,7 +39,7 @@ export function LanguageSwitcher() {
                   className={cn(
                     'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm',
                     isActive
-                      ? 'bg-brand/15 text-ink'
+                      ? 'bg-brand/10 font-medium text-ink'
                       : 'text-ink-muted hover:bg-panel-3 hover:text-ink',
                   )}
                 >

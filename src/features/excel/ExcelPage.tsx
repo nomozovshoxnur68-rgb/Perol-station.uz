@@ -7,6 +7,8 @@ import {
   FileSpreadsheet,
   Italic,
   LoaderCircle,
+  Maximize2,
+  Minimize2,
   Plus,
   RotateCcw,
   Underline,
@@ -14,6 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -69,7 +72,7 @@ function ToolButton({
       className={cn(
         'grid size-8 place-items-center rounded-lg transition-colors',
         active
-          ? 'bg-brand-gradient text-white shadow-glow-sm'
+          ? 'bg-brand/10 text-brand dark:bg-brand/20 dark:text-accent'
           : 'text-ink-muted hover:bg-panel-3 hover:text-ink',
       )}
     >
@@ -137,6 +140,42 @@ export function ExcelPage() {
   const gridRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const dragging = useRef(false)
+  const shellRef = useRef<HTMLElement>(null)
+  // To'liq ekran: brauzer ruxsat bersa — haqiqiy (Fullscreen API), bo'lmasa — oyna bo'ylab
+  const [full, setFull] = useState(false)
+
+  useEffect(() => {
+    if (!full) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) setFull(false)
+    }
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.fullscreenElement) setFull(false)
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('fullscreenchange', onFullscreenChange)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [full])
+
+  function toggleFull() {
+    if (full) {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+      setFull(false)
+    } else {
+      setFull(true)
+      const node = shellRef.current
+      if (node && typeof node.requestFullscreen === 'function') {
+        void node.requestFullscreen().catch(() => undefined)
+      }
+    }
+    window.requestAnimationFrame(() => gridRef.current?.focus())
+  }
 
   const evaluate = useMemo(() => createEvaluator(sheet.cells), [sheet.cells])
   const width = Math.max(MIN_COLUMNS, ...sheet.cells.map((row) => row.length))
@@ -365,7 +404,9 @@ export function ExcelPage() {
   const editorValue = draft ?? rawAt(focus.row, focus.col)
 
   return (
-    <div className="animate-fade-in space-y-4 sm:space-y-5">
+    // To'liq ekranda animatsiya sinfi olib tashlanadi: u qoldiradigan transform
+    // "fixed" jadvalni ekran o'rniga shu blok ichiga qamab qo'yadi
+    <div className={cn('space-y-4 sm:space-y-5', !full && 'animate-fade-in')}>
       <PageHeader
         icon={FileSpreadsheet}
         title={t('excel.title')}
@@ -413,7 +454,14 @@ export function ExcelPage() {
       )}
       {error && <Alert tone="error">{error}</Alert>}
 
-      <Card className="overflow-hidden p-0 sm:p-0">
+      <Card
+        ref={shellRef}
+        aria-label={full ? t('excel.title') : undefined}
+        className={cn(
+          'overflow-hidden p-0 sm:p-0',
+          full && 'fixed inset-0 z-[70] flex flex-col rounded-none border-0 bg-card',
+        )}
+      >
         {/* Asboblar paneli */}
         <div className="flex flex-wrap items-center gap-1 border-b border-glass-line px-3 py-2">
           <ToolButton
@@ -467,12 +515,27 @@ export function ExcelPage() {
             <RotateCcw className="size-4" aria-hidden="true" />
             {t('excel.reset')}
           </button>
-          {report.isFetching && (
-            <LoaderCircle
-              className="ml-auto size-4 animate-spin text-ink-muted"
-              aria-label={t('common.loading')}
+          <div className="ml-auto flex items-center gap-1">
+            {report.isFetching && (
+              <LoaderCircle
+                className="mr-1 size-4 animate-spin text-ink-muted"
+                aria-label={t('common.loading')}
+              />
+            )}
+            {full && (
+              <ToolButton
+                icon={Download}
+                label={t('excel.export')}
+                onClick={() => void onExport()}
+              />
+            )}
+            <ToolButton
+              icon={full ? Minimize2 : Maximize2}
+              label={full ? t('excel.exitFullscreen') : t('excel.fullscreen')}
+              active={full}
+              onClick={toggleFull}
             />
-          )}
+          </div>
         </div>
 
         {/* Formula qatori */}
@@ -509,7 +572,10 @@ export function ExcelPage() {
           onMouseLeave={() => {
             dragging.current = false
           }}
-          className="max-h-[60vh] overflow-auto focus:outline-none"
+          className={cn(
+            'overflow-auto focus:outline-none',
+            full ? 'min-h-0 flex-1' : 'max-h-[60vh]',
+          )}
         >
           <table
             role="grid"
@@ -569,7 +635,7 @@ export function ExcelPage() {
                         onDoubleClick={() => setDraft(rawAt(row, col))}
                         className={cn(
                           'relative h-9 max-w-64 border-r border-b border-glass-line px-2 whitespace-nowrap',
-                          row === 0 && 'bg-white/[0.04]',
+                          row === 0 && 'bg-panel-2',
                           selected && 'bg-brand/15',
                           focused && 'outline-2 -outline-offset-2 outline-brand',
                         )}
@@ -593,7 +659,7 @@ export function ExcelPage() {
                               style.bold && 'font-semibold',
                               style.italic && 'italic',
                               style.underline && 'underline',
-                              error ? 'text-rose-300' : 'text-ink',
+                              error ? 'text-danger-ink' : 'text-ink',
                             )}
                           >
                             {display(value)}

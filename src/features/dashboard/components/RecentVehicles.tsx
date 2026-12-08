@@ -20,7 +20,7 @@ export function PlateBadge({ plate, className }: { plate: string | null; classNa
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border border-white/25 bg-white/95 px-2 py-0.5 font-mono text-[13px] font-bold tracking-wide whitespace-nowrap text-[#0b1226] shadow-[0_0_12px_-4px_rgba(255,255,255,0.6)]',
+        'inline-flex items-center rounded-md border border-line-strong bg-white px-2 py-0.5 font-mono text-[13px] font-bold tracking-wide whitespace-nowrap text-[#0b1226]',
         className,
       )}
     >
@@ -108,7 +108,7 @@ export function RecentVehicles({
                 {rows.map((sale, index) => {
                   const meta = fuelOf(sale)
                   return (
-                    <tr key={sale.rowKey} className="transition-colors hover:bg-white/[0.03]">
+                    <tr key={sale.rowKey} className="transition-colors hover:bg-panel-2">
                       <td className="py-2.5 pr-2 text-ink-muted tabular-nums">{index + 1}</td>
                       <td className="py-2.5 pr-3">
                         <PlateBadge plate={sale.plate} />
@@ -154,7 +154,7 @@ export function RecentVehicles({
                   key={sale.rowKey}
                   className="flex items-center gap-3 rounded-xl p-2.5 glass-inset"
                 >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-linear-to-br from-blue-500/30 to-indigo-600/20 text-blue-100">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand dark:bg-brand/20 dark:text-accent">
                     <Car className="size-6" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">

@@ -244,8 +244,8 @@ function CountsHistory({ categories }: { categories: FuelCategory[] }) {
 /** Qoldiq: har bir faol yoqilg'i turi bo'yicha hisobdagi qoldiq va o'lchovlar */
 export function StockTab({ onAddType }: { onAddType: () => void }) {
   const { t } = useTranslation()
-  const { role } = useCurrentProfile()
-  const canCount = canManageFuel(role)
+  const profile = useCurrentProfile()
+  const canCount = canManageFuel(profile)
   const categories = useFuelCategories()
   const stock = useFuelStock()
   // undefined — forma yopiq; aks holda tanlangan yoqilg'i turi
@@ -287,7 +287,7 @@ export function StockTab({ onAddType }: { onAddType: () => void }) {
         title={t('fuel.stock.empty')}
         description={t('fuel.stock.emptyHint')}
         action={
-          canManageFuel(role) ? (
+          canManageFuel(profile) ? (
             <Button onClick={onAddType}>
               <Plus className="size-4" aria-hidden="true" />
               {t('fuel.types.add')}

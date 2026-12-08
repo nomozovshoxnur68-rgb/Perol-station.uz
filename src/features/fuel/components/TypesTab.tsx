@@ -31,9 +31,9 @@ export function TypesTab({ startWithNewForm = false }: { startWithNewForm?: bool
   const { t } = useTranslation()
   const language = useLanguage()
   const queryClient = useQueryClient()
-  const { role } = useCurrentProfile()
-  const canManage = canManageFuel(role)
-  const canDelete = canDeleteFuelType(role)
+  const profile = useCurrentProfile()
+  const canManage = canManageFuel(profile)
+  const canDelete = canDeleteFuelType(profile)
   const query = useFuelCategories()
   const [form, setForm] = useState<FormState>(() =>
     startWithNewForm && canManage ? { mode: 'new' } : null,
