@@ -110,3 +110,20 @@ export const AdminResourcePage = lazy(() =>
     default: module.AdminResourcePage,
   })),
 )
+
+// Kassa, Terminal va Rahbar panellari (kassir, ega, admin)
+export const PanelLayout = lazy(() =>
+  import('@/features/panels/PanelLayout').then((module) => ({ default: module.PanelLayout })),
+)
+
+export const KassaPage = lazy(() =>
+  import('@/features/panels/KassaPage').then((module) => ({ default: module.KassaPage })),
+)
+
+export const TerminalPage = lazy(() =>
+  import('@/features/panels/TerminalPage').then((module) => ({ default: module.TerminalPage })),
+)
+
+export const RahbarPage = lazy(() =>
+  import('@/features/panels/RahbarPage').then((module) => ({ default: module.RahbarPage })),
+)

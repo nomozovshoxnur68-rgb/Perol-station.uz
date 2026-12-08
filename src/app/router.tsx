@@ -4,6 +4,7 @@
  *
  *   /login          — kirish sahifasi (hamma uchun ochiq)
  *   /admin/...     — admin panel (faqat administrator, AdminRoute)
+ *   /kassa, /terminal, /rahbar — kassir/ega panellari (PanelRoute, admin panel uslubida)
  *   /  va boshqalar — faqat tizimga kirgan faol foydalanuvchilar uchun (RequireAuth);
  *                     har bir bo'lim foydalanuvchi roliga qarab ochiladi (RequireModule)
  */
@@ -13,6 +14,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireModule } from '@/features/auth/RequireModule'
 import { ComingSoonPage, type ModuleKey } from '@/features/modules/ComingSoonPage'
+import { RequirePanel } from '@/features/panels/RequirePanel'
 import { AdminRoute } from './AdminRoute'
 import {
   AdminActivityPage,
@@ -30,12 +32,16 @@ import {
   ExcelPage,
   FinancePage,
   FuelPage,
+  KassaPage,
+  RahbarPage,
   ReportsPage,
   SettingsPage,
+  TerminalPage,
   VehiclesPage,
 } from './lazyPages'
-import { ADMIN_PATH, NAV_ITEMS } from './navigation'
+import { ADMIN_PATH, isPanelKey, NAV_ITEMS } from './navigation'
 import { NotFoundPage } from './NotFoundPage'
+import { PanelRoute } from './PanelRoute'
 import { RouteErrorPage } from './RouteErrorPage'
 
 /** Tayyor bo'limlar */
@@ -127,9 +133,38 @@ const adminRoutes: RouteObject[] = [
 
 const READY_PATHS = new Set(readyRoutes.map((route) => route.path))
 
+/** Kassa / Terminal / Rahbar — o'z ko'rinishi (PanelLayout) bilan */
+const panelRoutes: RouteObject[] = [
+  {
+    path: '/kassa',
+    element: (
+      <RequirePanel panel="kassa">
+        <KassaPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/terminal',
+    element: (
+      <RequirePanel panel="terminal">
+        <TerminalPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/rahbar',
+    element: (
+      <RequirePanel panel="rahbar">
+        <RahbarPage />
+      </RequirePanel>
+    ),
+  },
+]
+
 /** Hali qurilmagan bo'limlar — keyingi bosqichlarda haqiqiy sahifalar bilan almashadi */
 const comingSoonRoutes: RouteObject[] = NAV_ITEMS.filter(
-  (item) => item.key !== 'dashboard' && !READY_PATHS.has(item.path.slice(1)),
+  (item) =>
+    item.key !== 'dashboard' && !isPanelKey(item.key) && !READY_PATHS.has(item.path.slice(1)),
 ).map((item) => ({
   path: item.path.slice(1),
   element: (
@@ -147,6 +182,7 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { path: ADMIN_PATH, element: <AdminRoute />, children: adminRoutes },
+      { element: <PanelRoute />, children: panelRoutes },
       {
         path: '/',
         element: <AppLayout />,

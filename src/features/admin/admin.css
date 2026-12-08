@@ -748,6 +748,8 @@ textarea.field {
 
 /* ── tables ── */
 .table-wrap {
+  /* ichidagi sr-only (position: absolute) sahifani gorizontal kengaytirmasin */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1935,6 +1937,14 @@ textarea.field {
   outline-offset: 2px;
   border-radius: 3px;
   accent-color: var(--c2);
+}
+/* Kassa / Terminal / Rahbar: bu rolga umuman ochilmaydi (bazada ham taqiqlangan) */
+.perm-check:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+.perm-locked .perm-name strong {
+  color: var(--muted);
 }
 .perm-foot {
   display: flex;

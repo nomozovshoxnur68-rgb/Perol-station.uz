@@ -21,8 +21,8 @@ describe('menyu', () => {
       )
 
     expect(forRole('admin')).toEqual(['dashboard', 'reports', 'cameras'])
-    // Kassir hisobot va kamerani ko'rmaydi
-    expect(forRole('cashier')).toEqual(['dashboard', 'vehicles', 'fuel'])
+    // Kassir hisobot va kamerani ko'rmaydi — unga Kassa paneli chiqadi
+    expect(forRole('cashier')).toEqual(['dashboard', 'kassa', 'vehicles'])
     expect(forRole('operator')).toEqual(['dashboard', 'cameras', 'vehicles'])
     for (const role of ['admin', 'manager', 'cashier', 'operator', 'accountant'] as const) {
       expect(forRole(role).length).toBeLessThanOrEqual(MOBILE_SLOTS)

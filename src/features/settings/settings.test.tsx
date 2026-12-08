@@ -92,7 +92,9 @@ describe('profil', () => {
     // Uzun, lekin raqamsiz
     await user.type(screen.getByLabelText('Yangi parol'), '-uzun-parol')
     await user.click(submit)
-    expect(screen.getByText('Parolda kamida bitta harf va bitta raqam boʻlishi kerak')).toBeTruthy()
+    expect(
+      screen.getByText('Parolda kamida bitta lotin harfi (a–z) va bitta raqam boʻlishi kerak'),
+    ).toBeTruthy()
 
     await user.type(screen.getByLabelText('Yangi parol'), '2026')
     await user.type(screen.getByLabelText('Yangi parolni takrorlang'), 'boshqa-parol')

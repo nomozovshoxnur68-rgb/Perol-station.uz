@@ -40,6 +40,8 @@ export interface FuelDelivery {
   quantity: number
   unitCost: number | null
   totalCost: number | null
+  /** Shu partiya qanchadan sotiladi (1 birlik) */
+  salePrice: number | null
   supplier: string | null
   documentNumber: string | null
   deliveredAt: string
@@ -52,6 +54,7 @@ export interface FuelDeliveryInput {
   quantity: number
   unitCost: number | null
   totalCost: number | null
+  salePrice: number | null
   supplier: string | null
   documentNumber: string | null
   /** ISO vaqt */

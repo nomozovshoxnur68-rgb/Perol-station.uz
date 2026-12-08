@@ -8,9 +8,12 @@ import {
   Car,
   Cctv,
   ChartColumn,
+  CreditCard,
+  Crown,
   FileSpreadsheet,
   Fuel,
   LayoutDashboard,
+  Receipt,
   Settings,
   Users,
   Wallet,
@@ -28,6 +31,9 @@ export type NavKey =
   | 'reports'
   | 'excel'
   | 'cameras'
+  | 'kassa'
+  | 'terminal'
+  | 'rahbar'
   | 'settings'
 
 export interface NavItem {
@@ -49,14 +55,27 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'reports', path: '/reports', icon: ChartColumn, stage: 6 },
   { key: 'excel', path: '/excel', icon: FileSpreadsheet, stage: 7 },
   { key: 'cameras', path: '/cameras', icon: Cctv, stage: 8 },
+  // Panellar — alohida ko'rinishda ochiladi (PanelLayout), faqat kassir, ega va admin uchun
+  { key: 'kassa', path: '/kassa', icon: Receipt, stage: 11 },
+  { key: 'terminal', path: '/terminal', icon: CreditCard, stage: 11 },
+  { key: 'rahbar', path: '/rahbar', icon: Crown, stage: 11 },
   { key: 'settings', path: '/settings', icon: Settings, stage: 3 },
 ]
 
-export type NavGroupKey = 'main' | 'sales' | 'finance' | 'team' | 'tools'
+/** Alohida panel ko'rinishida ochiladigan bo'limlar (asosiy sayt menyusidan havola) */
+export const PANEL_KEYS = ['kassa', 'terminal', 'rahbar'] as const
+export type PanelKey = (typeof PANEL_KEYS)[number]
+
+export function isPanelKey(key: NavKey): key is PanelKey {
+  return (PANEL_KEYS as readonly string[]).includes(key)
+}
+
+export type NavGroupKey = 'main' | 'panels' | 'sales' | 'finance' | 'team' | 'tools'
 
 /** Menyu guruhlari (admin paneldagidek): chap menyu va telefondagi "Menyu" oynasi shu tartibda */
 export const NAV_GROUPS: readonly { key: NavGroupKey; items: readonly NavKey[] }[] = [
   { key: 'main', items: ['dashboard', 'reports'] },
+  { key: 'panels', items: ['kassa', 'terminal', 'rahbar'] },
   { key: 'sales', items: ['vehicles', 'fuel', 'cameras'] },
   { key: 'finance', items: ['finance', 'cash'] },
   { key: 'team', items: ['employees', 'shifts'] },
@@ -75,6 +94,7 @@ export const MOBILE_PRIORITY: readonly NavKey[] = [
   'dashboard',
   'reports',
   'cameras',
+  'kassa',
   'vehicles',
   'fuel',
   'finance',

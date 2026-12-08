@@ -810,6 +810,13 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
       decimals: 2,
       hint: t('admin.f.totalCostHint'),
     },
+    {
+      name: 'sale_price',
+      label: t('admin.f.salePrice'),
+      type: 'number',
+      decimals: 2,
+      hint: t('admin.f.salePriceHint'),
+    },
     { name: 'supplier', label: t('admin.f.supplier'), type: 'text', maxLength: 120 },
     { name: 'document_number', label: t('admin.f.document'), type: 'text', maxLength: 60 },
     { name: 'delivered_at', label: t('admin.f.when'), type: 'datetime', required: true },
@@ -856,6 +863,13 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
         key: 'total',
         label: t('admin.f.totalCost'),
         render: (row) => <strong>{ctx.money(row.total_cost)}</strong>,
+        align: 'right',
+        nowrap: true,
+      },
+      {
+        key: 'sale',
+        label: t('admin.f.salePrice'),
+        render: (row) => ctx.money(row.sale_price),
         align: 'right',
         nowrap: true,
       },
@@ -908,9 +922,9 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
     rowName: (row) => `${ctx.names.fuel(row.fuel_category_id)} · ${ctx.when(row.delivered_at)}`,
     api: tableApi<DeliveryRow>('fuel_deliveries', {
       columns:
-        'id, fuel_category_id, quantity, unit_cost, total_cost, supplier, document_number, delivered_at, employee_id, notes',
+        'id, fuel_category_id, quantity, unit_cost, total_cost, sale_price, supplier, document_number, delivered_at, employee_id, notes',
       order: 'delivered_at',
-      numeric: ['quantity', 'unit_cost', 'total_cost'],
+      numeric: ['quantity', 'unit_cost', 'total_cost', 'sale_price'],
     }),
     demo: () => import('./demo').then((module) => module.demoDeliveries()),
     csv: (row) => ({

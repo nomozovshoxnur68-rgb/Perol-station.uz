@@ -26,12 +26,13 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const ROLES = ['owner', 'manager', 'cashier', 'operator', 'accountant'] as const
 type Role = (typeof ROLES)[number]
 
-/** Parol: kamida 10 belgi, harf ham, raqam ham (ilovadagi validatePassword bilan bir xil) */
+/** Parol: kamida 10 belgi, lotin harfi ham, raqam ham (ilovadagi validatePassword bilan bir xil;
+ *  Supabase Auth "Letters and digits" faqat lotin harfini hisoblaydi) */
 function isWeakPassword(password: string): boolean {
   return (
     password.length < 10 ||
     password.length > 72 ||
-    !/[A-Za-z\u0400-\u04FF]/.test(password) ||
+    !/[A-Za-z]/.test(password) ||
     !/[0-9]/.test(password)
   )
 }

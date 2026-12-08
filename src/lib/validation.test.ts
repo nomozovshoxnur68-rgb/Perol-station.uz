@@ -67,7 +67,8 @@ describe('forma tekshiruvlari', () => {
       password: null,
       confirmation: null,
     })
-    expect(validateNewPassword('заправка2026', 'заправка2026').password).toBeNull()
+    // Supabase Auth faqat lotin harfini hisoblaydi — kirillcha harfli parol rad etiladi
+    expect(validateNewPassword('заправка2026', 'заправка2026').password).toBe('passwordWeak')
   })
 
   it('boʻsh matn — null', () => {

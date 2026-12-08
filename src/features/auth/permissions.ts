@@ -23,6 +23,9 @@ export const PERMISSION_MODULES = [
   'excel',
   'cameras',
   'audit',
+  'kassa',
+  'terminal',
+  'rahbar',
 ] as const
 export type PermModule = (typeof PERMISSION_MODULES)[number]
 
@@ -34,6 +37,30 @@ export type PermissionSet = Record<PermModule, PermFlags>
 
 /** Rol jadvalda yo'q bo'lgan admin — hamma narsaga ruxsat */
 export type ConfigurableRole = Exclude<AppRole, 'admin'>
+
+/** Panel bo'limlari */
+export const PANEL_MODULES = ['kassa', 'terminal', 'rahbar'] as const
+export type PanelModule = (typeof PANEL_MODULES)[number]
+
+/**
+ * Panellarga kira oladigan rollar (admin doim kiradi) — bazadagi private.panel_roles() bilan
+ * bir xil. Boshqa rolga belgi qo'yib bo'lmaydi, alohida istisno ham ishlamaydi.
+ */
+export const PANEL_ROLES: Record<PanelModule, readonly ConfigurableRole[]> = {
+  kassa: ['owner', 'cashier'],
+  terminal: ['owner', 'cashier'],
+  rahbar: ['owner'],
+}
+
+export function isPanelModule(module: PermModule): module is PanelModule {
+  return (PANEL_MODULES as readonly string[]).includes(module)
+}
+
+/** Shu rol bu bo'limga umuman kira oladimi (panel cheklovi) */
+export function roleMayHave(role: AppRole, module: PermModule): boolean {
+  if (role === 'admin' || !isPanelModule(module)) return true
+  return PANEL_ROLES[module].includes(role)
+}
 
 /** "VCED" → { view, create, edit, delete } */
 function flags(code: string): PermFlags {
@@ -51,7 +78,10 @@ function set(codes: Partial<Record<PermModule, string>>): PermissionSet {
   ) as PermissionSet
 }
 
-/** supabase/migrations/20261210130000_permissions.sql dagi boshlang'ich qiymatlar bilan bir xil */
+/**
+ * supabase/migrations/20261210130000_permissions.sql va 20261212120000_kassa_terminal.sql dagi
+ * boshlang'ich qiymatlar bilan bir xil
+ */
 export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
   owner: set({
     dashboard: 'V',
@@ -65,6 +95,9 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     excel: 'VCED',
     cameras: 'VCED',
     audit: 'V',
+    kassa: 'VCED',
+    terminal: 'VCED',
+    rahbar: 'V',
   }),
   manager: set({
     dashboard: 'V',
@@ -78,7 +111,15 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     excel: 'VC',
     cameras: 'VCE',
   }),
-  cashier: set({ dashboard: 'V', vehicles: 'VC', fuel: 'V', finance: 'VC', cash: 'VC' }),
+  cashier: set({
+    dashboard: 'V',
+    vehicles: 'VC',
+    fuel: 'V',
+    finance: 'VC',
+    cash: 'VC',
+    kassa: 'VC',
+    terminal: 'VC',
+  }),
   operator: set({ dashboard: 'V', vehicles: 'VC', fuel: 'VC', cameras: 'VCE' }),
   accountant: set({
     dashboard: 'V',
@@ -131,6 +172,7 @@ function permissionsOf(subject: PermissionSubject): { role: AppRole; set: Permis
 export function can(subject: PermissionSubject, module: PermModule, action: PermAction): boolean {
   const { role, set: perms } = permissionsOf(subject)
   if (role === 'admin') return true
+  if (!roleMayHave(role, module)) return false
   return perms[module][action]
 }
 
@@ -146,6 +188,9 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings'>, PermModule> = {
   reports: 'reports',
   excel: 'excel',
   cameras: 'cameras',
+  kassa: 'kassa',
+  terminal: 'terminal',
+  rahbar: 'rahbar',
 }
 
 /** Bo'limni ochish mumkinmi (menyu va sahifalar uchun) */

@@ -5,6 +5,7 @@ import {
   applyOverrides,
   PERMISSION_ACTIONS,
   PERMISSION_MODULES,
+  roleMayHave,
   type ConfigurableRole,
   type PermAction,
   type PermModule,
@@ -136,27 +137,34 @@ export function UserPermissionsBox({ user }: { user: AdminUser }) {
               </tr>
             </thead>
             <tbody>
-              {PERMISSION_MODULES.map((module) => (
-                <tr key={module}>
-                  <th scope="row" className="perm-name">
-                    <strong>{t(`admin.perm.modules.${module}`)}</strong>
-                  </th>
-                  {PERMISSION_ACTIONS.map((action) => {
-                    const special = own[module]?.[action] != null
-                    return (
-                      <td key={action} className="perm-col">
-                        <input
-                          type="checkbox"
-                          className={special ? 'perm-check special' : 'perm-check'}
-                          checked={effective[module][action]}
-                          onChange={(event) => toggle(module, action, event.target.checked)}
-                          aria-label={`${t(`admin.perm.modules.${module}`)} — ${t(`admin.perm.actions.${action}`)}${special ? ` (${t('admin.perm.special')})` : ''}`}
-                        />
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
+              {PERMISSION_MODULES.map((module) => {
+                const locked = !roleMayHave(role, module)
+                return (
+                  <tr key={module} className={locked ? 'perm-locked' : undefined}>
+                    <th scope="row" className="perm-name">
+                      <strong>{t(`admin.perm.modules.${module}`)}</strong>
+                      {locked ? (
+                        <span className="muted sm">{t('admin.perm.panelLocked')}</span>
+                      ) : null}
+                    </th>
+                    {PERMISSION_ACTIONS.map((action) => {
+                      const special = own[module]?.[action] != null
+                      return (
+                        <td key={action} className="perm-col">
+                          <input
+                            type="checkbox"
+                            className={special ? 'perm-check special' : 'perm-check'}
+                            checked={!locked && effective[module][action]}
+                            disabled={locked}
+                            onChange={(event) => toggle(module, action, event.target.checked)}
+                            aria-label={`${t(`admin.perm.modules.${module}`)} — ${t(`admin.perm.actions.${action}`)}${special ? ` (${t('admin.perm.special')})` : ''}`}
+                          />
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

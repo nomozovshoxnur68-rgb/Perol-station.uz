@@ -1,0 +1,260 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
+import { fetchFuelCategories } from '@/features/fuel/api'
+import type { FuelCategory } from '@/features/fuel/types'
+import { AppError } from '@/lib/errors'
+import { isDemoMode } from '@/lib/demo'
+import {
+  addTerminalPayment,
+  correctDailySale,
+  deleteBankArrival,
+  deleteDailySale,
+  deletePump,
+  deleteTerminalPayment,
+  fetchBankArrivals,
+  fetchCorrections,
+  fetchFuelBatches,
+  fetchKassaDay,
+  fetchPumps,
+  fetchRahbarDays,
+  fetchTerminalDays,
+  fetchTerminalPayments,
+  recordDailySale,
+  saveBankArrival,
+  savePump,
+  saveZReport,
+  updateTerminalPayment,
+} from './api'
+import type {
+  BankArrival,
+  BankArrivalInput,
+  Correction,
+  FuelBatch,
+  KassaDay,
+  PaymentInput,
+  Pump,
+  PumpInput,
+  RahbarDay,
+  SaleCorrection,
+  SaleInput,
+  TerminalDayRow,
+  TerminalPayment,
+  ZReportInput,
+} from './types'
+
+export interface Span {
+  from: string
+  to: string
+}
+
+function useDemo(): boolean {
+  // import.meta.env.DEV build paytida "false" ga almashadi va demo kodi tashlab yuboriladi
+  return import.meta.env.DEV && isDemoMode()
+}
+
+const mode = (demo: boolean) => (demo ? 'demo' : 'live')
+
+export const PANEL_KEYS = {
+  all: ['panels'] as const,
+  kassa: (day: string | null, demo: boolean) => ['panels', 'kassa', day ?? 'today', mode(demo)],
+  payments: (span: Span, demo: boolean) => ['panels', 'payments', span.from, span.to, mode(demo)],
+  terminalDays: (span: Span, demo: boolean) => [
+    'panels',
+    'terminal-days',
+    span.from,
+    span.to,
+    mode(demo),
+  ],
+  bank: (span: Span, demo: boolean) => ['panels', 'bank', span.from, span.to, mode(demo)],
+  batches: (demo: boolean) => ['panels', 'batches', mode(demo)],
+  pumps: (demo: boolean) => ['panels', 'pumps', mode(demo)],
+  corrections: (demo: boolean) => ['panels', 'corrections', mode(demo)],
+  rahbar: (span: Span, demo: boolean) => ['panels', 'rahbar', span.from, span.to, mode(demo)],
+  fuels: (demo: boolean) => ['panels', 'fuels', mode(demo)],
+}
+
+/** Panel ma'lumoti o'zgargach: panellar, bosh sahifa, kunlik hisob va yoqilg'i qoldig'i yangilanadi */
+export function refreshPanelData(queryClient: QueryClient): Promise<void> {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: PANEL_KEYS.all }),
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+    queryClient.invalidateQueries({ queryKey: ['finance'] }),
+    queryClient.invalidateQueries({ queryKey: ['fuel'] }),
+  ]).then(() => undefined)
+}
+
+const demoModule = () => import('./demo')
+
+export function useKassaDay(day: string | null) {
+  const demo = useDemo()
+  return useQuery<KassaDay>({
+    queryKey: PANEL_KEYS.kassa(day, demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoKassaDay(day, new Date()))
+        : fetchKassaDay(day),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTerminalPayments(span: Span) {
+  const demo = useDemo()
+  return useQuery<TerminalPayment[]>({
+    queryKey: PANEL_KEYS.payments(span, demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoPayments(span.from, span.to))
+        : fetchTerminalPayments(span.from, span.to),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTerminalDays(span: Span) {
+  const demo = useDemo()
+  return useQuery<TerminalDayRow[]>({
+    queryKey: PANEL_KEYS.terminalDays(span, demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoTerminalDays(span.from, span.to, new Date()))
+        : fetchTerminalDays(span.from, span.to),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBankArrivals(span: Span, enabled = true) {
+  const demo = useDemo()
+  return useQuery<BankArrival[]>({
+    queryKey: PANEL_KEYS.bank(span, demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoBankArrivals(span.from, span.to, new Date()))
+        : fetchBankArrivals(span.from, span.to),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useFuelBatches(enabled = true) {
+  const demo = useDemo()
+  return useQuery<FuelBatch[]>({
+    queryKey: PANEL_KEYS.batches(demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoBatches(new Date()))
+        : fetchFuelBatches(null),
+    enabled,
+  })
+}
+
+export function usePumps(enabled = true) {
+  const demo = useDemo()
+  return useQuery<Pump[]>({
+    queryKey: PANEL_KEYS.pumps(demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo ? demoModule().then((module) => module.DEMO_PUMPS) : fetchPumps(),
+    enabled,
+  })
+}
+
+export function useCorrections(enabled = true) {
+  const demo = useDemo()
+  return useQuery<Correction[]>({
+    queryKey: PANEL_KEYS.corrections(demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoCorrections(new Date()))
+        : fetchCorrections(),
+    enabled,
+  })
+}
+
+/** Yoqilg'i turlari (nomi, birligi, rangi) — panellardagi jadvallar uchun */
+export function usePanelFuels() {
+  const demo = useDemo()
+  return useQuery<FuelCategory[]>({
+    queryKey: PANEL_KEYS.fuels(demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) =>
+            module.DEMO_FUEL_NAMES.map((fuel, index) => ({
+              id: fuel.id,
+              kind: fuel.kind,
+              name: fuel.name,
+              unit: fuel.unit,
+              price: fuel.price,
+              capacity: null,
+              colorSlot: fuel.colorSlot,
+              sortOrder: index,
+              isActive: fuel.isActive,
+            })),
+          )
+        : fetchFuelCategories(),
+  })
+}
+
+export function useRahbarDays(span: Span) {
+  const demo = useDemo()
+  return useQuery<RahbarDay[]>({
+    queryKey: PANEL_KEYS.rahbar(span, demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoRahbarDays(span.from, span.to, new Date()))
+        : fetchRahbarDays(span.from, span.to),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Namuna rejimida yozish ishlamaydi — tushunarli xato */
+function guardDemo(demo: boolean): void {
+  if (import.meta.env.DEV && demo) throw new AppError('demo')
+}
+
+/** Har qanday o'zgartirish: bajarilgach panellar va bog'liq sahifalar yangilanadi */
+function usePanelMutation<V>(run: (variables: V) => Promise<void>) {
+  const queryClient = useQueryClient()
+  const demo = useDemo()
+  return useMutation<void, Error, V>({
+    mutationFn: async (variables) => {
+      guardDemo(demo)
+      await run(variables)
+    },
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
+
+export const useRecordSale = () => usePanelMutation<SaleInput>(recordDailySale)
+export const useCorrectSale = () => usePanelMutation<SaleCorrection>(correctDailySale)
+export const useDeleteSale = () =>
+  usePanelMutation<{ id: string; reason: string }>(({ id, reason }) => deleteDailySale(id, reason))
+
+export const useAddPayment = () => usePanelMutation<PaymentInput>(addTerminalPayment)
+export const useUpdatePayment = () =>
+  usePanelMutation<{ id: string; input: PaymentInput; reason: string }>(({ id, input, reason }) =>
+    updateTerminalPayment(id, input, reason),
+  )
+export const useDeletePayment = () =>
+  usePanelMutation<{ id: string; reason: string }>(({ id, reason }) =>
+    deleteTerminalPayment(id, reason),
+  )
+
+export const useSaveZReport = () =>
+  usePanelMutation<{ id: string | null; input: ZReportInput; reason: string | null }>(
+    ({ id, input, reason }) => saveZReport(id, input, reason),
+  )
+
+export const useSaveBankArrival = () =>
+  usePanelMutation<{ id: string | null; input: BankArrivalInput }>(({ id, input }) =>
+    saveBankArrival(id, input),
+  )
+export const useDeleteBankArrival = () => usePanelMutation<string>(deleteBankArrival)
+
+export const useSavePump = () =>
+  usePanelMutation<{ id: string | null; input: PumpInput; existing: readonly Pump[] }>(
+    ({ id, input, existing }) => savePump(id, input, existing),
+  )
+export const useDeletePump = () => usePanelMutation<string>(deletePump)
