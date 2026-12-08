@@ -12,6 +12,7 @@ export type ValidationCode =
   | 'phoneInvalid'
   | 'taxIdInvalid'
   | 'passwordTooShort'
+  | 'passwordWeak'
   | 'passwordMismatch'
   | 'numberInvalid'
   | 'mustBePositive'
@@ -22,7 +23,16 @@ export type ValidationCode =
   | 'dateInFuture'
   | 'plateInvalid'
 
-export const PASSWORD_MIN_LENGTH = 8
+/** Parol: kamida 10 ta belgi, ichida harf ham, raqam ham bo'lsin */
+export const PASSWORD_MIN_LENGTH = 10
+
+/** Parol yetarlicha kuchlimi (server funksiyasi admin-users ham xuddi shunday tekshiradi) */
+export function validatePassword(value: string): 'passwordTooShort' | 'passwordWeak' | null {
+  if (value.length < PASSWORD_MIN_LENGTH) return 'passwordTooShort'
+  // Harf: lotin yoki kirill (\u0400–\u04FF)
+  if (!/[A-Za-z\u0400-\u04FF]/.test(value) || !/[0-9]/.test(value)) return 'passwordWeak'
+  return null
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -63,7 +73,7 @@ export function validateTaxId(value: string): ValidationCode | null {
 
 export function validateNewPassword(password: string, confirmation: string) {
   return {
-    password: password.length < PASSWORD_MIN_LENGTH ? ('passwordTooShort' as const) : null,
+    password: validatePassword(password),
     confirmation: confirmation !== password ? ('passwordMismatch' as const) : null,
   }
 }

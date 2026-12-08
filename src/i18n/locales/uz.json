@@ -264,6 +264,35 @@
         "title": "Profilni yuklab boʻlmadi",
         "text": "Server bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring."
       }
+    },
+    "mfa": {
+      "codeTitle": "Ikki bosqichli tasdiq",
+      "codeText": "Telefoningizdagi Google Authenticator ilovasini oching va “Zapravka Manager” qatoridagi 6 xonali kodni kiriting.",
+      "codeLabel": "6 xonali kod",
+      "verify": "Tasdiqlash",
+      "lostPhone": "Telefon yoʻqolgan boʻlsa: Supabase → SQL Editor orqali 2FA ni oʻchirish mumkin (yoʻriqnoma: supabase/migrations/20261211120000_security.sql boshida).",
+      "enrollTitle": "Telefonni ulang (2FA)",
+      "enrollText": "Admin akkaunti faqat parol bilan ochilmaydi: har kirishda telefoningizdagi kod ham soʻraladi. Parol oʻgʻirlansa ham, kodsiz hech kim kira olmaydi.",
+      "step1": "Telefoningizga “Google Authenticator” (yoki “Microsoft Authenticator”) ilovasini Play Market / App Store’dan oʻrnating.",
+      "step2": "Ilovada “+” → “QR kodni skanerlash” ni bosing va quyida chiqadigan QR kodni skanerlang.",
+      "step3": "Ilovada paydo boʻlgan 6 xonali kodni pastdagi maydonga yozing.",
+      "showQr": "QR kodni koʻrsatish",
+      "qrAlt": "2FA ulash uchun QR kod",
+      "secretLabel": "Skanerlab boʻlmasa — ilovaga shu kalitni qoʻlda kiriting:",
+      "backupHint": "Bu kalitni qogʻozga yozib, xavfsiz joyda saqlang: telefon yoʻqolsa, yangi telefonga shu kalit bilan tiklaysiz. Kalitni hech kimga koʻrsatmang.",
+      "enrollVerify": "Ulash va kirish",
+      "errors": {
+        "length": "6 ta raqam kiriting",
+        "invalid": "Kod notoʻgʻri yoki muddati oʻtgan. Ilovadagi yangi kodni kiriting.",
+        "rateLimited": "Juda koʻp urinish. Bir necha daqiqadan keyin qayta urinib koʻring.",
+        "network": "Serverga ulanib boʻlmadi. Internetni tekshiring."
+      }
+    },
+    "idle": {
+      "title": "Hozir tizimdan chiqasiz",
+      "text": "Uzoq vaqt hech narsa bosilmadi. {{seconds}} soniyadan keyin xavfsizlik uchun tizimdan chiqasiz.",
+      "stay": "Davom etish",
+      "loggedOut": "Uzoq vaqt faol boʻlmaganingiz uchun xavfsizlik maqsadida tizimdan chiqarildingiz. Qayta kiring."
     }
   },
   "roles": {
@@ -293,7 +322,8 @@
     "tooManyDecimals": "Verguldan keyingi raqamlar juda koʻp",
     "dateInvalid": "Sana va vaqtni toʻliq kiriting",
     "dateInFuture": "Kelajakdagi vaqtni kiritib boʻlmaydi",
-    "plateInvalid": "Raqam 2–15 ta harf va raqamdan iborat boʻlishi kerak. Masalan: 01 A 123 BC"
+    "plateInvalid": "Raqam 2–15 ta harf va raqamdan iborat boʻlishi kerak. Masalan: 01 A 123 BC",
+    "passwordWeak": "Parolda kamida bitta harf va bitta raqam boʻlishi kerak"
   },
   "errors": {
     "notConfigured": "Maʼlumotlar bazasi ulanmagan.",
@@ -313,7 +343,9 @@
     "multiLineSale": "Bu yozuvda bir nechta yoqilgʻi sotuvi bor — uni bu forma orqali oʻzgartirib boʻlmaydi.",
     "migrationMissing": "Maʼlumotlar bazasida kerakli funksiya topilmadi. Yangi migratsiyani (supabase/migrations) Supabase → SQL Editor orqali ishga tushiring.",
     "serverMissing": "Server funksiyasi (admin-users) hali oʻrnatilmagan. Uni Supabase → Edge Functions boʻlimida yarating.",
-    "emailTaken": "Bu email bilan akkaunt allaqachon bor."
+    "emailTaken": "Bu email bilan akkaunt allaqachon bor.",
+    "adminUnique": "Admin faqat bitta boʻladi (sizning akkauntingiz). Boshqa odamga “Ega” yoki boshqa rol bering.",
+    "mfaRequired": "Bu amal uchun 2FA kodi bilan qayta kiring."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -337,7 +369,7 @@
       "title": "Parolni oʻzgartirish",
       "new": "Yangi parol",
       "confirm": "Yangi parolni takrorlang",
-      "hint": "Kamida {{min}} ta belgi. Harf va raqamlarni aralashtiring.",
+      "hint": "Kamida {{min}} ta belgi, harf va raqam aralash boʻlsin.",
       "submit": "Parolni oʻzgartirish",
       "changed": "Parol oʻzgartirildi"
     },
@@ -760,7 +792,8 @@
       "settings": "Sozlamalar",
       "station": "Shoxobcha",
       "daily": "Kunlik hisob",
-      "excel": "Excel"
+      "excel": "Excel",
+      "security": "Xavfsizlik"
     },
     "quick": {
       "fuel": "Narx va turlar",
@@ -888,7 +921,11 @@
       "shifts": "Smenalar",
       "camera_events": "Kamera hodisalari",
       "reports": "Saqlangan hisobotlar",
-      "audit_logs": "Faollik jurnali"
+      "audit_logs": "Faollik jurnali",
+      "role_permissions": "Rol ruxsatlari",
+      "user_permissions": "Shaxsiy ruxsatlar",
+      "daily_closings": "Yopilgan kunlar",
+      "security_settings": "Xavfsizlik sozlamalari"
     },
     "system": {
       "title": "Tizim holati",
@@ -1295,7 +1332,7 @@
       "resetPassword": "Parolni tiklash",
       "newPassword": "Yangi parol",
       "password": "Parol",
-      "passwordHint": "Kamida {{min}} ta belgi. “Yaratish” tugmasi tasodifiy parol beradi.",
+      "passwordHint": "Kamida {{min}} ta belgi, harf va raqam aralash. “Yaratish” tugmasi tasodifiy parol beradi.",
       "passwordShare": "Parolni odamga oʻzingiz yetkazing (masalan, telefon orqali). U kirgach, Sozlamalar → Profil boʻlimida parolini oʻzgartirsin.",
       "passwordSaved": "Yangi parol saqlandi",
       "generate": "Yaratish",
@@ -1369,6 +1406,95 @@
       "cashOut": "Kassadan olingan (inkassa)",
       "opening": "Kun boshidagi sanoq",
       "cashFlow": "Naqd pul harakati"
+    },
+    "security": {
+      "subtitle": "2FA, avtomatik chiqish va kim qachon tizimga kirgani",
+      "mfa": {
+        "title": "Ikki bosqichli tasdiq (2FA)",
+        "sub": "Admin akkauntingizga faqat parol + telefondagi kod bilan kiriladi. Ulangan telefonlar:",
+        "add": "Telefon qoʻshish",
+        "added": "Yangi telefon ulandi",
+        "none": "2FA hali ulanmagan — keyingi kirishda telefon ulash soʻraladi.",
+        "demo": "Namuna rejimida 2FA ishlamaydi.",
+        "addedAt": "Ulangan: {{date}}",
+        "remove": "Uzish",
+        "removed": "Telefon uzildi",
+        "lastDevice": "Oxirgi telefonni uzib boʻlmaydi — avval boshqasini qoʻshing",
+        "backup": "Maslahat: ikkinchi telefonni ham ulang (masalan, oila aʼzongizniki yoki zaxira telefon) — bittasi yoʻqolsa ham kira olasiz.",
+        "addTitle": "Yangi telefonni ulash",
+        "addSub": "Yangi telefonda Google Authenticator’ni oching, QR kodni skanerlang va kodni kiriting.",
+        "removeTitle": "Telefonni uzish",
+        "removeConfirm": "“{{name}}” uzilsa, undagi kodlar endi ishlamaydi."
+      },
+      "idle": {
+        "title": "Avtomatik chiqish",
+        "sub": "Shuncha daqiqa davomida hech narsa bosilmasa, tizimdan chiqariladi (kompyuter ochiq qolib ketsa ham hech kim kira olmasin).",
+        "admin": "Admin (siz), daqiqa",
+        "staff": "Xodimlar, daqiqa",
+        "range": "{{min}} dan {{max}} gacha"
+      },
+      "log": {
+        "title": "Kirishlar tarixi",
+        "sub": "Kim, qachon, qaysi IP va qurilmadan kirdi (oxirgi {{limit}} ta)",
+        "failures": "Soʻnggi 24 soatda 2FA kodi {{n}} marta notoʻgʻri kiritilgan. Agar bu siz boʻlmasangiz — parolingizni darhol oʻzgartiring.",
+        "kindFilter": "Hodisa turi",
+        "tabs": {
+          "all": "Hammasi",
+          "login": "Kirishlar",
+          "mfa_failed": "Notoʻgʻri kod",
+          "mfa": "2FA",
+          "logout": "Chiqishlar"
+        },
+        "empty": "Hali yozuv yoʻq",
+        "emptyHint": "Har bir kirish va chiqish shu yerda paydo boʻladi.",
+        "columns": {
+          "when": "Vaqt",
+          "who": "Kim",
+          "event": "Hodisa",
+          "ip": "IP manzil",
+          "device": "Qurilma"
+        },
+        "kinds": {
+          "login": "Parol bilan kirdi",
+          "mfa_ok": "2FA kodi toʻgʻri",
+          "mfa_failed": "2FA kodi notoʻgʻri",
+          "mfa_enrolled": "Telefon ulandi",
+          "mfa_removed": "Telefon uzildi",
+          "logout": "Chiqdi",
+          "idle_logout": "Avtomatik chiqarildi"
+        }
+      },
+      "check": {
+        "title": "Supabase sozlamalari",
+        "sub": "Bularni Supabase saytida bir marta tekshirib qoʻying (“Ochish” tugmasi kerakli sahifani ochadi).",
+        "open": "Ochish",
+        "items": {
+          "signups": {
+            "title": "Roʻyxatdan oʻtish yopiq",
+            "text": "Authentication → Sign In / Providers → “Allow new users to sign up” — OʻCHIQ boʻlsin. Akkauntni faqat siz yaratasiz."
+          },
+          "password": {
+            "title": "Kuchli parol talabi",
+            "text": "Authentication → Sign In / Providers → Email: “Minimum password length” — 10; “Password requirements” — “Letters and digits”."
+          },
+          "mfa": {
+            "title": "2FA (TOTP) yoqilgan",
+            "text": "Authentication → Multi-Factor → “TOTP (App Authenticator)” — Enabled."
+          },
+          "rateLimits": {
+            "title": "Urinishlar cheklovi",
+            "text": "Authentication → Rate Limits: parol terish urinishlari cheklangan (standart qiymatlar yetarli — kamaytirmang)."
+          },
+          "function": {
+            "title": "“admin-users” server funksiyasi yangilangan",
+            "text": "Edge Functions → admin-users → kodni supabase/functions/admin-users/index.ts dagi yangi nusxa bilan almashtirib, Deploy bosing."
+          },
+          "advisor": {
+            "title": "Xavfsizlik maslahatchisi",
+            "text": "Advisors → Security Advisor: qizil (ERROR) ogohlantirish qolmasin."
+          }
+        }
+      }
     }
   },
   "finance": {

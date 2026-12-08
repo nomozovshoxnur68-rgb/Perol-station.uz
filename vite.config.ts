@@ -1,9 +1,66 @@
+import { createHash } from 'node:crypto'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { loadEnv } from 'vite'
+import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { isSecretKey } from './src/lib/supabase-config.ts'
+
+/**
+ * Xavfsizlik: tayyor saytga (npm run build) Content-Security-Policy qo'yiladi.
+ * Brauzer faqat o'zimizning skriptlarni ishga tushiradi va faqat o'z serverimiz hamda
+ * Supabase'ga ulanadi. Kimdir sahifaga begona skript qo'shib yuborsa ham (XSS),
+ * u ishlamaydi va ma'lumotni boshqa saytga jo'nata olmaydi.
+ * index.html dagi kichik ichki skript (mavzu) — SHA-256 xeshi bilan ruxsat etiladi.
+ * Ishlab chiqishda (npm run dev) qo'yilmaydi: Vite'ning o'zi ichki skriptlar ishlatadi.
+ */
+function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
+  let origin: string | null = null
+  try {
+    origin = supabaseUrl ? new URL(supabaseUrl).origin : null
+  } catch {
+    origin = null
+  }
+  const connect = origin
+    ? `${origin} ${origin.replace(/^https:/, 'wss:')}`
+    : 'https://*.supabase.co wss://*.supabase.co'
+
+  return {
+    name: 'zapravka-csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
+          (match) =>
+            `'sha256-${createHash('sha256')
+              .update(match[1] ?? '')
+              .digest('base64')}'`,
+        )
+        const policy = [
+          "default-src 'self'",
+          `script-src 'self' ${hashes.join(' ')}`.trim(),
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:",
+          "font-src 'self' data:",
+          `connect-src 'self' ${connect}`,
+          "media-src 'self' blob:",
+          "worker-src 'self' blob:",
+          "manifest-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join('; ')
+        return html.replace(
+          '<meta charset="UTF-8" />',
+          `<meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="${policy}" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />`,
+        )
+      },
+    },
+  }
+}
 
 // Vite sozlamalari: https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -24,6 +81,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(), // React (JSX) qo'llab-quvvatlash
       tailwindcss(), // Tailwind CSS
+      contentSecurityPolicy(env.VITE_SUPABASE_URL), // xavfsizlik qoidasi (faqat build)
     ],
     resolve: {
       alias: {

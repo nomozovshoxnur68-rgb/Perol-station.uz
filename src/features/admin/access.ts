@@ -245,6 +245,8 @@ const SERVER_ERRORS: Record<string, AppError['code']> = {
   LAST_ADMIN: 'lastAdmin',
   CANNOT_DELETE_SELF: 'forbidden',
   SERVER_NOT_CONFIGURED: 'serverMissing',
+  ADMIN_IS_UNIQUE: 'adminUnique',
+  MFA_REQUIRED: 'mfaRequired',
 }
 
 async function callServer(body: ServerAction): Promise<{ userId?: string }> {

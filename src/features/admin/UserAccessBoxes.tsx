@@ -10,11 +10,12 @@ import {
   type PermModule,
   type PermOverride,
 } from '@/features/auth/permissions'
-import { APP_ROLES, type AppRole } from '@/features/auth/types'
+import { ASSIGNABLE_ROLES, type AppRole } from '@/features/auth/types'
 import { toAppError } from '@/lib/errors'
 import {
   emptyToNull,
   PASSWORD_MIN_LENGTH,
+  validatePassword,
   validateEmail,
   validatePhone,
   validateRequired,
@@ -33,16 +34,18 @@ import { ConfirmModal, Modal, Skel, Switch } from './kit'
 import { useToast } from './toast'
 import type { AdminUser } from './types'
 
-/** Tasodifiy parol: chalkashtiradigan belgilarsiz (0/O, 1/l/I) */
-function generatePassword(length = 10): string {
+/**
+ * Tasodifiy parol: chalkashtiradigan belgilarsiz (0/O, 1/l/I).
+ * Parol talabiga (harf + raqam) mos kelmaguncha qayta yaratiladi.
+ */
+function generatePassword(length = 12): string {
   const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  const bytes = new Uint32Array(length)
-  crypto.getRandomValues(bytes)
-  return Array.from(bytes, (value) => alphabet[value % alphabet.length]).join('')
-}
-
-function isShortPassword(value: string): boolean {
-  return value.length < PASSWORD_MIN_LENGTH
+  for (;;) {
+    const bytes = new Uint32Array(length)
+    crypto.getRandomValues(bytes)
+    const password = Array.from(bytes, (value) => alphabet[value % alphabet.length]).join('')
+    if (validatePassword(password) === null) return password
+  }
 }
 
 // ─── Alohida ruxsatlar ───────────────────────────────────────────────────────
@@ -240,8 +243,9 @@ export function UserAccountBox({
 
   function submitReset(event: FormEvent) {
     event.preventDefault()
-    if (isShortPassword(password)) {
-      setError(t('validation.passwordTooShort', { min: PASSWORD_MIN_LENGTH }))
+    const problem = validatePassword(password)
+    if (problem) {
+      setError(t(`validation.${problem}`, { min: PASSWORD_MIN_LENGTH }))
       return
     }
     reset.mutate(
@@ -392,8 +396,9 @@ export function CreateUserModal({
     event.preventDefault()
     const nameError = validateRequired(fullName, 120)
     const emailError = validateEmail(email)
-    const passwordMessage = isShortPassword(password)
-      ? t('validation.passwordTooShort', { min: PASSWORD_MIN_LENGTH })
+    const passwordCode = validatePassword(password)
+    const passwordMessage = passwordCode
+      ? t(`validation.${passwordCode}`, { min: PASSWORD_MIN_LENGTH })
       : undefined
     const phoneError = validatePhone(phone)
     const next: CreateErrors = {
@@ -525,7 +530,7 @@ export function CreateUserModal({
               value={role}
               onChange={(event) => setRole(event.target.value as AppRole)}
             >
-              {APP_ROLES.map((item) => (
+              {ASSIGNABLE_ROLES.map((item) => (
                 <option key={item} value={item}>
                   {t(`roles.${item}`)}
                 </option>

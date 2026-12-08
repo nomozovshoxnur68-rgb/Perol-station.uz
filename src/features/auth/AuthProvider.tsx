@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { SupabaseConfigProblem } from '@/lib/supabase-config'
 import {
   AuthContext,
+  MFA_QUERY_KEY,
   PROFILE_QUERY_KEY,
   type AuthContextValue,
   type AuthState,
@@ -54,7 +55,8 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
         predicate: (query) =>
           !(
             query.queryKey[0] === PROFILE_QUERY_KEY[0] &&
-            query.queryKey[1] === PROFILE_QUERY_KEY[1] &&
+            (query.queryKey[1] === PROFILE_QUERY_KEY[1] ||
+              query.queryKey[1] === MFA_QUERY_KEY[1]) &&
             query.queryKey[2] === userId
           ),
       })
@@ -69,6 +71,26 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
     },
     enabled: Boolean(gateway && userId),
     staleTime: 60_000,
+    // Admin akkauntni to'xtatsa yoki ruxsatni o'zgartirsa — ochiq turgan ilova ham
+    // ko'pi bilan 5 daqiqada (yoki oynaga qaytilganda) buni biladi
+    refetchInterval: 5 * 60_000,
+    refetchOnWindowFocus: true,
+  })
+
+  // Admin uchun 2FA majburiy: parol to'g'ri bo'lsa ham, kod kiritilmaguncha ilova ochilmaydi
+  // (baza ham kodsiz admin huquqlarini bermaydi — supabase/migrations/20261211120000_security.sql)
+  const loadedProfile = profileQuery.data
+  const needsMfa = Boolean(
+    gateway && loadedProfile && loadedProfile.isActive && loadedProfile.role === 'admin',
+  )
+  const mfaQuery = useQuery({
+    queryKey: [...MFA_QUERY_KEY, userId],
+    queryFn: () => {
+      if (!gateway) throw new Error('mfa query without gateway')
+      return gateway.mfa.status()
+    },
+    enabled: needsMfa,
+    staleTime: Infinity,
   })
 
   const state = useMemo<AuthState>(() => {
@@ -82,10 +104,24 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
       return profileQuery.isError ? { status: 'error' } : { status: 'loading' }
     if (profile === null) return { status: 'no-profile' }
     if (!profile.isActive) return { status: 'inactive', profile }
+    if (profile.role === 'admin') {
+      const mfa = mfaQuery.data
+      if (mfa === undefined) return mfaQuery.isError ? { status: 'error' } : { status: 'loading' }
+      if (mfa.kind !== 'ok') return { status: 'mfa-required', profile, mfa }
+    }
     return { status: 'signed-in', profile }
-  }, [gateway, configProblem, userId, profileQuery.isError, profileQuery.data])
+  }, [
+    gateway,
+    configProblem,
+    userId,
+    profileQuery.isError,
+    profileQuery.data,
+    mfaQuery.isError,
+    mfaQuery.data,
+  ])
 
   const refetchProfile = profileQuery.refetch
+  const refetchMfa = mfaQuery.refetch
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -93,19 +129,34 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
       async signIn(email, password) {
         if (!gateway) return 'unknown'
         const error = await gateway.signIn(email, password)
-        if (!error) setUserId(await gateway.getUserId())
+        if (!error) {
+          // Kirishlar tarixiga (kutmaymiz — kirish sekinlashmasin)
+          void gateway.recordEvent('login')
+          setUserId(await gateway.getUserId())
+        }
         return error
       },
-      async signOut() {
+      async signOut(reason = 'user') {
         if (!gateway) return
+        // Sessiya yopilishidan oldin yozamiz (keyin bazaga yozish huquqi qolmaydi)
+        await gateway.recordEvent(reason === 'idle' ? 'idle_logout' : 'logout')
         await gateway.signOut()
         setUserId(null)
       },
       async refreshProfile() {
         await refetchProfile()
+        if (needsMfa) await refetchMfa()
+      },
+      mfa: gateway?.mfa ?? null,
+      async completeMfa() {
+        // Kod bilan kirgandan keyin baza haqiqiy ruxsatlarni beradi — profilni ham yangilaymiz
+        await Promise.all([refetchMfa(), refetchProfile()])
+      },
+      async recordEvent(kind) {
+        await gateway?.recordEvent(kind)
       },
     }),
-    [state, gateway, refetchProfile],
+    [state, gateway, refetchProfile, refetchMfa, needsMfa],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

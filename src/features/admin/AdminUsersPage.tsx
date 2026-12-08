@@ -2,7 +2,7 @@ import { Download, LoaderCircle, Search, UserPlus, Users } from 'lucide-react'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { APP_ROLES, type AppRole } from '@/features/auth/types'
+import { APP_ROLES, ASSIGNABLE_ROLES, type AppRole } from '@/features/auth/types'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useLanguage } from '@/i18n/useLanguage'
 import { formatDateTime, toDateKey } from '@/lib/dates'
@@ -143,7 +143,7 @@ function UserDrawer({ user, onClose }: { user: AdminUser; onClose: () => void })
               disabled={isSelf || access.isPending}
               onChange={(event) => changeAccess({ role: event.target.value as AppRole })}
             >
-              {APP_ROLES.map((role) => (
+              {(user.role === 'admin' ? APP_ROLES : ASSIGNABLE_ROLES).map((role) => (
                 <option key={role} value={role}>
                   {t(`roles.${role}`)}
                 </option>

@@ -13,6 +13,7 @@ import {
   History,
   KeyRound,
   LayoutDashboard,
+  LockKeyhole,
   Settings,
   ShieldCheck,
   Tags,
@@ -26,6 +27,7 @@ import { ADMIN_PATH } from '@/app/navigation'
 export type AdminPageKey =
   | 'overview'
   | 'system'
+  | 'security'
   | 'users'
   | 'employees'
   | 'shifts'
@@ -68,6 +70,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       { key: 'overview', segment: '', icon: LayoutDashboard },
       { key: 'system', segment: 'system', icon: ShieldCheck },
+      { key: 'security', segment: 'security', icon: LockKeyhole, isNew: true },
     ],
   },
   {

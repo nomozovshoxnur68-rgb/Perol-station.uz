@@ -2149,3 +2149,17 @@ textarea.field {
     transition: none !important;
   }
 }
+
+/* ───────── Xavfsizlik sahifasi ───────── */
+.adm .section-title svg,
+.adm .alert svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+.adm .section-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

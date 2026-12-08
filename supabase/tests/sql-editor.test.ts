@@ -2,23 +2,27 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import {
+  buildSqlEditorFile,
+  LIVE_MIGRATION,
+  OUTPUT_PATH,
+  pendingMigrations,
+} from '../sql-editor/build.ts'
 import { createTestDatabase } from './db.ts'
 
 /**
- * supabase/sql-editor/2-qism-hammasi.sql — Supabase SQL Editor'ga BITTA joylanadigan fayl.
+ * supabase/sql-editor/bazani-yangilash.sql — Supabase SQL Editor'ga BITTA joylanadigan fayl
+ * (npm run sql:build yig'adi).
  *
- * SQL Editor butun matnni bitta so'rov qilib yuboradi. Shuni takrorlaymiz: jonli bazada
- * bor 3 ta migratsiya ustiga fayl bir urinishda (db.exec) ishga tushiriladi — ikki marta
- * (qayta ishga tushirsa ham xato bermasligi kerak). Natija 4 ta migratsiyani alohida
+ * SQL Editor butun matnni bitta so'rov qilib yuboradi. Shuni takrorlaymiz: jonli bazadagi
+ * migratsiyalar ustiga fayl bir urinishda (db.exec) ishga tushiriladi — ikki marta
+ * (qayta ishga tushirsa ham xato bermasligi kerak). Natija migratsiyalarni alohida
  * qo'shgandagi baza bilan aynan bir xil bo'lishi shart.
  */
 
-const COMBINED = readFileSync(
-  join(import.meta.dirname, '..', 'sql-editor', '2-qism-hammasi.sql'),
-  'utf8',
-)
-// Jonli bazada qo'shilgan oxirgi migratsiya: 20261208120000_fuel_and_vehicles.sql
-const LIVE_BEFORE_PART_2 = (file: string) => file < '20261209'
+const COMBINED = readFileSync(OUTPUT_PATH, 'utf8')
+// Jonli bazadagi holat: LIVE_MIGRATION va undan oldingilar
+const LIVE_NOW = (file: string) => file <= LIVE_MIGRATION
 
 // Bazaning tuzilishi: jadval ustunlari, funksiyalar, RLS qoidalari, triggerlar,
 // indekslar, cheklovlar, ruxsatlar va rollar ro'yxati
@@ -71,17 +75,18 @@ let separate: PGlite
 let pasted: PGlite
 
 beforeAll(async () => {
-  ;[separate, pasted] = await Promise.all([
-    createTestDatabase(),
-    createTestDatabase(LIVE_BEFORE_PART_2),
-  ])
+  ;[separate, pasted] = await Promise.all([createTestDatabase(), createTestDatabase(LIVE_NOW)])
 }, 300_000)
 
 afterAll(async () => {
   await Promise.all([separate?.close(), pasted?.close()])
 })
 
-describe('SQL Editor uchun bitta fayl (2-qism)', () => {
+describe('SQL Editor uchun bitta fayl (bazani yangilash)', () => {
+  it('fayl eskirmagan: migratsiyalardan qayta yigʻilgani bilan bir xil (npm run sql:build)', () => {
+    expect(COMBINED.replace(/\r\n/g, '\n')).toBe(buildSqlEditorFile())
+  })
+
   it('jonli bazadagi holatga bir urinishda xatosiz joylanadi', async () => {
     await expect(pasted.exec(COMBINED)).resolves.toBeDefined()
   })
@@ -90,7 +95,7 @@ describe('SQL Editor uchun bitta fayl (2-qism)', () => {
     await expect(pasted.exec(COMBINED)).resolves.toBeDefined()
   })
 
-  it('natija 4 ta migratsiyani alohida qoʻshgandagi baza bilan bir xil', async () => {
+  it('natija migratsiyalarni alohida qoʻshgandagi baza bilan bir xil', async () => {
     const [expected, actual] = await Promise.all([snapshot(separate), snapshot(pasted)])
     expect(actual.length).toBeGreaterThan(300)
     expect(actual).toEqual(expected)
@@ -120,12 +125,7 @@ describe('SQL Editor uchun bitta fayl (2-qism)', () => {
   }, 300_000)
 
   it('migratsiyalarning oʻzi ham qayta ishga tushirsa xato bermaydi', async () => {
-    for (const file of [
-      '20261209120000_reports_and_admin.sql',
-      '20261210120000_owner_role.sql',
-      '20261210130000_permissions.sql',
-      '20261210140000_daily_finance.sql',
-    ]) {
+    for (const file of pendingMigrations()) {
       const sql = readFileSync(join(import.meta.dirname, '..', 'migrations', file), 'utf8')
       await expect(separate.exec(sql), file).resolves.toBeDefined()
     }

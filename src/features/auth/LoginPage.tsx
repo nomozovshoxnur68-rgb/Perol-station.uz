@@ -1,5 +1,5 @@
 import { FlaskConical, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
@@ -12,6 +12,7 @@ import { StationIllustration } from '@/features/dashboard/components/StationIllu
 import type { SupabaseConfigProblem } from '@/lib/supabase-config'
 import { validateEmail, type ValidationCode } from '@/lib/validation'
 import { SplashScreen } from './AuthScreens'
+import { clearIdleLogoutFlag, readIdleLogoutFlag } from './idle'
 import { safeRedirectPath } from './redirect'
 import type { SignInErrorCode } from './types'
 import { useAuth } from './useAuth'
@@ -55,6 +56,11 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
+  // Uzoq vaqt faol bo'lmagani uchun avtomatik chiqarilgan bo'lsa — tushuntiramiz
+  const [idleNotice] = useState(readIdleLogoutFlag)
+  useEffect(() => {
+    if (idleNotice) clearIdleLogoutFlag()
+  }, [idleNotice])
 
   if (state.status === 'loading') return <SplashScreen />
   // Sessiya bor (faol yoki muammoli) — himoyalangan qism o'zi hal qiladi
@@ -122,6 +128,9 @@ export function LoginPage() {
                   onSubmit={(event) => void handleSubmit(event)}
                   className="space-y-5"
                 >
+                  {idleNotice && !formError && (
+                    <Alert tone="info">{t('auth.idle.loggedOut')}</Alert>
+                  )}
                   <TextField
                     label={t('auth.email')}
                     type="email"
