@@ -12,7 +12,7 @@ import { SelectField } from '@/components/ui/Field'
 import { Pagination } from '@/components/ui/Pagination'
 import { Sheet } from '@/components/ui/Sheet'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { canEditRecords, canReceiveFuel } from '@/features/auth/permissions'
+import { canManageFuel, canReceiveFuel } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useLanguage } from '@/i18n/useLanguage'
 import { formatDateTime } from '@/lib/dates'
@@ -69,9 +69,9 @@ export function DeliveriesTab({ startWithNewForm = false }: { startWithNewForm?:
   const { t } = useTranslation()
   const language = useLanguage()
   const queryClient = useQueryClient()
-  const { role } = useCurrentProfile()
-  const canAdd = canReceiveFuel(role)
-  const canEdit = canEditRecords(role)
+  const profile = useCurrentProfile()
+  const canAdd = canReceiveFuel(profile)
+  const canEdit = canManageFuel(profile)
 
   const [filter, setFilter] = useState('')
   const [page, setPage] = useState(0)

@@ -151,7 +151,8 @@ describe('profillar va foydalanuvchilar', () => {
       privileges.rows.find((row) => row.role === role && row.table_name === table)?.privs
 
     const tables = new Set(privileges.rows.map((row) => row.table_name))
-    expect(tables.size).toBe(16)
+    // 16 asosiy + role_permissions, user_permissions, daily_closings (2-qism)
+    expect(tables.size).toBe(19)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -162,6 +163,8 @@ describe('profillar va foydalanuvchilar', () => {
     expect(privs('authenticated', 'profiles')).toBe('select,update')
     expect(privs('authenticated', 'station_settings')).toBe('select,update')
     expect(privs('authenticated', 'audit_logs')).toBe('select')
+    // Kunni faqat close_day() yopadi — to'g'ridan-to'g'ri yozib bo'lmaydi
+    expect(privs('authenticated', 'daily_closings')).toBe('select,delete')
   })
 
   it('foydalanuvchi oʻz ismini oʻzgartira oladi, lekin rolini emas', async () => {

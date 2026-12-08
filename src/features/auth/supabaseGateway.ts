@@ -2,6 +2,7 @@ import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js
 import { toAppError } from '@/lib/errors'
 import type { AppSupabaseClient } from '@/lib/supabase'
 import type { ProfileRow } from '@/types/database'
+import { parsePermissions } from './permissions'
 import type { AuthGateway, Profile, SignInErrorCode } from './types'
 
 export const PROFILE_COLUMNS = 'id, email, full_name, phone, role, is_active'
@@ -65,7 +66,16 @@ export function createSupabaseGateway(client: AppSupabaseClient): AuthGateway {
         .eq('id', userId)
         .maybeSingle()
       if (error) throw toAppError(error)
-      return data ? mapProfile(data) : null
+      if (!data) return null
+      const profile = mapProfile(data)
+      if (!profile.isActive) return profile
+      // Haqiqiy ruxsatlar (admin panelda berilgan). Baza hali yangilanmagan bo'lsa —
+      // rolning boshlang'ich ruxsatlari bilan davom etamiz (asosiy himoya baribir RLS'da).
+      const permissions = await client.rpc('my_permissions')
+      return {
+        ...profile,
+        permissions: parsePermissions(permissions.error ? null : permissions.data, profile.role),
+      }
     },
   }
 }

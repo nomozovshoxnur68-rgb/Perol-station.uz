@@ -26,7 +26,9 @@ function readPref(): ThemePref {
     saved = localStorage.getItem(THEME_KEY)
     // Oldin mavzu faqat admin panel sozlamalarida saqlanardi
     if (saved === null) {
-      const admin = JSON.parse(localStorage.getItem('zapravka.admin.prefs') ?? '{}') as { theme?: string }
+      const admin = JSON.parse(localStorage.getItem('zapravka.admin.prefs') ?? '{}') as {
+        theme?: string
+      }
       saved = typeof admin.theme === 'string' ? admin.theme : null
     }
   } catch {

@@ -13,7 +13,7 @@ interface PageHeaderProps {
   className?: string
 }
 
-/** Sahifa sarlavhasi: ko'k belgi, nomi, izoh va o'ng tomonda amallar */
+/** Sahifa sarlavhasi: yumshoq ko'k belgi, nomi, izoh va o'ng tomonda amallar */
 export function PageHeader({
   icon: Icon,
   title,
@@ -31,13 +31,13 @@ export function PageHeader({
     >
       <div className="flex min-w-0 items-center gap-3">
         {Icon && (
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow sm:size-12">
-            <Icon className="size-6" aria-hidden="true" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand sm:size-11 dark:bg-brand/20 dark:text-accent">
+            <Icon className="size-5 sm:size-[22px]" aria-hidden="true" />
           </span>
         )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-xl font-bold text-ink sm:text-2xl">{title}</h1>
+            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{title}</h1>
             {badge}
           </div>
           {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
@@ -62,19 +62,19 @@ export function StatusPill({
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-        tone === 'success' && 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300',
-        tone === 'danger' && 'border-rose-400/30 bg-rose-500/15 text-rose-300',
-        tone === 'warning' && 'border-amber-400/30 bg-amber-500/15 text-amber-300',
-        tone === 'neutral' && 'border-glass-line bg-panel-3/50 text-ink-muted',
+        tone === 'success' && 'border-success/25 bg-success/10 text-success-ink',
+        tone === 'danger' && 'border-danger/25 bg-danger/10 text-danger-ink',
+        tone === 'warning' && 'border-warning/25 bg-warning/10 text-warning-ink',
+        tone === 'neutral' && 'border-line bg-panel-3 text-ink-muted',
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
           'size-1.5 rounded-full',
-          tone === 'success' && 'bg-emerald-400',
-          tone === 'danger' && 'bg-rose-400',
-          tone === 'warning' && 'bg-amber-400',
+          tone === 'success' && 'bg-success',
+          tone === 'danger' && 'bg-danger',
+          tone === 'warning' && 'bg-warning',
           tone === 'neutral' && 'bg-ink-faint',
           pulse && 'animate-soft-pulse',
         )}

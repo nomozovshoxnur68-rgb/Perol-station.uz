@@ -49,7 +49,7 @@ export function TabBar<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={handleKeyDown}
-      className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl p-1 glass sm:inline-flex"
+      className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-line bg-card p-1 shadow-card sm:inline-flex"
     >
       {tabs.map(({ key, label: tabLabel, icon: Icon }) => {
         const selected = key === active
@@ -70,8 +70,8 @@ export function TabBar<T extends string>({
             className={cn(
               'flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:text-sm sm:whitespace-nowrap',
               selected
-                ? 'bg-brand-gradient text-white shadow-glow'
-                : 'text-ink-muted hover:text-ink',
+                ? 'bg-brand/10 font-semibold text-brand dark:bg-brand/20 dark:text-accent'
+                : 'text-ink-muted hover:bg-panel-3 hover:text-ink',
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />

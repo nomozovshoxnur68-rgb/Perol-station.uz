@@ -28,15 +28,15 @@ export function NotificationsMenu() {
   return (
     <Popover
       label={label}
-      triggerClassName="glass relative grid size-10 place-items-center rounded-full text-ink-muted transition-colors hover:text-ink lg:size-11"
+      triggerClassName="relative grid size-9 place-items-center rounded-lg border border-line bg-card text-ink-muted shadow-card transition-colors hover:bg-panel-3 hover:text-ink"
       panelClassName="w-80 max-w-[calc(100vw-2rem)]"
       trigger={
         <>
-          <Bell className="size-5" aria-hidden="true" />
+          <Bell className="size-[18px]" aria-hidden="true" />
           {items.length > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold text-white shadow-[0_0_10px_rgba(244,63,94,0.8)]"
+              className="absolute -top-1.5 -right-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-white ring-2 ring-app"
             >
               {items.length}
             </span>

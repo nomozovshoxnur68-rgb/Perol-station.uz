@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { PasswordField, TextField } from '@/components/ui/Field'
@@ -86,11 +87,12 @@ export function LoginPage() {
   return (
     <div className="flex min-h-dvh bg-app">
       {/* Kompyuterda chap tomonda bezak panel */}
-      <aside className="relative hidden w-[46%] max-w-3xl flex-col overflow-hidden border-r border-line bg-linear-to-br from-[#0d2259] via-panel to-app p-10 lg:flex">
-        <Logo />
+      {/* Ikkala mavzuda ham bir xil to'q ko'k panel (tungi zapravka rasmi shunga mos) */}
+      <aside className="relative hidden w-[46%] max-w-3xl flex-col overflow-hidden bg-linear-to-br from-[#0b1a45] via-[#10287a] to-[#1d4ed8] p-10 lg:flex">
+        <Logo inverted />
         <div className="relative z-10 mt-16 max-w-md">
-          <h2 className="text-3xl leading-tight font-bold text-ink">{t('auth.heroTitle')}</h2>
-          <p className="mt-3 text-ink-muted">{t('app.tagline')}</p>
+          <h2 className="text-3xl leading-tight font-bold text-white">{t('auth.heroTitle')}</h2>
+          <p className="mt-3 text-blue-100/80">{t('app.tagline')}</p>
         </div>
         <StationIllustration className="pointer-events-none absolute right-0 bottom-0 h-[55%] w-[95%]" />
       </aside>
@@ -98,9 +100,12 @@ export function LoginPage() {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between p-4 sm:p-6">
           <div className="lg:invisible">
-            <Logo />
+            <Logo size="sm" />
           </div>
-          <LanguageSwitcher />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </div>
         </div>
 
         <main className="flex flex-1 items-center justify-center px-4 pb-16">

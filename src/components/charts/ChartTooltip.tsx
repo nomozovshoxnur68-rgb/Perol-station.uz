@@ -21,7 +21,7 @@ export function ChartTooltipBox({
   footer?: ReactNode
 }) {
   return (
-    <div className="min-w-40 rounded-xl border border-glass-line bg-panel/95 px-3 py-2.5 shadow-2xl shadow-black/60 backdrop-blur-xl">
+    <div className="min-w-40 rounded-lg border border-line bg-panel px-3 py-2.5 shadow-pop">
       <p className="mb-1.5 text-xs text-ink-muted">{title}</p>
       <ul className="space-y-1">
         {rows.map((row) => (

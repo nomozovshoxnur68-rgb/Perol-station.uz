@@ -7,10 +7,10 @@ import { cn } from '@/lib/cn'
 const PREFERRED: readonly NavKey[] = ['vehicles', 'fuel', 'reports', 'cameras', 'finance', 'cash']
 
 const TINTS = [
-  'from-blue-500/35 to-indigo-600/25 text-blue-100 ring-blue-300/25',
-  'from-emerald-500/35 to-teal-600/25 text-emerald-100 ring-emerald-300/25',
-  'from-amber-500/35 to-orange-600/25 text-amber-100 ring-amber-300/25',
-  'from-violet-500/35 to-fuchsia-600/25 text-violet-100 ring-violet-300/25',
+  'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+  'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+  'bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  'bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
 ]
 
 /** Telefondagi bosh sahifa: 4 ta asosiy bo'limga tez o'tish tugmalari (maketdagidek) */
@@ -36,7 +36,7 @@ export function MobileShortcuts({ className }: { className?: string }) {
               >
                 <span
                   className={cn(
-                    'grid size-14 place-items-center rounded-2xl bg-linear-to-br ring-1 glass',
+                    'grid size-14 place-items-center rounded-2xl border border-line',
                     TINTS[index % TINTS.length],
                   )}
                 >

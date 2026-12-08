@@ -52,11 +52,22 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'settings', path: '/settings', icon: Settings, stage: 3 },
 ]
 
+export type NavGroupKey = 'main' | 'sales' | 'finance' | 'team' | 'tools'
+
+/** Menyu guruhlari (admin paneldagidek): chap menyu va telefondagi "Menyu" oynasi shu tartibda */
+export const NAV_GROUPS: readonly { key: NavGroupKey; items: readonly NavKey[] }[] = [
+  { key: 'main', items: ['dashboard', 'reports'] },
+  { key: 'sales', items: ['vehicles', 'fuel', 'cameras'] },
+  { key: 'finance', items: ['finance', 'cash'] },
+  { key: 'team', items: ['employees', 'shifts'] },
+  { key: 'tools', items: ['excel', 'settings'] },
+]
+
 /** Admin panel manzili (faqat administratorlar uchun, alohida ko'rinish) */
 export const ADMIN_PATH = '/admin'
 
 /**
- * Telefonning pastki menyusi: o'rtada "+" tugmasi, chetlarda 3 ta bo'lim va "Profil".
+ * Telefonning pastki menyusi: o'rtada "+" tugmasi, chetlarda 3 ta bo'lim va "Menyu".
  * Bo'limlar shu tartibda tanlanadi — foydalanuvchi roliga ruxsat berilganlaridan birinchi 3 tasi
  * (masalan, kassir hisobot va kamerani ko'rmaydi — unga mashinalar va kirim-chiqim chiqadi).
  */

@@ -25,7 +25,10 @@ const KIND_STYLE: Record<OperationKind, { icon: LucideIcon; tint: string }> = {
   income: { icon: ArrowDownLeft, tint: 'bg-success/15 text-success' },
   fuel_delivery: { icon: Truck, tint: 'bg-accent/15 text-accent' },
   expense: { icon: Receipt, tint: 'bg-danger/15 text-danger' },
-  salary: { icon: Users, tint: 'bg-violet-500/15 text-violet-300' },
+  salary: {
+    icon: Users,
+    tint: 'bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+  },
 }
 
 /** So'nggi operatsiyalar ro'yxati (sotuv, kirim, xarajat, maosh, yoqilg'i qabuli) */

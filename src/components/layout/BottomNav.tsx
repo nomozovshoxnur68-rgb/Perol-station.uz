@@ -1,5 +1,5 @@
-import { CircleUserRound, LoaderCircle, LogOut, Plus, ShieldCheck } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { ChevronRight, LayoutGrid, LoaderCircle, LogOut, Plus, ShieldCheck } from 'lucide-react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ADMIN_PATH, getNavItem, type NavItem } from '@/app/navigation'
@@ -12,20 +12,31 @@ import { useSignOut } from '@/features/auth/useSignOut'
 import { useQuickActions } from '@/features/dashboard/quick-actions'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { ThemeToggle } from './ThemeToggle'
 
-function itemClass(active: boolean) {
-  return cn(
-    'relative flex h-full flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
-    active ? 'text-white' : 'text-ink-muted hover:text-ink',
+/** Pastki menyu bandi: belgi ustida yumshoq "tabletka", ostida qisqa nom */
+function SlotContent({ active, icon, label }: { active: boolean; icon: ReactNode; label: string }) {
+  return (
+    <>
+      <span
+        className={cn(
+          'grid h-7 w-12 place-items-center rounded-full transition-colors',
+          active && 'bg-brand/10 dark:bg-brand/20',
+        )}
+      >
+        {icon}
+      </span>
+      <span className="max-w-full truncate">{label}</span>
+    </>
   )
 }
 
-function ActiveGlow() {
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute top-1.5 left-1/2 -z-10 size-9 -translate-x-1/2 rounded-full bg-brand/30 blur-md"
-    />
+function slotClass(active: boolean) {
+  return cn(
+    'flex h-full w-full flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] transition-colors',
+    active
+      ? 'font-semibold text-brand dark:text-accent'
+      : 'font-medium text-ink-muted hover:text-ink',
   )
 }
 
@@ -37,25 +48,33 @@ function NavSlot({ item }: { item: NavItem }) {
       <NavLink
         to={item.path}
         end={item.path === '/'}
-        className={({ isActive }) => itemClass(isActive)}
+        className={({ isActive }) => slotClass(isActive)}
       >
         {({ isActive }) => (
-          <>
-            {isActive && <ActiveGlow />}
-            <Icon className={cn('size-5', isActive && 'text-accent')} aria-hidden="true" />
-            <span className="max-w-full truncate">{t(`navShort.${item.key}`)}</span>
-          </>
+          <SlotContent
+            active={isActive}
+            icon={<Icon className="size-5" aria-hidden="true" />}
+            label={t(`navShort.${item.key}`)}
+          />
         )}
       </NavLink>
     </li>
   )
 }
 
+/** Menyu oynasidagi kichik sarlavha (admin paneldagidek) */
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="px-1 pb-2 text-[11px] font-medium tracking-wide text-ink-faint uppercase">
+      {children}
+    </p>
+  )
+}
+
 /**
- * Telefon va planshetdagi pastki menyu:
- *   [bo'lim] [bo'lim] (+) [bo'lim] [Profil]
- * "+" — tezkor amallar (yangi yozuv, yoqilg'i qabuli...), "Profil" — qolgan bo'limlar,
- * til, admin panel va chiqish.
+ * Telefon va planshetdagi pastki menyu (ekran eniga to'liq, admin paneldagidek oq/qora):
+ *   [bo'lim] [bo'lim] (+) [bo'lim] [Menyu]
+ * "+" — tezkor amallar; "Menyu" — barcha bo'limlar guruhlab, mavzu, til, admin panel va chiqish.
  */
 export function BottomNav() {
   const { t } = useTranslation()
@@ -65,7 +84,7 @@ export function BottomNav() {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const closeQuick = useCallback(() => setQuickOpen(false), [])
   // Faqat foydalanuvchi roliga ruxsat berilgan bo'limlar
-  const { items, primary, more, isAdmin } = useNavItems()
+  const { groups, primary, more, isAdmin } = useNavItems()
   const quickActions = useQuickActions()
   const profile = useCurrentProfile()
   const { signOut, pending, error } = useSignOut()
@@ -79,9 +98,9 @@ export function BottomNav() {
     <>
       <nav
         aria-label={t('nav.label')}
-        className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden"
       >
-        <ul className="relative isolate mx-auto grid h-16 max-w-xl grid-cols-5 rounded-3xl glass">
+        <ul className="mx-auto grid h-16 max-w-xl grid-cols-5">
           {left.map((item) => (
             <NavSlot key={item.key} item={item} />
           ))}
@@ -96,9 +115,9 @@ export function BottomNav() {
               aria-haspopup="dialog"
               aria-label={t('dashboard.quick.title')}
               disabled={quickActions.length === 0}
-              className="-mt-7 grid size-14 place-items-center rounded-full bg-brand-gradient text-white shadow-[0_0_0_6px_rgba(3,8,23,0.9),0_10px_30px_-4px_rgba(47,107,255,0.95)] transition-transform hover:scale-105 disabled:opacity-50"
+              className="grid size-12 place-items-center rounded-2xl bg-brand text-white shadow-[0_6px_16px_-4px_rgb(37_99_235/0.55)] transition-[transform,background-color] hover:bg-brand-hover active:scale-95 disabled:opacity-50"
             >
-              <Plus className="size-7" aria-hidden="true" />
+              <Plus className="size-6" aria-hidden="true" />
             </button>
           </li>
           {right.map((item) => (
@@ -112,14 +131,13 @@ export function BottomNav() {
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-haspopup="dialog"
-              className={cn('w-full', itemClass(menuActive))}
+              className={slotClass(menuActive)}
             >
-              {menuActive && <ActiveGlow />}
-              <CircleUserRound
-                className={cn('size-5', menuActive && 'text-accent')}
-                aria-hidden="true"
+              <SlotContent
+                active={menuActive}
+                icon={<LayoutGrid className="size-5" aria-hidden="true" />}
+                label={t('nav.menu')}
               />
-              <span>{t('nav.profile')}</span>
             </button>
           </li>
         </ul>
@@ -127,7 +145,7 @@ export function BottomNav() {
 
       {/* "+" — tezkor amallar */}
       <Sheet open={quickOpen} onClose={closeQuick} title={t('dashboard.quick.title')}>
-        <ul className="grid grid-cols-3 gap-3 pt-2">
+        <ul className="grid grid-cols-3 gap-2.5 pt-1">
           {quickActions.map((action) => {
             const Icon = action.icon
             return (
@@ -135,14 +153,9 @@ export function BottomNav() {
                 <Link
                   to={action.to}
                   onClick={closeQuick}
-                  className="flex h-24 flex-col items-center justify-center gap-2 rounded-2xl px-2 text-center text-xs font-semibold text-ink glass-inset hover:bg-panel-3"
+                  className="flex h-24 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-card px-2 text-center text-xs font-semibold text-ink transition-colors hover:bg-panel-3"
                 >
-                  <span
-                    className={cn(
-                      'grid size-10 place-items-center rounded-xl bg-linear-to-br text-white',
-                      action.tint,
-                    )}
-                  >
+                  <span className={cn('grid size-10 place-items-center rounded-lg', action.tint)}>
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   {t(`dashboard.quick.${action.key}`)}
@@ -153,72 +166,89 @@ export function BottomNav() {
         </ul>
       </Sheet>
 
-      {/* "Profil" — foydalanuvchi, qolgan bo'limlar, til va chiqish */}
-      <Sheet open={menuOpen} onClose={closeMenu} title={t('nav.profile')}>
-        <div className="space-y-4 pt-1">
+      {/* "Menyu" — foydalanuvchi, barcha bo'limlar, mavzu, til va chiqish */}
+      <Sheet open={menuOpen} onClose={closeMenu} title={t('nav.menu')}>
+        <div className="space-y-5 pt-1">
           <Link
             to={getNavItem('settings').path}
             onClick={closeMenu}
-            className="flex items-center gap-3 rounded-2xl p-3 glass-inset"
+            className="flex items-center gap-3 rounded-xl border border-line bg-panel-2 p-3 transition-colors hover:bg-panel-3"
           >
-            <UserAvatar profile={profile} className="size-12" />
-            <span className="min-w-0 leading-tight">
+            <UserAvatar profile={profile} className="size-11" />
+            <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate font-semibold text-ink">
                 {profile.fullName || profile.email}
               </span>
-              <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
+              <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
                 {t(`roles.${profile.role}`)}
               </span>
             </span>
+            <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
           </Link>
 
           {isAdmin && (
             <Link
               to={ADMIN_PATH}
               onClick={closeMenu}
-              className="flex items-center gap-3 rounded-2xl border border-violet-400/30 bg-linear-to-r from-violet-600/25 to-blue-600/20 px-4 py-3 text-sm font-semibold text-violet-100"
+              className="flex items-center gap-3 rounded-xl border border-line bg-card px-3 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-brand/5"
             >
-              <ShieldCheck className="size-5 text-violet-300" aria-hidden="true" />
-              {t('admin.title')}
+              <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20 dark:text-accent">
+                <ShieldCheck className="size-[18px]" aria-hidden="true" />
+              </span>
+              <span className="flex-1">{t('admin.title')}</span>
+              <ChevronRight className="size-4 text-ink-faint" aria-hidden="true" />
             </Link>
           )}
 
-          <ul className="grid grid-cols-3 gap-3">
-            {items.map((item) => {
-              const Icon = item.icon
-              return (
-                <li key={item.key}>
-                  <NavLink
-                    to={item.path}
-                    end={item.path === '/'}
-                    onClick={closeMenu}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-center text-xs font-medium transition-colors',
-                        isActive
-                          ? 'border-brand bg-brand/20 text-ink shadow-glow-sm'
-                          : 'border-glass-line bg-panel-2/60 text-ink-muted hover:text-ink',
-                      )
-                    }
-                  >
-                    <Icon className="size-6" aria-hidden="true" />
-                    {t(`nav.${item.key}`)}
-                  </NavLink>
-                </li>
-              )
-            })}
-          </ul>
+          {groups.map((group) => (
+            <section key={group.key}>
+              <SectionLabel>{t(`nav.groups.${group.key}`)}</SectionLabel>
+              <ul className="grid grid-cols-3 gap-2">
+                {group.items.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <li key={item.key}>
+                      <NavLink
+                        to={item.path}
+                        end={item.path === '/'}
+                        onClick={closeMenu}
+                        className={({ isActive }) =>
+                          cn(
+                            'flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 text-center text-xs leading-tight transition-colors',
+                            isActive
+                              ? 'border-brand/40 bg-brand/10 font-semibold text-brand dark:bg-brand/20 dark:text-accent'
+                              : 'border-line bg-card font-medium text-ink-muted hover:bg-panel-3 hover:text-ink',
+                          )
+                        }
+                      >
+                        <Icon className="size-5" aria-hidden="true" />
+                        {t(`nav.${item.key}`)}
+                      </NavLink>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
 
-          <div className="flex items-center justify-between gap-3">
+          <section>
+            <SectionLabel>{t('theme.label')}</SectionLabel>
+            <ThemeToggle compact={false} />
+          </section>
+
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             <LanguageSwitcher />
             <button
               type="button"
               onClick={() => void signOut()}
               disabled={pending}
-              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-200 hover:bg-rose-500/10 disabled:opacity-60"
+              className="flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-danger-ink transition-colors hover:bg-danger/10 disabled:opacity-60"
             >
-              <LogoutIcon className={cn('size-5', pending && 'animate-spin')} aria-hidden="true" />
+              <LogoutIcon
+                className={cn('size-[18px]', pending && 'animate-spin')}
+                aria-hidden="true"
+              />
               {t('auth.logout')}
             </button>
           </div>

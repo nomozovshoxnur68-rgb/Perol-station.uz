@@ -166,7 +166,6 @@ export function AdminLayout() {
     window.scrollTo(0, 0)
   }, [pathname])
 
-
   // Raqamlarni avtomatik yangilash (Sozlamalar → "Raqamlarni yangilash")
   useEffect(() => {
     if (!prefs.refresh) return

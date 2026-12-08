@@ -25,7 +25,7 @@ begin;
 
 -- Sanalar Toshkent vaqti bo'yicha, ikkala chet ham kiradi. Oraliq ko'pi bilan 800 kun
 -- (yil + o'tgan yil bilan solishtirish uchun).
-create function public.report_summary(p_from date, p_to date)
+create or replace function public.report_summary(p_from date, p_to date)
 returns jsonb
 language sql
 stable
@@ -154,7 +154,7 @@ $$;
 -- 2. Admin panel bosh sahifasi
 -- ────────────────────────────────────────────────────────────────────────────
 
-create function public.admin_overview()
+create or replace function public.admin_overview()
 returns jsonb
 language plpgsql
 stable

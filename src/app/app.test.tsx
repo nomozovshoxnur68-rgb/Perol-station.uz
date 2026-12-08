@@ -58,26 +58,26 @@ describe('Til almashtirish', () => {
 })
 
 describe('Navigatsiya', () => {
-  it('telefondagi "Profil" menyusi ochiladi, boʻlimga oʻtadi va yopiladi', async () => {
+  it('telefondagi "Menyu" oynasi ochiladi, boʻlimga oʻtadi va yopiladi', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await screen.findByRole('heading', { name: GREETING })
 
-    await user.click(screen.getByRole('button', { name: 'Profil' }))
-    const dialog = screen.getByRole('dialog', { name: 'Profil' })
+    await user.click(screen.getByRole('button', { name: 'Menyu' }))
+    const dialog = screen.getByRole('dialog', { name: 'Menyu' })
     await user.click(within(dialog).getByRole('link', { name: 'Xodimlar' }))
 
     expect(await screen.findByText('Bu boʻlim 5-bosqichda ishga tushadi')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('"Profil" menyusi Escape bilan yopiladi', async () => {
+  it('"Menyu" oynasi Escape bilan yopiladi', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await screen.findByRole('heading', { name: GREETING })
 
-    await user.click(screen.getByRole('button', { name: 'Profil' }))
-    expect(screen.getByRole('dialog', { name: 'Profil' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Menyu' }))
+    expect(screen.getByRole('dialog', { name: 'Menyu' })).toBeTruthy()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -117,7 +117,7 @@ describe('Navigatsiya', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Rollar va ruxsatlar' }),
     ).toBeTruthy()
-    expect((await screen.findAllByText('Mashina va sotuv kiritish')).length).toBeGreaterThan(0)
+    expect(await screen.findByText(/hamma boʻlimga toʻliq kiradi/)).toBeTruthy()
   })
 
   it('admin panel boshqa rollarga yopiq', async () => {

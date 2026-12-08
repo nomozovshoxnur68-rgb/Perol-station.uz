@@ -91,4 +91,3 @@ function subscribe(listener: () => void) {
 export function useAdminPrefs(): AdminPrefs {
   return useSyncExternalStore(subscribe, read, () => DEFAULT_PREFS)
 }
-

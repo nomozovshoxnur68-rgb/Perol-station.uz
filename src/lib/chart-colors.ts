@@ -22,18 +22,21 @@ export function seriesColor(slot: number): string {
   return SERIES_COLORS[index]
 }
 
-/** Grafik "ramka" ranglari (o'q yozuvlari, to'r chiziqlari) */
+/**
+ * Grafik "ramka" ranglari (o'q yozuvlari, to'r chiziqlari).
+ * CSS o'zgaruvchilari — yorug' va qorong'i mavzuda o'zi almashadi (globals.css).
+ */
 export const CHART_CHROME = {
-  grid: 'rgba(96, 140, 255, 0.12)', // shisha panel ustida xira to'r
-  axisText: '#93a3cc', // --color-ink-muted
-  cursor: '#61709b', // --color-ink-faint
-  surface: '#0a1431', // --color-panel
-  hover: 'rgba(96, 140, 255, 0.07)', // ustun ustiga kelgandagi fon
+  grid: 'var(--color-line)', // xira to'r
+  axisText: 'var(--color-ink-muted)',
+  cursor: 'var(--color-ink-faint)',
+  surface: 'var(--color-card)', // nuqta atrofidagi halqa — karta foni rangida
+  hover: 'color-mix(in srgb, var(--color-brand) 7%, transparent)', // ustun ustiga kelgandagi fon
 } as const
 
 /**
  * Kirim va chiqim ranglari (ko'k va pushti-binafsha).
- * To'q fonda rang ko'rlik (CVD) tekshiruvidan o'tgan: ko'k ↔ binafsha juftligi o'tmadi,
+ * Yorug' va qorong'i fonda rang ko'rlik (CVD) tekshiruvidan o'tgan: ko'k ↔ binafsha juftligi o'tmadi,
  * shuning uchun chiqim uchun pushti-binafsha (series-5) tanlangan.
  */
 export const FLOW_COLORS = {

@@ -43,12 +43,17 @@ const SUPABASE_STUBS = `
   alter default privileges in schema public revoke execute on functions from public;
 `
 
-/** Yangi, toza baza: Supabase "qolipi" + barcha migratsiyalar */
-export async function createTestDatabase(): Promise<PGlite> {
+/**
+ * Yangi, toza baza: Supabase "qolipi" + migratsiyalar (har biri alohida, nom tartibida).
+ * include berilsa — faqat shu shartga mos fayllar (masalan, jonli bazadagi holatni takrorlash uchun).
+ */
+export async function createTestDatabase(
+  include: (file: string) => boolean = () => true,
+): Promise<PGlite> {
   const db = new PGlite()
   await db.exec(SUPABASE_STUBS)
   const files = readdirSync(MIGRATIONS_DIR)
-    .filter((name) => name.endsWith('.sql'))
+    .filter((name) => name.endsWith('.sql') && include(name))
     .sort()
   for (const file of files) {
     await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))

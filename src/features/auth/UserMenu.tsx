@@ -26,21 +26,20 @@ export function SidebarUserCard({ collapsed }: { collapsed: boolean }) {
         to={getNavItem('settings').path}
         title={collapsed ? `${name} — ${t(`roles.${profile.role}`)}` : undefined}
         className={cn(
-          'flex items-center gap-3 rounded-xl transition-colors hover:bg-white/5',
+          'flex items-center gap-3 rounded-lg transition-colors hover:bg-panel-3',
           collapsed ? 'justify-center p-1' : 'p-2',
         )}
       >
         <span className="relative shrink-0">
-          <UserAvatar profile={profile} />
+          <UserAvatar profile={profile} className="size-9" />
           <span
             aria-hidden="true"
-            className="absolute right-0 bottom-0 size-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0a1431]"
+            className="absolute right-0 bottom-0 size-2.5 rounded-full bg-success ring-2 ring-sidebar"
           />
         </span>
         <span className={cn('min-w-0 leading-tight', collapsed && 'sr-only')}>
           <span className="block truncate text-sm font-semibold text-ink">{name}</span>
-          <span className="flex items-center gap-1.5 truncate text-xs text-ink-muted">
-            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
+          <span className="block truncate text-xs text-ink-muted">
             {t(`roles.${profile.role}`)}
           </span>
         </span>
@@ -52,12 +51,12 @@ export function SidebarUserCard({ collapsed }: { collapsed: boolean }) {
         disabled={pending}
         title={collapsed ? t('auth.logout') : undefined}
         className={cn(
-          'flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-rose-500/10 hover:text-rose-200 disabled:opacity-60',
-          collapsed ? 'justify-center px-2.5' : 'w-full px-3.5',
+          'flex h-9 items-center gap-3 rounded-lg text-sm font-medium text-ink-muted transition-colors hover:bg-danger/10 hover:text-danger-ink disabled:opacity-60',
+          collapsed ? 'justify-center px-2.5' : 'w-full px-3',
         )}
       >
         <LogoutIcon
-          className={cn('size-5 shrink-0', pending && 'animate-spin')}
+          className={cn('size-[18px] shrink-0', pending && 'animate-spin')}
           aria-hidden="true"
         />
         <span className={cn(collapsed && 'sr-only')}>{t('auth.logout')}</span>
@@ -82,7 +81,7 @@ export function UserMenu() {
   return (
     <Popover
       label={t('auth.userMenu')}
-      triggerClassName="grid size-10 place-items-center rounded-full"
+      triggerClassName="grid size-9 place-items-center rounded-full ring-1 ring-line transition-shadow hover:ring-brand/40"
       trigger={<UserAvatar profile={profile} className="size-9" />}
       panelClassName="w-64"
     >
@@ -100,9 +99,9 @@ export function UserMenu() {
               <Link
                 to={ADMIN_PATH}
                 onClick={close}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-violet-200 hover:bg-violet-500/15"
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink hover:bg-panel-3"
               >
-                <ShieldCheck className="size-4" aria-hidden="true" />
+                <ShieldCheck className="size-4 text-brand dark:text-accent" aria-hidden="true" />
                 {t('admin.title')}
               </Link>
             )}
@@ -118,7 +117,7 @@ export function UserMenu() {
               type="button"
               onClick={() => void signOut()}
               disabled={pending}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-ink-muted hover:bg-panel-3 hover:text-ink disabled:opacity-60"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-danger-ink hover:bg-danger/10 disabled:opacity-60"
             >
               <LogOut className="size-4" aria-hidden="true" />
               {t('auth.logout')}

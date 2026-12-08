@@ -79,12 +79,12 @@ function worstLevel(items: readonly FuelStockItem[]): StockLevel | null {
 
 const LEVEL_STYLE: Record<StockLevel, { text: string; ring: string; icon: typeof CircleCheck }> = {
   ok: {
-    text: 'text-emerald-300',
-    ring: 'bg-emerald-500/15 ring-emerald-400/30',
+    text: 'text-success-ink',
+    ring: 'bg-success/10 ring-success/25',
     icon: CircleCheck,
   },
-  low: { text: 'text-warning', ring: 'bg-warning/15 ring-warning/30', icon: TriangleAlert },
-  critical: { text: 'text-danger', ring: 'bg-danger/15 ring-danger/30', icon: TriangleAlert },
+  low: { text: 'text-warning-ink', ring: 'bg-warning/10 ring-warning/25', icon: TriangleAlert },
+  critical: { text: 'text-danger-ink', ring: 'bg-danger/10 ring-danger/25', icon: TriangleAlert },
 }
 
 function StockList({ items }: { items: readonly FuelStockItem[] }) {
@@ -122,12 +122,12 @@ function StockList({ items }: { items: readonly FuelStockItem[] }) {
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(ratio * 100)}
-                    className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]"
+                    className="h-2 flex-1 overflow-hidden rounded-full bg-panel-3"
                   >
                     <div
                       className={cn(
                         'h-full rounded-full',
-                        level === 'ok' && 'bg-linear-to-r from-blue-500 to-sky-400',
+                        level === 'ok' && 'bg-brand',
                         level === 'low' && 'bg-warning',
                         level === 'critical' && 'bg-danger',
                       )}
@@ -264,27 +264,17 @@ export function OverviewTab({ onOpenStock }: { onOpenStock: () => void }) {
             const change = percentChange(value.quantity, before)
             const up = change !== null && change >= 0
             return (
-              <li
-                key={fuel.id}
-                className="relative overflow-hidden rounded-2xl p-4 glass sm:p-5"
-                style={{ boxShadow: `0 18px 44px -24px ${fuel.color}` }}
-              >
-                {/* Turga bog'langan rangli nur (nomi yonida yozilgan — rang yagona belgi emas) */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full opacity-25 blur-2xl"
-                  style={{ backgroundColor: fuel.color }}
-                />
+              <li key={fuel.id} className="relative overflow-hidden rounded-2xl p-4 glass sm:p-5">
                 <div className="relative flex items-center gap-3">
                   <span
-                    className="grid size-11 shrink-0 place-items-center rounded-xl ring-1 ring-white/10"
+                    className="grid size-11 shrink-0 place-items-center rounded-xl"
                     style={{ backgroundColor: `${fuel.color}2e`, color: fuel.color }}
                   >
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <h3 className="truncate font-semibold text-ink">{fuel.name[language]}</h3>
                 </div>
-                <p className="relative mt-4 text-2xl font-bold text-white tabular-nums">
+                <p className="relative mt-4 text-2xl font-bold text-ink tabular-nums">
                   {formatQuantity(value.quantity, fuel.unit, language)}
                 </p>
                 <div className="relative mt-1 flex flex-wrap items-center justify-between gap-x-2 text-sm">
@@ -295,7 +285,7 @@ export function OverviewTab({ onOpenStock }: { onOpenStock: () => void }) {
                     <span
                       className={cn(
                         'flex items-center gap-0.5 text-xs font-semibold',
-                        up ? 'text-emerald-300' : 'text-rose-300',
+                        up ? 'text-success-ink' : 'text-danger-ink',
                       )}
                     >
                       {up ? (
@@ -363,7 +353,7 @@ export function OverviewTab({ onOpenStock }: { onOpenStock: () => void }) {
             <span
               className={cn(
                 'grid size-12 shrink-0 place-items-center rounded-xl ring-1',
-                levelStyle?.ring ?? 'bg-white/[0.06] ring-glass-line',
+                levelStyle?.ring ?? 'bg-panel-3 ring-line',
               )}
             >
               {levelStyle ? (

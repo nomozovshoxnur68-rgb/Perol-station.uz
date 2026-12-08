@@ -1,0 +1,134 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { PGlite } from '@electric-sql/pglite'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createTestDatabase } from './db.ts'
+
+/**
+ * supabase/sql-editor/2-qism-hammasi.sql — Supabase SQL Editor'ga BITTA joylanadigan fayl.
+ *
+ * SQL Editor butun matnni bitta so'rov qilib yuboradi. Shuni takrorlaymiz: jonli bazada
+ * bor 3 ta migratsiya ustiga fayl bir urinishda (db.exec) ishga tushiriladi — ikki marta
+ * (qayta ishga tushirsa ham xato bermasligi kerak). Natija 4 ta migratsiyani alohida
+ * qo'shgandagi baza bilan aynan bir xil bo'lishi shart.
+ */
+
+const COMBINED = readFileSync(
+  join(import.meta.dirname, '..', 'sql-editor', '2-qism-hammasi.sql'),
+  'utf8',
+)
+// Jonli bazada qo'shilgan oxirgi migratsiya: 20261208120000_fuel_and_vehicles.sql
+const LIVE_BEFORE_PART_2 = (file: string) => file < '20261209'
+
+// Bazaning tuzilishi: jadval ustunlari, funksiyalar, RLS qoidalari, triggerlar,
+// indekslar, cheklovlar, ruxsatlar va rollar ro'yxati
+const SNAPSHOT = `
+  select 'column' as kind, c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
+    || case when a.attnotnull then ' not null' else '' end as item
+  from pg_attribute a
+  join pg_class c on c.oid = a.attrelid
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname in ('public', 'private') and c.relkind in ('r', 'v')
+    and a.attnum > 0 and not a.attisdropped
+  union all
+  select 'function', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid)
+    || ') ' || md5(p.prosrc) || ' definer=' || p.prosecdef
+    || ' acl=' || coalesce(array_to_string(p.proacl::text[], ','), '')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'private')
+  union all
+  select 'policy', tablename || '.' || policyname || ' ' || cmd || ' '
+    || coalesce(qual, '') || ' | ' || coalesce(with_check, '')
+  from pg_policies where schemaname = 'public'
+  union all
+  select 'trigger', pg_get_triggerdef(oid) from pg_trigger where not tgisinternal
+  union all
+  select 'index', indexdef from pg_indexes where schemaname = 'public'
+  union all
+  select 'constraint', conrelid::regclass::text || '.' || conname || ' ' || pg_get_constraintdef(oid)
+  from pg_constraint where connamespace = 'public'::regnamespace
+  union all
+  select 'grant', table_name || ' ' || grantee || ' ' || privilege_type
+  from information_schema.role_table_grants where table_schema = 'public'
+  union all
+  select 'rls', relname || ' ' || relrowsecurity
+  from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+  union all
+  select 'enum', t.typname || ' ' || string_agg(e.enumlabel, ',' order by e.enumsortorder)
+  from pg_enum e join pg_type t on t.oid = e.enumtypid group by t.typname
+  union all
+  select 'role_permission', role || ' ' || module || ' ' || can_view || can_create || can_edit || can_delete
+  from public.role_permissions
+  order by 1, 2
+`
+
+async function snapshot(db: PGlite): Promise<string[]> {
+  const result = await db.query<{ kind: string; item: string }>(SNAPSHOT)
+  return result.rows.map((row) => `${row.kind}: ${row.item}`)
+}
+
+let separate: PGlite
+let pasted: PGlite
+
+beforeAll(async () => {
+  ;[separate, pasted] = await Promise.all([
+    createTestDatabase(),
+    createTestDatabase(LIVE_BEFORE_PART_2),
+  ])
+}, 300_000)
+
+afterAll(async () => {
+  await Promise.all([separate?.close(), pasted?.close()])
+})
+
+describe('SQL Editor uchun bitta fayl (2-qism)', () => {
+  it('jonli bazadagi holatga bir urinishda xatosiz joylanadi', async () => {
+    await expect(pasted.exec(COMBINED)).resolves.toBeDefined()
+  })
+
+  it('qayta ishga tushirsa ham xato bermaydi', async () => {
+    await expect(pasted.exec(COMBINED)).resolves.toBeDefined()
+  })
+
+  it('natija 4 ta migratsiyani alohida qoʻshgandagi baza bilan bir xil', async () => {
+    const [expected, actual] = await Promise.all([snapshot(separate), snapshot(pasted)])
+    expect(actual.length).toBeGreaterThan(300)
+    expect(actual).toEqual(expected)
+  })
+
+  it('boshqa (Zapravka boʻlmagan) loyihada aniq xabar bilan toʻxtaydi', async () => {
+    const empty = await createTestDatabase(() => false)
+    try {
+      await expect(empty.exec(COMBINED)).rejects.toThrow(/NOTOʻGʻRI LOYIHA/)
+    } finally {
+      await empty.close()
+    }
+  })
+
+  it('oldingi migratsiya qoʻshilmagan boʻlsa — toʻxtaydi va hech narsa oʻzgarmaydi', async () => {
+    const old = await createTestDatabase((file) => file < '20261208')
+    try {
+      await expect(old.exec(COMBINED)).rejects.toThrow(/OLDINGI MIGRATSIYA YOʻQ/)
+      await old.exec('rollback')
+      const owner = await old.query(
+        "select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname = 'app_role' and e.enumlabel = 'owner'",
+      )
+      expect(owner.rows).toHaveLength(0)
+    } finally {
+      await old.close()
+    }
+  }, 300_000)
+
+  it('migratsiyalarning oʻzi ham qayta ishga tushirsa xato bermaydi', async () => {
+    for (const file of [
+      '20261209120000_reports_and_admin.sql',
+      '20261210120000_owner_role.sql',
+      '20261210130000_permissions.sql',
+      '20261210140000_daily_finance.sql',
+    ]) {
+      const sql = readFileSync(join(import.meta.dirname, '..', 'migrations', file), 'utf8')
+      await expect(separate.exec(sql), file).resolves.toBeDefined()
+    }
+    expect(await snapshot(separate)).toEqual(await snapshot(pasted))
+  })
+})

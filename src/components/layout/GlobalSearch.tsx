@@ -29,7 +29,7 @@ export function GlobalSearch() {
 
   return (
     <>
-      <div className="hidden flex-1 md:block">
+      <div className="hidden w-full max-w-md md:block">
         <SearchBox mode="inline" inputRef={inputRef} />
       </div>
 
@@ -37,9 +37,9 @@ export function GlobalSearch() {
         type="button"
         onClick={() => setMobileOpen(true)}
         aria-label={t('header.search')}
-        className="grid size-10 place-items-center rounded-full text-ink-muted glass hover:text-ink md:hidden"
+        className="grid size-9 place-items-center rounded-lg border border-line bg-card text-ink-muted shadow-card hover:bg-panel-3 hover:text-ink md:hidden"
       >
-        <Search className="size-5" aria-hidden="true" />
+        <Search className="size-[18px]" aria-hidden="true" />
       </button>
 
       <Sheet open={mobileOpen} onClose={closeMobile} title={t('header.search')}>

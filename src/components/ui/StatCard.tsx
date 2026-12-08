@@ -31,7 +31,7 @@ interface StatCardProps {
   compact?: boolean
 }
 
-/** Rangli ko'rsatkich kartasi: belgi, katta raqam, nomi, o'zgarish va tendensiya chizig'i */
+/** Ko'rsatkich kartasi (admin uslubida): nomi, rangli belgi, katta raqam, o'zgarish va tendensiya chizig'i */
 export function StatCard({
   title,
   icon: Icon,
@@ -56,34 +56,32 @@ export function StatCard({
   return (
     <article
       className={cn(
-        'relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-linear-to-br backdrop-blur-md transition-transform duration-200 hover:-translate-y-0.5',
+        'flex min-w-0 flex-col rounded-xl border border-line bg-card shadow-card',
         compact ? 'p-3.5' : 'p-4 sm:p-5',
-        style.card,
-        style.glow,
         className,
       )}
     >
-      {/* Yuqori burchakdagi yorug'lik */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full bg-white/10 blur-2xl"
-      />
-
-      <span
-        className={cn(
-          'relative grid shrink-0 place-items-center rounded-xl ring-1',
-          compact ? 'size-9' : 'size-11',
-          style.icon,
-        )}
-      >
-        <Icon className={compact ? 'size-5' : 'size-6'} aria-hidden="true" />
-      </span>
+      {/* Admin paneldagidek: tepada nomi va rangli belgi, ostida katta raqam */}
+      <div className="flex items-start justify-between gap-2">
+        <h3 className={cn('min-w-0 font-medium text-ink-muted', compact ? 'text-xs' : 'text-sm')}>
+          {title}
+        </h3>
+        <span
+          className={cn(
+            'grid shrink-0 place-items-center rounded-lg',
+            compact ? 'size-8' : 'size-9',
+            style.icon,
+          )}
+        >
+          <Icon className={compact ? 'size-4' : 'size-[18px]'} aria-hidden="true" />
+        </span>
+      </div>
 
       {/* Qiymat va birlik orasida oddiy bo'sh joy: joy yetmasa birlik keyingi qatorga o'tadi */}
       <p
         className={cn(
-          'relative mt-3 font-bold tracking-tight break-words text-white',
-          compact ? 'text-lg' : 'text-xl sm:text-[1.65rem] sm:leading-tight',
+          'mt-1.5 font-bold tracking-tight break-words text-ink tabular-nums',
+          compact ? 'text-lg' : 'text-xl sm:text-2xl sm:leading-tight',
         )}
       >
         {value}
@@ -92,8 +90,8 @@ export function StatCard({
             {' '}
             <span
               className={cn(
-                'font-semibold whitespace-nowrap text-white/75',
-                compact ? 'text-xs' : 'text-sm sm:text-base',
+                'font-semibold whitespace-nowrap text-ink-muted',
+                compact ? 'text-xs' : 'text-sm',
               )}
             >
               {unit}
@@ -101,16 +99,13 @@ export function StatCard({
           </>
         )}
       </p>
-      <h3 className={cn('relative mt-0.5 text-white/75', compact ? 'text-xs' : 'text-sm')}>
-        {title}
-      </h3>
 
-      <div className="relative mt-auto flex items-end justify-between gap-2 pt-3">
+      <div className="mt-auto flex items-end justify-between gap-2 pt-3">
         {change !== null ? (
           <p
             className={cn(
-              'flex items-center gap-0.5 text-xs font-semibold',
-              isGood ? 'text-emerald-300' : 'text-rose-300',
+              'flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold',
+              isGood ? 'bg-success/10 text-success-ink' : 'bg-danger/10 text-danger-ink',
             )}
           >
             <TrendIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -121,7 +116,7 @@ export function StatCard({
             <span className="sr-only">{changeLabel ?? t('dashboard.kpi.vsYesterday')}</span>
           </p>
         ) : (
-          <p className="text-xs text-white/55">{hint}</p>
+          <p className="text-xs text-ink-faint">{hint}</p>
         )}
         {hasTrend && (
           <Sparkline

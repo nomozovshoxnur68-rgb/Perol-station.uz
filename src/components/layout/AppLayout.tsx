@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { usePersistentBoolean } from '@/lib/usePersistentBoolean'
-import { BackgroundGlow } from './BackgroundGlow'
 import { BottomNav } from './BottomNav'
 import { Header } from './Header'
 import { Sidebar } from './Sidebar'
@@ -23,8 +22,8 @@ export function PageLoader() {
 }
 
 /**
- * Ilovaning umumiy ko'rinishi:
- *  - kompyuterda: chapda shisha sidebar, tepada qidiruv paneli
+ * Ilovaning umumiy ko'rinishi (admin paneldagidek oq/qora, ko'k urg'u):
+ *  - kompyuterda: chapda guruhlangan menyu, tepada qidiruv paneli
  *  - telefon/planshetda: tepada sarlavha, pastda "+" tugmali menyu
  * Har bir sahifa <Outlet /> o'rniga chiziladi.
  */
@@ -39,8 +38,7 @@ export function AppLayout() {
   }, [pathname])
 
   return (
-    <div className="relative isolate flex min-h-dvh">
-      <BackgroundGlow />
+    <div className="relative isolate flex min-h-dvh bg-app">
       <a
         href="#main"
         className="sr-only z-50 rounded-lg bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -54,7 +52,7 @@ export function AppLayout() {
         <Header sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed(!collapsed)} />
         <main
           id="main"
-          className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-4 pb-32 sm:px-6 lg:px-6 lg:pt-1 lg:pb-8 print:p-0"
+          className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-6 lg:pb-10 print:p-0"
         >
           <Suspense fallback={<PageLoader />}>
             <Outlet />

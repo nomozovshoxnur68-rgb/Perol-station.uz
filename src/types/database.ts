@@ -8,7 +8,7 @@
  * ehtiyot uchun ilovada doim toNumber() orqali o'qiladi (src/lib/api-client.ts).
  */
 
-export type AppRole = 'admin' | 'manager' | 'cashier' | 'operator' | 'accountant'
+export type AppRole = 'admin' | 'owner' | 'manager' | 'cashier' | 'operator' | 'accountant'
 export type PaymentMethodEnum = 'cash' | 'card' | 'transfer'
 export type FuelKindEnum = 'methane' | 'propane' | 'petrol' | 'diesel'
 export type FuelUnitEnum = 'l' | 'm3' | 'kg'
@@ -247,6 +247,64 @@ export type AuditLogRow = {
   new_data: Record<string, unknown> | null
 }
 
+/** role_permissions jadvali qatori (admin roli jadvalda yo'q — unga hammasi ruxsat) */
+export type RolePermissionRow = {
+  id: string
+  role: Exclude<AppRole, 'admin'>
+  module: string
+  can_view: boolean
+  can_create: boolean
+  can_edit: boolean
+  can_delete: boolean
+  updated_at: string
+}
+
+/** user_permissions jadvali qatori: null — rol bo'yicha */
+export type UserPermissionRow = {
+  id: string
+  user_id: string
+  module: string
+  can_view: boolean | null
+  can_create: boolean | null
+  can_edit: boolean | null
+  can_delete: boolean | null
+  updated_at: string
+}
+
+/** daily_finance() va daily_closings.data dagi bitta kun */
+export type FinanceDayJson = {
+  day: string
+  vehicles: number
+  fuel_total: number
+  fuel_cash: number
+  fuel_card: number
+  fuel_transfer: number
+  income_total: number
+  income_cash: number
+  income_card: number
+  income_transfer: number
+  expense_total: number
+  expense_cash: number
+  expense_card: number
+  expense_transfer: number
+  cash_in: number
+  cash_out: number
+  opening: number | null
+  closing: number | null
+}
+
+/** daily_finance() javobi */
+export type DailyFinanceJson = { from: string; to: string; days: FinanceDayJson[] }
+
+/** daily_closings jadvali qatori */
+export type DailyClosingRow = {
+  id: string
+  day: string
+  data: FinanceDayJson
+  closed_by: string | null
+  closed_at: string
+}
+
 /** Yozuvni kim kiritgani: <jadval>.created_by → profiles.id */
 type CreatedByRelationship<T extends string> = {
   foreignKeyName: `${T}_created_by_fkey`
@@ -305,6 +363,29 @@ export type Database = {
           updated_at: string
         }
         // Mashina va sotuv save_vehicle_sale() orqali birga yoziladi
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      role_permissions: {
+        Row: RolePermissionRow
+        Insert: Omit<RolePermissionRow, 'id' | 'updated_at'>
+        Update: Partial<
+          Pick<RolePermissionRow, 'can_view' | 'can_create' | 'can_edit' | 'can_delete'>
+        >
+        Relationships: []
+      }
+      user_permissions: {
+        Row: UserPermissionRow
+        Insert: Omit<UserPermissionRow, 'id' | 'updated_at'>
+        Update: Partial<
+          Pick<UserPermissionRow, 'can_view' | 'can_create' | 'can_edit' | 'can_delete'>
+        >
+        Relationships: []
+      }
+      daily_closings: {
+        Row: DailyClosingRow
+        // Faqat close_day() orqali yoziladi
         Insert: never
         Update: never
         Relationships: []
@@ -371,6 +452,18 @@ export type Database = {
       admin_overview: {
         Args: Record<string, never>
         Returns: AdminOverviewJson
+      }
+      my_permissions: {
+        Args: Record<string, never>
+        Returns: Record<string, Partial<Record<'view' | 'create' | 'edit' | 'delete', boolean>>>
+      }
+      daily_finance: {
+        Args: { p_from: string; p_to: string }
+        Returns: DailyFinanceJson
+      }
+      close_day: {
+        Args: { p_day: string }
+        Returns: FinanceDayJson
       }
     }
     Enums: Enums

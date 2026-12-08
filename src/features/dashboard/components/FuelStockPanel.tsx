@@ -48,13 +48,12 @@ function FuelRow({ item }: { item: FuelStockItem }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(ratio * 100)}
-            className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.06]"
+            className="mt-1.5 h-2 overflow-hidden rounded-full bg-panel-3"
           >
             <div
               className={cn(
                 'h-full rounded-full transition-[width] duration-700',
-                level === 'ok' &&
-                  'bg-linear-to-r from-blue-500 to-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.6)]',
+                level === 'ok' && 'bg-brand',
                 level === 'low' && 'bg-warning',
                 level === 'critical' && 'bg-danger',
               )}

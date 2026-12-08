@@ -29,7 +29,7 @@ import { useTodaySales } from './useTodaySales'
 function DashboardSkeleton() {
   return (
     <div className="space-y-4 sm:space-y-5" aria-busy="true">
-      <Skeleton className="h-44 rounded-3xl sm:h-56" />
+      <Skeleton className="h-44 rounded-2xl sm:h-56" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-40 rounded-2xl" />

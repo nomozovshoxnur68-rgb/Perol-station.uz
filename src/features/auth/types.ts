@@ -1,10 +1,12 @@
 import type { AppRole } from '@/types/database'
+import type { PermissionSet } from './permissions'
 
 export type { AppRole }
 
 /** Rollar — ekranda shu tartibda ko'rsatiladi */
 export const APP_ROLES: readonly AppRole[] = [
   'admin',
+  'owner',
   'manager',
   'cashier',
   'operator',
@@ -19,6 +21,11 @@ export interface Profile {
   phone: string | null
   role: AppRole
   isActive: boolean
+  /**
+   * Haqiqiy ruxsatlar (rol + alohida istisnolar), bazadagi my_permissions() dan.
+   * Bo'lmasa — rolning boshlang'ich ruxsatlari ishlatiladi.
+   */
+  permissions?: PermissionSet
 }
 
 /** Kirishda bo'lishi mumkin bo'lgan xatolar (matni: auth.errors.<kod>) */

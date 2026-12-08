@@ -112,9 +112,9 @@ export function VehiclesPage() {
   const { t } = useTranslation()
   const language = useLanguage()
   const queryClient = useQueryClient()
-  const { role } = useCurrentProfile()
-  const canRecord = canRecordSales(role)
-  const canEdit = canEditRecords(role)
+  const profile = useCurrentProfile()
+  const canRecord = canRecordSales(profile)
+  const canEdit = canEditRecords(profile)
   const now = useNow()
   const [searchParams, setSearchParams] = useSearchParams()
 

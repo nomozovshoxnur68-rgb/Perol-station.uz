@@ -1,9 +1,9 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
-/** Shisha karta: yarim shaffof to'q ko'k panel, yumaloq burchak, ingichka ko'k chet */
-export function Card({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <section className={cn('rounded-2xl p-4 glass sm:p-5', className)} {...props} />
+/** Karta (admin paneldagidek): oq/qora fon, ingichka kulrang chet, yengil soya */
+export function Card({ className, ...props }: ComponentProps<'section'>) {
+  return <section className={cn('rounded-xl p-4 glass sm:p-5', className)} {...props} />
 }
 
 interface CardHeaderProps {

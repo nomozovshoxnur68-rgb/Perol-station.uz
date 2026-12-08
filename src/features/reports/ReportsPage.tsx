@@ -112,29 +112,21 @@ function ReportStat({
   const good = change !== null && (upIsGood ? change >= 0 : change <= 0)
   const TrendIcon = change !== null && change >= 0 ? ArrowUpRight : ArrowDownRight
   return (
-    <article
-      className={cn(
-        'relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-linear-to-br p-4 backdrop-blur-md',
-        style.card,
-        style.glow,
-      )}
-    >
-      <span
-        className={cn('grid size-12 shrink-0 place-items-center rounded-xl ring-1', style.icon)}
-      >
-        <Icon className="size-6" aria-hidden="true" />
+    <article className="flex items-center gap-3 rounded-xl border border-line bg-card p-4 shadow-card">
+      <span className={cn('grid size-11 shrink-0 place-items-center rounded-lg', style.icon)}>
+        <Icon className="size-5" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-lg font-bold text-white tabular-nums sm:text-xl">
+        <p className="truncate text-lg font-bold text-ink tabular-nums sm:text-xl">
           {value}
-          {unit && <span className="ml-1 text-sm font-semibold text-white/70">{unit}</span>}
+          {unit && <span className="ml-1 text-sm font-semibold text-ink-muted">{unit}</span>}
         </p>
-        <h3 className="truncate text-xs text-white/75 sm:text-sm">{label}</h3>
+        <h3 className="truncate text-xs text-ink-muted sm:text-sm">{label}</h3>
         {change !== null && (
           <p
             className={cn(
               'mt-0.5 flex items-center gap-0.5 text-xs font-semibold',
-              good ? 'text-emerald-300' : 'text-rose-300',
+              good ? 'text-success-ink' : 'text-danger-ink',
             )}
           >
             <TrendIcon className="size-3.5" aria-hidden="true" />
@@ -449,9 +441,9 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-panel-3">
                         <div
-                          className="h-full rounded-full bg-linear-to-r from-orange-500 to-rose-500"
+                          className="h-full rounded-full bg-danger/80"
                           style={{ width: `${share}%` }}
                         />
                       </div>
@@ -525,7 +517,7 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
             </thead>
             <tbody className="divide-y divide-glass-line">
               {[...tableDays].reverse().map((day) => (
-                <tr key={day.key} className="transition-colors hover:bg-white/[0.03]">
+                <tr key={day.key} className="transition-colors hover:bg-panel-2">
                   <td className="px-4 py-2.5 whitespace-nowrap text-ink tabular-nums sm:px-5">
                     {tableByMonth ? rowLabel(day.key, true, language).full : dotted(day.key)}
                   </td>
@@ -541,7 +533,7 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
                   <td
                     className={cn(
                       'px-4 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums sm:px-5',
-                      day.net >= 0 ? 'text-emerald-300' : 'text-rose-300',
+                      day.net >= 0 ? 'text-success-ink' : 'text-danger-ink',
                     )}
                   >
                     {formatNumber(day.net)}
@@ -566,7 +558,7 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
                 <td
                   className={cn(
                     'px-4 py-3 text-right whitespace-nowrap tabular-nums sm:px-5',
-                    current.net >= 0 ? 'text-emerald-300' : 'text-rose-300',
+                    current.net >= 0 ? 'text-success-ink' : 'text-danger-ink',
                   )}
                 >
                   {formatNumber(current.net)}

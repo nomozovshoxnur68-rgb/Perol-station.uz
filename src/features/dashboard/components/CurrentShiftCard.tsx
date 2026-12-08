@@ -17,10 +17,10 @@ import { useDashboard } from '../useDashboard'
 export function CurrentShiftCard({ className }: { className?: string }) {
   const { t } = useTranslation()
   const { data, isPending } = useDashboard()
-  const { role } = useCurrentProfile()
+  const profile = useCurrentProfile()
   const shift = data?.shift ?? null
   // Smenalar bo'limi faqat ruxsati borlarga; o'z smenasini ochish 5-bosqichda qo'shiladi
-  const canOpenShifts = canAccess(role, 'shifts')
+  const canOpenShifts = canAccess(profile, 'shifts')
 
   // "@container": karta o'z kengligiga qarab joylashadi. Tor joyda (sidebar, telefon) —
   // ustma-ust; keng joyda (planshet, 32rem dan keng) — ma'lumot chapda, tugma o'ngda.

@@ -1,12 +1,13 @@
-import { ChevronLeft, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronLeft, PanelLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { NAV_ITEMS } from '@/app/navigation'
-import { LogoMark } from '@/components/brand/Logo'
+import { Logo } from '@/components/brand/Logo'
 import { UserMenu } from '@/features/auth/UserMenu'
 import { GlobalSearch } from './GlobalSearch'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { NotificationsMenu } from './NotificationsMenu'
+import { ThemeToggle } from './ThemeToggle'
 
 interface HeaderProps {
   sidebarCollapsed: boolean
@@ -21,66 +22,65 @@ function useCurrentSection() {
 }
 
 /**
- * Yuqori panel.
- *  - kompyuterda: menyuni yig'ish, qidiruv, bildirishnomalar, til
+ * Yuqori panel (admin paneldagidek, 56 px):
+ *  - kompyuterda: menyuni yig'ish, bo'lim nomi, qidiruv, mavzu, til, bildirishnomalar
  *  - telefonda: bosh sahifada logo, boshqa sahifada "orqaga" va bo'lim nomi
  */
 export function Header({ sidebarCollapsed, onToggleSidebar }: HeaderProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const section = useCurrentSection()
-  const ToggleIcon = sidebarCollapsed ? PanelLeftOpen : PanelLeftClose
+  const title = section ? t(`nav.${section.key}`) : t('nav.dashboard')
 
   return (
-    <header className="sticky top-0 z-30 print:hidden">
-      <div className="flex h-16 items-center gap-2 border-b border-glass-line bg-app/70 px-4 backdrop-blur-xl sm:gap-3 sm:px-6 lg:h-[4.75rem] lg:border-none lg:bg-transparent lg:px-6 lg:backdrop-blur-none">
-        {/* Kompyuterda: sidebar'ni yig'ish/yoyish */}
+    <header className="sticky top-0 z-30 border-b border-line bg-app/85 backdrop-blur-md print:hidden">
+      <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-5">
+        {/* Kompyuterda: sidebar'ni yig'ish/yoyish va bo'lim nomi */}
         <button
           type="button"
           onClick={onToggleSidebar}
           aria-label={sidebarCollapsed ? t('header.expandSidebar') : t('header.collapseSidebar')}
           aria-pressed={sidebarCollapsed}
-          className="hidden size-11 place-items-center rounded-full text-ink-muted glass transition-colors hover:text-ink lg:grid"
+          className="hidden size-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-panel-3 hover:text-ink lg:grid"
         >
-          <ToggleIcon className="size-5" aria-hidden="true" />
+          <PanelLeft className="size-[18px]" aria-hidden="true" />
         </button>
+        <span aria-hidden="true" className="hidden h-5 w-px bg-line lg:block" />
+        <div className="hidden min-w-0 truncate text-sm font-semibold text-ink lg:block">
+          {title}
+        </div>
 
         {/* Telefon va planshetda: logo yoki "orqaga" + bo'lim nomi */}
-        <div className="flex min-w-0 items-center gap-2 lg:hidden">
+        <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
           {section ? (
             <>
               <button
                 type="button"
                 onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
                 aria-label={t('header.back')}
-                className="grid size-10 shrink-0 place-items-center rounded-full text-ink hover:bg-white/5"
+                className="-ml-1 grid size-9 shrink-0 place-items-center rounded-lg text-ink hover:bg-panel-3"
               >
                 <ChevronLeft className="size-6" aria-hidden="true" />
               </button>
-              <span className="truncate text-lg font-bold text-ink">{t(`nav.${section.key}`)}</span>
+              <span className="truncate text-base font-bold text-ink">{title}</span>
             </>
           ) : (
-            <Link to="/" aria-label={t('app.name')} className="flex items-center gap-2">
-              <LogoMark className="size-9" />
-              <span className="text-base leading-[1.05] font-extrabold">
-                <span className="block text-white">Zapravka</span>
-                <span className="block text-accent">Manager</span>
-              </span>
+            <Link to="/" aria-label={t('app.name')}>
+              <Logo size="sm" />
             </Link>
           )}
         </div>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0 md:flex-1">
+        <div className="ml-auto flex items-center gap-2 md:flex-1 md:justify-end">
           <GlobalSearch />
-          <div className="flex items-center gap-2 md:ml-auto">
-            <NotificationsMenu />
-            <div className="hidden sm:block">
-              <LanguageSwitcher />
-            </div>
-            {/* Kompyuterda foydalanuvchi kartasi sidebar pastida, planshetda — shu yerda */}
-            <div className="hidden sm:block lg:hidden">
-              <UserMenu />
-            </div>
+          <ThemeToggle className="hidden sm:inline-flex" />
+          <div className="hidden sm:block">
+            <LanguageSwitcher />
+          </div>
+          <NotificationsMenu />
+          {/* Kompyuterda foydalanuvchi kartasi sidebar pastida, planshetda — shu yerda */}
+          <div className="hidden sm:block lg:hidden">
+            <UserMenu />
           </div>
         </div>
       </div>
