@@ -20,6 +20,7 @@ import {
   AdminDashboardPage,
   AdminResourcePage,
   AdminRolesPage,
+  AdminSecurityPage,
   AdminSettingsPage,
   AdminStationPage,
   AdminSystemPage,
@@ -120,6 +121,7 @@ const adminRoutes: RouteObject[] = [
   { path: 'settings', element: <AdminSettingsPage /> },
   { path: 'station', element: <AdminStationPage /> },
   { path: 'system', element: <AdminSystemPage /> },
+  { path: 'security', element: <AdminSecurityPage /> },
   { path: '*', element: <NotFoundPage /> },
 ]
 

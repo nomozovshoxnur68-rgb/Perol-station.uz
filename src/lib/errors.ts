@@ -21,6 +21,8 @@ export type AppErrorCode =
   | 'migrationMissing' // bazaga yangi SQL migratsiya hali qo'shilmagan (funksiya yoki jadval yo'q)
   | 'serverMissing' // server funksiyasi (Edge Function) hali o'rnatilmagan yoki sozlanmagan
   | 'emailTaken' // bu email bilan akkaunt allaqachon bor
+  | 'adminUnique' // admin faqat bitta bo'ladi — boshqa odamni admin qilib bo'lmaydi
+  | 'mfaRequired' // bu amal uchun 2FA kodi bilan kirish kerak
   | 'unknown'
 
 export class AppError extends Error {
@@ -49,6 +51,10 @@ export function toAppError(error: unknown): AppError {
   const status = readField(error, 'status')
 
   if (message.includes('LAST_ADMIN')) return new AppError('lastAdmin', message)
+  if (message.includes('ADMIN_IS_UNIQUE') || message.includes('profiles_single_admin_idx')) {
+    return new AppError('adminUnique', message)
+  }
+  if (message.includes('MFA_REQUIRED')) return new AppError('mfaRequired', message)
   if (message.includes('TIME_IN_FUTURE')) return new AppError('timeInFuture', message)
   if (message.includes('FUEL_CATEGORY_')) return new AppError('fuelUnavailable', message)
   if (message.includes('MULTI_LINE_SALE')) return new AppError('multiLineSale', message)

@@ -13,7 +13,7 @@ import { Switch } from '@/components/ui/Switch'
 import { canManageUsers, canToggleActive } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { UserAvatar } from '@/features/auth/UserAvatar'
-import { APP_ROLES, type AppRole, type Profile } from '@/features/auth/types'
+import { APP_ROLES, ASSIGNABLE_ROLES, type AppRole, type Profile } from '@/features/auth/types'
 import { cn } from '@/lib/cn'
 import { canRetry, toAppError } from '@/lib/errors'
 import { fetchProfiles, updateUserAccess } from './api'
@@ -82,7 +82,7 @@ function UserRow({
           onChange={(event) => onChange({ userId: user.id, role: event.target.value as AppRole })}
           className={cn(INPUT_CLASSES, 'h-10 flex-1 sm:w-44 sm:flex-none')}
         >
-          {APP_ROLES.map((role) => (
+          {(user.role === 'admin' ? APP_ROLES : ASSIGNABLE_ROLES).map((role) => (
             <option key={role} value={role}>
               {t(`roles.${role}`)}
             </option>

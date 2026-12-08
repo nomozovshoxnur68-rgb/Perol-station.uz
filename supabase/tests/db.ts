@@ -29,8 +29,13 @@ const SUPABASE_STUBS = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  -- Supabase'dagi auth.jwt(): so'rovdagi tokenning hamma qiymatlari (masalan, "aal" — 2FA darajasi)
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+  $$;
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
+  grant execute on function auth.jwt() to anon, authenticated, service_role;
 
   -- Yangi Supabase loyihalaridagi standart ruxsatlar ("Automatically expose new tables"
   -- o'chiq). Haqiqiy loyihadagi pg_default_acl bilan solishtirilgan (2026-12-07):
@@ -83,20 +88,31 @@ export type Actor = string | 'anon' | 'service'
  * Bitta SQL so'rovni berilgan foydalanuvchi nomidan bajaradi — xuddi
  * Supabase API orqali kelgandek (RLS qoidalari ishlaydi).
  * commit: false bo'lsa, o'zgarishlar bekor qilinadi.
+ * aal: 'aal2' (standart) — parol + 2FA kodi bilan kirgan; 'aal1' — faqat parol bilan.
+ * headers: so'rov sarlavhalari (masalan, IP manzil), Supabase'dagi request.headers kabi.
  */
 export async function queryAs<T = Record<string, unknown>>(
   db: PGlite,
   actor: Actor,
   sql: string,
   params: unknown[] = [],
-  { commit = true }: { commit?: boolean } = {},
+  {
+    commit = true,
+    aal = 'aal2',
+    headers,
+  }: { commit?: boolean; aal?: 'aal1' | 'aal2'; headers?: Record<string, string> } = {},
 ): Promise<Results<T>> {
   const role = actor === 'anon' ? 'anon' : actor === 'service' ? 'service_role' : 'authenticated'
   const userId = actor === 'anon' || actor === 'service' ? '' : actor
+  const claims = userId ? JSON.stringify({ sub: userId, role, aal }) : ''
   await db.exec('begin')
   try {
     await db.exec(`set local role ${role}`)
     await db.query("select set_config('request.jwt.claim.sub', $1, true)", [userId])
+    await db.query("select set_config('request.jwt.claims', $1, true)", [claims])
+    await db.query("select set_config('request.headers', $1, true)", [
+      headers ? JSON.stringify(headers) : '',
+    ])
     const result = await db.query<T>(sql, params)
     await db.exec(commit ? 'commit' : 'rollback')
     return result

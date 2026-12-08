@@ -305,6 +305,25 @@ export type DailyClosingRow = {
   closed_at: string
 }
 
+/** login_events jadvali qatori (kirishlar tarixi) */
+export type LoginEventRow = {
+  id: number
+  user_id: string
+  kind:
+    'login' | 'mfa_ok' | 'mfa_failed' | 'mfa_enrolled' | 'mfa_removed' | 'logout' | 'idle_logout'
+  ip: string | null
+  user_agent: string | null
+  created_at: string
+}
+
+/** security_settings jadvali (bitta qator) */
+export type SecuritySettingsRow = {
+  id: number
+  admin_idle_minutes: number
+  staff_idle_minutes: number
+  updated_at: string
+}
+
 /** Yozuvni kim kiritgani: <jadval>.created_by → profiles.id */
 type CreatedByRelationship<T extends string> = {
   foreignKeyName: `${T}_created_by_fkey`
@@ -381,6 +400,19 @@ export type Database = {
         Update: Partial<
           Pick<UserPermissionRow, 'can_view' | 'can_create' | 'can_edit' | 'can_delete'>
         >
+        Relationships: []
+      }
+      login_events: {
+        Row: LoginEventRow
+        // Faqat record_login() orqali yoziladi
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      security_settings: {
+        Row: SecuritySettingsRow
+        Insert: never
+        Update: Partial<Pick<SecuritySettingsRow, 'admin_idle_minutes' | 'staff_idle_minutes'>>
         Relationships: []
       }
       daily_closings: {
@@ -464,6 +496,10 @@ export type Database = {
       close_day: {
         Args: { p_day: string }
         Returns: FinanceDayJson
+      }
+      record_login: {
+        Args: { p_kind: LoginEventRow['kind']; p_user_agent?: string | null }
+        Returns: undefined
       }
     }
     Enums: Enums

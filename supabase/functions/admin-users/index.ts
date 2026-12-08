@@ -7,7 +7,10 @@
 //   delete        — akkauntni butunlay o'chirish
 //
 // Faqat FAOL ADMIN chaqira oladi: har bir so'rovda chaqirgan odamning tokeni
-// tekshiriladi va uning profilidagi rol bazadan o'qiladi.
+// tekshiriladi va uning profilidagi rol bazadan o'qiladi. Admin 2FA kodi bilan
+// kirgan bo'lishi shart (tokendagi "aal" = "aal2") — parol o'g'irlansa ham,
+// kodsiz bu funksiyani ishlatib bo'lmaydi.
+// Admin faqat bitta: bu funksiya orqali ham yangi admin yaratib bo'lmaydi.
 // Maxfiy kalit faqat shu server ichida — brauzerga hech qachon yuborilmaydi.
 //
 // Qanday o'rnatiladi (bir marta):
@@ -19,8 +22,31 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const ROLES = ['admin', 'owner', 'manager', 'cashier', 'operator', 'accountant'] as const
+// Yangi odamga berish mumkin bo'lgan rollar (admin — yo'q: u faqat bitta)
+const ROLES = ['owner', 'manager', 'cashier', 'operator', 'accountant'] as const
 type Role = (typeof ROLES)[number]
+
+/** Parol: kamida 10 belgi, harf ham, raqam ham (ilovadagi validatePassword bilan bir xil) */
+function isWeakPassword(password: string): boolean {
+  return (
+    password.length < 10 ||
+    password.length > 72 ||
+    !/[A-Za-z\u0400-\u04FF]/.test(password) ||
+    !/[0-9]/.test(password)
+  )
+}
+
+/** Tokendagi qiymatlar (imzosi auth.getUser() da allaqachon tekshirilgan) */
+function tokenClaims(token: string): Record<string, unknown> {
+  try {
+    const part = token.split('.')[1] ?? ''
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+    return JSON.parse(atob(padded)) as Record<string, unknown>
+  } catch {
+    return {}
+  }
+}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -85,6 +111,10 @@ Deno.serve(async (request) => {
   if (!caller || !caller.is_active || caller.role !== 'admin') {
     return reply({ error: 'ONLY_ADMIN' }, 403)
   }
+  // 2FA: admin parol + telefondagi kod bilan kirgan bo'lishi kerak
+  if (tokenClaims(token).aal !== 'aal2') {
+    return reply({ error: 'MFA_REQUIRED' }, 403)
+  }
 
   let body: Record<string, unknown>
   try {
@@ -101,11 +131,12 @@ Deno.serve(async (request) => {
     const password = typeof body.password === 'string' ? body.password : ''
     const fullName = text(body.fullName, 120)
     const phone = text(body.phone, 30) || null
+    if (body.role === 'admin') return reply({ error: 'ADMIN_IS_UNIQUE' }, 400)
     const role = ROLES.includes(body.role as Role) ? (body.role as Role) : 'operator'
     const isActive = body.isActive !== false
 
     if (!EMAIL.test(email)) return reply({ error: 'INVALID_EMAIL' }, 400)
-    if (password.length < 8) return reply({ error: 'WEAK_PASSWORD' }, 400)
+    if (isWeakPassword(password)) return reply({ error: 'WEAK_PASSWORD' }, 400)
 
     const { data: created, error } = await admin.auth.admin.createUser({
       email,
@@ -134,7 +165,7 @@ Deno.serve(async (request) => {
   // 3. Parolni tiklash
   if (action === 'resetPassword') {
     const password = typeof body.password === 'string' ? body.password : ''
-    if (password.length < 8) return reply({ error: 'WEAK_PASSWORD' }, 400)
+    if (isWeakPassword(password)) return reply({ error: 'WEAK_PASSWORD' }, 400)
     const { error } = await admin.auth.admin.updateUserById(userId, { password })
     if (error) return reply({ error: 'UPDATE_FAILED' }, 500)
     return reply({ ok: true })

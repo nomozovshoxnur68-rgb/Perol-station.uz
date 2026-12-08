@@ -80,4 +80,8 @@ export const AUDIT_TABLES = [
   'shifts',
   'camera_events',
   'reports',
+  'role_permissions',
+  'user_permissions',
+  'daily_closings',
+  'security_settings',
 ] as const

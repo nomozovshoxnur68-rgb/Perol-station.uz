@@ -46,19 +46,28 @@ describe('forma tekshiruvlari', () => {
     expect(validateTaxId('12345678a')).toBe('taxIdInvalid')
   })
 
-  it('yangi parol: kamida 8 belgi va ikkala maydon bir xil', () => {
-    expect(validateNewPassword('1234567', '1234567')).toEqual({
+  it('yangi parol: kamida 10 belgi, harf va raqam, ikkala maydon bir xil', () => {
+    expect(validateNewPassword('abc12345', 'abc12345')).toEqual({
       password: 'passwordTooShort',
       confirmation: null,
     })
-    expect(validateNewPassword('12345678', '12345679')).toEqual({
+    expect(validateNewPassword('1234567890', '1234567890')).toEqual({
+      password: 'passwordWeak',
+      confirmation: null,
+    })
+    expect(validateNewPassword('parolsiz-parol', 'parolsiz-parol')).toEqual({
+      password: 'passwordWeak',
+      confirmation: null,
+    })
+    expect(validateNewPassword('zapravka2026', 'zapravka2027')).toEqual({
       password: null,
       confirmation: 'passwordMismatch',
     })
-    expect(validateNewPassword('12345678', '12345678')).toEqual({
+    expect(validateNewPassword('zapravka2026', 'zapravka2026')).toEqual({
       password: null,
       confirmation: null,
     })
+    expect(validateNewPassword('заправка2026', 'заправка2026').password).toBeNull()
   })
 
   it('boʻsh matn — null', () => {

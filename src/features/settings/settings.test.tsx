@@ -79,7 +79,7 @@ describe('profil', () => {
     expect(updateOwnProfile).not.toHaveBeenCalled()
   })
 
-  it('parol: qisqa yoki mos kelmasa yubormaydi, toʻgʻri boʻlsa oʻzgartiradi', async () => {
+  it('parol: qisqa, kuchsiz yoki mos kelmasa yubormaydi, toʻgʻri boʻlsa oʻzgartiradi', async () => {
     const user = userEvent.setup()
     renderApp('/settings', { user: 'cashier' })
     await screen.findByRole('heading', { name: 'Sozlamalar' })
@@ -87,20 +87,25 @@ describe('profil', () => {
 
     await user.type(screen.getByLabelText('Yangi parol'), 'qisqa')
     await user.click(submit)
-    expect(screen.getByText('Parol kamida 8 ta belgidan iborat boʻlishi kerak')).toBeTruthy()
+    expect(screen.getByText('Parol kamida 10 ta belgidan iborat boʻlishi kerak')).toBeTruthy()
 
+    // Uzun, lekin raqamsiz
     await user.type(screen.getByLabelText('Yangi parol'), '-uzun-parol')
+    await user.click(submit)
+    expect(screen.getByText('Parolda kamida bitta harf va bitta raqam boʻlishi kerak')).toBeTruthy()
+
+    await user.type(screen.getByLabelText('Yangi parol'), '2026')
     await user.type(screen.getByLabelText('Yangi parolni takrorlang'), 'boshqa-parol')
     await user.click(submit)
     expect(screen.getByText('Parollar bir xil emas')).toBeTruthy()
     expect(changePassword).not.toHaveBeenCalled()
 
     await user.clear(screen.getByLabelText('Yangi parolni takrorlang'))
-    await user.type(screen.getByLabelText('Yangi parolni takrorlang'), 'qisqa-uzun-parol')
+    await user.type(screen.getByLabelText('Yangi parolni takrorlang'), 'qisqa-uzun-parol2026')
     await user.click(submit)
 
     expect(await screen.findByText('Parol oʻzgartirildi')).toBeTruthy()
-    expect(changePassword).toHaveBeenCalledWith('qisqa-uzun-parol')
+    expect(changePassword).toHaveBeenCalledWith('qisqa-uzun-parol2026')
   })
 })
 

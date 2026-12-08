@@ -81,6 +81,11 @@ export const AdminRolesPage = lazy(() =>
   import('@/features/admin/AdminRolesPage').then((module) => ({ default: module.AdminRolesPage })),
 )
 
+export const AdminSecurityPage = lazy(() =>
+  import('@/features/admin/AdminSecurityPage').then((module) => ({
+    default: module.AdminSecurityPage,
+  })),
+)
 export const AdminSystemPage = lazy(() =>
   import('@/features/admin/AdminSystemPage').then((module) => ({
     default: module.AdminSystemPage,
