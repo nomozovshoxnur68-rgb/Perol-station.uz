@@ -1,0 +1,249 @@
+import type { FuelKind, LocalizedText } from '@/features/dashboard/types'
+import type { FuelUnit } from '@/lib/format'
+
+/** Terminal turlari: karta terminallari va QR to'lovlar (bazadagi check bilan bir xil) */
+export const TERMINAL_KINDS = ['uzcard', 'humo', 'click', 'payme', 'other'] as const
+export type TerminalKind = (typeof TERMINAL_KINDS)[number]
+
+export function isTerminalKind(value: unknown): value is TerminalKind {
+  return typeof value === 'string' && (TERMINAL_KINDS as readonly string[]).includes(value)
+}
+
+/** Kassa panelidagi yoqilg'i turi: narxi va shu kungi jami sotuvi */
+export interface KassaFuel {
+  id: string
+  name: LocalizedText
+  kind: FuelKind
+  unit: FuelUnit
+  colorSlot: number
+  price: number
+  isActive: boolean
+  /** Shu kungi jami miqdor */
+  quantity: number
+  /** Shu kungi jami summa */
+  amount: number
+  /** Nechta yozuv kiritilgan */
+  entries: number
+}
+
+export interface KassaPump {
+  id: string
+  name: string
+  fuelId: string
+  hasMeter: boolean
+  isActive: boolean
+  /** Hisoblagichning oxirgi ko'rsatkichi (yangi kiritish shundan hisoblanadi) */
+  lastMeter: number
+}
+
+/** Kunlik sotuv yozuvi */
+export interface KassaEntry {
+  id: string
+  fuelId: string
+  pumpId: string | null
+  pumpName: string | null
+  quantity: number
+  unitPrice: number
+  amount: number
+  meterStart: number | null
+  meterEnd: number | null
+  soldAt: string
+  notes: string | null
+  /** Ega/admin tuzatgan bo'lsa — sababi */
+  editReason: string | null
+  createdByName: string | null
+}
+
+export interface TerminalLine {
+  kind: TerminalKind
+  count: number
+  paid: number
+  refunded: number
+}
+
+export interface ZReport {
+  id: string
+  kind: TerminalKind
+  zTotal: number
+  zCount: number | null
+}
+
+/** kassa_day(): bitta kunning to'liq hisobi */
+export interface KassaDay {
+  day: string
+  today: string
+  /** Kunlik (jami) sotuv summasi */
+  salesTotal: number
+  /** Terminal: tushgan − qaytarilgan */
+  terminalNet: number
+  /** Kassada bo'lishi kerak bo'lgan naqd = sotuv − terminal */
+  cashExpected: number
+  /** Mashina bo'yicha kiritilgan sotuvlar (eski usul) */
+  otherSales: { cash: number; card: number; transfer: number }
+  fuels: KassaFuel[]
+  pumps: KassaPump[]
+  entries: KassaEntry[]
+  terminal: TerminalLine[]
+  zreports: ZReport[]
+}
+
+export interface SaleInput {
+  fuelId: string
+  /** Hisoblagichsiz: miqdor */
+  quantity: number | null
+  pumpId: string | null
+  /** Hisoblagichli kolonka: oxirgi ko'rsatkich */
+  meterEnd: number | null
+  /** null — bugun */
+  day: string | null
+  /** null — yoqilg'i turining joriy narxi */
+  unitPrice: number | null
+  note: string | null
+}
+
+export interface SaleCorrection {
+  id: string
+  reason: string
+  quantity: number | null
+  meterEnd: number | null
+  unitPrice: number | null
+}
+
+export interface TerminalPayment {
+  id: string
+  kind: TerminalKind
+  amount: number
+  isRefund: boolean
+  paidAt: string
+  receiptNo: string | null
+  note: string | null
+  editReason: string | null
+  createdByName: string | null
+}
+
+export interface PaymentInput {
+  kind: TerminalKind
+  amount: number
+  isRefund: boolean
+  receiptNo: string | null
+  note: string | null
+  /** Faqat ega/admin uchun (kassirda server baribir "hozir" qo'yadi) */
+  paidAt: string | null
+}
+
+/** terminal_days(): kun va turi bo'yicha */
+export interface TerminalDayRow {
+  day: string
+  kind: TerminalKind
+  count: number
+  paid: number
+  refundCount: number
+  refunded: number
+  net: number
+  zTotal: number | null
+  zCount: number | null
+  /** Z-hisobot − tizimdagi sof summa */
+  zDiff: number | null
+  arrived: number | null
+  arrivedOn: string | null
+  /** Sof summa − bankdan tushgan */
+  commission: number | null
+}
+
+export interface BankArrival {
+  id: string
+  kind: TerminalKind
+  salesDay: string
+  arrivedOn: string
+  amount: number
+  note: string | null
+}
+
+export interface BankArrivalInput {
+  kind: TerminalKind
+  salesDay: string
+  arrivedOn: string
+  amount: number
+  note: string | null
+}
+
+export interface ZReportInput {
+  day: string
+  kind: TerminalKind
+  zTotal: number
+  zCount: number | null
+}
+
+/** Yoqilg'i partiyasi (FIFO) */
+export interface FuelBatch {
+  id: string
+  fuelId: string
+  deliveredAt: string
+  quantity: number
+  unitCost: number | null
+  totalCost: number | null
+  salePrice: number | null
+  supplier: string | null
+  documentNumber: string | null
+  sold: number
+  remaining: number
+  revenue: number
+  costOfSold: number | null
+  profit: number | null
+  firstSaleAt: string | null
+  finishedAt: string | null
+}
+
+export type BatchStatus = 'waiting' | 'selling' | 'finished'
+
+export function batchStatus(batch: Pick<FuelBatch, 'sold' | 'remaining'>): BatchStatus {
+  if (batch.remaining <= 0) return 'finished'
+  return batch.sold > 0 ? 'selling' : 'waiting'
+}
+
+export interface Pump {
+  id: string
+  name: string
+  fuelId: string
+  hasMeter: boolean
+  initialMeter: number
+  sortOrder: number
+  isActive: boolean
+}
+
+export interface PumpInput {
+  name: string
+  fuelId: string
+  hasMeter: boolean
+  initialMeter: number
+  isActive: boolean
+}
+
+/** Ega/admin tuzatgan yoki o'chirgan yozuv (audit jurnalidan) */
+export interface Correction {
+  id: string
+  table: 'fuel_transactions' | 'terminal_payments' | 'terminal_zreports'
+  action: 'update' | 'delete'
+  at: string
+  recordId: string | null
+  actorId: string | null
+  actorName: string | null
+  reason: string | null
+  oldAmount: number | null
+  newAmount: number | null
+}
+
+/** Rahbar paneli: bitta kunning savdosi (daily_finance dan) */
+export interface RahbarDay {
+  day: string
+  /** Yoqilg'i savdosi jami */
+  sales: number
+  /** Naqd (kunlik sotuv − terminal + naqd sotuvlar) */
+  cash: number
+  /** Terminal (karta, QR) */
+  terminal: number
+  transfer: number
+  otherIncome: number
+  expense: number
+  fuels: { fuelId: string; quantity: number; amount: number }[]
+}

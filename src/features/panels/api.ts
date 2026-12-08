@@ -1,0 +1,503 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { spanToTimes } from '@/features/finance/api'
+import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
+import { toAppError } from '@/lib/errors'
+import type { FuelUnit } from '@/lib/format'
+import type { FuelKind } from '@/features/dashboard/types'
+import {
+  isTerminalKind,
+  type BankArrival,
+  type BankArrivalInput,
+  type Correction,
+  type FuelBatch,
+  type KassaDay,
+  type PaymentInput,
+  type Pump,
+  type PumpInput,
+  type RahbarDay,
+  type SaleCorrection,
+  type SaleInput,
+  type TerminalDayRow,
+  type TerminalKind,
+  type TerminalPayment,
+  type ZReportInput,
+} from './types'
+
+/**
+ * Kassa, Terminal va Rahbar panellarining server bilan ishlashi.
+ *
+ * Himoya bazada: panellarga faqat kassir, ega va admin kiradi (private.can), kassir kiritgan
+ * yozuvni o'zgartira olmaydi, ega/admin esa faqat sabab yozib tuzatadi — har bir o'zgarish
+ * audit jurnalida qoladi (supabase/migrations/20261212120000_kassa_terminal.sql).
+ */
+
+/** Yangi jadval va funksiyalar nomi satr — mijoz turlanmagan holda ishlatiladi */
+function untyped(): SupabaseClient {
+  return requireClient() as unknown as SupabaseClient
+}
+
+type Raw = Record<string, unknown>
+
+const str = (value: unknown): string => (typeof value === 'string' ? value : '')
+const strOrNull = (value: unknown): string | null =>
+  typeof value === 'string' && value !== '' ? value : null
+const kindOf = (value: unknown): TerminalKind => (isTerminalKind(value) ? value : 'other')
+const list = (value: unknown): Raw[] => (Array.isArray(value) ? (value as Raw[]) : [])
+const creatorName = (row: Raw): string | null => {
+  const creator = row.creator as { full_name?: unknown } | null | undefined
+  return strOrNull(creator?.full_name)
+}
+
+// ── Kassa ──────────────────────────────────────────────────────────────────
+
+export function mapKassaDay(raw: Raw): KassaDay {
+  const other = (raw.other_sales ?? {}) as Raw
+  return {
+    day: str(raw.day).slice(0, 10),
+    today: str(raw.today).slice(0, 10),
+    salesTotal: toNumber(raw.sales_total),
+    terminalNet: toNumber(raw.terminal_net),
+    cashExpected: toNumber(raw.cash_expected),
+    otherSales: {
+      cash: toNumber(other.cash),
+      card: toNumber(other.card),
+      transfer: toNumber(other.transfer),
+    },
+    fuels: list(raw.fuels).map((fuel) => ({
+      id: str(fuel.id),
+      name: { uz: str(fuel.name_uz), ru: str(fuel.name_ru) },
+      kind: str(fuel.kind) as FuelKind,
+      unit: str(fuel.unit) as FuelUnit,
+      colorSlot: toNumber(fuel.color_slot) || 1,
+      price: toNumber(fuel.price_per_unit),
+      isActive: fuel.is_active !== false,
+      quantity: toNumber(fuel.quantity),
+      amount: toNumber(fuel.amount),
+      entries: toNumber(fuel.entries),
+    })),
+    pumps: list(raw.pumps).map((pump) => ({
+      id: str(pump.id),
+      name: str(pump.name),
+      fuelId: str(pump.fuel_category_id),
+      hasMeter: pump.has_meter === true,
+      isActive: pump.is_active !== false,
+      lastMeter: toNumber(pump.last_meter),
+    })),
+    entries: list(raw.entries).map((entry) => ({
+      id: str(entry.id),
+      fuelId: str(entry.fuel_category_id),
+      pumpId: strOrNull(entry.pump_id),
+      pumpName: strOrNull(entry.pump_name),
+      quantity: toNumber(entry.quantity),
+      unitPrice: toNumber(entry.unit_price),
+      amount: toNumber(entry.amount),
+      meterStart: toNullableNumber(entry.meter_start),
+      meterEnd: toNullableNumber(entry.meter_end),
+      soldAt: str(entry.sold_at),
+      notes: strOrNull(entry.notes),
+      editReason: strOrNull(entry.edit_reason),
+      createdByName: strOrNull(entry.created_by_name),
+    })),
+    terminal: list(raw.terminal).map((line) => ({
+      kind: kindOf(line.kind),
+      count: toNumber(line.count),
+      paid: toNumber(line.paid),
+      refunded: toNumber(line.refunded),
+    })),
+    zreports: list(raw.zreports).map((z) => ({
+      id: str(z.id),
+      kind: kindOf(z.kind),
+      zTotal: toNumber(z.z_total),
+      zCount: toNullableNumber(z.z_count),
+    })),
+  }
+}
+
+/** Bitta kunning hisobi (day = null — bugun) */
+export async function fetchKassaDay(day: string | null): Promise<KassaDay> {
+  const { data, error } = await untyped().rpc('kassa_day', { p_day: day })
+  if (error) throw toAppError(error)
+  return mapKassaDay((data ?? {}) as Raw)
+}
+
+/** Kunlik sotuvni kiritish — summani server hisoblaydi */
+export async function recordDailySale(input: SaleInput): Promise<void> {
+  const { error } = await untyped().rpc('record_daily_sale', {
+    p_fuel_category_id: input.fuelId,
+    p_quantity: input.quantity,
+    p_pump_id: input.pumpId,
+    p_meter_end: input.meterEnd,
+    p_day: input.day,
+    p_unit_price: input.unitPrice,
+    p_note: input.note,
+  })
+  if (error) throw toAppError(error)
+}
+
+/** Ega/admin: kunlik sotuvni sabab bilan tuzatish */
+export async function correctDailySale(input: SaleCorrection): Promise<void> {
+  const { error } = await untyped().rpc('correct_daily_sale', {
+    p_id: input.id,
+    p_reason: input.reason,
+    p_quantity: input.quantity,
+    p_meter_end: input.meterEnd,
+    p_unit_price: input.unitPrice,
+  })
+  if (error) throw toAppError(error)
+}
+
+/** Ega/admin: kunlik sotuvni sabab bilan o'chirish */
+export async function deleteDailySale(id: string, reason: string): Promise<void> {
+  const { error } = await untyped().rpc('delete_daily_sale', { p_id: id, p_reason: reason })
+  if (error) throw toAppError(error)
+}
+
+// ── Terminal ───────────────────────────────────────────────────────────────
+
+function mapPayment(row: Raw): TerminalPayment {
+  return {
+    id: str(row.id),
+    kind: kindOf(row.kind),
+    amount: toNumber(row.amount),
+    isRefund: row.is_refund === true,
+    paidAt: str(row.paid_at),
+    receiptNo: strOrNull(row.receipt_no),
+    note: strOrNull(row.note),
+    editReason: strOrNull(row.edit_reason),
+    createdByName: creatorName(row),
+  }
+}
+
+/** Kunlar oralig'idagi terminal to'lovlari (eng yangisi birinchi) */
+export async function fetchTerminalPayments(from: string, to: string): Promise<TerminalPayment[]> {
+  const { start, end } = spanToTimes(from, to)
+  const { data, error } = await untyped()
+    .from('terminal_payments')
+    .select(
+      'id, kind, amount, is_refund, paid_at, receipt_no, note, edit_reason, creator:profiles!terminal_payments_created_by_fkey(full_name)',
+    )
+    .gte('paid_at', start)
+    .lt('paid_at', end)
+    .order('paid_at', { ascending: false })
+    .limit(1000)
+  if (error) throw toAppError(error)
+  return ((data ?? []) as Raw[]).map(mapPayment)
+}
+
+/** Yangi to'lov. Kassirda vaqtni server o'zi qo'yadi (hozir) */
+export async function addTerminalPayment(input: PaymentInput): Promise<void> {
+  const { error } = await untyped()
+    .from('terminal_payments')
+    .insert({
+      kind: input.kind,
+      amount: input.amount,
+      is_refund: input.isRefund,
+      receipt_no: input.receiptNo,
+      note: input.note,
+      ...(input.paidAt ? { paid_at: input.paidAt } : {}),
+    })
+  if (error) throw toAppError(error)
+}
+
+/** Ega/admin: to'lovni sabab bilan tuzatish */
+export async function updateTerminalPayment(
+  id: string,
+  input: PaymentInput,
+  reason: string,
+): Promise<void> {
+  const { data, error } = await untyped()
+    .from('terminal_payments')
+    .update({
+      kind: input.kind,
+      amount: input.amount,
+      is_refund: input.isRefund,
+      receipt_no: input.receiptNo,
+      note: input.note,
+      ...(input.paidAt ? { paid_at: input.paidAt } : {}),
+      edit_reason: reason,
+    })
+    .eq('id', id)
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+/** Ega/admin: to'lovni sabab bilan o'chirish */
+export async function deleteTerminalPayment(id: string, reason: string): Promise<void> {
+  const { error } = await untyped().rpc('delete_terminal_payment', { p_id: id, p_reason: reason })
+  if (error) throw toAppError(error)
+}
+
+export function mapTerminalDay(row: Raw): TerminalDayRow {
+  return {
+    day: str(row.day).slice(0, 10),
+    kind: kindOf(row.kind),
+    count: toNumber(row.count),
+    paid: toNumber(row.paid),
+    refundCount: toNumber(row.refund_count),
+    refunded: toNumber(row.refunded),
+    net: toNumber(row.net),
+    zTotal: toNullableNumber(row.z_total),
+    zCount: toNullableNumber(row.z_count),
+    zDiff: toNullableNumber(row.z_diff),
+    arrived: toNullableNumber(row.arrived),
+    arrivedOn: strOrNull(row.arrived_on),
+    commission: toNullableNumber(row.commission),
+  }
+}
+
+/** Kun va turi bo'yicha: to'lovlar, Z-hisobot farqi, bank tushumi va komissiya */
+export async function fetchTerminalDays(from: string, to: string): Promise<TerminalDayRow[]> {
+  const { data, error } = await untyped().rpc('terminal_days', { p_from: from, p_to: to })
+  if (error) throw toAppError(error)
+  return list(data).map(mapTerminalDay)
+}
+
+/** Z-hisobot: kassir kiritadi; mavjudini ega/admin sabab bilan tuzatadi */
+export async function saveZReport(
+  id: string | null,
+  input: ZReportInput,
+  reason: string | null,
+): Promise<void> {
+  const values = {
+    day: input.day,
+    kind: input.kind,
+    z_total: input.zTotal,
+    z_count: input.zCount,
+  }
+  if (id === null) {
+    const { error } = await untyped().from('terminal_zreports').insert(values)
+    if (error) throw toAppError(error)
+    return
+  }
+  const { data, error } = await untyped()
+    .from('terminal_zreports')
+    .update({ ...values, edit_reason: reason })
+    .eq('id', id)
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+function mapArrival(row: Raw): BankArrival {
+  return {
+    id: str(row.id),
+    kind: kindOf(row.kind),
+    salesDay: str(row.sales_day),
+    arrivedOn: str(row.arrived_on),
+    amount: toNumber(row.amount),
+    note: strOrNull(row.note),
+  }
+}
+
+export async function fetchBankArrivals(from: string, to: string): Promise<BankArrival[]> {
+  const { data, error } = await untyped()
+    .from('terminal_bank_arrivals')
+    .select('id, kind, sales_day, arrived_on, amount, note')
+    .gte('sales_day', from)
+    .lte('sales_day', to)
+    .order('sales_day', { ascending: false })
+    .order('kind')
+  if (error) throw toAppError(error)
+  return ((data ?? []) as Raw[]).map(mapArrival)
+}
+
+export async function saveBankArrival(id: string | null, input: BankArrivalInput): Promise<void> {
+  const values = {
+    kind: input.kind,
+    sales_day: input.salesDay,
+    arrived_on: input.arrivedOn,
+    amount: input.amount,
+    note: input.note,
+  }
+  if (id === null) {
+    const { error } = await untyped().from('terminal_bank_arrivals').insert(values)
+    if (error) throw toAppError(error)
+    return
+  }
+  const { data, error } = await untyped()
+    .from('terminal_bank_arrivals')
+    .update(values)
+    .eq('id', id)
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+export async function deleteBankArrival(id: string): Promise<void> {
+  const { data, error } = await untyped()
+    .from('terminal_bank_arrivals')
+    .delete()
+    .eq('id', id)
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+// ── Partiyalar va kolonkalar ───────────────────────────────────────────────
+
+export function mapBatch(row: Raw): FuelBatch {
+  return {
+    id: str(row.id),
+    fuelId: str(row.fuel_category_id),
+    deliveredAt: str(row.delivered_at),
+    quantity: toNumber(row.quantity),
+    unitCost: toNullableNumber(row.unit_cost),
+    totalCost: toNullableNumber(row.total_cost),
+    salePrice: toNullableNumber(row.sale_price),
+    supplier: strOrNull(row.supplier),
+    documentNumber: strOrNull(row.document_number),
+    sold: toNumber(row.sold_quantity),
+    remaining: toNumber(row.remaining),
+    revenue: toNumber(row.revenue),
+    costOfSold: toNullableNumber(row.cost_of_sold),
+    profit: toNullableNumber(row.profit),
+    firstSaleAt: strOrNull(row.first_sale_at),
+    finishedAt: strOrNull(row.finished_at),
+  }
+}
+
+/** Yoqilg'i partiyalari (FIFO): qoldiq, tugagan vaqt, tushum va foyda */
+export async function fetchFuelBatches(fuelId: string | null = null): Promise<FuelBatch[]> {
+  const { data, error } = await untyped().rpc('fuel_batches', { p_fuel_category_id: fuelId })
+  if (error) throw toAppError(error)
+  return list(data).map(mapBatch)
+}
+
+function mapPump(row: Raw): Pump {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    fuelId: str(row.fuel_category_id),
+    hasMeter: row.has_meter === true,
+    initialMeter: toNumber(row.initial_meter),
+    sortOrder: toNumber(row.sort_order),
+    isActive: row.is_active !== false,
+  }
+}
+
+export async function fetchPumps(): Promise<Pump[]> {
+  const { data, error } = await untyped()
+    .from('pumps')
+    .select('id, name, fuel_category_id, has_meter, initial_meter, sort_order, is_active')
+    .order('sort_order')
+    .order('name')
+  if (error) throw toAppError(error)
+  return ((data ?? []) as Raw[]).map(mapPump)
+}
+
+export async function savePump(
+  id: string | null,
+  input: PumpInput,
+  existing: readonly Pump[],
+): Promise<void> {
+  const values = {
+    name: input.name,
+    fuel_category_id: input.fuelId,
+    has_meter: input.hasMeter,
+    initial_meter: input.initialMeter,
+    is_active: input.isActive,
+  }
+  if (id === null) {
+    const sortOrder = existing.reduce((max, pump) => Math.max(max, pump.sortOrder), 0) + 1
+    const { error } = await untyped()
+      .from('pumps')
+      .insert({ ...values, sort_order: sortOrder })
+    if (error) throw toAppError(error)
+    return
+  }
+  const { data, error } = await untyped().from('pumps').update(values).eq('id', id).select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+/** O'chirish: sotuv bog'langan bo'lsa baza rad etadi (inUse) — unda "faol emas" qiling */
+export async function deletePump(id: string): Promise<void> {
+  const { data, error } = await untyped().from('pumps').delete().eq('id', id).select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+// ── Tuzatishlar jurnali ────────────────────────────────────────────────────
+
+const CORRECTION_TABLES = ['fuel_transactions', 'terminal_payments', 'terminal_zreports'] as const
+
+/** Ega/admin sabab bilan tuzatgan yoki o'chirgan yozuvlar (audit jurnalidan) */
+export async function fetchCorrections(limit = 50): Promise<Correction[]> {
+  const { data, error } = await untyped()
+    .from('audit_logs')
+    .select('id, occurred_at, actor_id, action, table_name, record_id, old_data, new_data')
+    .in('table_name', CORRECTION_TABLES)
+    .in('action', ['update', 'delete'])
+    .or('new_data->>edit_reason.not.is.null,old_data->>edit_reason.not.is.null')
+    .order('occurred_at', { ascending: false })
+    .limit(limit)
+  if (error) throw toAppError(error)
+  const rows = (data ?? []) as Raw[]
+  // Kim tuzatgani: ism-familiya profillardan
+  const actorIds = [...new Set(rows.map((row) => strOrNull(row.actor_id)).filter(Boolean))]
+  const names = new Map<string, string>()
+  if (actorIds.length > 0) {
+    const profiles = await untyped().from('profiles').select('id, full_name').in('id', actorIds)
+    for (const profile of (profiles.data ?? []) as Raw[]) {
+      names.set(str(profile.id), str(profile.full_name))
+    }
+  }
+  return rows
+    .map((row): Correction => {
+      const oldData = (row.old_data ?? {}) as Raw
+      const newData = (row.new_data ?? {}) as Raw
+      const amountKey = row.table_name === 'terminal_zreports' ? 'z_total' : 'amount'
+      return {
+        id: String(row.id),
+        table: str(row.table_name) as Correction['table'],
+        action: row.action === 'delete' ? 'delete' : 'update',
+        at: str(row.occurred_at),
+        recordId: strOrNull(row.record_id),
+        actorId: strOrNull(row.actor_id),
+        actorName: names.get(str(row.actor_id)) || null,
+        reason: strOrNull(newData.edit_reason) ?? strOrNull(oldData.edit_reason),
+        oldAmount: toNullableNumber(oldData[amountKey]),
+        newAmount: row.action === 'delete' ? null : toNullableNumber(newData[amountKey]),
+      }
+    })
+    .filter(
+      // O'chirishdan oldin sabab yoziladigan "yordamchi" o'zgarish ko'rsatilmaydi
+      (item, _index, all) =>
+        !(
+          item.action === 'update' &&
+          all.some(
+            (other) =>
+              other.action === 'delete' &&
+              other.recordId === item.recordId &&
+              other.reason === item.reason,
+          )
+        ),
+    )
+}
+
+// ── Rahbar: kunlar bo'yicha savdo ───────────────────────────────────────────
+
+export function mapRahbarDay(raw: Raw): RahbarDay {
+  return {
+    day: str(raw.day).slice(0, 10),
+    sales: toNumber(raw.fuel_total),
+    cash: toNumber(raw.fuel_cash),
+    terminal: toNumber(raw.fuel_card),
+    transfer: toNumber(raw.fuel_transfer),
+    otherIncome: toNumber(raw.income_total),
+    expense: toNumber(raw.expense_total),
+    fuels: list(raw.fuels).map((fuel) => ({
+      fuelId: str(fuel.fuel_category_id),
+      quantity: toNumber(fuel.quantity),
+      amount: toNumber(fuel.amount),
+    })),
+  }
+}
+
+/** Kunlar bo'yicha: yoqilg'i turlari, naqd va terminal (daily_finance) */
+export async function fetchRahbarDays(from: string, to: string): Promise<RahbarDay[]> {
+  const { data, error } = await untyped().rpc('daily_finance', { p_from: from, p_to: to })
+  if (error) throw toAppError(error)
+  return list((data as Raw | null)?.days).map(mapRahbarDay)
+}

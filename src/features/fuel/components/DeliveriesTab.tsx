@@ -14,6 +14,8 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { canManageFuel, canReceiveFuel } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
+import { useFuelBatches } from '@/features/panels/queries'
+import { batchStatus, type FuelBatch } from '@/features/panels/types'
 import { useLanguage } from '@/i18n/useLanguage'
 import { formatDateTime } from '@/lib/dates'
 import { canRetry, toAppError } from '@/lib/errors'
@@ -64,6 +66,35 @@ function RowActions({
   )
 }
 
+/** Partiya holati: "qoldiq 1 200 L", "navbatda" yoki "7-dek, 14:20 da tugadi" */
+function BatchLine({ batch, unit }: { batch: FuelBatch | undefined; unit: FuelCategory['unit'] }) {
+  const { t } = useTranslation()
+  const language = useLanguage()
+  if (!batch) return null
+  const status = batchStatus(batch)
+  const text =
+    status === 'finished'
+      ? t('fuel.deliveries.batchFinished', {
+          date: batch.finishedAt ? formatDateTime(new Date(batch.finishedAt), language) : '—',
+        })
+      : status === 'selling'
+        ? t('fuel.deliveries.batchLeft', {
+            amount: formatQuantity(batch.remaining, unit, language),
+          })
+        : t('fuel.deliveries.batchWaiting')
+  return (
+    <span
+      className={
+        status === 'selling'
+          ? 'block text-xs font-normal text-brand dark:text-accent'
+          : 'block text-xs font-normal text-ink-faint'
+      }
+    >
+      {text}
+    </span>
+  )
+}
+
 /** Yoqilg'i qabul qilish: ro'yxat, filtr, qo'shish/o'zgartirish/o'chirish */
 export function DeliveriesTab({ startWithNewForm = false }: { startWithNewForm?: boolean }) {
   const { t } = useTranslation()
@@ -82,6 +113,9 @@ export function DeliveriesTab({ startWithNewForm = false }: { startWithNewForm?:
   const [flash, showFlash] = useFlash()
 
   const categories = useFuelCategories()
+  // Har bir qabul — partiya: qancha qoldi va qachon tugadi (FIFO)
+  const batches = useFuelBatches()
+  const batchOf = new Map((batches.data ?? []).map((batch) => [batch.id, batch]))
   const query = useQuery({
     queryKey: [...FUEL_KEYS.deliveries, filter, page],
     queryFn: () => fetchDeliveries({ categoryId: filter || null, page, pageSize: PAGE_SIZE }),
@@ -213,9 +247,17 @@ export function DeliveriesTab({ startWithNewForm = false }: { startWithNewForm?:
                     </td>
                     <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-ink tabular-nums">
                       {formatQuantity(delivery.quantity, unit, language)}
+                      <BatchLine batch={batchOf.get(delivery.id)} unit={unit} />
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap text-ink-muted tabular-nums">
                       {delivery.unitCost === null ? '—' : formatUZS(delivery.unitCost, language)}
+                      {delivery.salePrice !== null && (
+                        <span className="block text-xs text-ink-faint">
+                          {t('fuel.deliveries.saleShort', {
+                            price: formatUZS(delivery.salePrice, language),
+                          })}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap text-ink tabular-nums">
                       {delivery.totalCost === null ? '—' : formatUZS(delivery.totalCost, language)}
@@ -261,8 +303,9 @@ export function DeliveriesTab({ startWithNewForm = false }: { startWithNewForm?:
                     <span className="truncate font-medium text-ink">
                       {nameOf(delivery.categoryId)}
                     </span>
-                    <span className="shrink-0 font-semibold text-ink tabular-nums">
+                    <span className="shrink-0 text-right font-semibold text-ink tabular-nums">
                       {formatQuantity(delivery.quantity, unit, language)}
+                      <BatchLine batch={batchOf.get(delivery.id)} unit={unit} />
                     </span>
                   </div>
                   <p className="text-xs text-ink-muted">

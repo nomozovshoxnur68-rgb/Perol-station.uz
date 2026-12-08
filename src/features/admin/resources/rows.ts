@@ -54,6 +54,7 @@ export type DeliveryRow = Pick<
   | 'quantity'
   | 'unit_cost'
   | 'total_cost'
+  | 'sale_price'
   | 'supplier'
   | 'document_number'
   | 'delivered_at'

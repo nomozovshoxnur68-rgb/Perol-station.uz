@@ -23,14 +23,15 @@ export type ValidationCode =
   | 'dateInFuture'
   | 'plateInvalid'
 
-/** Parol: kamida 10 ta belgi, ichida harf ham, raqam ham bo'lsin */
+/** Parol: kamida 10 ta belgi, ichida lotin harfi ham, raqam ham bo'lsin */
 export const PASSWORD_MIN_LENGTH = 10
 
 /** Parol yetarlicha kuchlimi (server funksiyasi admin-users ham xuddi shunday tekshiradi) */
 export function validatePassword(value: string): 'passwordTooShort' | 'passwordWeak' | null {
   if (value.length < PASSWORD_MIN_LENGTH) return 'passwordTooShort'
-  // Harf: lotin yoki kirill (\u0400–\u04FF)
-  if (!/[A-Za-z\u0400-\u04FF]/.test(value) || !/[0-9]/.test(value)) return 'passwordWeak'
+  // Supabase Auth ("Letters and digits") faqat lotin harfini harf deb hisoblaydi:
+  // kirillcha harfli parol shu yerda o'tib, serverda rad etilmasin
+  if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) return 'passwordWeak'
   return null
 }
 

@@ -23,6 +23,17 @@ export type AppErrorCode =
   | 'emailTaken' // bu email bilan akkaunt allaqachon bor
   | 'adminUnique' // admin faqat bitta bo'ladi — boshqa odamni admin qilib bo'lmaydi
   | 'mfaRequired' // bu amal uchun 2FA kodi bilan kirish kerak
+  | 'onlyToday' // kassir faqat bugungi kunga kirita oladi
+  | 'futureDay' // kelajakdagi kunga kiritib bo'lmaydi
+  | 'quantityRequired' // miqdor kiritilmagan
+  | 'noPrice' // yoqilg'i turining narxi qo'yilmagan
+  | 'meterRequired' // kolonka hisoblagichining ko'rsatkichi kiritilmagan
+  | 'meterNotIncreased' // yangi ko'rsatkich oldingisidan katta emas
+  | 'meterOrder' // kolonkada undan keyingi ko'rsatkich bor
+  | 'meterHasLater' // faqat kolonkaning eng oxirgi ko'rsatkichini tuzatish mumkin
+  | 'pumpUnavailable' // kolonka topilmadi, faol emas yoki boshqa yoqilg'iniki
+  | 'reasonRequired' // tuzatish yoki o'chirish sababi yozilmagan
+  | 'notFound' // yozuv topilmadi (o'chirilgan bo'lishi mumkin)
   | 'unknown'
 
 export class AppError extends Error {
@@ -56,7 +67,25 @@ export function toAppError(error: unknown): AppError {
   }
   if (message.includes('MFA_REQUIRED')) return new AppError('mfaRequired', message)
   if (message.includes('TIME_IN_FUTURE')) return new AppError('timeInFuture', message)
-  if (message.includes('FUEL_CATEGORY_')) return new AppError('fuelUnavailable', message)
+  if (
+    message.includes('FUEL_CATEGORY_') ||
+    message.includes('FUEL_NOT_FOUND') ||
+    message.includes('FUEL_INACTIVE')
+  ) {
+    return new AppError('fuelUnavailable', message)
+  }
+  // Kassa va terminal (20261212120000_kassa_terminal.sql)
+  if (message.includes('ONLY_TODAY')) return new AppError('onlyToday', message)
+  if (message.includes('FUTURE_DAY')) return new AppError('futureDay', message)
+  if (message.includes('QUANTITY_REQUIRED')) return new AppError('quantityRequired', message)
+  if (message.includes('NO_PRICE')) return new AppError('noPrice', message)
+  if (message.includes('METER_REQUIRED')) return new AppError('meterRequired', message)
+  if (message.includes('METER_NOT_INCREASED')) return new AppError('meterNotIncreased', message)
+  if (message.includes('METER_ORDER')) return new AppError('meterOrder', message)
+  if (message.includes('METER_HAS_LATER')) return new AppError('meterHasLater', message)
+  if (message.includes('PUMP_')) return new AppError('pumpUnavailable', message)
+  if (message.includes('REASON_REQUIRED')) return new AppError('reasonRequired', message)
+  if (message === 'NOT_FOUND') return new AppError('notFound', message)
   if (message.includes('MULTI_LINE_SALE')) return new AppError('multiLineSale', message)
   // PostgREST: funksiya (PGRST202) yoki jadval (PGRST205) topilmadi — migratsiya ishga tushirilmagan
   if (code === 'PGRST202' || code === 'PGRST205') return new AppError('migrationMissing', message)

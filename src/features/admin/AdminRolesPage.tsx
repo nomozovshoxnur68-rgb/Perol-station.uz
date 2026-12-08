@@ -5,6 +5,7 @@ import {
   PERMISSION_ACTIONS,
   PERMISSION_MODULES,
   ROLE_DEFAULTS,
+  roleMayHave,
   type ConfigurableRole,
   type PermAction,
   type PermModule,
@@ -70,25 +71,32 @@ function RoleEditor({ role, matrix }: { role: ConfigurableRole; matrix: RoleMatr
             </tr>
           </thead>
           <tbody>
-            {PERMISSION_MODULES.map((module) => (
-              <tr key={module}>
-                <th scope="row" className="perm-name">
-                  <strong>{t(`admin.perm.modules.${module}`)}</strong>
-                  <span className="muted sm">{t(`admin.perm.hints.${module}`)}</span>
-                </th>
-                {PERMISSION_ACTIONS.map((action) => (
-                  <td key={action} className="perm-col">
-                    <input
-                      type="checkbox"
-                      className="perm-check"
-                      checked={matrix[role][module][action]}
-                      onChange={(event) => toggle(module, action, event.target.checked)}
-                      aria-label={`${t(`roles.${role}`)}: ${t(`admin.perm.modules.${module}`)} — ${t(`admin.perm.actions.${action}`)}`}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {PERMISSION_MODULES.map((module) => {
+              // Kassa / Terminal / Rahbar faqat belgilangan rollarga ochiladi (bazada ham shunday)
+              const locked = !roleMayHave(role, module)
+              return (
+                <tr key={module} className={locked ? 'perm-locked' : undefined}>
+                  <th scope="row" className="perm-name">
+                    <strong>{t(`admin.perm.modules.${module}`)}</strong>
+                    <span className="muted sm">
+                      {locked ? t('admin.perm.panelLocked') : t(`admin.perm.hints.${module}`)}
+                    </span>
+                  </th>
+                  {PERMISSION_ACTIONS.map((action) => (
+                    <td key={action} className="perm-col">
+                      <input
+                        type="checkbox"
+                        className="perm-check"
+                        checked={!locked && matrix[role][module][action]}
+                        disabled={locked}
+                        onChange={(event) => toggle(module, action, event.target.checked)}
+                        aria-label={`${t(`roles.${role}`)}: ${t(`admin.perm.modules.${module}`)} — ${t(`admin.perm.actions.${action}`)}`}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>

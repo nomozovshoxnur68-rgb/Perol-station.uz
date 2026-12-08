@@ -154,6 +154,7 @@ export async function demoDeliveries(): Promise<DeliveryRow[]> {
       quantity,
       unit_cost: unitCost,
       total_cost: unitCost * quantity,
+      sale_price: fuel.price,
       supplier: index % 2 ? 'Uzbekneftegaz' : 'Hududgaz',
       document_number: `YuX-${2410 + index}`,
       delivered_at: ago(index * 3 * DAY + 5 * HOUR),

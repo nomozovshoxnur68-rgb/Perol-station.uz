@@ -9,6 +9,10 @@
  */
 
 export type AppRole = 'admin' | 'owner' | 'manager' | 'cashier' | 'operator' | 'accountant'
+/**
+ * Mashina sotuvidagi to'lov turi. Bazada yana 'mixed' bor — kassir panelidagi kunlik jami sotuv;
+ * u mashinasiz va faqat panellar orqali o'qiladi (features/panels), shuning uchun bu yerda yo'q.
+ */
 export type PaymentMethodEnum = 'cash' | 'card' | 'transfer'
 export type FuelKindEnum = 'methane' | 'propane' | 'petrol' | 'diesel'
 export type FuelUnitEnum = 'l' | 'm3' | 'kg'
@@ -94,6 +98,8 @@ export type FuelDeliveryRow = {
   quantity: number
   unit_cost: number | null
   total_cost: number | null
+  /** Shu partiya qanchadan sotiladi (1 birlik, so'm) — partiya foydasi uchun */
+  sale_price: number | null
   supplier: string | null
   document_number: string | null
   delivered_at: string
@@ -111,6 +117,7 @@ type FuelDeliveryWritable = Pick<
   | 'quantity'
   | 'unit_cost'
   | 'total_cost'
+  | 'sale_price'
   | 'supplier'
   | 'document_number'
   | 'delivered_at'
@@ -279,6 +286,13 @@ export type FinanceDayJson = {
   fuel_cash: number
   fuel_card: number
   fuel_transfer: number
+  /** Kassir panelidagi kunlik sotuv (aralash to'lov) */
+  fuel_mixed?: number
+  /** Terminal: tushgan va qaytarilgan */
+  terminal_in?: number
+  terminal_refund?: number
+  /** Yoqilg'i turlari bo'yicha miqdor va summa */
+  fuels?: { fuel_category_id: string; quantity: number; amount: number }[]
   income_total: number
   income_cash: number
   income_card: number

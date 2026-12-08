@@ -14,6 +14,7 @@ import {
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { getNavItem, PANEL_KEYS } from '@/app/navigation'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { cn } from '@/lib/cn'
@@ -97,6 +98,17 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
             ))}
           </div>
         ))}
+        <div className="nav-label">{t('nav.groups.panels')}</div>
+        {PANEL_KEYS.map((key) => {
+          const item = getNavItem(key)
+          return (
+            <Link key={key} className="nav-item" to={item.path} onClick={onNavigate}>
+              <item.icon aria-hidden="true" />
+              <span className="fill">{t(`nav.${key}`)}</span>
+              <span className="nav-new">{t('admin.new')}</span>
+            </Link>
+          )
+        })}
         <div className="nav-label" aria-hidden="true" />
         <Link className="nav-item" to="/" onClick={onNavigate}>
           <ExternalLink aria-hidden="true" />

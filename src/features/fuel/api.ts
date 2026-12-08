@@ -152,7 +152,7 @@ export async function fetchDeliveries({
   let query = requireClient()
     .from('fuel_deliveries')
     .select(
-      'id, fuel_category_id, quantity, unit_cost, total_cost, supplier, document_number, delivered_at, notes, creator:profiles!fuel_deliveries_created_by_fkey(full_name)',
+      'id, fuel_category_id, quantity, unit_cost, total_cost, sale_price, supplier, document_number, delivered_at, notes, creator:profiles!fuel_deliveries_created_by_fkey(full_name)',
       { count: 'exact' },
     )
     .order('delivered_at', { ascending: false })
@@ -170,6 +170,7 @@ export async function fetchDeliveries({
       quantity: toNumber(row.quantity),
       unitCost: toNullableNumber(row.unit_cost),
       totalCost: toNullableNumber(row.total_cost),
+      salePrice: toNullableNumber(row.sale_price),
       supplier: row.supplier,
       documentNumber: row.document_number,
       deliveredAt: row.delivered_at,
@@ -185,6 +186,7 @@ function deliveryValues(input: FuelDeliveryInput) {
     quantity: input.quantity,
     unit_cost: input.unitCost,
     total_cost: input.totalCost,
+    sale_price: input.salePrice,
     supplier: input.supplier,
     document_number: input.documentNumber,
     delivered_at: input.deliveredAt,

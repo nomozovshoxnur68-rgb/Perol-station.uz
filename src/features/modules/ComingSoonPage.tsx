@@ -1,10 +1,11 @@
 import { ArrowLeft, Hammer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { getNavItem, type NavKey } from '@/app/navigation'
+import { getNavItem, type NavKey, type PanelKey } from '@/app/navigation'
 import { buttonClasses } from '@/components/ui/button-styles'
 
-export type ModuleKey = Exclude<NavKey, 'dashboard'>
+/** Panellar (kassa, terminal, rahbar) o'z sahifalari bilan ochiladi — bu yerga tushmaydi */
+export type ModuleKey = Exclude<NavKey, 'dashboard' | PanelKey>
 
 /**
  * Hali qurilmagan bo'lim sahifasi. Qaysi bosqichda tayyor bo'lishini halol aytadi.

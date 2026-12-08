@@ -148,6 +148,8 @@ describe('qabul qilish', () => {
       quantity: 1000,
       unitCost: 9000,
       totalCost: 9_000_000,
+      // Sotuv narxi yozilmasa — yoqilg'i turining hozirgi narxi (partiya foydasi uchun)
+      salePrice: 6500,
       supplier: 'Neft baza',
       documentNumber: null,
       deliveredAt: expect.any(String),

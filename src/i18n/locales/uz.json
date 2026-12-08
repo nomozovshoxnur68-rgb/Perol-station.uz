@@ -60,8 +60,12 @@
       "sales": "Savdo va yoqilgʻi",
       "finance": "Moliya",
       "team": "Jamoa",
-      "tools": "Vositalar"
-    }
+      "tools": "Vositalar",
+      "panels": "Panellar"
+    },
+    "kassa": "Kassir paneli",
+    "terminal": "Terminal",
+    "rahbar": "Rahbar paneli"
   },
   "navShort": {
     "dashboard": "Asosiy",
@@ -74,7 +78,10 @@
     "reports": "Hisobot",
     "excel": "Excel",
     "cameras": "Kamera",
-    "settings": "Sozlamalar"
+    "settings": "Sozlamalar",
+    "kassa": "Kassir",
+    "terminal": "Terminal",
+    "rahbar": "Rahbar"
   },
   "header": {
     "search": "Qidiruv",
@@ -323,7 +330,7 @@
     "dateInvalid": "Sana va vaqtni toʻliq kiriting",
     "dateInFuture": "Kelajakdagi vaqtni kiritib boʻlmaydi",
     "plateInvalid": "Raqam 2–15 ta harf va raqamdan iborat boʻlishi kerak. Masalan: 01 A 123 BC",
-    "passwordWeak": "Parolda kamida bitta harf va bitta raqam boʻlishi kerak"
+    "passwordWeak": "Parolda kamida bitta lotin harfi (a–z) va bitta raqam boʻlishi kerak"
   },
   "errors": {
     "notConfigured": "Maʼlumotlar bazasi ulanmagan.",
@@ -345,7 +352,18 @@
     "serverMissing": "Server funksiyasi (admin-users) hali oʻrnatilmagan. Uni Supabase → Edge Functions boʻlimida yarating.",
     "emailTaken": "Bu email bilan akkaunt allaqachon bor.",
     "adminUnique": "Admin faqat bitta boʻladi (sizning akkauntingiz). Boshqa odamga “Ega” yoki boshqa rol bering.",
-    "mfaRequired": "Bu amal uchun 2FA kodi bilan qayta kiring."
+    "mfaRequired": "Bu amal uchun 2FA kodi bilan qayta kiring.",
+    "onlyToday": "Kassir faqat bugungi kun uchun kirita oladi. Oʻtgan kunni ega yoki admin tuzatadi.",
+    "futureDay": "Kelajakdagi kun uchun kiritib boʻlmaydi.",
+    "quantityRequired": "Miqdorni kiriting (0 dan katta).",
+    "noPrice": "Bu yoqilgʻi turining narxi qoʻyilmagan. Ega narxni Yoqilgʻi boʻlimida belgilasin.",
+    "meterRequired": "Kolonka hisoblagichining hozirgi koʻrsatkichini kiriting.",
+    "meterNotIncreased": "Yangi koʻrsatkich oldingisidan katta boʻlishi kerak.",
+    "meterOrder": "Hisoblagich koʻrsatkichlari tartibi buzildi. Sahifani yangilab, qayta urinib koʻring.",
+    "meterHasLater": "Bu kolonkada keyingi yozuv bor — faqat eng oxirgi koʻrsatkichni tuzatish mumkin.",
+    "pumpUnavailable": "Kolonka topilmadi, faol emas yoki boshqa yoqilgʻi turiga tegishli.",
+    "reasonRequired": "Sababini yozing (kamida 3 ta belgi).",
+    "notFound": "Yozuv topilmadi — u oʻchirilgan boʻlishi mumkin. Sahifani yangilang."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -420,7 +438,8 @@
   "paymentMethods": {
     "cash": "Naqd",
     "card": "Karta",
-    "transfer": "Oʻtkazma"
+    "transfer": "Oʻtkazma",
+    "mixed": "Kunlik sotuv"
   },
   "vehicleTypes": {
     "car": "Yengil mashina",
@@ -542,7 +561,7 @@
       "quantity": "Miqdor ({{unit}})",
       "unitCost": "Birlik narxi (soʻm)",
       "totalCost": "Umumiy summa (soʻm)",
-      "totalHint": "Miqdor va birlik narxi yozilsa, avtomatik hisoblanadi",
+      "totalHint": "Birlik narxi yoki umumiy summadan birini yozing — ikkinchisi avtomatik hisoblanadi",
       "supplier": "Yetkazib beruvchi",
       "document": "Hujjat (nakladnoy) raqami",
       "deliveredAt": "Qabul qilingan vaqti",
@@ -561,7 +580,19 @@
         "total": "Summa",
         "supplier": "Yetkazib beruvchi",
         "by": "Kiritgan"
-      }
+      },
+      "salePrice": "Sotuv narxi, 1 {{unit}} (soʻm)",
+      "salePriceHint": "Boʻsh qolsa — hozirgi narx: {{price}} soʻm",
+      "marginTitle": "Kutilayotgan foyda",
+      "marginPerUnit": "1 {{unit}} dan {{value}} soʻm",
+      "marginTotal": "Butun partiya boʻyicha: {{value}} soʻm",
+      "marginEmpty": "Olingan narxni kiriting — foyda shu yerda hisoblanadi",
+      "updatePrice": "Kassadagi narxni {{price}} soʻmga oʻzgartirish",
+      "updatePriceHint": "Hozirgi narx: {{price}} soʻm. Belgilansa, keyingi sotuvlar yangi narxda hisoblanadi.",
+      "saleShort": "sotuv: {{price}}",
+      "batchLeft": "qoldi {{amount}}",
+      "batchWaiting": "navbatda",
+      "batchFinished": "{{date}} da tugadi"
     },
     "types": {
       "add": "Yangi tur",
@@ -1125,7 +1156,9 @@
       "detectedPlate": "Kamera oʻqigan raqam",
       "correctedPlate": "Tuzatilgan raqam",
       "correctedHint": "Kamera xato oʻqigan boʻlsa",
-      "source": "Manba"
+      "source": "Manba",
+      "salePrice": "Sotuv narxi (soʻm)",
+      "salePriceHint": "Shu partiya 1 birligi qanchadan sotiladi — partiya foydasi uchun"
     },
     "enums": {
       "shift": {
@@ -1310,7 +1343,10 @@
         "reports": "Hisobotlar",
         "excel": "Excel",
         "cameras": "Kameralar",
-        "audit": "Oʻzgarishlar jurnali"
+        "audit": "Oʻzgarishlar jurnali",
+        "kassa": "Kassir paneli (kunlik sotuv)",
+        "terminal": "Terminal toʻlovlari",
+        "rahbar": "Rahbar paneli"
       },
       "hints": {
         "dashboard": "Bugungi koʻrsatkichlar",
@@ -1323,8 +1359,12 @@
         "reports": "Kunlik va oylik hisobotlar",
         "excel": "Jadval koʻrinishida maʼlumotlar",
         "cameras": "Kamera hodisalari",
-        "audit": "Kim nimani oʻzgartirgani"
-      }
+        "audit": "Kim nimani oʻzgartirgani",
+        "kassa": "Kunlik sotuvni kiritish — faqat kassir va ega",
+        "terminal": "Karta va QR toʻlovlari, Z-hisobot — faqat kassir va ega",
+        "rahbar": "Partiyalar, foyda, tuzatishlar — faqat ega"
+      },
+      "panelLocked": "Bu rol uchun yopiq — faqat kassir va ega (Rahbar: faqat ega)"
     },
     "accounts": {
       "title": "Akkaunt",
@@ -1596,6 +1636,249 @@
       "closing": "Kun oxirida kassadagi pulni sanab yozing — ilova farqni oʻzi hisoblaydi",
       "cash_in": "Kassaga qoʻshilgan pul (masalan, mayda pul uchun)",
       "cash_out": "Kassadan olingan pul (inkassa, bankka topshirish)"
+    }
+  },
+  "panels": {
+    "title": "Kassa va hisob",
+    "navLabel": "Panellar menyusi",
+    "groups": {
+      "work": "Panellar",
+      "other": "Boshqa"
+    },
+    "adminPanel": "Admin panel",
+    "secureNote": "Himoyalangan boʻlim: faqat kassir, ega va admin. Har bir oʻzgarish jurnalga yoziladi.",
+    "forbidden": "Bu panel sizning rolingiz ({{role}}) uchun yopiq. Kerak boʻlsa, ega yoki admin bilan bogʻlaning.",
+    "day": "Kun",
+    "prevDay": "← Oldingi kun",
+    "today": "Bugun",
+    "som": "soʻm",
+    "corrected": "Tuzatildi",
+    "deleted": "Oʻchirildi",
+    "reason": {
+      "label": "Sabab",
+      "placeholder": "Masalan: kassir raqamni xato yozgan",
+      "required": "Sababni yozing (kamida 3 ta belgi)",
+      "hint": "Sabab oʻzgarishlar jurnalida saqlanadi.",
+      "short": "Sabab"
+    },
+    "kinds": {
+      "uzcard": "Uzcard",
+      "humo": "Humo",
+      "click": "Click",
+      "payme": "Payme",
+      "other": "Boshqa"
+    },
+    "kassa": {
+      "onlyToday": "Faqat bugungi kun",
+      "pastNote": "Oʻtgan kun ochilgan. Bu kunga kiritilgan sotuv kun oxiri vaqti bilan saqlanadi.",
+      "enterTitle": "Sotuvni kiritish",
+      "enterSub": "Kolonka hisoblagichining hozirgi koʻrsatkichini yoki sotilgan miqdorni yozing — summa avtomatik hisoblanadi",
+      "noFuels": "Faol yoqilgʻi turi yoʻq. Ega Yoqilgʻi boʻlimida tur qoʻshsin.",
+      "pricePer": "1 {{unit}} — {{price}} soʻm",
+      "byQuantity": "Miqdor boʻyicha",
+      "previous": "Oldingi",
+      "meterNow": "Hozirgi koʻrsatkich",
+      "quantity": "Miqdor, {{unit}}",
+      "price": "Narx",
+      "priceHint": "Boshqa narx (boʻsh qolsa — joriy narx)",
+      "meterHint": "Hisoblagichdagi raqamni yozing va Enter bosing",
+      "quantityHint": "Sotilgan miqdorni yozing va Enter bosing",
+      "saved": "Saqlandi: {{quantity}} — {{amount}} soʻm",
+      "addWithoutMeter": "+ Hisoblagichsiz miqdor kiritish",
+      "cashTitle": "Kassadagi naqd pul",
+      "cashSub": "Sotuv − terminal = kassada boʻlishi kerak boʻlgan naqd",
+      "salesTotal": "Kunlik sotuv",
+      "terminalNet": "Terminal (karta, QR)",
+      "cashExpected": "Kassada boʻlishi kerak",
+      "negativeCash": "Terminal summasi sotuvdan koʻp. Kiritilgan raqamlarni tekshiring.",
+      "noTerminal": "Bu kunga terminal orqali toʻlov kiritilmagan.",
+      "zMissing": "{{n}} ta terminal turi uchun Z-hisobot kiritilmagan.",
+      "entriesTitle": "Kiritilgan yozuvlar",
+      "entriesSub": "Kiritilgan yozuvni oʻzgartirib boʻlmaydi. Xato boʻlsa, egaga ayting.",
+      "entriesSubManager": "Tuzatish yoki oʻchirish uchun sabab yozish shart — u jurnalda saqlanadi.",
+      "entriesCount": "Yozuvlar",
+      "noEntries": "Bu kunga hali sotuv kiritilmagan.",
+      "dayTotal": "Kun boʻyicha jami",
+      "columns": {
+        "time": "Vaqt",
+        "fuel": "Yoqilgʻi",
+        "pump": "Kolonka",
+        "quantity": "Miqdor",
+        "price": "Narx",
+        "amount": "Summa",
+        "by": "Kim kiritdi"
+      },
+      "editTitle": "Sotuvni tuzatish",
+      "editSub": "{{fuel}}: {{quantity}} — {{amount}} soʻm",
+      "meterEnd": "Oxirgi koʻrsatkich",
+      "meterFrom": "Boshlangʻich koʻrsatkich: {{value}}",
+      "newAmount": "Yangi: {{quantity}} {{unit}} — {{amount}} soʻm",
+      "deleteTitle": "Sotuvni oʻchirish",
+      "deleteSub": "{{amount}} soʻmlik yozuv oʻchiriladi. Sabab jurnalda qoladi."
+    },
+    "terminal": {
+      "sub": "Karta terminali va QR orqali kelgan har bir toʻlov — sana va vaqti bilan",
+      "tabs": {
+        "payments": "Toʻlovlar",
+        "zreport": "Z-hisobot",
+        "days": "Kunlar va bank"
+      },
+      "pastDay": "{{date}} koʻrsatilmoqda.",
+      "addTitle": "Yangi toʻlov",
+      "addSub": "Terminal chekidagi summani kiriting — vaqtni tizim oʻzi qoʻyadi",
+      "kind": "Turi",
+      "amount": "Summa, soʻm",
+      "receipt": "Chek raqami",
+      "refund": "Qaytarish",
+      "add": "Qoʻshish",
+      "addRefund": "Qaytarishni yozish",
+      "timeNote": "Vaqt server soatidan olinadi va keyin oʻzgartirib boʻlmaydi.",
+      "added": "Qoʻshildi: {{amount}} soʻm, {{time}}",
+      "refundAdded": "Qaytarish yozildi: {{amount}} soʻm, {{time}}",
+      "countN": "{{n}} ta toʻlov",
+      "refundedN": "qaytarilgan {{amount}}",
+      "dayNet": "Kun boʻyicha sof",
+      "dayNetSub": "Tushgan − qaytarilgan",
+      "listTitle": "Toʻlovlar roʻyxati",
+      "listSub": "Har bir toʻlov sana va vaqti bilan saqlanadi",
+      "time": "Vaqt",
+      "refundBadge": "Qaytarish",
+      "empty": "Bu davrda terminal toʻlovi yoʻq.",
+      "editTitle": "Toʻlovni tuzatish",
+      "editSub": "Oʻzgarish va sababi jurnalga yoziladi.",
+      "deleteTitle": "Toʻlovni oʻchirish",
+      "deleteSub": "{{time}} dagi {{amount}} soʻmlik toʻlov oʻchiriladi. Sabab jurnalda qoladi.",
+      "zTitle": "Kun oxiridagi Z-hisobot",
+      "zSub": "Terminal chiqargan Z-hisobot summasini kiriting — tizim farqni koʻrsatadi",
+      "systemNet": "Tizimda",
+      "zTotal": "Z-hisobot",
+      "zDiff": "Farq",
+      "zDone": "Kiritilgan",
+      "zEdit": "Z-hisobotni tuzatish",
+      "zHint": "Farq 0 boʻlsa — hammasi toʻgʻri. Kam boʻlsa — qaysidir toʻlov kiritilmay qolgan.",
+      "zSaved": "Z-hisobot saqlandi",
+      "daysTitle": "Kunlar boʻyicha",
+      "daysSub": "Terminal summasi, Z-hisobot farqi, bankdan tushgan pul va komissiya",
+      "count": "Soni",
+      "net": "Sof summa",
+      "arrived": "Bankdan tushdi",
+      "commission": "Komissiya",
+      "bankAdd": "Bankdan tushdi",
+      "bankTitle": "Bankdan tushgan pul",
+      "bankSub": "{{kind}}, {{day}}: tizimda {{net}} soʻm",
+      "bankAmount": "Tushgan summa",
+      "bankDay": "Tushgan kun",
+      "bankSaved": "Saqlandi",
+      "bankList": "Bank tushumlari",
+      "bankListSub": "Hisob raqamiga tushgan pullar",
+      "salesDay": "Savdo kuni"
+    },
+    "rahbar": {
+      "sub": "Kunlik savdo, yoqilgʻi partiyalari va foyda — faqat ega uchun",
+      "tabs": {
+        "overview": "Umumiy",
+        "batches": "Partiyalar",
+        "pumps": "Kolonkalar",
+        "corrections": "Tuzatishlar"
+      },
+      "ranges": {
+        "last7": "7 kun"
+      },
+      "sales": "Yoqilgʻi savdosi",
+      "salesSub": "{{days}} kun savdo boʻldi, oʻrtacha kuniga {{avg}}",
+      "cash": "Naqd",
+      "cashSub": "Kassaga tushgan naqd pul",
+      "terminal": "Terminal va QR",
+      "terminalSub": "Uzcard, Humo, Click, Payme",
+      "transfer": "Oʻtkazma",
+      "net": "Sof natija",
+      "netSub": "Boshqa kirim {{income}}, xarajat {{expense}}",
+      "expense": "Xarajat",
+      "chartTitle": "Kunlik savdo",
+      "chartSub": "Har bir ustun — bir kun: naqd, terminal va oʻtkazma",
+      "chartLabel": "Kunlik savdo grafigi",
+      "chartMax": "Eng yuqori kun: {{value}}",
+      "byFuel": "Yoqilgʻi turlari boʻyicha",
+      "byFuelSub": "Qancha sotildi va savdodagi ulushi",
+      "noFuelSales": "Bu davrda yoqilgʻi sotilmagan.",
+      "avgPrice": "oʻrtacha {{price}} / {{unit}}",
+      "historyTitle": "Har bir kun",
+      "historySub": "Qaysi yoqilgʻidan qancha sotilgani va pul qanday tushgani",
+      "empty": "Bu davr uchun maʼlumot yoʻq.",
+      "batches": {
+        "fifo": "Partiyalar «birinchi kelgan — birinchi sotiladi» tartibida hisoblanadi. Yangi partiya Yoqilgʻi boʻlimidagi «Qabul qilish» orqali kiritiladi.",
+        "title": "Partiyalar",
+        "sub": "Qachon kelgani, nechpuldan olingani, qanchadan sotilgani va qachon tugagani",
+        "fuelFilter": "Yoqilgʻi turi",
+        "allFuels": "Hammasi",
+        "showFinished": "Tugaganlarni koʻrsatish",
+        "showFinishedCount": "Tugaganlar ({{count}})",
+        "empty": "Hali partiya yoʻq. Yoqilgʻi kelganda uni Yoqilgʻi boʻlimida qabul qiling.",
+        "allFinished": "Barcha partiyalar sotib boʻlingan.",
+        "batch": "Partiya",
+        "quantity": "Kelgan",
+        "unitCost": "Olingan narx",
+        "salePrice": "Sotuv narxi",
+        "margin": "farq {{value}}",
+        "sold": "Sotildi",
+        "remaining": "Qoldiq",
+        "revenue": "Tushum",
+        "profit": "Foyda",
+        "noCost": "Olingan narx kiritilmagan — foydani hisoblab boʻlmaydi",
+        "state": "Holati",
+        "status": {
+          "waiting": "Navbatda",
+          "selling": "Sotilmoqda",
+          "finished": "Tugadi"
+        },
+        "finishedAt": "{{date}} da tugadi",
+        "startedAt": "{{date}} dan sotilmoqda",
+        "stockValue": "Qoldiq tannarxi: {{value}} soʻm",
+        "currentPrice": "Joriy partiya narxi: {{price}} soʻm"
+      },
+      "pumps": {
+        "title": "Kolonkalar",
+        "sub": "Kassir hisoblagich koʻrsatkichini shu kolonkalar boʻyicha kiritadi",
+        "add": "Kolonka qoʻshish",
+        "addTitle": "Yangi kolonka",
+        "editTitle": "Kolonkani tahrirlash",
+        "modalSub": "Hisoblagichli kolonkada kassir faqat koʻrsatkichni yozadi — miqdorni tizim hisoblaydi.",
+        "name": "Nomi",
+        "namePlaceholder": "Masalan: 1-kolonka",
+        "duplicate": "Bunday nomli kolonka bor",
+        "fuel": "Yoqilgʻi",
+        "chooseFuel": "Tanlang",
+        "hasMeter": "Hisoblagich bor",
+        "hasMeterHint": "Kassir hozirgi koʻrsatkichni yozadi: miqdor = yangi − oldingi",
+        "initialMeter": "Boshlangʻich koʻrsatkich",
+        "initialMeterHint": "Hisoblagichdagi hozirgi raqam (birinchi kiritish shundan hisoblanadi)",
+        "active": "Faol",
+        "activeHint": "Faol boʻlmagan kolonka kassada koʻrinmaydi",
+        "meter": "Hisoblagich",
+        "meterFrom": "{{value}} dan",
+        "noMeter": "Hisoblagichsiz",
+        "state": "Holati",
+        "on": "Faol",
+        "off": "Oʻchirilgan",
+        "empty": "Hali kolonka qoʻshilmagan. Kolonka boʻlmasa, kassir miqdorni toʻgʻridan-toʻgʻri kiritadi.",
+        "added": "Kolonka qoʻshildi",
+        "updated": "Kolonka saqlandi",
+        "deleteTitle": "«{{name}}» oʻchirilsinmi?",
+        "deleteBody": "Bu kolonka boʻyicha sotuv kiritilgan boʻlsa, oʻchirib boʻlmaydi — unda uni «faol emas» qiling."
+      },
+      "corrections": {
+        "title": "Tuzatishlar jurnali",
+        "sub": "Ega yoki admin kassir yozuvini tuzatgan yoki oʻchirgan holatlar — sababi bilan",
+        "empty": "Hali tuzatish boʻlmagan.",
+        "when": "Qachon",
+        "what": "Nima",
+        "amount": "Summa",
+        "reason": "Sabab",
+        "who": "Kim",
+        "sale": "Kunlik sotuv",
+        "payment": "Terminal toʻlovi",
+        "zreport": "Z-hisobot"
+      }
     }
   }
 }

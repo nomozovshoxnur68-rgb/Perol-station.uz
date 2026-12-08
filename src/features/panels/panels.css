@@ -1,0 +1,450 @@
+/*
+ * Kassa / Terminal / Rahbar panellari — admin panel uslubining (admin.css) davomi.
+ * Faqat panelga xos bloklar shu yerda; ranglar admin.css o'zgaruvchilaridan olinadi,
+ * shuning uchun oq va qora mavzuda bir xil ishlaydi.
+ */
+
+/* Yoqilg'i turlari 8 tagacha rang oladi (colorSlot 1..8) */
+.adm {
+  --c6: #0891b2;
+  --c7: #db2777;
+  --c8: #65a30d;
+}
+.adm[data-theme='dark'] {
+  --c6: #22d3ee;
+  --c7: #f472b6;
+  --c8: #a3e635;
+}
+
+/* ── menyu pastidagi himoya eslatmasi ── */
+.adm .panel-secure {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: auto 12px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.adm .panel-secure svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--ok);
+}
+.adm.side-collapsed .panel-secure {
+  display: none;
+}
+
+/* ── ruxsat yo'q ── */
+.adm .empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 48px 20px;
+  text-align: center;
+}
+.adm .empty-state svg {
+  width: 34px;
+  height: 34px;
+  color: var(--bad);
+}
+.adm .empty-state h1 {
+  margin: 6px 0 0;
+  font-size: 18px;
+}
+.adm .empty-state p {
+  margin: 0;
+  max-width: 440px;
+}
+
+/* ── kichik yordamchilar ── */
+.adm .kind-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--k) 35%, var(--line));
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--k) 9%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.adm .kind-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.adm .fuel-name {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.adm .fuel-name .dot,
+.adm .fuel-card .dot {
+  background: var(--k);
+}
+.adm .accent {
+  color: var(--k, var(--accent-text));
+}
+.adm .strike {
+  text-decoration: line-through;
+}
+.adm .reason-cell {
+  max-width: 340px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.adm .row-quiet td {
+  color: var(--faint);
+}
+.adm .switch-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.adm .switch-line .st-switch {
+  flex: none;
+}
+
+/* ── Kassa: yoqilg'i kartalari va kiritish qatorlari ── */
+.adm .kassa-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.adm .kassa-layout > .card {
+  margin-bottom: 0;
+  position: sticky;
+  top: 76px;
+}
+.adm .kassa-fuels .section-head {
+  margin-bottom: 12px;
+}
+.adm .fuel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+.adm .fuel-card {
+  margin-bottom: 0;
+  border-top: 3px solid var(--k);
+}
+.adm .fuel-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.adm .fuel-card-head h3 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.adm .fuel-card-total {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+.adm .fuel-card-total b {
+  font-size: 18px;
+  color: var(--k);
+}
+.adm .fuel-card-total span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.adm .entry-list {
+  display: grid;
+  gap: 10px;
+}
+.adm .entry-list .link-btn {
+  justify-self: start;
+}
+.adm .entry-row {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .entry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.adm .entry-pump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm .entry-pump svg {
+  width: 15px;
+  height: 15px;
+  color: var(--k);
+}
+.adm .entry-inputs {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.adm .entry-field {
+  flex: 1;
+  min-width: 0;
+}
+.adm .entry-field .field {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.adm .entry-price {
+  width: 116px;
+  flex: none;
+}
+.adm .entry-inputs .btn {
+  flex: none;
+}
+.adm .entry-preview {
+  min-height: 18px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+/* ── Kassa: naqd pul hisobi ── */
+.adm .cash-formula {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.adm .cash-formula > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.adm .cash-formula small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.adm .cash-formula > span {
+  font-size: 18px;
+  color: var(--faint);
+}
+.adm .cash-formula strong {
+  font-size: 15px;
+}
+.adm .accent-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .accent-box small {
+  color: inherit;
+  opacity: 0.85;
+}
+.adm .kind-lines {
+  display: grid;
+  gap: 8px;
+}
+.adm .kind-lines > div {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+.adm .kind-lines > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* ── Terminal ── */
+.adm .pay-form .seg {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.adm .pay-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.3fr) minmax(120px, 1fr) auto auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+.adm .pay-amount .field {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.adm .pay-refund {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding-bottom: 6px;
+}
+.adm .form-grid .pay-refund {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm .kind-stats {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  margin-bottom: 18px;
+}
+.adm .kind-stats .card {
+  margin: 0;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.adm .kind-stats .stat-value {
+  font-size: 20px;
+}
+.adm .total-card {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.adm .z-input {
+  width: 150px;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* ── Rahbar: kunlik savdo ustunlari ── */
+.adm .day-bars-wrap {
+  display: grid;
+  gap: 6px;
+}
+.adm .day-bars {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 220px;
+  padding-top: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.adm .day-bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  position: relative;
+  padding-bottom: 18px;
+}
+.adm .day-bar-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: 4px 4px 2px 2px;
+  overflow: hidden;
+  min-height: 2px;
+  transition: height 0.4s ease;
+}
+.adm .day-bar-stack i {
+  display: block;
+}
+.adm .day-bar:hover .day-bar-stack {
+  filter: brightness(1.1);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.adm .day-bar-label {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.adm .day-bars-axis {
+  text-align: right;
+}
+.adm .lc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm .fuel-line-sub {
+  margin-top: 4px;
+}
+
+/* ── Rahbar: partiyalar ── */
+.adm .batch-stock {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  margin-bottom: 18px;
+}
+.adm .stock-card {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--k);
+  display: grid;
+  gap: 4px;
+}
+.adm .stock-card .stat-value {
+  font-size: 20px;
+}
+.adm .batch-sold {
+  margin-top: 4px;
+}
+
+@media (max-width: 1100px) {
+  .adm .kassa-layout {
+    grid-template-columns: 1fr;
+  }
+  .adm .kassa-layout > .card {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .adm .pay-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .adm .pay-row .btn {
+    grid-column: 1 / -1;
+  }
+  .adm .fuel-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .adm .entry-inputs {
+    flex-wrap: wrap;
+  }
+  .adm .entry-field {
+    flex-basis: 100%;
+  }
+  .adm .entry-price {
+    flex: 1;
+    width: auto;
+  }
+  .adm .cash-formula {
+    grid-template-columns: 1fr;
+  }
+  .adm .cash-formula > span {
+    display: none;
+  }
+  .adm .day-bars {
+    height: 170px;
+  }
+}
