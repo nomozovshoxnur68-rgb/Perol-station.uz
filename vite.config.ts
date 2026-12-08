@@ -46,6 +46,8 @@ function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
           `connect-src 'self' ${connect}`,
           "media-src 'self' blob:",
           "worker-src 'self' blob:",
+          // Mijoz "Manzillar" sahifasidagi xarita (OpenStreetMap, kalitsiz)
+          'frame-src https://www.openstreetmap.org',
           "manifest-src 'self'",
           "object-src 'none'",
           "base-uri 'self'",

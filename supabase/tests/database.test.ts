@@ -154,7 +154,8 @@ describe('profillar va foydalanuvchilar', () => {
     // 16 asosiy + role_permissions, user_permissions, daily_closings (2-qism)
     // + login_events, security_settings (xavfsizlik)
     // + pumps, terminal_payments, terminal_zreports, terminal_bank_arrivals (Kassa/Terminal)
-    expect(tables.size).toBe(25)
+    // + customers, customer_vehicles, branches, branch_fuels (mijozlar paneli)
+    expect(tables.size).toBe(29)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -173,6 +174,12 @@ describe('profillar va foydalanuvchilar', () => {
     // Terminal to'lovini faqat delete_terminal_payment() o'chiradi (sabab bilan)
     expect(privs('authenticated', 'terminal_payments')).toBe('select,insert,update')
     expect(privs('authenticated', 'pumps')).toBe('select,insert,update,delete')
+    // Mijoz faqat ismi va telefonini o'zgartiradi (ustun darajasidagi ruxsat), yangi qator — faqat trigger
+    expect(privs('authenticated', 'customers')).toBe('select')
+    // Mashina raqamini o'zgartirib bo'lmaydi — faqat qo'shish va o'chirish
+    expect(privs('authenticated', 'customer_vehicles')).toBe('select,insert,delete')
+    expect(privs('authenticated', 'branches')).toBe('select,insert,update,delete')
+    expect(privs('authenticated', 'branch_fuels')).toBe('select,insert,update,delete')
   })
 
   it('foydalanuvchi oʻz ismini oʻzgartira oladi, lekin rolini emas', async () => {

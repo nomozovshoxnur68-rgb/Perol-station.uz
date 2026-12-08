@@ -14,10 +14,12 @@ import {
   KeyRound,
   LayoutDashboard,
   LockKeyhole,
+  MapPinned,
   Settings,
   ShieldCheck,
   Tags,
   Truck,
+  UserRound,
   Users,
   Wallet,
   type LucideIcon,
@@ -46,6 +48,8 @@ export type AdminPageKey =
   | 'excel'
   | 'settings'
   | 'station'
+  | 'branches'
+  | 'customers'
 
 export interface AdminNavItem {
   key: AdminPageKey
@@ -56,7 +60,7 @@ export interface AdminNavItem {
   isNew?: boolean
 }
 
-export type AdminGroupKey = 'overview' | 'people' | 'sales' | 'finance' | 'settings'
+export type AdminGroupKey = 'overview' | 'clients' | 'people' | 'sales' | 'finance' | 'settings'
 
 export interface AdminNavGroup {
   key: AdminGroupKey
@@ -71,6 +75,14 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
       { key: 'overview', segment: '', icon: LayoutDashboard },
       { key: 'system', segment: 'system', icon: ShieldCheck },
       { key: 'security', segment: 'security', icon: LockKeyhole, isNew: true },
+    ],
+  },
+  {
+    // Mijozlar ko'radigan narsalar: filiallar (manzil, ish vaqti, narx, bosim) va mijozlar ro'yxati
+    key: 'clients',
+    items: [
+      { key: 'branches', segment: 'branches', icon: MapPinned, isNew: true },
+      { key: 'customers', segment: 'customers', icon: UserRound, isNew: true },
     ],
   },
   {

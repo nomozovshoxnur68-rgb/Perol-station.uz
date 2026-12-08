@@ -34,6 +34,50 @@ export interface Profile {
   permissions?: PermissionSet
 }
 
+/**
+ * Mijoz — saytda o'zi ro'yxatdan o'tgan yoki Google orqali kirgan oddiy foydalanuvchi.
+ * Xodim emas: profili (roli) yo'q, faqat mijoz panelini (/mijoz) ko'radi.
+ */
+export interface Customer {
+  id: string
+  email: string | null
+  fullName: string
+  phone: string | null
+}
+
+/** Ro'yxatdan o'tishdagi xatolar (matni: auth.signup.errors.<kod>) */
+export type SignUpErrorCode =
+  | 'emailTaken'
+  | 'weakPassword'
+  | 'signupDisabled'
+  | 'invalidEmail'
+  | 'rateLimited'
+  | 'network'
+  | 'unknown'
+
+/**
+ * Ro'yxatdan o'tish natijasi:
+ *   signed-in     — akkaunt yaratildi va darhol kirildi;
+ *   confirm-email — emailga tasdiqlash xati yuborildi (havolani bosgach kiradi);
+ *   error         — xato.
+ */
+export type SignUpResult =
+  { kind: 'signed-in' } | { kind: 'confirm-email' } | { kind: 'error'; code: SignUpErrorCode }
+
+export interface SignUpInput {
+  email: string
+  password: string
+  fullName: string
+}
+
+/** Supabase Auth'ning ochiq sozlamalari: qaysi kirish usullari yoqilgan */
+export interface AuthSettings {
+  /** "Google bilan kirish" yoqilganmi */
+  google: boolean
+  /** Saytda yangi akkaunt ochish mumkinmi */
+  signup: boolean
+}
+
 /** Kirishda bo'lishi mumkin bo'lgan xatolar (matni: auth.errors.<kod>) */
 export type SignInErrorCode =
   'invalidCredentials' | 'emailNotConfirmed' | 'rateLimited' | 'network' | 'unknown'
@@ -95,6 +139,14 @@ export interface AuthGateway {
   signIn(email: string, password: string): Promise<SignInErrorCode | null>
   signOut(): Promise<void>
   fetchProfile(userId: string): Promise<Profile | null>
+  /** Mijoz yozuvi (xodim bo'lmagan akkaunt uchun); yo'q bo'lsa — null */
+  fetchCustomer(userId: string): Promise<Customer | null>
+  /** Saytda yangi (mijoz) akkaunt ochish */
+  signUp(input: SignUpInput): Promise<SignUpResult>
+  /** Google orqali kirish: brauzer Google sahifasiga o'tadi, keyin /login ga qaytadi */
+  signInWithGoogle(): Promise<SignInErrorCode | null>
+  /** Qaysi kirish usullari yoqilgan (Google, ro'yxatdan o'tish) */
+  authSettings(): Promise<AuthSettings>
   /** Ikki bosqichli tasdiq */
   mfa: MfaGateway
   /** Kirishlar tarixiga yozish (xato bo'lsa ham jim o'tadi — kirishga xalaqit bermaydi) */

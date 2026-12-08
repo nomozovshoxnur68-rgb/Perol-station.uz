@@ -1,9 +1,21 @@
-import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js'
+import {
+  isAuthRetryableFetchError,
+  type AuthError,
+  type SupabaseClient,
+} from '@supabase/supabase-js'
 import { toAppError } from '@/lib/errors'
 import type { AppSupabaseClient } from '@/lib/supabase'
 import type { ProfileRow } from '@/types/database'
 import { parsePermissions } from './permissions'
-import type { AuthGateway, MfaGateway, Profile, SignInErrorCode } from './types'
+import type {
+  AuthGateway,
+  AuthSettings,
+  Customer,
+  MfaGateway,
+  Profile,
+  SignInErrorCode,
+  SignUpErrorCode,
+} from './types'
 
 export const PROFILE_COLUMNS = 'id, email, full_name, phone, role, is_active'
 
@@ -26,6 +38,53 @@ function mapSignInError(error: AuthError): SignInErrorCode {
   if (error.code === 'email_not_confirmed') return 'emailNotConfirmed'
   if (error.status === 429 || error.code === 'over_request_rate_limit') return 'rateLimited'
   return 'unknown'
+}
+
+function mapSignUpError(error: AuthError): SignUpErrorCode {
+  if (isAuthRetryableFetchError(error)) return 'network'
+  if (error.code === 'user_already_exists' || error.code === 'email_exists') return 'emailTaken'
+  if (error.code === 'weak_password') return 'weakPassword'
+  if (error.code === 'signup_disabled' || error.code === 'email_provider_disabled') {
+    return 'signupDisabled'
+  }
+  if (error.code === 'email_address_invalid' || error.code === 'validation_failed') {
+    return 'invalidEmail'
+  }
+  if (
+    error.status === 429 ||
+    error.code === 'over_request_rate_limit' ||
+    error.code === 'over_email_send_rate_limit'
+  ) {
+    return 'rateLimited'
+  }
+  return 'unknown'
+}
+
+export const CUSTOMER_COLUMNS = 'id, email, full_name, phone'
+
+interface CustomerRowLike {
+  id: string
+  email: string | null
+  full_name: string | null
+  phone: string | null
+}
+
+export function mapCustomer(row: CustomerRowLike): Customer {
+  return { id: row.id, email: row.email, fullName: row.full_name ?? '', phone: row.phone }
+}
+
+/**
+ * Kirish yoki email tasdig'idan keyin brauzer qaytadigan sahifa.
+ * Supabase → Authentication → URL Configuration → Redirect URLs ro'yxatida bo'lishi kerak.
+ */
+function authRedirectUrl(): string {
+  return `${window.location.origin}/login`
+}
+
+/** Supabase ochiq manzili va kaliti: Auth sozlamalarini (Google yoqilganmi va h.k.) o'qish uchun */
+export interface SupabasePublicConfig {
+  url: string
+  key: string
 }
 
 /** Uzoq kutib qolmaslik uchun: ms ichida javob kelmasa — xato */
@@ -110,7 +169,13 @@ function createSupabaseMfa(client: AppSupabaseClient): MfaGateway {
 }
 
 /** Supabase Auth orqali ishlaydigan haqiqiy kirish tizimi */
-export function createSupabaseGateway(client: AppSupabaseClient): AuthGateway {
+export function createSupabaseGateway(
+  client: AppSupabaseClient,
+  config?: SupabasePublicConfig,
+): AuthGateway {
+  // Auth sozlamalari bir marta o'qiladi (xato bo'lsa — keyingi safar qayta)
+  let settings: Promise<AuthSettings> | null = null
+
   return {
     mfa: createSupabaseMfa(client),
 
@@ -149,6 +214,71 @@ export function createSupabaseGateway(client: AppSupabaseClient): AuthGateway {
       // "local" — faqat shu qurilmadagi sessiya yopiladi
       const { error } = await client.auth.signOut({ scope: 'local' })
       if (error) throw toAppError(error)
+    },
+
+    async signUp({ email, password, fullName }) {
+      try {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName }, emailRedirectTo: authRedirectUrl() },
+        })
+        if (error) return { kind: 'error', code: mapSignUpError(error) }
+        // Email tasdiqlash yoqilgan bo'lsa, sessiya darhol berilmaydi
+        return data.session ? { kind: 'signed-in' } : { kind: 'confirm-email' }
+      } catch {
+        return { kind: 'error', code: 'network' }
+      }
+    },
+
+    async signInWithGoogle() {
+      try {
+        const { error } = await client.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: authRedirectUrl(), queryParams: { prompt: 'select_account' } },
+        })
+        return error ? mapSignInError(error) : null
+      } catch {
+        return 'network'
+      }
+    },
+
+    authSettings() {
+      settings ??= (async (): Promise<AuthSettings> => {
+        if (!config) return { google: false, signup: false }
+        try {
+          const response = await withTimeout(
+            fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.key } }),
+            8000,
+          )
+          if (!response.ok) throw new Error(`settings ${response.status}`)
+          const json = (await response.json()) as {
+            external?: Record<string, unknown>
+            disable_signup?: unknown
+          }
+          return { google: json.external?.google === true, signup: json.disable_signup !== true }
+        } catch {
+          // O'qib bo'lmadi — tugmalarni ko'rsatamiz (o'chiq bo'lsa, Supabase o'zi xato qaytaradi)
+          settings = null
+          return { google: true, signup: true }
+        }
+      })()
+      return settings
+    },
+
+    async fetchCustomer(userId) {
+      // customers jadvali turlar faylida yo'q — turlanmagan mijoz orqali
+      const { data, error } = await (client as unknown as SupabaseClient)
+        .from('customers')
+        .select(CUSTOMER_COLUMNS)
+        .eq('id', userId)
+        .maybeSingle()
+      if (error) {
+        // Baza hali yangilanmagan (customers jadvali yo'q) — mijoz emas deb hisoblaymiz
+        if (error.code === 'PGRST205' || error.code === '42P01') return null
+        throw toAppError(error)
+      }
+      return data ? mapCustomer(data as CustomerRowLike) : null
     },
 
     async fetchProfile(userId) {

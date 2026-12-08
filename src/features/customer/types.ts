@@ -1,0 +1,121 @@
+import type { FuelKind } from '@/features/dashboard/types'
+import type { FuelUnit } from '@/lib/format'
+
+/**
+ * Mijoz paneli va admin paneldagi "Filiallar" bo'limi turlari.
+ * Bazada: supabase/migrations/20261213120000_customers_branches.sql
+ */
+
+/** auto — ish vaqtiga qarab; open / closed — admin qo'lda qo'ygan */
+export type BranchStatusMode = 'auto' | 'open' | 'closed'
+
+/** Hafta kuni: 1 — dushanba ... 7 — yakshanba */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
+export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7]
+
+export interface BranchFuel {
+  id: string
+  branchId: string
+  kind: FuelKind
+  name: { uz: string; ru: string }
+  unit: FuelUnit
+  price: number
+  /** Bosim (atm); benzin/dizelda odatda yo'q */
+  pressure: number | null
+  isAvailable: boolean
+  sortOrder: number
+  priceUpdatedAt: string
+  pressureUpdatedAt: string | null
+}
+
+export interface Branch {
+  id: string
+  name: { uz: string; ru: string }
+  address: { uz: string | null; ru: string | null }
+  phone: string | null
+  latitude: number | null
+  longitude: number | null
+  is24h: boolean
+  /** "HH:MM" (Toshkent vaqti) */
+  opensAt: string
+  closesAt: string
+  daysOff: Weekday[]
+  statusMode: BranchStatusMode
+  statusNote: string | null
+  isMain: boolean
+  isActive: boolean
+  sortOrder: number
+  fuels: BranchFuel[]
+}
+
+/** Admin formasidan keladigan filial ma'lumotlari */
+export interface BranchInput {
+  nameUz: string
+  nameRu: string
+  addressUz: string | null
+  addressRu: string | null
+  phone: string | null
+  latitude: number | null
+  longitude: number | null
+  is24h: boolean
+  opensAt: string
+  closesAt: string
+  daysOff: Weekday[]
+  statusMode: BranchStatusMode
+  statusNote: string | null
+  isMain: boolean
+  isActive: boolean
+  sortOrder: number
+}
+
+export interface BranchFuelInput {
+  branchId: string
+  kind: FuelKind
+  nameUz: string
+  nameRu: string
+  unit: FuelUnit
+  price: number
+  pressure: number | null
+  isAvailable: boolean
+  sortOrder: number
+}
+
+/** Mijozning mashinasi (davlat raqami) */
+export interface CustomerPlate {
+  id: string
+  plate: string
+  label: string | null
+}
+
+export interface VisitFuel {
+  name: { uz: string; ru: string }
+  unit: FuelUnit
+  quantity: number
+  amount: number
+}
+
+export interface CustomerStats {
+  plates: string[]
+  total: number
+  thisMonth: number
+  lastMonth: number
+  firstVisit: string | null
+  lastVisit: string | null
+  spent: number
+  fuels: (VisitFuel & { kind: FuelKind; visits: number })[]
+  /** Oxirgi 12 oy: "YYYY-MM" → tashriflar soni */
+  months: { month: string; visits: number }[]
+  recent: { at: string; plate: string; fuels: VisitFuel[] }[]
+}
+
+/** Admin: mijozlar ro'yxati */
+export interface AdminCustomer {
+  id: string
+  email: string | null
+  fullName: string
+  phone: string | null
+  createdAt: string
+  plates: CustomerPlate[]
+  visits: number
+  lastVisit: string | null
+}

@@ -548,6 +548,7 @@ function LoginHistoryCard() {
 
 const CHECKLIST = [
   { key: 'signups', path: 'auth/providers' },
+  { key: 'google', path: 'auth/providers' },
   { key: 'password', path: 'auth/providers' },
   { key: 'mfa', path: 'auth/mfa' },
   { key: 'rateLimits', path: 'auth/rate-limits' },

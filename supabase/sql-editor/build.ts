@@ -18,10 +18,10 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-/** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-08 da tekshirilgan) */
-export const LIVE_MIGRATION = '20261211120000_security.sql'
+/** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-08 kechasi SQL Editor'da "Success": customers, branches jadvallari bor) */
+export const LIVE_MIGRATION = '20261213120000_customers_branches.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
-const LIVE_MARKER = "to_regclass('public.security_settings')"
+const LIVE_MARKER = "to_regclass('public.branches')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

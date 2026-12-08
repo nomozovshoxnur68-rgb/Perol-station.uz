@@ -1,7 +1,20 @@
-import type { AuthGateway, LoginEventKind, MfaGateway, Profile } from './types'
+import type {
+  AuthGateway,
+  AuthSettings,
+  Customer,
+  LoginEventKind,
+  MfaGateway,
+  Profile,
+} from './types'
 
 interface MemoryGatewayOptions {
   profiles: Profile[]
+  /** Mijozlar (xodim bo'lmagan akkauntlar) */
+  customers?: Customer[]
+  /** Qaysi kirish usullari yoqilgan (berilmasa — ro'yxatdan o'tish bor, Google yo'q) */
+  settings?: AuthSettings
+  /** Ro'yxatdan o'tgach email tasdiqlash kerakmi (Supabase'dagi "Confirm email") */
+  confirmEmail?: boolean
   /** email → parol. Berilmasa, istalgan parol qabul qilinadi (namuna rejimi). */
   passwords?: Record<string, string>
   /** Boshida kim tizimda (null — hech kim) */
@@ -57,11 +70,16 @@ function createMemoryMfa(options: MemoryGatewayOptions['mfa'], session: { verifi
  */
 export function createMemoryGateway({
   profiles,
+  customers: initialCustomers = [],
+  settings = { google: false, signup: true },
+  confirmEmail = false,
   passwords,
   initialUserId = null,
   mfa: mfaOptions,
   events,
 }: MemoryGatewayOptions): AuthGateway {
+  const customers = [...initialCustomers]
+  const allPasswords = passwords ? { ...passwords } : undefined
   let currentUserId = initialUserId
   const session = { verified: false }
   const listeners = new Set<(userId: string | null) => void>()
@@ -86,15 +104,50 @@ export function createMemoryGateway({
     },
 
     async signIn(email, password) {
-      const profile = passwords
-        ? profiles.find((candidate) => candidate.email === email.trim().toLowerCase())
-        : profiles[0]
-      if (!profile) return 'invalidCredentials'
-      if (passwords && passwords[profile.email ?? ''] !== password) return 'invalidCredentials'
-      currentUserId = profile.id
+      const normalized = email.trim().toLowerCase()
+      const account = allPasswords
+        ? [...profiles, ...customers].find((candidate) => candidate.email === normalized)
+        : (profiles[0] ?? customers[0])
+      if (!account) return 'invalidCredentials'
+      if (allPasswords && allPasswords[account.email ?? ''] !== password) {
+        return 'invalidCredentials'
+      }
+      currentUserId = account.id
       session.verified = false
       emit()
       return null
+    },
+
+    async signUp({ email, password, fullName }) {
+      if (!settings.signup) return { kind: 'error', code: 'signupDisabled' }
+      const normalized = email.trim().toLowerCase()
+      if ([...profiles, ...customers].some((account) => account.email === normalized)) {
+        return { kind: 'error', code: 'emailTaken' }
+      }
+      const customer: Customer = {
+        id: `customer-${customers.length + 1}`,
+        email: normalized,
+        fullName: fullName.trim() || normalized.split('@')[0],
+        phone: null,
+      }
+      customers.push(customer)
+      if (allPasswords) allPasswords[normalized] = password
+      if (confirmEmail) return { kind: 'confirm-email' }
+      currentUserId = customer.id
+      emit()
+      return { kind: 'signed-in' }
+    },
+
+    async signInWithGoogle() {
+      return settings.google ? null : 'unknown'
+    },
+
+    async authSettings() {
+      return settings
+    },
+
+    async fetchCustomer(userId) {
+      return customers.find((customer) => customer.id === userId) ?? null
     },
 
     async signOut() {

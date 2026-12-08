@@ -23,6 +23,8 @@ const SUPABASE_STUBS = `
     id uuid primary key default gen_random_uuid(),
     email text,
     raw_user_meta_data jsonb not null default '{}'::jsonb,
+    -- Supabase'da: provider va server kaliti qo'ygan belgilar (masalan, zapravka_staff)
+    raw_app_meta_data jsonb default '{}'::jsonb,
     created_at timestamptz not null default now()
   );
   -- Supabase'da ham auth.uid() so'rovdagi JWT'dan foydalanuvchi id sini oladi
@@ -66,15 +68,41 @@ export async function createTestDatabase(
   return db
 }
 
-/** Supabase Auth'da akkaunt yaratilishini taqlid qiladi (profil trigger orqali yaratiladi) */
+/**
+ * Admin panelda (admin-users server funksiyasi orqali) xodim akkaunti yaratilishini taqlid qiladi:
+ * akkauntda zapravka_staff belgisi bor, profil trigger orqali yaratiladi.
+ */
 export async function createAuthUser(
   db: PGlite,
   email: string,
   fullName?: string,
 ): Promise<string> {
   const result = await db.query<{ id: string }>(
-    'insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id',
-    [email, JSON.stringify(fullName ? { full_name: fullName } : {})],
+    'insert into auth.users (email, raw_user_meta_data, raw_app_meta_data) values ($1, $2, $3) returning id',
+    [
+      email,
+      JSON.stringify(fullName ? { full_name: fullName } : {}),
+      JSON.stringify({ provider: 'email', zapravka_staff: true }),
+    ],
+  )
+  const row = result.rows[0]
+  if (!row) throw new Error('auth user was not created')
+  return row.id
+}
+
+/**
+ * Saytda o'zi ro'yxatdan o'tgan (yoki Google orqali kirgan) odam: belgisiz akkaunt —
+ * baza uni mijoz qilib yaratadi. meta — Google beradigan ma'lumotlar (name, full_name ...).
+ */
+export async function createCustomerUser(
+  db: PGlite,
+  email: string,
+  meta: Record<string, string> = {},
+  provider = 'email',
+): Promise<string> {
+  const result = await db.query<{ id: string }>(
+    'insert into auth.users (email, raw_user_meta_data, raw_app_meta_data) values ($1, $2, $3) returning id',
+    [email, JSON.stringify(meta), JSON.stringify({ provider })],
   )
   const row = result.rows[0]
   if (!row) throw new Error('auth user was not created')

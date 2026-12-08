@@ -34,6 +34,8 @@ export type AppErrorCode =
   | 'pumpUnavailable' // kolonka topilmadi, faol emas yoki boshqa yoqilg'iniki
   | 'reasonRequired' // tuzatish yoki o'chirish sababi yozilmagan
   | 'notFound' // yozuv topilmadi (o'chirilgan bo'lishi mumkin)
+  | 'plateTaken' // bu davlat raqamini boshqa mijoz allaqachon qo'shgan
+  | 'tooManyPlates' // bitta akkauntga 5 tadan ko'p mashina qo'shib bo'lmaydi
   | 'unknown'
 
 export class AppError extends Error {
@@ -86,6 +88,9 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('PUMP_')) return new AppError('pumpUnavailable', message)
   if (message.includes('REASON_REQUIRED')) return new AppError('reasonRequired', message)
   if (message === 'NOT_FOUND') return new AppError('notFound', message)
+  // Mijozlar (20261213120000_customers_branches.sql)
+  if (message.includes('customer_vehicles_plate_key')) return new AppError('plateTaken', message)
+  if (message.includes('TOO_MANY_PLATES')) return new AppError('tooManyPlates', message)
   if (message.includes('MULTI_LINE_SALE')) return new AppError('multiLineSale', message)
   // PostgREST: funksiya (PGRST202) yoki jadval (PGRST205) topilmadi — migratsiya ishga tushirilmagan
   if (code === 'PGRST202' || code === 'PGRST205') return new AppError('migrationMissing', message)
