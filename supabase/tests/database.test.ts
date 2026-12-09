@@ -155,7 +155,8 @@ describe('profillar va foydalanuvchilar', () => {
     // + login_events, security_settings (xavfsizlik)
     // + pumps, terminal_payments, terminal_zreports, terminal_bank_arrivals (Kassa/Terminal)
     // + customers, customer_vehicles, branches, branch_fuels (mijozlar paneli)
-    expect(tables.size).toBe(29)
+    // + pump_access, pump_readings (Kolonkalar)
+    expect(tables.size).toBe(31)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -180,6 +181,9 @@ describe('profillar va foydalanuvchilar', () => {
     expect(privs('authenticated', 'customer_vehicles')).toBe('select,insert,delete')
     expect(privs('authenticated', 'branches')).toBe('select,insert,update,delete')
     expect(privs('authenticated', 'branch_fuels')).toBe('select,insert,update,delete')
+    // Kolonkaga odam biriktiriladi yoki olib tashlanadi — o'zgartirilmaydi
+    expect(privs('authenticated', 'pump_access')).toBe('select,insert,delete')
+    expect(privs('authenticated', 'pump_readings')).toBe('select,insert,update,delete')
   })
 
   it('foydalanuvchi oʻz ismini oʻzgartira oladi, lekin rolini emas', async () => {

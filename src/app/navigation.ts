@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   CalendarClock,
   Car,
+  CircleGauge,
   Cctv,
   ChartColumn,
   CreditCard,
@@ -34,6 +35,7 @@ export type NavKey =
   | 'kassa'
   | 'terminal'
   | 'rahbar'
+  | 'kolonka'
   | 'settings'
 
 export interface NavItem {
@@ -59,11 +61,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'kassa', path: '/kassa', icon: Receipt, stage: 11 },
   { key: 'terminal', path: '/terminal', icon: CreditCard, stage: 11 },
   { key: 'rahbar', path: '/rahbar', icon: Crown, stage: 11 },
+  // Kolonkalar — kassir, ega va operator (ma'lumot kiritish — admin biriktirgan odamlarga)
+  { key: 'kolonka', path: '/kolonkalar', icon: CircleGauge, stage: 12 },
   { key: 'settings', path: '/settings', icon: Settings, stage: 3 },
 ]
 
 /** Alohida panel ko'rinishida ochiladigan bo'limlar (asosiy sayt menyusidan havola) */
-export const PANEL_KEYS = ['kassa', 'terminal', 'rahbar'] as const
+export const PANEL_KEYS = ['kassa', 'terminal', 'rahbar', 'kolonka'] as const
 export type PanelKey = (typeof PANEL_KEYS)[number]
 
 export function isPanelKey(key: NavKey): key is PanelKey {
@@ -75,7 +79,7 @@ export type NavGroupKey = 'main' | 'panels' | 'sales' | 'finance' | 'team' | 'to
 /** Menyu guruhlari (admin paneldagidek): chap menyu va telefondagi "Menyu" oynasi shu tartibda */
 export const NAV_GROUPS: readonly { key: NavGroupKey; items: readonly NavKey[] }[] = [
   { key: 'main', items: ['dashboard', 'reports'] },
-  { key: 'panels', items: ['kassa', 'terminal', 'rahbar'] },
+  { key: 'panels', items: ['kassa', 'terminal', 'rahbar', 'kolonka'] },
   { key: 'sales', items: ['vehicles', 'fuel', 'cameras'] },
   { key: 'finance', items: ['finance', 'cash'] },
   { key: 'team', items: ['employees', 'shifts'] },

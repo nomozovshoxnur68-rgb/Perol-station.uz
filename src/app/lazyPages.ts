@@ -127,6 +127,11 @@ export const TerminalPage = lazy(() =>
 export const RahbarPage = lazy(() =>
   import('@/features/panels/RahbarPage').then((module) => ({ default: module.RahbarPage })),
 )
+export const KolonkalarPage = lazy(() =>
+  import('@/features/kolonka/KolonkalarPage').then((module) => ({
+    default: module.KolonkalarPage,
+  })),
+)
 
 // Admin → Filiallar va narxlar, Mijozlar
 export const AdminBranchesPage = lazy(() =>

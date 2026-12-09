@@ -1,0 +1,263 @@
+/* Kolonkalar paneli — admin panel uslubida (.adm ichida), uning ranglari va o'lchamlari bilan */
+
+.adm .kl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.adm .kl-card {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.adm .kl-card.off {
+  opacity: 0.72;
+}
+
+.adm .kl-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.adm .kl-card-head h3 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.adm .kl-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Qurilma holati: yashil — ulangan, sariq — jim, kulrang — ulanmagan */
+.adm .kl-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.adm .kl-device .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+  flex: none;
+}
+.adm .kl-device.online {
+  color: var(--ink-2);
+}
+.adm .kl-device.online .dot {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-bg);
+}
+.adm .kl-device.stale .dot {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px var(--warn-bg);
+}
+
+.adm .kl-pressure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--card-2);
+}
+.adm .kl-pressure > svg {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+  flex: none;
+}
+.adm .kl-pressure > div {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.adm .kl-pressure strong {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.adm .kl-temp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.adm .kl-temp svg {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+
+.adm .kl-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  margin: 0;
+}
+.adm .kl-stats dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.adm .kl-stats dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm .kl-people {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.adm .kl-people svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Tafsilotlar oynasi */
+.adm .kl-tab {
+  margin-top: 14px;
+  display: grid;
+  gap: 12px;
+}
+.adm .kl-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.adm .kl-summary > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--card-2);
+}
+.adm .kl-summary > div > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.adm .kl-summary strong {
+  font-size: 15px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.adm .kl-note {
+  max-width: 220px;
+}
+.adm .kl-note > span {
+  display: block;
+}
+.adm .kl-foot {
+  margin: 0;
+}
+
+.adm .kl-editors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.adm .kl-editors li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) - 2px);
+}
+.adm .kl-editors .fill {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.adm .kl-editors .avatar.sm {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+.adm .kl-add-editor {
+  display: grid;
+  gap: 6px;
+}
+
+.adm .kl-device-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adm .kl-key {
+  display: grid;
+  gap: 8px;
+}
+.adm .kl-code {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card-2);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+}
+.adm .kl-pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card-2);
+  color: var(--ink);
+  font-size: 12.5px;
+  overflow-x: auto;
+}
+.adm .kl-h4 {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.adm .kl-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+.adm .card.empty > svg {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
+
+/* Kolonka tafsilotlari jadvali keng — oyna ham kengroq (boshqa oynalarga taʼsir qilmaydi) */
+.adm .modal.wide:has(.kl-tab) {
+  width: min(1040px, 100%);
+}

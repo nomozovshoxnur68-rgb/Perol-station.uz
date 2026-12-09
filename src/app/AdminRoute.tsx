@@ -1,8 +1,8 @@
 import { LoaderCircle } from 'lucide-react'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { canManageUsers } from '@/features/auth/permissions'
 import { ForbiddenPage } from '@/features/auth/RequireModule'
+import { canOpenAdmin } from '@/features/admin/admin-nav'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useResolvedTheme } from '@/lib/theme'
 import { AdminLayout } from './lazyPages'
@@ -23,13 +23,14 @@ function AdminLoading() {
 }
 
 /**
- * /admin — faqat administrator uchun. Boshqalarga "Ruxsat yo'q" sahifasi.
- * Haqiqiy himoya bazada: admin_overview() va audit_logs boshqa rollarga hech narsa bermaydi.
+ * /admin — administrator uchun; boshqa xodim faqat admin unga "Admin panelda" belgisi bilan
+ * bergan bo'limlarni ko'radi (AdminLayout menyuni va sahifalarni shunga qarab cheklaydi).
+ * Boshqalarga "Ruxsat yo'q" sahifasi. Haqiqiy himoya bazada: RLS va private.can().
  */
 export function AdminRoute() {
   const profile = useCurrentProfile()
 
-  if (!canManageUsers(profile.role)) {
+  if (!canOpenAdmin(profile)) {
     return (
       <div className="min-h-dvh bg-app px-4">
         <ForbiddenPage />

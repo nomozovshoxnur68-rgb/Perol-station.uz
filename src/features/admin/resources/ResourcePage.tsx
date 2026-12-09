@@ -3,6 +3,9 @@ import type { TFunction } from 'i18next'
 import { ChevronLeft, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router'
+import { can, type PermAction } from '@/features/auth/permissions'
+import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useLanguage } from '@/i18n/useLanguage'
 import { formatDateTime } from '@/lib/dates'
 import { isDemoMode } from '@/lib/demo'
@@ -10,6 +13,7 @@ import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUZS, type FuelUnit } from '@/lib/format'
 import type { Language } from '@/lib/language'
 import { cn } from '@/lib/cn'
+import { adminPageFromPath } from '../admin-nav'
 import { downloadCsv } from '../csv'
 import { ConfirmModal, Modal, Skel, Tabs } from '../kit'
 import { useToast } from '../toast'
@@ -46,6 +50,8 @@ export function ResourcePage<R extends { id: string }>({
   const language = useLanguage()
   const toast = useToast()
   const queryClient = useQueryClient()
+  const profile = useCurrentProfile()
+  const pageModule = adminPageFromPath(useLocation().pathname).module
   const demo = import.meta.env.DEV && isDemoMode()
   const lookupsQuery = useLookups()
   const lookups = lookupsQuery.data ?? EMPTY_LOOKUPS
@@ -168,9 +174,11 @@ export function ResourcePage<R extends { id: string }>({
   }
 
   const Icon = def.icon
-  const canCreate = Boolean(def.api.create)
-  const canEdit = Boolean(def.api.update)
-  const canDelete = Boolean(def.api.remove)
+  // Admin — hammasi; bo'lim berilgan xodim — o'z ruxsatlari bo'yicha (baza ham shunday tekshiradi)
+  const allowed = (action: PermAction) => !pageModule || can(profile, pageModule, action)
+  const canCreate = Boolean(def.api.create) && allowed('create')
+  const canEdit = Boolean(def.api.update) && allowed('edit')
+  const canDelete = Boolean(def.api.remove) && allowed('delete')
   const formId = `form-${def.key}`
 
   return (

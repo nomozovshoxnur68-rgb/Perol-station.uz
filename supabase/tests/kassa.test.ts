@@ -109,25 +109,34 @@ describe('panellarga kirish', () => {
 
   it('kassir: Kassa va Terminalda kiritadi, lekin oʻzgartira olmaydi; Rahbar yopiq', async () => {
     const cashier = await perms(users.cashier)
-    expect(cashier.kassa).toEqual({ view: true, create: true, edit: false, delete: false })
-    expect(cashier.terminal).toEqual({ view: true, create: true, edit: false, delete: false })
-    expect(cashier.rahbar).toEqual({ view: false, create: false, edit: false, delete: false })
+    const no = { edit: false, delete: false, admin: false }
+    expect(cashier.kassa).toEqual({ view: true, create: true, ...no })
+    expect(cashier.terminal).toEqual({ view: true, create: true, ...no })
+    expect(cashier.rahbar).toEqual({ view: false, create: false, ...no })
   })
 
   it('ega: hammasini koʻradi va tuzatadi; admin (2FA bilan) — hammasi', async () => {
     const owner = await perms(users.owner)
-    expect(owner.kassa).toEqual({ view: true, create: true, edit: true, delete: true })
-    expect(owner.terminal).toEqual({ view: true, create: true, edit: true, delete: true })
+    const all = { view: true, create: true, edit: true, delete: true, admin: false }
+    expect(owner.kassa).toEqual(all)
+    expect(owner.terminal).toEqual(all)
     expect(owner.rahbar?.view).toBe(true)
     const admin = await perms(users.admin)
     expect(admin.kassa?.delete && admin.terminal?.delete && admin.rahbar?.view).toBe(true)
   })
 
-  it('menejer, operator, buxgalter va 2FAʼsiz admin — panellar yopiq', async () => {
-    for (const id of [users.manager, users.operator, users.accountant]) {
+  it('menejer, operator va 2FAʼsiz admin — panellar yopiq; buxgalter Terminalni faqat koʻradi', async () => {
+    for (const id of [users.manager, users.operator]) {
       const p = await perms(id)
       expect([p.kassa?.view, p.terminal?.view, p.rahbar?.view]).toEqual([false, false, false])
     }
+    const accountant = await perms(users.accountant)
+    expect([accountant.kassa?.view, accountant.terminal?.view, accountant.rahbar?.view]).toEqual([
+      false,
+      true,
+      false,
+    ])
+    expect(accountant.terminal?.create).toBe(false)
     const admin = await perms(users.admin, 'aal1')
     expect(admin.kassa?.view).toBe(false)
   })
@@ -496,10 +505,19 @@ describe('terminal', () => {
     expect(audit.rows).toEqual([{ reason: 'Test toʻlov' }])
   })
 
-  it('menejer va buxgalter terminal toʻlovlarini koʻrmaydi va kirita olmaydi', async () => {
-    for (const id of [users.manager, users.accountant, users.operator]) {
+  it('menejer va operator terminal toʻlovlarini koʻrmaydi; buxgalter koʻradi; hech biri kirita olmaydi', async () => {
+    for (const id of [users.manager, users.operator]) {
       const seen = await queryAs(db, id, 'select id from public.terminal_payments')
       expect(seen.rows).toHaveLength(0)
+    }
+    const all = await db.query('select id from public.terminal_payments')
+    const byAccountant = await queryAs(
+      db,
+      users.accountant,
+      'select id from public.terminal_payments',
+    )
+    expect(byAccountant.rows).toHaveLength(all.rows.length)
+    for (const id of [users.manager, users.accountant, users.operator]) {
       await expect(
         queryAs(db, id, "insert into public.terminal_payments (kind, amount) values ('humo', 1)"),
       ).rejects.toThrow(/row-level security/)

@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ADMIN_PATH } from '@/app/navigation'
+import { can, type PermissionSubject, type PermModule } from '@/features/auth/permissions'
 
 export type AdminPageKey =
   | 'overview'
@@ -58,6 +59,11 @@ export interface AdminNavItem {
   icon: LucideIcon
   /** Menyuda "YANGI" belgisi */
   isNew?: boolean
+  /**
+   * Shu sahifa qaysi ruxsat bo'limiga tayanadi. Bo'lsa — admin uni boshqa xodimga
+   * "Admin panelda" belgisi bilan bera oladi. Yo'q bo'lsa — faqat admin uchun.
+   */
+  module?: PermModule
 }
 
 export type AdminGroupKey = 'overview' | 'clients' | 'people' | 'sales' | 'finance' | 'settings'
@@ -81,39 +87,39 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     // Mijozlar ko'radigan narsalar: filiallar (manzil, ish vaqti, narx, bosim) va mijozlar ro'yxati
     key: 'clients',
     items: [
-      { key: 'branches', segment: 'branches', icon: MapPinned, isNew: true },
-      { key: 'customers', segment: 'customers', icon: UserRound, isNew: true },
+      { key: 'branches', segment: 'branches', icon: MapPinned, isNew: true, module: 'branches' },
+      { key: 'customers', segment: 'customers', icon: UserRound, isNew: true, module: 'customers' },
     ],
   },
   {
     key: 'people',
     items: [
       { key: 'users', segment: 'users', icon: Users },
-      { key: 'employees', segment: 'employees', icon: Contact, isNew: true },
-      { key: 'shifts', segment: 'shifts', icon: CalendarClock, isNew: true },
+      { key: 'employees', segment: 'employees', icon: Contact, isNew: true, module: 'employees' },
+      { key: 'shifts', segment: 'shifts', icon: CalendarClock, isNew: true, module: 'shifts' },
       { key: 'roles', segment: 'roles', icon: KeyRound },
-      { key: 'activity', segment: 'activity', icon: History },
+      { key: 'activity', segment: 'activity', icon: History, module: 'audit' },
     ],
   },
   {
     key: 'sales',
     items: [
-      { key: 'sales', segment: 'sales', icon: Car, isNew: true },
-      { key: 'fuelTypes', segment: 'fuel', icon: Fuel },
-      { key: 'deliveries', segment: 'deliveries', icon: Truck },
-      { key: 'stock', segment: 'stock', icon: Gauge },
-      { key: 'cameras', segment: 'cameras', icon: Cctv, isNew: true },
+      { key: 'sales', segment: 'sales', icon: Car, isNew: true, module: 'vehicles' },
+      { key: 'fuelTypes', segment: 'fuel', icon: Fuel, module: 'fuel' },
+      { key: 'deliveries', segment: 'deliveries', icon: Truck, module: 'fuel' },
+      { key: 'stock', segment: 'stock', icon: Gauge, module: 'fuel' },
+      { key: 'cameras', segment: 'cameras', icon: Cctv, isNew: true, module: 'cameras' },
     ],
   },
   {
     key: 'finance',
     items: [
-      { key: 'daily', segment: 'daily', icon: CalendarCheck, isNew: true },
-      { key: 'income', segment: 'income', icon: ArrowDownLeft, isNew: true },
-      { key: 'expenses', segment: 'expenses', icon: ArrowUpRight, isNew: true },
-      { key: 'cash', segment: 'cash', icon: Wallet, isNew: true },
-      { key: 'categories', segment: 'categories', icon: Tags, isNew: true },
-      { key: 'excel', segment: 'excel', icon: FileSpreadsheet, isNew: true },
+      { key: 'daily', segment: 'daily', icon: CalendarCheck, isNew: true, module: 'finance' },
+      { key: 'income', segment: 'income', icon: ArrowDownLeft, isNew: true, module: 'finance' },
+      { key: 'expenses', segment: 'expenses', icon: ArrowUpRight, isNew: true, module: 'finance' },
+      { key: 'cash', segment: 'cash', icon: Wallet, isNew: true, module: 'cash' },
+      { key: 'categories', segment: 'categories', icon: Tags, isNew: true, module: 'finance' },
+      { key: 'excel', segment: 'excel', icon: FileSpreadsheet, isNew: true, module: 'excel' },
     ],
   },
   {
@@ -126,6 +132,28 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
 ]
 
 export const ADMIN_ITEMS: readonly AdminNavItem[] = ADMIN_NAV.flatMap((group) => group.items)
+
+/**
+ * Shu odam admin panelda qaysi sahifalarni ko'radi: admin — hammasini; boshqa xodim —
+ * faqat admin "Admin panelda" belgisini bergan bo'limlarning sahifalarini.
+ */
+export function adminItemsFor(subject: PermissionSubject): AdminNavItem[] {
+  const role = typeof subject === 'string' ? subject : subject.role
+  if (role === 'admin') return [...ADMIN_ITEMS]
+  return ADMIN_ITEMS.filter(
+    (item) => item.module !== undefined && can(subject, item.module, 'admin'),
+  )
+}
+
+/** Admin panelga kira oladimi (kamida bitta bo'lim berilgan) */
+export function canOpenAdmin(subject: PermissionSubject): boolean {
+  return adminItemsFor(subject).length > 0
+}
+
+/** Bo'lim → admin paneldagi sahifalari (Rollar sahifasida "nimalar ochiladi" deb ko'rsatiladi) */
+export function adminPagesOf(module: PermModule): AdminNavItem[] {
+  return ADMIN_ITEMS.filter((item) => item.module === module)
+}
 
 export function adminPath(segment: string): string {
   return segment ? `${ADMIN_PATH}/${segment}` : ADMIN_PATH

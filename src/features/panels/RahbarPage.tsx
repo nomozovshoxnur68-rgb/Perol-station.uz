@@ -1,19 +1,7 @@
-import {
-  Banknote,
-  CreditCard,
-  Crown,
-  Fuel,
-  Gauge,
-  Pencil,
-  Plus,
-  Trash2,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react'
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { Banknote, CreditCard, Crown, Fuel, Gauge, Wallet, type LucideIcon } from 'lucide-react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConfirmModal, Modal, Seg, Skel, Switch, Tabs } from '@/features/admin/kit'
-import { useToast } from '@/features/admin/toast'
+import { Seg, Skel, Switch, Tabs } from '@/features/admin/kit'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import type { FuelCategory } from '@/features/fuel/types'
@@ -31,21 +19,11 @@ import {
 import { toAppError } from '@/lib/errors'
 import { formatCompactNumber, formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
-import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
 import { Money } from './components/shared'
-import {
-  useCorrections,
-  useDeletePump,
-  useFuelBatches,
-  usePanelFuels,
-  usePumps,
-  useRahbarDays,
-  useSavePump,
-  type Span,
-} from './queries'
-import { batchStatus, type BatchStatus, type Correction, type FuelBatch, type Pump } from './types'
+import { useCorrections, useFuelBatches, usePanelFuels, useRahbarDays, type Span } from './queries'
+import { batchStatus, type BatchStatus, type Correction, type FuelBatch } from './types'
 
-type Tab = 'overview' | 'batches' | 'pumps' | 'corrections'
+type Tab = 'overview' | 'batches' | 'corrections'
 type Range = 'last7' | 'last30' | 'month' | 'previous'
 
 /** Yoqilg'i turlari id bo'yicha (nomi, birligi, rangi) */
@@ -747,350 +725,6 @@ function BatchesTab() {
   )
 }
 
-// ── Kolonkalar ─────────────────────────────────────────────────────────────
-
-function PumpModal({
-  open,
-  pump,
-  pumps,
-  fuels,
-  onClose,
-}: {
-  open: boolean
-  pump: Pump | null
-  pumps: readonly Pump[]
-  fuels: readonly FuelCategory[]
-  onClose: () => void
-}) {
-  const { t } = useTranslation()
-  const language = useLanguage()
-  const toast = useToast()
-  const save = useSavePump()
-  const nameId = useId()
-  const fuelId = useId()
-  const meterId = useId()
-  const [wasOpen, setWasOpen] = useState(false)
-  const [name, setName] = useState('')
-  const [fuel, setFuel] = useState('')
-  const [hasMeter, setHasMeter] = useState(true)
-  const [meter, setMeter] = useState('0')
-  const [active, setActive] = useState(true)
-  const [shown, setShown] = useState(false)
-  // Har ochilganda maydonlar tanlangan kolonkadan (yoki bo'sh) to'ldiriladi
-  if (wasOpen !== open) {
-    setWasOpen(open)
-    if (open) {
-      setName(pump?.name ?? '')
-      setFuel(pump?.fuelId ?? fuels.find((item) => item.isActive)?.id ?? '')
-      setHasMeter(pump?.hasMeter ?? true)
-      setMeter(decimalToInput(pump?.initialMeter ?? 0))
-      setActive(pump?.isActive ?? true)
-      setShown(false)
-    }
-  }
-
-  const trimmed = name.trim()
-  const nameError = !trimmed ? 'required' : trimmed.length > 40 ? 'tooLong' : null
-  const duplicate = pumps.some(
-    (item) => item.id !== pump?.id && item.name.trim().toLowerCase() === trimmed.toLowerCase(),
-  )
-  const meterError = hasMeter ? validateDecimal(meter, { max: 1e10, decimals: 3 }) : null
-  const fuelError = fuel ? null : 'required'
-  const invalid = Boolean(nameError || duplicate || meterError || fuelError)
-
-  function submit() {
-    setShown(true)
-    if (invalid) return
-    save.mutate(
-      {
-        id: pump?.id ?? null,
-        input: {
-          name: trimmed,
-          fuelId: fuel,
-          hasMeter,
-          initialMeter: hasMeter ? (parseDecimal(meter) ?? 0) : 0,
-          isActive: active,
-        },
-        existing: pumps,
-      },
-      {
-        onSuccess: () => {
-          toast(t(pump ? 'panels.rahbar.pumps.updated' : 'panels.rahbar.pumps.added'))
-          onClose()
-        },
-        onError: (err) => toast(t(`errors.${toAppError(err).code}`), true),
-      },
-    )
-  }
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={t(pump ? 'panels.rahbar.pumps.editTitle' : 'panels.rahbar.pumps.addTitle')}
-      sub={t('panels.rahbar.pumps.modalSub')}
-      footer={
-        <>
-          <button type="button" className="btn" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={submit}
-            disabled={save.isPending}
-          >
-            {t('common.save')}
-          </button>
-        </>
-      }
-    >
-      <div className="form-grid">
-        <div>
-          <label className="lbl" htmlFor={nameId}>
-            {t('panels.rahbar.pumps.name')}
-            <span className="req">*</span>
-          </label>
-          <input
-            id={nameId}
-            className="field"
-            maxLength={40}
-            value={name}
-            placeholder={t('panels.rahbar.pumps.namePlaceholder')}
-            onChange={(event) => setName(event.target.value)}
-            aria-invalid={shown && (Boolean(nameError) || duplicate)}
-            data-autofocus
-          />
-          {shown && nameError ? (
-            <div className="err">{t(`validation.${nameError}`)}</div>
-          ) : shown && duplicate ? (
-            <div className="err">{t('panels.rahbar.pumps.duplicate')}</div>
-          ) : null}
-        </div>
-        <div>
-          <label className="lbl" htmlFor={fuelId}>
-            {t('panels.rahbar.pumps.fuel')}
-            <span className="req">*</span>
-          </label>
-          <select
-            id={fuelId}
-            className="field"
-            value={fuel}
-            onChange={(event) => setFuel(event.target.value)}
-            aria-invalid={shown && Boolean(fuelError)}
-          >
-            <option value="" disabled>
-              {t('panels.rahbar.pumps.chooseFuel')}
-            </option>
-            {fuels.map((item) => (
-              <option key={item.id} value={item.id} disabled={!item.isActive && item.id !== fuel}>
-                {item.name[language]}
-              </option>
-            ))}
-          </select>
-          {shown && fuelError ? <div className="err">{t('validation.required')}</div> : null}
-        </div>
-        <div className="span2 switch-line">
-          <Switch
-            checked={hasMeter}
-            onChange={setHasMeter}
-            label={t('panels.rahbar.pumps.hasMeter')}
-          />
-          <div>
-            <strong>{t('panels.rahbar.pumps.hasMeter')}</strong>
-            <div className="muted sm">{t('panels.rahbar.pumps.hasMeterHint')}</div>
-          </div>
-        </div>
-        {hasMeter ? (
-          <div>
-            <label className="lbl" htmlFor={meterId}>
-              {t('panels.rahbar.pumps.initialMeter')}
-            </label>
-            <input
-              id={meterId}
-              className="field"
-              inputMode="decimal"
-              value={meter}
-              onChange={(event) => setMeter(event.target.value)}
-              aria-invalid={shown && Boolean(meterError)}
-            />
-            {shown && meterError ? (
-              <div className="err">{t(`validation.${meterError}`)}</div>
-            ) : (
-              <div className="hint">{t('panels.rahbar.pumps.initialMeterHint')}</div>
-            )}
-          </div>
-        ) : null}
-        <div className="span2 switch-line">
-          <Switch checked={active} onChange={setActive} label={t('panels.rahbar.pumps.active')} />
-          <div>
-            <strong>{t('panels.rahbar.pumps.active')}</strong>
-            <div className="muted sm">{t('panels.rahbar.pumps.activeHint')}</div>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
-function PumpsTab() {
-  const { t } = useTranslation()
-  const language = useLanguage()
-  const toast = useToast()
-  const profile = useCurrentProfile()
-  const pumps = usePumps()
-  const fuels = usePanelFuels()
-  const remove = useDeletePump()
-  const fuelMap = new Map((fuels.data ?? []).map((fuel) => [fuel.id, fuel]))
-  const canEdit = can(profile, 'kassa', 'edit')
-  const canDelete = can(profile, 'kassa', 'delete')
-  const [editing, setEditing] = useState<Pump | null>(null)
-  const [adding, setAdding] = useState(false)
-  const [deleting, setDeleting] = useState<Pump | null>(null)
-  const list = pumps.data ?? []
-
-  return (
-    <div className="card">
-      <div className="section-head">
-        <div>
-          <h2 className="section-title">{t('panels.rahbar.pumps.title')}</h2>
-          <div className="muted sm">{t('panels.rahbar.pumps.sub')}</div>
-        </div>
-        {canEdit ? (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => setAdding(true)}
-            disabled={(fuels.data ?? []).length === 0}
-          >
-            <Plus aria-hidden="true" />
-            {t('panels.rahbar.pumps.add')}
-          </button>
-        ) : null}
-      </div>
-      {pumps.isPending ? (
-        <Skel height={200} />
-      ) : pumps.isError ? (
-        <div className="alert">{t(`errors.${toAppError(pumps.error).code}`)}</div>
-      ) : list.length === 0 ? (
-        <div className="empty">{t('panels.rahbar.pumps.empty')}</div>
-      ) : (
-        <div className="table-wrap">
-          <table className="tbl" style={{ minWidth: 640 }}>
-            <thead>
-              <tr>
-                <th scope="col">{t('panels.rahbar.pumps.name')}</th>
-                <th scope="col">{t('panels.rahbar.pumps.fuel')}</th>
-                <th scope="col">{t('panels.rahbar.pumps.meter')}</th>
-                <th scope="col">{t('panels.rahbar.pumps.state')}</th>
-                {canEdit || canDelete ? (
-                  <th scope="col" className="right">
-                    <span className="sr-only">{t('common.actions')}</span>
-                  </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((pump) => {
-                const fuel = fuelMap.get(pump.fuelId)
-                return (
-                  <tr key={pump.id}>
-                    <td>
-                      <strong>{pump.name}</strong>
-                    </td>
-                    <td>
-                      <FuelName fuel={fuel} />
-                    </td>
-                    <td>
-                      {pump.hasMeter ? (
-                        <span className="num">
-                          {t('panels.rahbar.pumps.meterFrom', {
-                            value: fuel
-                              ? formatQuantity(pump.initialMeter, fuel.unit, language)
-                              : formatNumber(pump.initialMeter, 3),
-                          })}
-                        </span>
-                      ) : (
-                        <span className="muted">{t('panels.rahbar.pumps.noMeter')}</span>
-                      )}
-                    </td>
-                    <td>
-                      <span className={pump.isActive ? 'badge badge-ok' : 'badge'}>
-                        {t(pump.isActive ? 'panels.rahbar.pumps.on' : 'panels.rahbar.pumps.off')}
-                      </span>
-                    </td>
-                    {canEdit || canDelete ? (
-                      <td className="right nowrap">
-                        {canEdit ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-icon"
-                            aria-label={t('common.edit')}
-                            title={t('common.edit')}
-                            onClick={() => setEditing(pump)}
-                          >
-                            <Pencil aria-hidden="true" />
-                          </button>
-                        ) : null}
-                        {canDelete ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-icon"
-                            aria-label={t('common.delete')}
-                            title={t('common.delete')}
-                            onClick={() => setDeleting(pump)}
-                          >
-                            <Trash2 aria-hidden="true" />
-                          </button>
-                        ) : null}
-                      </td>
-                    ) : null}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {canEdit ? (
-        <PumpModal
-          open={adding || editing !== null}
-          pump={editing}
-          pumps={list}
-          fuels={fuels.data ?? []}
-          onClose={() => {
-            setAdding(false)
-            setEditing(null)
-          }}
-        />
-      ) : null}
-      <ConfirmModal
-        open={deleting !== null}
-        title={t('panels.rahbar.pumps.deleteTitle', { name: deleting?.name ?? '' })}
-        body={t('panels.rahbar.pumps.deleteBody')}
-        confirmLabel={t('common.delete')}
-        danger
-        pending={remove.isPending}
-        onClose={() => setDeleting(null)}
-        onConfirm={() => {
-          if (!deleting) return
-          remove.mutate(deleting.id, {
-            onSuccess: () => {
-              toast(t('panels.deleted'))
-              setDeleting(null)
-            },
-            onError: (err) => {
-              toast(t(`errors.${toAppError(err).code}`), true)
-              setDeleting(null)
-            },
-          })
-        }}
-      />
-    </div>
-  )
-}
-
 // ── Tuzatishlar jurnali ────────────────────────────────────────────────────
 
 const TABLE_LABEL = {
@@ -1172,13 +806,13 @@ function CorrectionsTab() {
 /**
  * Rahbar paneli (faqat ega va admin): kunlik savdo — qaysi yoqilg'idan qancha sotilgani,
  * naqd va terminal; yoqilg'i partiyalari (qachon keldi, nechpuldan, qanchadan sotildi,
- * qachon tugadi, foyda); kolonkalar; kassir yozuvlariga kiritilgan tuzatishlar jurnali.
+ * qachon tugadi, foyda); kassir yozuvlariga kiritilgan tuzatishlar jurnali.
+ * Kolonkalar endi alohida "Kolonkalar" panelida (src/features/kolonka).
  */
 export function RahbarPage() {
   const { t } = useTranslation()
   const profile = useCurrentProfile()
   const [tab, setTab] = useState<Tab>('overview')
-  const showPumps = can(profile, 'kassa', 'view')
   const showCorrections = can(profile, 'kassa', 'edit') || can(profile, 'terminal', 'edit')
 
   return (
@@ -1202,7 +836,6 @@ export function RahbarPage() {
         options={[
           { value: 'overview', label: t('panels.rahbar.tabs.overview') },
           { value: 'batches', label: t('panels.rahbar.tabs.batches') },
-          ...(showPumps ? [{ value: 'pumps' as const, label: t('panels.rahbar.tabs.pumps') }] : []),
           ...(showCorrections
             ? [{ value: 'corrections' as const, label: t('panels.rahbar.tabs.corrections') }]
             : []),
@@ -1213,8 +846,6 @@ export function RahbarPage() {
         <OverviewTab />
       ) : tab === 'batches' ? (
         <BatchesTab />
-      ) : tab === 'pumps' && showPumps ? (
-        <PumpsTab />
       ) : tab === 'corrections' && showCorrections ? (
         <CorrectionsTab />
       ) : (

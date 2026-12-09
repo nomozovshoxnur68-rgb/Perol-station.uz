@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   applyOverrides,
+  cellAllowed,
   PERMISSION_ACTIONS,
   PERMISSION_MODULES,
   roleMayHave,
@@ -96,7 +97,7 @@ export function UserPermissionsBox({ user }: { user: AdminUser }) {
   }
 
   function resetAll() {
-    const empty: PermOverride = { view: null, create: null, edit: null, delete: null }
+    const empty: PermOverride = { view: null, create: null, edit: null, delete: null, admin: null }
     for (const module of changed) {
       save.mutate({ userId: user.id, module, override: empty }, { onError })
     }
@@ -149,13 +150,21 @@ export function UserPermissionsBox({ user }: { user: AdminUser }) {
                     </th>
                     {PERMISSION_ACTIONS.map((action) => {
                       const special = own[module]?.[action] != null
+                      if (!cellAllowed(role, module, action)) {
+                        return (
+                          <td key={action} className="perm-col">
+                            <span className="muted" aria-hidden="true">
+                              —
+                            </span>
+                          </td>
+                        )
+                      }
                       return (
                         <td key={action} className="perm-col">
                           <input
                             type="checkbox"
                             className={special ? 'perm-check special' : 'perm-check'}
-                            checked={!locked && effective[module][action]}
-                            disabled={locked}
+                            checked={effective[module][action]}
                             onChange={(event) => toggle(module, action, event.target.checked)}
                             aria-label={`${t(`admin.perm.modules.${module}`)} — ${t(`admin.perm.actions.${action}`)}${special ? ` (${t('admin.perm.special')})` : ''}`}
                           />

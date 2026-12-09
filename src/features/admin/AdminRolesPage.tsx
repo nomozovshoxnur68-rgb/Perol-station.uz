@@ -2,6 +2,7 @@ import { Check, KeyRound, Minus, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  cellAllowed,
   PERMISSION_ACTIONS,
   PERMISSION_MODULES,
   ROLE_DEFAULTS,
@@ -18,6 +19,7 @@ import {
   useSaveRoleCell,
   type RoleMatrix,
 } from './access'
+import { adminPagesOf } from './admin-nav'
 import { ConfirmModal, Seg, Skel } from './kit'
 import { useAdminUsers } from './queries'
 import { useToast } from './toast'
@@ -37,6 +39,14 @@ function RoleEditor({ role, matrix }: { role: ConfigurableRole; matrix: RoleMatr
   const toast = useToast()
   const save = useSaveRoleCell()
   const [resetOpen, setResetOpen] = useState(false)
+
+  /** "Admin panelda" belgisi qaysi sahifalarni ochadi */
+  function adminPagesTitle(module: PermModule): string {
+    const pages = adminPagesOf(module)
+      .map((item) => t(`admin.pages.${item.key}`))
+      .join(', ')
+    return t('admin.perm.adminOpens', { pages })
+  }
 
   function toggle(module: PermModule, action: PermAction, value: boolean) {
     const flags = normalizeFlags({ ...matrix[role][module], [action]: value }, action)
@@ -82,18 +92,27 @@ function RoleEditor({ role, matrix }: { role: ConfigurableRole; matrix: RoleMatr
                       {locked ? t('admin.perm.panelLocked') : t(`admin.perm.hints.${module}`)}
                     </span>
                   </th>
-                  {PERMISSION_ACTIONS.map((action) => (
-                    <td key={action} className="perm-col">
-                      <input
-                        type="checkbox"
-                        className="perm-check"
-                        checked={!locked && matrix[role][module][action]}
-                        disabled={locked}
-                        onChange={(event) => toggle(module, action, event.target.checked)}
-                        aria-label={`${t(`roles.${role}`)}: ${t(`admin.perm.modules.${module}`)} — ${t(`admin.perm.actions.${action}`)}`}
-                      />
-                    </td>
-                  ))}
+                  {PERMISSION_ACTIONS.map((action) => {
+                    const allowed = cellAllowed(role, module, action)
+                    return (
+                      <td key={action} className="perm-col">
+                        {allowed ? (
+                          <input
+                            type="checkbox"
+                            className="perm-check"
+                            checked={matrix[role][module][action]}
+                            onChange={(event) => toggle(module, action, event.target.checked)}
+                            title={action === 'admin' ? adminPagesTitle(module) : undefined}
+                            aria-label={`${t(`roles.${role}`)}: ${t(`admin.perm.modules.${module}`)} — ${t(`admin.perm.actions.${action}`)}`}
+                          />
+                        ) : (
+                          <span className="muted" aria-hidden="true">
+                            —
+                          </span>
+                        )}
+                      </td>
+                    )
+                  })}
                 </tr>
               )
             })}
@@ -147,6 +166,7 @@ export function AdminRolesPage() {
       </div>
 
       <div className="alert info">{t('admin.perm.note')}</div>
+      <div className="alert info">{t('admin.perm.adminNote')}</div>
 
       <div className="ad-grid mini-stats five">
         {CONFIGURABLE_ROLES.map((item) => (

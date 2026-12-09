@@ -4,7 +4,7 @@
  *
  *   /login          — kirish sahifasi (hamma uchun ochiq)
  *   /admin/...     — admin panel (faqat administrator, AdminRoute)
- *   /kassa, /terminal, /rahbar — kassir/ega panellari (PanelRoute, admin panel uslubida)
+ *   /kassa, /terminal, /rahbar, /kolonkalar — xodim panellari (PanelRoute, admin panel uslubida)
  *   /mijoz/...     — oddiy foydalanuvchi (mijoz) paneli: 3 ta bo'lim (CustomerRoute)
  *   /  va boshqalar — faqat tizimga kirgan faol foydalanuvchilar uchun (RequireAuth);
  *                     har bir bo'lim foydalanuvchi roliga qarab ochiladi (RequireModule)
@@ -40,6 +40,7 @@ import {
   FinancePage,
   FuelPage,
   KassaPage,
+  KolonkalarPage,
   RahbarPage,
   ReportsPage,
   SettingsPage,
@@ -165,6 +166,14 @@ const panelRoutes: RouteObject[] = [
     element: (
       <RequirePanel panel="rahbar">
         <RahbarPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/kolonkalar',
+    element: (
+      <RequirePanel panel="kolonka">
+        <KolonkalarPage />
       </RequirePanel>
     ),
   },
