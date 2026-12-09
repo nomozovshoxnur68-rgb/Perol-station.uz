@@ -144,7 +144,7 @@ describe('profillar va foydalanuvchilar', () => {
          from (values ('anon'), ('authenticated'), ('service_role')) as r(role)
          cross join (
            select c.oid, c.relname as table_name from pg_class c
-            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+            where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
          ) t`,
     )
     const privs = (role: string, table: string) =>
@@ -156,7 +156,10 @@ describe('profillar va foydalanuvchilar', () => {
     // + pumps, terminal_payments, terminal_zreports, terminal_bank_arrivals (Kassa/Terminal)
     // + customers, customer_vehicles, branches, branch_fuels (mijozlar paneli)
     // + pump_access, pump_readings (Kolonkalar)
-    expect(tables.size).toBe(31)
+    // + ai_alerts, ai_summaries, weather_readings, cameras, terminal_sources, terminal_transactions (AI nazorat)
+    // + branch_staff, ai_questions, fuel_stock (shoxobchalar; ish jadvallari endi data sxemasida,
+    //   public'da — shu nomli ko'rinishlar)
+    expect(tables.size).toBe(40)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -169,6 +172,11 @@ describe('profillar va foydalanuvchilar', () => {
     expect(privs('authenticated', 'audit_logs')).toBe('select')
     // Kunni faqat close_day() yopadi — to'g'ridan-to'g'ri yozib bo'lmaydi
     expect(privs('authenticated', 'daily_closings')).toBe('select,delete')
+    // AI xulosalari va ogohlantirishlarini faqat baza funksiyalari yozadi
+    expect(privs('authenticated', 'ai_alerts')).toBe('select')
+    expect(privs('authenticated', 'ai_summaries')).toBe('select')
+    // Avtomatik terminal to'lovlari faqat kalit yoki bank ko'chirmasi orqali keladi
+    expect(privs('authenticated', 'terminal_transactions')).toBe('select,delete')
     // Kirishlar tarixini faqat record_login() yozadi; uni hech kim o'zgartira olmaydi
     expect(privs('authenticated', 'login_events')).toBe('select')
     expect(privs('authenticated', 'security_settings')).toBe('select,update')
@@ -184,6 +192,22 @@ describe('profillar va foydalanuvchilar', () => {
     // Kolonkaga odam biriktiriladi yoki olib tashlanadi — o'zgartirilmaydi
     expect(privs('authenticated', 'pump_access')).toBe('select,insert,delete')
     expect(privs('authenticated', 'pump_readings')).toBe('select,insert,update,delete')
+    // Xodimni shoxobchaga faqat admin_set_user_branches() biriktiradi
+    expect(privs('authenticated', 'branch_staff')).toBe('select')
+    // AI savol-javobini faqat ai_ask_save() yozadi; odam o'zinikini o'chira oladi
+    expect(privs('authenticated', 'ai_questions')).toBe('select,delete')
+
+    // data sxemasidagi asl jadvallar: mehmonga hech narsa, TRUNCATE — hech kimga
+    const hidden = await db.query<{ table_name: string; anon: boolean; truncate: boolean }>(
+      `select c.relname as table_name,
+              has_table_privilege('anon', c.oid, 'select') as anon,
+              has_table_privilege('authenticated', c.oid, 'truncate') as truncate
+         from pg_class c where c.relnamespace = 'data'::regnamespace and c.relkind = 'r'`,
+    )
+    expect(hidden.rows.length).toBe(26)
+    for (const row of hidden.rows) {
+      expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
+    }
   })
 
   it('foydalanuvchi oʻz ismini oʻzgartira oladi, lekin rolini emas', async () => {
@@ -572,8 +596,12 @@ describe('audit jurnali', () => {
   })
 
   it('TRUNCATE (jadvalni butunlay tozalash) taqiqlangan', async () => {
-    await expect(queryAs(db, users.admin, 'truncate public.vehicles')).rejects.toThrow(
+    await expect(queryAs(db, users.admin, 'truncate data.vehicles')).rejects.toThrow(
       /permission denied/,
+    )
+    // public'dagi ko'rinishni esa umuman tozalab bo'lmaydi
+    await expect(queryAs(db, users.admin, 'truncate public.vehicles')).rejects.toThrow(
+      /not a table/,
     )
   })
 })

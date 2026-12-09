@@ -23,6 +23,7 @@ import {
 import { useLookups } from './resources/lookups'
 import type { AdminUser } from './types'
 import { CreateUserModal, UserAccountBox, UserPermissionsBox } from './UserAccessBoxes'
+import { UserBranchesBox } from './BranchStaffBoxes'
 
 type Status = 'all' | 'active' | 'pending'
 type Sort = 'newest' | 'oldest' | 'name'
@@ -175,6 +176,8 @@ function UserDrawer({ user, onClose }: { user: AdminUser; onClose: () => void })
         </div>
         <div className="hint">{t('admin.users.accessHint')}</div>
       </div>
+
+      <UserBranchesBox key={user.id} userId={user.id} role={user.role} />
 
       <UserPermissionsBox user={user} />
 

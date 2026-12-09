@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { NAV_ITEMS } from '@/app/navigation'
 import { Logo } from '@/components/brand/Logo'
 import { UserMenu } from '@/features/auth/UserMenu'
+import { BranchSwitcher } from './BranchSwitcher'
 import { GlobalSearch } from './GlobalSearch'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { NotificationsMenu } from './NotificationsMenu'
@@ -72,6 +73,7 @@ export function Header({ sidebarCollapsed, onToggleSidebar }: HeaderProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:flex-1 md:justify-end">
+          <BranchSwitcher className="shrink-0" />
           <GlobalSearch />
           <ThemeToggle className="hidden sm:inline-flex" />
           <div className="hidden sm:block">

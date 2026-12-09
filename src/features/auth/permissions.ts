@@ -29,6 +29,7 @@ export const PERMISSION_MODULES = [
   'branches',
   'customers',
   'kolonka',
+  'ai',
 ] as const
 export type PermModule = (typeof PERMISSION_MODULES)[number]
 
@@ -117,7 +118,8 @@ function set(codes: Partial<Record<PermModule, string>>): PermissionSet {
 }
 
 /**
- * supabase/migrations/20261210130000_permissions.sql va 20261212120000_kassa_terminal.sql dagi
+ * supabase/migrations/20261210130000_permissions.sql, 20261212120000_kassa_terminal.sql va
+ * 20261215120000_ai_nazorat.sql dagi
  * boshlang'ich qiymatlar bilan bir xil
  */
 export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
@@ -138,6 +140,7 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     rahbar: 'V',
     customers: 'V',
     kolonka: 'VCED',
+    ai: 'VE',
   }),
   manager: set({
     dashboard: 'V',
@@ -234,6 +237,7 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings'>, PermModule> = {
   terminal: 'terminal',
   rahbar: 'rahbar',
   kolonka: 'kolonka',
+  ai: 'ai',
 }
 
 /** Bo'limni ochish mumkinmi (menyu va sahifalar uchun) */

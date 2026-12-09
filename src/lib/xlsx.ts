@@ -93,8 +93,12 @@ export async function exportXlsx(filename: string, sheets: SheetData[]): Promise
 /**
  * .xlsx faylni o'qiydi: har bir varaq — qatorlar ro'yxati.
  * Formula bo'lsa, formula matni ("=SUM(...)") saqlanadi — ilova o'zi qayta hisoblaydi.
+ * keepTime: sana-vaqt kataklari to'liq ("2026-12-15T05:42:00.000Z") qaytadi (bank ko'chirmasi uchun).
  */
-export async function importXlsx(file: File): Promise<{ name: string; rows: CellValue[][] }[]> {
+export async function importXlsx(
+  file: File,
+  { keepTime = false }: { keepTime?: boolean } = {},
+): Promise<{ name: string; rows: CellValue[][] }[]> {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   await workbook.xlsx.load(await file.arrayBuffer())
@@ -104,7 +108,7 @@ export async function importXlsx(file: File): Promise<{ name: string; rows: Cell
     worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
       const values: CellValue[] = []
       row.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
-        values[columnNumber - 1] = readCell(cell.value)
+        values[columnNumber - 1] = readCell(cell.value, keepTime)
       })
       rows[rowNumber - 1] = Array.from(values, (value) => value ?? null)
     })
@@ -112,11 +116,12 @@ export async function importXlsx(file: File): Promise<{ name: string; rows: Cell
   })
 }
 
-function readCell(value: unknown): CellValue {
+function readCell(value: unknown, keepTime = false): CellValue {
   if (value === null || value === undefined) return null
   if (typeof value === 'number' || typeof value === 'string') return value
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE'
-  if (value instanceof Date) return value.toISOString().slice(0, 10)
+  if (value instanceof Date)
+    return keepTime ? value.toISOString() : value.toISOString().slice(0, 10)
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>
     if (typeof record.formula === 'string') return `=${record.formula}`

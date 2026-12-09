@@ -6,6 +6,7 @@ import {
   KeyRound,
   Pencil,
   Plus,
+  Settings2,
   Thermometer,
   Trash2,
   UserPlus,
@@ -14,6 +15,8 @@ import {
 } from 'lucide-react'
 import { useId, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
 import { ConfirmModal, Modal, Seg, Skel, Tabs } from '@/features/admin/kit'
 import { useAdminUsers } from '@/features/admin/queries'
 import { useToast } from '@/features/admin/toast'
@@ -52,7 +55,8 @@ import {
 import { deviceState, type PumpOverview, type PumpReading } from './types'
 
 type Range = 'today' | 'week' | 'month'
-type DetailTab = 'data' | 'kassa' | 'access' | 'device'
+type DetailTab = 'data' | 'kassa'
+type SetupTab = 'device' | 'access'
 
 function rangeOf(range: Range, now: Date) {
   if (range === 'today') return getTashkentDayRange(now)
@@ -947,19 +951,13 @@ function PumpDetail({
         options={[
           { value: 'data', label: t('kolonka.tabs.data') },
           { value: 'kassa', label: t('kolonka.tabs.kassa') },
-          { value: 'access', label: t('kolonka.tabs.access') },
-          { value: 'device', label: t('kolonka.tabs.device') },
         ]}
       />
       <div className="kl-tab">
         {tab === 'data' ? (
           <DataTab pump={pump} fuel={fuel} />
-        ) : tab === 'kassa' ? (
-          <KassaTab pump={pump} fuel={fuel} />
-        ) : tab === 'access' ? (
-          <AccessTab pump={pump} />
         ) : (
-          <DeviceTab pump={pump} />
+          <KassaTab pump={pump} fuel={fuel} />
         )}
       </div>
     </Modal>
@@ -971,15 +969,11 @@ function PumpDetail({
 function PumpCard({
   pump,
   fuel,
-  canSetup,
   onOpen,
-  onSetup,
 }: {
   pump: PumpOverview
   fuel: FuelCategory | undefined
-  canSetup: boolean
   onOpen: () => void
-  onSetup: () => void
 }) {
   const { t } = useTranslation()
   const language = useLanguage()
@@ -1055,12 +1049,6 @@ function PumpCard({
           <Eye aria-hidden="true" />
           {t('kolonka.open')}
         </button>
-        {canSetup ? (
-          <button type="button" className="btn btn-sm" onClick={onSetup}>
-            <Pencil aria-hidden="true" />
-            {t('kolonka.setup')}
-          </button>
-        ) : null}
       </footer>
     </article>
   )
@@ -1078,12 +1066,11 @@ export function KolonkalarPage() {
   const fuels = usePanelFuels()
   const now = useNow(30_000)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [setup, setSetup] = useState<{ pump: Pump | null } | null>(null)
   const list = overview.data ?? []
   const fuelList = fuels.data ?? []
   const fuelOf = (id: string) => fuelList.find((fuel) => fuel.id === id)
-  const canCreate = can(profile, 'kolonka', 'create')
-  const canSetup = can(profile, 'kolonka', 'edit')
+  // Kolonka qo'shish, sozlash va qurilma ulash — admin panelda (Qurilmalar)
+  const canManage = adminItemsFor(profile).some((item) => item.key === 'devices')
   const opened = list.find((pump) => pump.id === openId) ?? null
   const online = list.filter((pump) => deviceState(pump.deviceLastSeenAt, now) === 'online').length
   const pressures = list.flatMap((pump) =>
@@ -1104,17 +1091,12 @@ export function KolonkalarPage() {
             <p>{t('kolonka.sub')}</p>
           </div>
         </div>
-        {canCreate ? (
+        {canManage ? (
           <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setSetup({ pump: null })}
-              disabled={fuels.isPending}
-            >
-              <Plus aria-hidden="true" />
-              {t('panels.rahbar.pumps.add')}
-            </button>
+            <Link className="btn" to={`${adminPath('devices')}?tab=pumps`}>
+              <Settings2 aria-hidden="true" />
+              {t('admin.devices.manage')}
+            </Link>
           </div>
         ) : null}
       </div>
@@ -1170,9 +1152,7 @@ export function KolonkalarPage() {
               key={pump.id}
               pump={pump}
               fuel={fuelOf(pump.fuelId)}
-              canSetup={canSetup}
               onOpen={() => setOpenId(pump.id)}
-              onSetup={() => setSetup({ pump: toPump(pump) })}
             />
           ))}
         </div>
@@ -1181,6 +1161,155 @@ export function KolonkalarPage() {
       {opened ? (
         <PumpDetail pump={opened} fuel={fuelOf(opened.fuelId)} onClose={() => setOpenId(null)} />
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * Admin panel → Qurilmalar → Kolonkalar: kolonka qo'shish va sozlash, qurilmani ulash
+ * (kalit) va kim ma'lumot kiritishi. Natijalar (bosim, quyilgan, kassa) — saytdagi Kolonkalar.
+ */
+export function PumpDevicesPanel() {
+  const { t } = useTranslation()
+  const language = useLanguage()
+  const profile = useCurrentProfile()
+  const overview = usePumpOverview()
+  const fuels = usePanelFuels()
+  const [setup, setSetup] = useState<{ pump: Pump | null } | null>(null)
+  const [opened, setOpened] = useState<{ id: string; tab: SetupTab } | null>(null)
+  const list = overview.data ?? []
+  const fuelList = fuels.data ?? []
+  const canCreate = can(profile, 'kolonka', 'create')
+  const canSetup = can(profile, 'kolonka', 'edit')
+  const pump = list.find((item) => item.id === opened?.id) ?? null
+
+  return (
+    <>
+      <div className="section-head" style={{ marginBottom: 12 }}>
+        <p className="muted sm" style={{ margin: 0 }}>
+          {t('admin.devices.pumpsHint')}
+        </p>
+        {canCreate ? (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => setSetup({ pump: null })}
+            disabled={fuels.isPending}
+          >
+            <Plus aria-hidden="true" />
+            {t('panels.rahbar.pumps.add')}
+          </button>
+        ) : null}
+      </div>
+
+      {overview.isPending ? (
+        <Skel height={240} />
+      ) : overview.isError ? (
+        <div className="alert">{t(`errors.${toAppError(overview.error).code}`)}</div>
+      ) : list.length === 0 ? (
+        <div className="card empty">
+          <Cpu aria-hidden="true" />
+          <p>{t('kolonka.empty')}</p>
+        </div>
+      ) : (
+        <div className="card" style={{ padding: 0 }}>
+          <div className="table-wrap">
+            <table className="tbl" style={{ minWidth: 760 }}>
+              <thead>
+                <tr>
+                  <th>{t('admin.f.name')}</th>
+                  <th>{t('admin.devices.fuel')}</th>
+                  <th>{t('admin.devices.device')}</th>
+                  <th>{t('kolonka.tabs.access')}</th>
+                  <th className="right">{t('common.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((item) => {
+                  const fuel = fuelList.find((row) => row.id === item.fuelId)
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        <strong>{item.name}</strong>{' '}
+                        {!item.isActive ? (
+                          <span className="badge badge-warn">{t('kolonka.off')}</span>
+                        ) : null}
+                      </td>
+                      <td>{fuel ? fuel.name[language] : '—'}</td>
+                      <td>
+                        <DeviceBadge pump={item} />
+                      </td>
+                      <td className="muted sm">
+                        {item.editors.length === 0
+                          ? t('kolonka.access.none')
+                          : item.editors.map((editor) => editor.fullName).join(', ')}
+                      </td>
+                      <td className="right nowrap">
+                        <div className="btn-row" style={{ justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            onClick={() => setOpened({ id: item.id, tab: 'device' })}
+                          >
+                            <KeyRound aria-hidden="true" />
+                            {t('admin.devices.connect')}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setOpened({ id: item.id, tab: 'access' })}
+                          >
+                            <Users aria-hidden="true" />
+                            <span className="hide-sm">{t('kolonka.tabs.access')}</span>
+                          </button>
+                          {canSetup ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => setSetup({ pump: toPump(item) })}
+                              aria-label={t('kolonka.setup')}
+                              title={t('kolonka.setup')}
+                            >
+                              <Pencil aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {pump && opened ? (
+        <Modal
+          open
+          wide
+          onClose={() => setOpened(null)}
+          title={pump.name}
+          footer={
+            <button type="button" className="btn" onClick={() => setOpened(null)}>
+              {t('common.close')}
+            </button>
+          }
+        >
+          <Tabs<SetupTab>
+            label={pump.name}
+            value={opened.tab}
+            onChange={(tab) => setOpened({ id: pump.id, tab })}
+            options={[
+              { value: 'device', label: t('kolonka.tabs.device') },
+              { value: 'access', label: t('kolonka.tabs.access') },
+            ]}
+          />
+          <div className="kl-tab">
+            {opened.tab === 'device' ? <DeviceTab pump={pump} /> : <AccessTab pump={pump} />}
+          </div>
+        </Modal>
+      ) : null}
       <PumpModal
         open={setup !== null}
         pump={setup?.pump ?? null}
@@ -1188,6 +1317,6 @@ export function KolonkalarPage() {
         fuels={fuelList}
         onClose={() => setSetup(null)}
       />
-    </div>
+    </>
   )
 }

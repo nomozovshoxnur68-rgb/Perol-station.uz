@@ -448,3 +448,92 @@
     height: 170px;
   }
 }
+
+/* ── Qurilma kaliti (kamera, terminal manbasi): DeviceKeyPanel ── */
+.adm .dk {
+  display: grid;
+  gap: 12px;
+}
+.adm .dk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adm .dk-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.adm .dk-state .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.adm .dk-state.online {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .dk-state.online .dot {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent);
+}
+.adm .dk-state.stale {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.adm .dk-state.stale .dot {
+  background: var(--warn);
+}
+.adm .dk-key {
+  display: grid;
+  gap: 8px;
+}
+.adm .dk-key .alert {
+  margin: 0;
+}
+.adm .dk-code {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card-2);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+}
+.adm .dk-pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card-2);
+  color: var(--ink);
+  font-size: 12.5px;
+  overflow-x: auto;
+}
+.adm .dk-h4 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.adm .dk-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}

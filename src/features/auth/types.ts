@@ -19,6 +19,14 @@ export const APP_ROLES: readonly AppRole[] = [
  */
 export const ASSIGNABLE_ROLES: readonly AppRole[] = APP_ROLES.filter((role) => role !== 'admin')
 
+/** Shoxobcha (filial): kirishda tanlanadi, har birining ma'lumoti alohida */
+export interface BranchRef {
+  id: string
+  nameUz: string
+  nameRu: string
+  isMain: boolean
+}
+
 /** Tizimga kirgan foydalanuvchi profili */
 export interface Profile {
   id: string
@@ -32,6 +40,10 @@ export interface Profile {
    * Bo'lmasa — rolning boshlang'ich ruxsatlari ishlatiladi.
    */
   permissions?: PermissionSet
+  /** Hozir tanlangan shoxobcha (bazadagi my_branches); baza yangilanmagan bo'lsa — yo'q */
+  branchId?: string | null
+  /** Kira oladigan shoxobchalari (admin va ega — hammasi) */
+  branches?: BranchRef[]
 }
 
 /**
@@ -80,7 +92,12 @@ export interface AuthSettings {
 
 /** Kirishda bo'lishi mumkin bo'lgan xatolar (matni: auth.errors.<kod>) */
 export type SignInErrorCode =
-  'invalidCredentials' | 'emailNotConfirmed' | 'rateLimited' | 'network' | 'unknown'
+  | 'invalidCredentials'
+  | 'emailNotConfirmed'
+  | 'rateLimited'
+  | 'network'
+  | 'branchForbidden'
+  | 'unknown'
 
 /**
  * Ikki bosqichli tasdiq (2FA) holati — faqat admin uchun majburiy:
@@ -135,8 +152,15 @@ export interface AuthGateway {
   getUserId(): Promise<string | null>
   /** Sessiya o'zgarganda chaqiriladi (kirish, chiqish, muddati tugashi). Qaytgan funksiya obunani bekor qiladi. */
   subscribe(listener: (userId: string | null) => void): () => void
-  /** Muvaffaqiyatli bo'lsa null, aks holda xato kodi */
-  signIn(email: string, password: string): Promise<SignInErrorCode | null>
+  /**
+   * Muvaffaqiyatli bo'lsa null, aks holda xato kodi. branchId berilsa — kirgandan keyin shu
+   * shoxobcha tanlanadi; xodim unga biriktirilmagan bo'lsa, sessiya yopiladi ('branchForbidden').
+   */
+  signIn(email: string, password: string, branchId?: string | null): Promise<SignInErrorCode | null>
+  /** Kirish sahifasidagi shoxobchalar ro'yxati (faqat nomlari; baza yangilanmagan bo'lsa — bo'sh) */
+  loginBranches(): Promise<BranchRef[]>
+  /** Boshqa shoxobchaga o'tish (ruxsat bo'lmasa — xato) */
+  selectBranch(branchId: string): Promise<void>
   signOut(): Promise<void>
   fetchProfile(userId: string): Promise<Profile | null>
   /** Mijoz yozuvi (xodim bo'lmagan akkaunt uchun); yo'q bo'lsa — null */

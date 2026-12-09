@@ -36,6 +36,8 @@ export type AppErrorCode =
   | 'notFound' // yozuv topilmadi (o'chirilgan bo'lishi mumkin)
   | 'plateTaken' // bu davlat raqamini boshqa mijoz allaqachon qo'shgan
   | 'tooManyPlates' // bitta akkauntga 5 tadan ko'p mashina qo'shib bo'lmaydi
+  | 'branchForbidden' // bu shoxobchaga biriktirilmagan
+  | 'branchMissing' // shoxobcha tanlanmagan yoki biriktirilmagan (ma'lumot yozib bo'lmaydi)
   | 'unknown'
 
 export class AppError extends Error {
@@ -92,6 +94,13 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('customer_vehicles_plate_key')) return new AppError('plateTaken', message)
   if (message.includes('TOO_MANY_PLATES')) return new AppError('tooManyPlates', message)
   if (message.includes('MULTI_LINE_SALE')) return new AppError('multiLineSale', message)
+  // Shoxobchalar (20261216120000_shoxobchalar.sql)
+  if (message.includes('BRANCH_FORBIDDEN')) return new AppError('branchForbidden', message)
+  if (message.includes('BRANCH_NOT_FOUND')) return new AppError('notFound', message)
+  // Ko'rinish (view) boshqa shoxobchaga yozishga yo'l qo'ymadi yoki shoxobcha umuman tanlanmagan
+  if (message.includes('check option') || /null value in column "branch_id"/.test(message)) {
+    return new AppError('branchMissing', message)
+  }
   // PostgREST: funksiya (PGRST202) yoki jadval (PGRST205) topilmadi — migratsiya ishga tushirilmagan
   if (code === 'PGRST202' || code === 'PGRST205') return new AppError('migrationMissing', message)
   if (code === '23503') return new AppError('inUse', message)
@@ -109,7 +118,14 @@ export function toAppError(error: unknown): AppError {
   ) {
     return new AppError('forbidden', message)
   }
-  if (code === '23514' || code === '23502' || code === '22P02' || code === '22001') {
+  // 22023: AI/terminal/kamera RPC'lari noto'g'ri qatorni shunday rad etadi (TRANSACTION_INVALID va h.k.)
+  if (
+    code === '23514' ||
+    code === '23502' ||
+    code === '22P02' ||
+    code === '22001' ||
+    code === '22023'
+  ) {
     return new AppError('invalidInput', message)
   }
   if (

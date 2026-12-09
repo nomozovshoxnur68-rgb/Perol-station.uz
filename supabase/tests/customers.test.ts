@@ -355,12 +355,14 @@ describe('filiallar: narx, bosim, ish vaqti', () => {
       rows(users.customer, "insert into public.branches (name_uz) values ('Mijoz filiali')"),
     ).rejects.toThrow(/row-level security/)
 
+    // Asosiy shoxobcha bazada avtomatik yaratilgan (stansiya nomi bilan) — admin uni to'ldiradi
     branchId = await one<string>(
       users.admin,
-      `insert into public.branches
-         (name_uz, name_ru, address_uz, latitude, longitude, opens_at, closes_at, days_off, is_main)
-       values ('Markaziy', 'Центральный', 'Toshkent, Chilonzor', 41.2995, 69.2401,
-               '06:00', '02:00', '{7}', true)
+      `update public.branches set
+         name_uz = 'Markaziy', name_ru = 'Центральный', address_uz = 'Toshkent, Chilonzor',
+         latitude = 41.2995, longitude = 69.2401, opens_at = '06:00', closes_at = '02:00',
+         days_off = '{7}'
+       where is_main
        returning id as v`,
     )
     expect(branchId).toMatch(/[0-9a-f-]{36}/)

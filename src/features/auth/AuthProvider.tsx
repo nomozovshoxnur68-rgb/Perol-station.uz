@@ -149,9 +149,9 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
   const value = useMemo<AuthContextValue>(
     () => ({
       state,
-      async signIn(email, password) {
+      async signIn(email, password, branchId) {
         if (!gateway) return 'unknown'
-        const error = await gateway.signIn(email, password)
+        const error = await gateway.signIn(email, password, branchId)
         if (!error) {
           // Kirishlar tarixiga (kutmaymiz — kirish sekinlashmasin)
           void gateway.recordEvent('login')
@@ -168,6 +168,19 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
       async signInWithGoogle() {
         if (!gateway) return 'unknown'
         return gateway.signInWithGoogle()
+      },
+      async loginBranches() {
+        if (!gateway) return []
+        return gateway.loginBranches()
+      },
+      async switchBranch(branchId) {
+        if (!gateway) return
+        await gateway.selectBranch(branchId)
+        // Oldingi shoxobchaning raqamlari bir lahza ham ko'rinmasin
+        queryClient.removeQueries({
+          predicate: (query) => query.queryKey[0] !== PROFILE_QUERY_KEY[0],
+        })
+        await refetchProfile()
       },
       async authSettings() {
         if (!gateway) return { google: false, signup: false }
@@ -194,7 +207,16 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
         await gateway?.recordEvent(kind)
       },
     }),
-    [state, gateway, refetchProfile, refetchCustomer, isCustomer, refetchMfa, needsMfa],
+    [
+      state,
+      gateway,
+      queryClient,
+      refetchProfile,
+      refetchCustomer,
+      isCustomer,
+      refetchMfa,
+      needsMfa,
+    ],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

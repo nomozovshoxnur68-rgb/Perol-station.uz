@@ -22,6 +22,7 @@ import {
   AdminActivityPage,
   AdminBranchesPage,
   AdminCustomersPage,
+  AdminDevicesPage,
   AdminDailyPage,
   AdminDashboardPage,
   AdminResourcePage,
@@ -31,6 +32,7 @@ import {
   AdminStationPage,
   AdminSystemPage,
   AdminUsersPage,
+  AiPage,
   CamerasPage,
   CustomerHomePage,
   CustomerLocationsPage,
@@ -138,6 +140,7 @@ const adminRoutes: RouteObject[] = [
   { path: 'security', element: <AdminSecurityPage /> },
   { path: 'branches', element: <AdminBranchesPage /> },
   { path: 'customers', element: <AdminCustomersPage /> },
+  { path: 'devices', element: <AdminDevicesPage /> },
   { path: '*', element: <NotFoundPage /> },
 ]
 
@@ -174,6 +177,14 @@ const panelRoutes: RouteObject[] = [
     element: (
       <RequirePanel panel="kolonka">
         <KolonkalarPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/ai',
+    element: (
+      <RequirePanel panel="ai">
+        <AiPage />
       </RequirePanel>
     ),
   },

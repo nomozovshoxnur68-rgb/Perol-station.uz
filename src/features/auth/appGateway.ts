@@ -33,6 +33,22 @@ export function createAppGateway(): AuthGateway | null {
           phone: null,
         },
       ],
+      // Namunada uchta shoxobcha (admin hammasiga kiradi; ma'lumotlari namunada bir xil)
+      branches: [
+        {
+          id: 'demo-branch-1',
+          nameUz: 'Markaziy shoxobcha',
+          nameRu: 'Центральная заправка',
+          isMain: true,
+        },
+        { id: 'demo-branch-2', nameUz: 'Sergeli filiali', nameRu: 'Филиал Сергели', isMain: false },
+        {
+          id: 'demo-branch-3',
+          nameUz: 'Yunusobod filiali',
+          nameRu: 'Филиал Юнусабад',
+          isMain: false,
+        },
+      ],
       initialUserId: customer ? 'demo-customer' : 'demo-user',
     })
   }

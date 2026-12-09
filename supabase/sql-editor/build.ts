@@ -22,6 +22,12 @@ import { join, resolve } from 'node:path'
 export const LIVE_MIGRATION = '20261213120000_customers_branches.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
 const LIVE_MARKER = "to_regclass('public.branches')"
+/**
+ * Fayldagi oxirgi migratsiya yaratadigan obyekt: bazada bor bo'lsa — fayl allaqachon qo'shilgan,
+ * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
+ * o'shaning obyektiga almashtiring.)
+ */
+export const APPLIED_MARKER = "to_regclass('public.branch_staff')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')
@@ -107,8 +113,8 @@ export function buildSqlEditorFile(): string {
     '--   tushirish shart emas):',
     ...files.map((file) => `--     ${file.replace(/\.sql$/, '')}`),
     '--',
-    '-- Qayta ishga tushirsa ham zarar qilmaydi: bor narsa qaytadan yaratilmaydi, faqat',
-    '--   yangilanadi.',
+    '-- Qayta ishga tushirilsa — "ALLAQACHON QOʻSHILGAN" degan xabar chiqadi va hech narsa',
+    "--   o'zgarmaydi (fayl bazaga bir marta qo'shiladi).",
     '--',
     '-- "type public.app_role does not exist" yoki "NOTOʻGʻRI LOYIHA" xatosi — SQL Editor',
     '--   boshqa loyihada ochilgan: chap yuqoridagi tanlagichdan Zapravka loyihasini tanlang.',
@@ -126,6 +132,9 @@ export function buildSqlEditorFile(): string {
     '  end if;',
     `  if ${LIVE_MARKER} is null then`,
     `    raise exception 'OLDINGI MIGRATSIYA YOʻQ: avval supabase/migrations/${LIVE_MIGRATION} ni Run qiling, keyin shu faylni';`,
+    '  end if;',
+    `  if ${APPLIED_MARKER} is not null then`,
+    "    raise exception 'ALLAQACHON QOʻSHILGAN: bu fayl bazaga avval qoʻshilgan, qayta ishga tushirish shart emas (hech narsa oʻzgarmadi)';",
     '  end if;',
     'end',
     '$guard$;',
