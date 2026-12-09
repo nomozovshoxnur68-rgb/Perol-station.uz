@@ -66,7 +66,8 @@
     "kassa": "Kassir paneli",
     "terminal": "Terminal",
     "rahbar": "Rahbar paneli",
-    "kolonka": "Kolonkalar"
+    "kolonka": "Kolonkalar",
+    "ai": "AI nazorat"
   },
   "navShort": {
     "dashboard": "Asosiy",
@@ -83,7 +84,8 @@
     "kassa": "Kassir",
     "terminal": "Terminal",
     "rahbar": "Rahbar",
-    "kolonka": "Kolonka"
+    "kolonka": "Kolonka",
+    "ai": "AI"
   },
   "header": {
     "search": "Qidiruv",
@@ -205,6 +207,31 @@
       "quantity": "Miqdor",
       "amount": "Summa",
       "time": "Vaqt"
+    },
+    "branches": {
+      "title": "Shoxobchalar",
+      "sub": "Hamma shoxobchalar yonma-yon. Batafsil koʻrish uchun “Oʻtish” ni bosing.",
+      "range": "Davr",
+      "today": "Bugun",
+      "week": "7 kun",
+      "month": "30 kun",
+      "cols": {
+        "branch": "Shoxobcha",
+        "revenue": "Tushum",
+        "expenses": "Xarajat",
+        "profit": "Foyda",
+        "vehicles": "Mashinalar",
+        "staff": "Xodimlar",
+        "alerts": "AI nazorat",
+        "lastSale": "Oxirgi sotuv"
+      },
+      "current": "hozir",
+      "ok": "Joyida",
+      "alerts": "{{n}} ta muammo",
+      "go": "Oʻtish",
+      "open": "{{name}} shoxobchasiga oʻtish",
+      "total": "Jami",
+      "profitUnknown": "Foyda “—”: baʼzi yoqilgʻining kelish narxi kiritilmagan (Yoqilgʻi → Kelgan yoqilgʻi)."
     }
   },
   "modules": {
@@ -249,7 +276,8 @@
       "emailNotConfirmed": "Email hali tasdiqlanmagan. Pochtangizga kelgan xatdagi havolani bosing.",
       "rateLimited": "Juda koʻp urinish boʻldi. Bir necha daqiqadan keyin qayta urinib koʻring.",
       "network": "Serverga ulanib boʻlmadi. Internet aloqasini tekshiring.",
-      "unknown": "Kirib boʻlmadi. Birozdan keyin qayta urinib koʻring."
+      "unknown": "Kirib boʻlmadi. Birozdan keyin qayta urinib koʻring.",
+      "branchForbidden": "Siz bu shoxobchaga biriktirilmagansiz. Oʻz shoxobchangizni tanlang yoki administrator bilan bogʻlaning."
     },
     "config": {
       "missing": "Maʼlumotlar bazasi (Supabase) hali ulanmagan.",
@@ -333,7 +361,11 @@
         "network": "Serverga ulanib boʻlmadi. Internet aloqasini tekshiring.",
         "unknown": "Akkaunt yaratib boʻlmadi. Birozdan keyin qayta urinib koʻring."
       }
-    }
+    },
+    "next": "Davom etish",
+    "changeEmail": "Oʻzgartirish",
+    "branch": "Shoxobcha",
+    "branchHint": "Qaysi shoxobchaga kirasiz (mijozlar uchun ahamiyati yoʻq)"
   },
   "roles": {
     "admin": "Administrator",
@@ -398,7 +430,9 @@
     "reasonRequired": "Sababini yozing (kamida 3 ta belgi).",
     "notFound": "Yozuv topilmadi — u oʻchirilgan boʻlishi mumkin. Sahifani yangilang.",
     "plateTaken": "Bu raqam boshqa akkauntga qoʻshilgan. Mashina sizniki boʻlsa, shoxobcha administratoriga murojaat qiling.",
-    "tooManyPlates": "Eng koʻpi bilan 5 ta mashina raqami qoʻshish mumkin."
+    "tooManyPlates": "Eng koʻpi bilan 5 ta mashina raqami qoʻshish mumkin.",
+    "branchForbidden": "Siz bu shoxobchaga biriktirilmagansiz.",
+    "branchMissing": "Shoxobcha tanlanmagan yoki sizga biriktirilmagan. Yuqoridagi shoxobcha tugmasidan tanlang yoki administrator bilan bogʻlaning."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -862,7 +896,8 @@
       "excel": "Excel",
       "security": "Xavfsizlik",
       "branches": "Filiallar va narxlar",
-      "customers": "Mijozlar"
+      "customers": "Mijozlar",
+      "devices": "Qurilmalar"
     },
     "quick": {
       "fuel": "Narx va turlar",
@@ -1388,7 +1423,8 @@
         "rahbar": "Rahbar paneli",
         "branches": "Filiallar",
         "customers": "Mijozlar",
-        "kolonka": "Kolonkalar"
+        "kolonka": "Kolonkalar",
+        "ai": "AI nazorat"
       },
       "hints": {
         "dashboard": "Bugungi koʻrsatkichlar",
@@ -1407,7 +1443,8 @@
         "rahbar": "Partiyalar, foyda, tuzatishlar — faqat ega",
         "branches": "Filiallar, manzillar, yoqilgʻi narxi va bosimi",
         "customers": "Mijozlar roʻyxati va ularning mashina raqamlari",
-        "kolonka": "Kolonkalar va ularning maʼlumotlari — faqat kassir, ega va operator. Maʼlumot kiritish uchun kolonkaga biriktirilishi ham kerak"
+        "kolonka": "Kolonkalar va ularning maʼlumotlari — faqat kassir, ega va operator. Maʼlumot kiritish uchun kolonkaga biriktirilishi ham kerak",
+        "ai": "Ogohlantirishlar, foyda, bosim, mashina raqamlari"
       },
       "panelLocked": "Bu rol uchun yopiq — Kassa: kassir va ega; Terminal: kassir, ega, buxgalter; Rahbar: ega; Kolonkalar: kassir, ega, operator",
       "adminOpens": "Admin panelda ochiladi: {{pages}}",
@@ -1698,6 +1735,38 @@
       "title": "Sizga berilgan boʻlimlar",
       "forbidden": "Sizga admin paneldan hali hech qaysi boʻlim berilmagan. Administratorga murojaat qiling.",
       "who": "{{role}} · berilgan boʻlimlar"
+    },
+    "staff": {
+      "title": "Qaysi shoxobchada ishlaydi",
+      "section": "Xodimlar ({{n}})",
+      "manage": "Xodimlarni biriktirish",
+      "empty": "Bu shoxobchaga hali xodim biriktirilmagan — ular bu yerga kira olmaydi.",
+      "allBranches": "Administrator va ega hamma shoxobchaga kiradi — biriktirish shart emas.",
+      "customerNote": "Mijoz shoxobchaga biriktirilmaydi.",
+      "onlyAdmin": "Shoxobchaga faqat administrator yoki ega biriktiradi.",
+      "none": "Hech qaysi shoxobcha belgilanmagan — bu xodim tizimga kira olmaydi.",
+      "hint": "Xodim kirishda faqat shu shoxobchalarni tanlay oladi.",
+      "saved": "Shoxobchalar saqlandi",
+      "pickOne": "Kamida bitta shoxobchani belgilang",
+      "modalTitle": "{{name}} — xodimlar",
+      "modalSub": "Belgilangan xodimlar shu shoxobchaga kira oladi va uning maʼlumotlarini koʻradi.",
+      "search": "Ism yoki email boʻyicha qidirish",
+      "noPeople": "Xodim yoʻq. Avval “Foydalanuvchilar” boʻlimida akkaunt yarating.",
+      "elsewhere": "yana {{n}} ta shoxobchada"
+    },
+    "devices": {
+      "sub": "Kolonka, kamera va toʻlov terminallarini ulash va sozlash. Natijalari saytning oʻzida koʻrinadi.",
+      "branchNote": "“{{name}}” shoxobchasining qurilmalari. Boshqa shoxobchaniki uchun yuqoridagi shoxobcha tugmasidan tanlang.",
+      "nothing": "Sizga qurilmalarni boshqarish ruxsati berilmagan.",
+      "pumps": "Kolonkalar",
+      "cameras": "Kameralar",
+      "terminals": "Toʻlov terminallari",
+      "pumpsHint": "Kolonka qoʻshing, qurilmasini ulang (kalit) va kim maʼlumot kiritishini belgilang. Bosim va quyilgan yoqilgʻi saytdagi “Kolonkalar” boʻlimida koʻrinadi.",
+      "fuel": "Yoqilgʻi",
+      "device": "Qurilma",
+      "connect": "Ulash",
+      "manage": "Kolonkalarni sozlash",
+      "manageHint": "Kameralarni ulash va sozlash — admin panelda"
     }
   },
   "finance": {
@@ -1884,7 +1953,10 @@
       "tabs": {
         "payments": "Toʻlovlar",
         "zreport": "Z-hisobot",
-        "days": "Kunlar va bank"
+        "days": "Kunlar va bank",
+        "auto": "Avtomatik",
+        "check": "Solishtirish",
+        "connect": "Ulash"
       },
       "pastDay": "{{date}} koʻrsatilmoqda.",
       "addTitle": "Yangi toʻlov",
@@ -1934,7 +2006,97 @@
       "bankSaved": "Saqlandi",
       "bankList": "Bank tushumlari",
       "bankListSub": "Hisob raqamiga tushgan pullar",
-      "salesDay": "Savdo kuni"
+      "salesDay": "Savdo kuni",
+      "hero": {
+        "label": "Kunlik karta tushumi",
+        "title": "Karta tushumi",
+        "currency": "soʻm",
+        "manual": "Kassir kiritdi",
+        "auto": "Bank/terminal",
+        "diff": "Farq",
+        "noAuto": "Ulanmagan",
+        "match": "Mos",
+        "noSources": "Bank yoki terminal hali ulanmagan — «Ulash» boʻlimiga qarang",
+        "sources": "Ulangan manbalar: {{live}} / {{total}} ishlayapti",
+        "ai": "AI har 10 daqiqada solishtiradi"
+      },
+      "auto": {
+        "title": "Avtomatik kelgan toʻlovlar",
+        "sub": "Terminal yoki bank oʻzi yuborgan, yoki koʻchirmadan yuklangan",
+        "in": "Kirim",
+        "out": "Chiqim",
+        "outSub": "qaytarilgan toʻlovlar",
+        "net": "Sof tushum",
+        "netSub": "kirim − chiqim",
+        "empty": "Bu kunga avtomatik toʻlov kelmagan. Terminalni ulang yoki bank koʻchirmasini yuklang.",
+        "time": "Vaqt",
+        "card": "Karta",
+        "reference": "RRN / chek",
+        "source": "Manba",
+        "fromFile": "Koʻchirma",
+        "fromDevice": "Terminal"
+      },
+      "import": {
+        "button": "Bank koʻchirmasini yuklash",
+        "title": "Bank koʻchirmasini yuklash",
+        "sub": "Excel (.xlsx) yoki CSV — ustunlar oʻzi aniqlanadi",
+        "pick": "Faylni tanlang",
+        "formats": ".xlsx yoki .csv (bank, Click yoki Payme kabinetidan)",
+        "readError": "Faylni oʻqib boʻlmadi. U .xlsx yoki .csv ekanini tekshiring.",
+        "noHeader": "Faylda sana va summa ustunlari topilmadi. Ustun nomlari «Sana», «Summa» (yoki «Дата», «Сумма», «Кредит») boʻlishi kerak.",
+        "found": "{{n}} ta toʻlov topildi",
+        "skipped": "{{n}} qator tashlab ketildi",
+        "defaultKind": "{{n}} ta qatorda toʻlov turi yoʻq — qaysi tur deb yozilsin?",
+        "more": "…yana {{n}} ta",
+        "note": "Bir xil toʻlov ikki marta yuklansa, takrori oʻzi tashlab ketiladi.",
+        "submit": "Yuklash ({{n}})",
+        "done": "Saqlandi: {{saved}} ta, takror: {{duplicates}} ta"
+      },
+      "check": {
+        "title": "Solishtirish",
+        "sub": "Kassir kiritgani, bank/terminal yuborgani, Z-hisobot va bankka tushgan pul",
+        "week": "7 kun",
+        "month": "30 kun",
+        "empty": "Bu davrda toʻlov yoʻq",
+        "manual": "Kassir",
+        "auto": "Avtomatik",
+        "autoState": "Avtomatik bilan",
+        "z": "Z-hisobot",
+        "zState": "Z bilan",
+        "bank": "Bankka tushdi",
+        "match": "Mos",
+        "gaps": "{{n}} ta joyda farq bor — sariq belgili qatorlarni tekshiring",
+        "allGood": "Hammasi mos — farq topilmadi",
+        "note": "AI shu jadvalni har 10 daqiqada tekshiradi; farq 1000 soʻmdan oshsa, «AI nazorat» sahifasida ogohlantiradi."
+      },
+      "connect": {
+        "title": "Ulangan manbalar",
+        "sub": "Har bir terminal yoki toʻlov tizimi oʻz kaliti bilan",
+        "add": "Manba qoʻshish",
+        "edit": "Manbani tahrirlash",
+        "modalSub": "Masalan: Uzcard terminal, Payme kabineti",
+        "name": "Nomi",
+        "namePlaceholder": "Masalan: Uzcard terminal",
+        "active": "Faol",
+        "defaultKind": "Toʻlov turi (yuborilmasa)",
+        "saved": "Saqlandi",
+        "deleted": "Manba oʻchirildi",
+        "delete": "Manbani oʻchirish",
+        "deleteBody": "«{{name}}» oʻchiriladi. Undan kelgan toʻlovlar saqlanib qoladi.",
+        "empty": "Hali manba ulanmagan. Uni administrator qoʻshadi.",
+        "emptyAdmin": "Hali manba yoʻq. «Manba qoʻshish» tugmasini bosing.",
+        "off": "oʻchirilgan",
+        "connected": "Ulangan",
+        "notConnected": "Kalit yoʻq",
+        "deviceSub": "Ulash kaliti va sozlash",
+        "fields": "Maydonlar: id (RRN), amount (summa), time (vaqt), kind (uzcard, humo, click, payme), type (payment yoki refund), card (yashirilgan karta raqami). Bir soʻrovda 500 tagacha: {\"transactions\": [ … ]}",
+        "way1": "Terminal oʻzi yuboradi",
+        "way1Body": "Terminal dasturi yoki bank har bir toʻlovni darhol /api/terminal manziliga yuboradi.",
+        "way2": "Bank koʻchirmasi",
+        "way2Body": "Bank, Click yoki Payme kabinetidan Excel/CSV koʻchirmani yuklang — ustunlar oʻzi aniqlanadi.",
+        "way3": "Bankka tushgan pul",
+        "way3Body": "«Kunlar va bank» boʻlimida bankka kelgan summani kiriting — AI uni ham solishtiradi."
+      }
     },
     "rahbar": {
       "sub": "Kunlik savdo, yoqilgʻi partiyalari va foyda — faqat ega uchun",
@@ -2042,6 +2204,32 @@
         "payment": "Terminal toʻlovi",
         "zreport": "Z-hisobot"
       }
+    },
+    "device": {
+      "copied": "Nusxa olindi",
+      "copyFailed": "Nusxa olib boʻlmadi — matnni qoʻlda belgilang",
+      "revoked": "Kalit oʻchirildi — qurilma endi ulana olmaydi",
+      "noKey": "Kalit berilmagan",
+      "never": "Kalit bor, lekin hali maʼlumot kelmagan",
+      "online": "Ishlayapti · {{ago}}",
+      "stale": "Jim · oxirgi marta {{ago}}",
+      "keyHint": "Kalit: {{hint}}",
+      "keyOnce": "Bu kalit faqat hozir koʻrinadi. Nusxa olib, qurilmaga kiriting — keyin uni hech kim koʻra olmaydi.",
+      "copy": "Nusxa olish",
+      "reissue": "Yangi kalit berish",
+      "issue": "Kalit berish",
+      "revoke": "Kalitni oʻchirish",
+      "adminOnly": "Kalitni faqat administrator beradi.",
+      "howTitle": "Qanday ulanadi",
+      "step1": "Administrator «Kalit berish» tugmasini bosadi va kalitdan nusxa oladi.",
+      "step2": "Qurilma (yoki dastur) shu manzilga soʻrov yuboradi:",
+      "step3": "Sarlavhada kalit beriladi:",
+      "step4": "Soʻrov tanasi (JSON) namunasi:",
+      "issueTitle": "Kalit berish",
+      "revokeBody": "Kalit oʻchirilsa, qurilma maʼlumot yubora olmaydi. Davom etasizmi?",
+      "reissueBody": "Yangi kalit berilsa, eskisi darhol ishlamay qoladi — qurilmaga yangisini kiritish kerak boʻladi.",
+      "issueBody": "Qurilma uchun yangi maxfiy kalit yaratiladi. U faqat bir marta koʻrsatiladi.",
+      "issueConfirm": "Kalit berish"
     }
   },
   "customer": {
@@ -2307,5 +2495,253 @@
       "access": "Kim kiritadi",
       "device": "Qurilma"
     }
+  },
+  "ai": {
+    "sub": "Sunʼiy intellekt butun zapravkani kuzatadi: pul, foyda, kolonkalar, bosim, havo harorati va mashinalar",
+    "checkNow": "Hozir tekshirish",
+    "checked": "Tekshirildi: {{n}} ta muammo ({{fresh}} tasi yangi)",
+    "analyzeHint": "Claude bugungi raqamlarni oʻqib, qisqa xulosa va tavsiyalar yozadi",
+    "analyzing": "Tahlil qilinmoqda…",
+    "analyze": {
+      "button": "AI tahlil",
+      "SAVED": "Claude bugungi kun xulosasini yozdi",
+      "TOO_SOON": "Xulosa yaqinda yozilgan — 10 daqiqadan keyin qayta urinib koʻring",
+      "AI_NOT_CONFIGURED": "AI kaliti oʻrnatilmagan. Vercel → Settings → Environment Variables boʻlimiga ANTHROPIC_API_KEY qoʻshing.",
+      "AI_KEY_INVALID": "AI kaliti notoʻgʻri. Vercel’dagi ANTHROPIC_API_KEY ni tekshiring.",
+      "AI_RATE_LIMIT": "AI hozir band (limit). Birozdan keyin qayta urinib koʻring.",
+      "AI_ERROR": "AI javob bermadi. Birozdan keyin qayta urinib koʻring.",
+      "serverMissing": "AI server qismi (/api/ai) topilmadi. U sayt Vercel’ga chiqqandan keyin ishlaydi."
+    },
+    "tabs": {
+      "overview": "Umumiy holat",
+      "cars": "Mashinalar",
+      "cameras": "Kameralar",
+      "ask": "AIʼdan soʻrang"
+    },
+    "status": {
+      "ok": "Hammasi joyida — muammo topilmadi",
+      "problems": "{{n}} ta muammo eʼtibor talab qiladi",
+      "auto": "AI har 10 daqiqada oʻzi tekshiradi",
+      "lastCheck": "oxirgi tekshiruv: {{ago}}"
+    },
+    "kpi": {
+      "revenue": "Bugungi tushum",
+      "revenueSub": "soʻm, kassa boʻyicha",
+      "aboveAvg": "7 kunlik oʻrtachadan {{pct}}% koʻp",
+      "belowAvg": "7 kunlik oʻrtachadan {{pct}}% kam",
+      "profit": "Bugungi foyda",
+      "profitSub": "tushum − tannarx − xarajat",
+      "profitUnknown": "Tannarx nomaʼlum — yoqilgʻi qabulini kiriting",
+      "weather": "Havo harorati",
+      "weatherSub": "bugun: {{min}} … {{max}} °C",
+      "weatherNone": "Ob-havo maʼlumoti hali kelmagan",
+      "cars": "Kamerada mashinalar",
+      "carsSub": "{{unique}} xil raqam, {{back}} tasi qayta kelgan"
+    },
+    "summary": {
+      "title": "AI xulosasi",
+      "sub": "Claude har kuni 21:00 dan keyin kun xulosasini yozadi",
+      "written": "{{when}} · {{model}}",
+      "empty": "Hali xulosa yoʻq. «AI tahlil» tugmasini bosing yoki kechqurun kuting."
+    },
+    "alertsTitle": "Ogohlantirishlar",
+    "alertsSub": "AI topgan muammolar — har 10 daqiqada yangilanadi",
+    "filter": {
+      "active": "Faol ({{n}})",
+      "resolved": "Hal boʻlgan ({{n}})"
+    },
+    "noAlerts": "Hozircha muammo yoʻq. AI kuzatishda davom etmoqda.",
+    "noResolved": "Oxirgi 7 kunda hal boʻlgan muammo yoʻq.",
+    "noData": "Maʼlumot yoʻq",
+    "resolved": "Hal boʻldi",
+    "resolvedAgo": "hal boʻldi: {{ago}}",
+    "since": "boshlandi: {{ago}}",
+    "acked": "Koʻrib chiqildi",
+    "ack": "Koʻrdim",
+    "severity": {
+      "info": "Maʼlumot",
+      "warn": "Diqqat",
+      "critical": "Jiddiy"
+    },
+    "duration": {
+      "hours": "{{n}} soat",
+      "minutes": "{{n}} daqiqa"
+    },
+    "alerts": {
+      "pump_silent": {
+        "title": "{{pump}} maʼlumot yubormayapti",
+        "body": "Kolonka qurilmasi {{duration}}dan beri jim. Elektr, internet yoki qurilmaning oʻzini tekshiring."
+      },
+      "pressure_drop": {
+        "title": "{{pump}}: bosim tushib ketdi",
+        "body": "Bosim 24 soatlik oʻrtacha {{baseline}} bardan {{pressure}} bargacha tushdi (havo {{temperature}} °C). Harorat taʼsirini olib tashlaganda ham {{drop}}% pasayish — nasos, filtr yoki quvurni tekshiring."
+      },
+      "pressure_cold": {
+        "title": "{{pump}}: bosim sovuq tufayli pasaydi",
+        "body": "Bosim {{baseline}} bardan {{pressure}} barga tushdi ({{rawDrop}}%), lekin havo {{temperature}} °C — sovuqda bu tabiiy. 15 °C ga keltirilganda pasayish atigi {{drop}}%."
+      },
+      "kassa_device_gap": {
+        "title": "{{pump}}: kolonka va kassa mos emas ({{date}})",
+        "body": "Kolonka hisoblagichi boʻyicha {{device}}, kassa yozuvi boʻyicha {{kassa}} (litr yoki m³). Farq: {{diff}}. Kassir yozuvlarini tekshiring."
+      },
+      "terminal_gap": {
+        "title": "Terminal: {{kind}} toʻlovlari mos emas ({{date}})",
+        "body": "Kassir {{manual}} soʻm kiritgan, bank/terminal esa {{auto}} soʻm yuborgan. Farq: {{diff}} soʻm. Qoʻlda kiritilgan toʻlovlarni tekshiring."
+      },
+      "zreport_gap": {
+        "title": "Z-hisobot mos emas: {{kind}} ({{date}})",
+        "body": "Z-hisobotda {{z}} soʻm, kassir kiritgan toʻlovlar {{manual}} soʻm. Farq: {{diff}} soʻm."
+      },
+      "day_loss": {
+        "title": "{{date}} kuni zarar boʻldi",
+        "body": "Tushum {{revenue}} soʻm, yoqilgʻi tannarxi {{cost}} soʻm, xarajatlar {{expense}} soʻm. Natija: {{profit}} soʻm."
+      },
+      "expense_spike": {
+        "title": "Bugun xarajat odatdagidan koʻp",
+        "body": "Bugungi xarajat {{expense}} soʻm — oxirgi 14 kunning oʻrtachasi {{average}} soʻm. Yozuvlarni tekshirib chiqing."
+      },
+      "camera_silent": {
+        "title": "«{{camera}}» kamerasi jim",
+        "body": "Kamera {{duration}}dan beri hech narsa yubormadi. Elektr yoki internetni tekshiring."
+      },
+      "weather_cold": {
+        "title": "Havo juda sovuq: {{temperature}} °C",
+        "body": "Sovuqda bosim tabiiy pasayadi, quvur va jihozlar muzlashi mumkin. Kolonkalar va kompressorni kuzatib boring."
+      },
+      "weather_hot": {
+        "title": "Havo juda issiq: {{temperature}} °C",
+        "body": "Issiqda bosim oshadi, yoqilgʻi bugʻlanadi. Idishlar bosimi va xavfsizlik qoidalariga eʼtibor bering."
+      },
+      "stock_low": {
+        "title": "{{fuel}} tez orada tugaydi (~{{days}} kun)",
+        "body": "Hisob boʻyicha qoldiq {{stock}} {{unit}}, kuniga oʻrtacha {{perDay}} {{unit}} sotilmoqda. Yetkazib beruvchiga buyurtma bering va kelganini “Kelgan yoqilgʻi” ga kiriting."
+      }
+    },
+    "profit": {
+      "title": "Foyda hisobi (bugun)",
+      "sub": "Tannarx — yoqilgʻi qabul narxining oʻrtachasi",
+      "revenue": "Sotuv tushumi",
+      "cost": "Yoqilgʻi tannarxi",
+      "income": "Boshqa kirim",
+      "expense": "Xarajatlar",
+      "profit": "Sof foyda",
+      "yesterday": "Kecha",
+      "unknownCost": "nomaʼlum"
+    },
+    "pumps": {
+      "title": "Kolonkalar va bosim",
+      "sub": "Bugungi bosim: boshi → hozir; havo harorati taʼsiri hisobga olingan",
+      "empty": "Kolonka qurilmalari hali ulanmagan",
+      "device": "ulangan · {{ago}}",
+      "noDevice": "qurilma yoʻq",
+      "pressure": "Bosim: {{first}} → {{last}} bar",
+      "used": "sarflandi: {{value}} bar",
+      "real": "15 °C da: {{value}} bar",
+      "noPressure": "Bugun bosim maʼlumoti kelmadi",
+      "volume": "Kolonka: {{device}} · kassa: {{kassa}}"
+    },
+    "terminal": {
+      "title": "Terminal solishtiruvi (bugun)",
+      "sub": "Kassir kiritgani va bank/terminal yuborgani",
+      "empty": "Bugun karta toʻlovi yoʻq",
+      "manual": "Kassir",
+      "auto": "Bank/terminal",
+      "diff": "Farq",
+      "noAuto": "ulanmagan",
+      "match": "mos"
+    },
+    "cars": {
+      "title": "Kirgan mashinalar",
+      "sub": "Kamera raqamni oʻqiydi; yoqilgʻi — kassa yozuvi yoki kolonka hisoblagichidan",
+      "visits": "Kirishlar",
+      "unique": "Xil raqamlar",
+      "uniqueSub": "turli mashinalar",
+      "returning": "Qayta kelganlar",
+      "returningSub": "avval ham kelgan raqamlar",
+      "search": "Raqam boʻyicha qidirish",
+      "searchPlaceholder": "01A123BC",
+      "rangeLabel": "Davr",
+      "range": {
+        "today": "Bugun",
+        "week": "7 kun",
+        "month": "30 kun"
+      },
+      "empty": "Bu davrda kamera hech bir mashinani yozmagan",
+      "notFound": "Bu raqam topilmadi",
+      "time": "Vaqt",
+      "plate": "Raqam",
+      "visitNo": "Nechanchi marta",
+      "camera": "Kamera",
+      "fuel": "Yoqilgʻi",
+      "amount": "Summa",
+      "confidence": "Aniqlik",
+      "filterPlate": "Faqat shu raqamni koʻrsatish",
+      "first": "birinchi marta",
+      "nth": "{{n}}-marta (jami {{total}})",
+      "byDevice": "(kolonka)",
+      "note": "Raqamni Claude Haiku oʻqiydi. Aniqlik 60% dan past boʻlsa — raqamni qoʻlda tekshiring."
+    },
+    "cameras": {
+      "title": "Kameralar",
+      "sub": "Har bir kamera oʻz kaliti bilan ulanadi",
+      "intro": "Kamera har bir mashina rasmini /api/kamera manziliga yuboradi — AI raqamni oʻqib, bazaga yozadi. Kalitni faqat administrator beradi.",
+      "add": "Kamera qoʻshish",
+      "edit": "Kamerani tahrirlash",
+      "modalSub": "Kamera qayerda turibdi va qaysi kolonkaga qaraydi",
+      "name": "Nomi",
+      "namePlaceholder": "Masalan: Kirish kamerasi",
+      "place": "Joyi",
+      "places": {
+        "entrance": "Kirish",
+        "pumps": "Kolonkalar",
+        "exit": "Chiqish",
+        "other": "Boshqa"
+      },
+      "pump": "Kolonka",
+      "noPump": "Kolonkasiz",
+      "pumpHint": "Kolonka tanlansa, mashina qancha yoqilgʻi olgani hisoblagichdan topiladi",
+      "active": "Faol",
+      "saved": "Kamera saqlandi",
+      "deleted": "Kamera oʻchirildi",
+      "delete": "Kamerani oʻchirish",
+      "deleteBody": "«{{name}}» kamerasi oʻchiriladi. U yozgan mashinalar roʻyxati saqlanib qoladi.",
+      "empty": "Hali kamera qoʻshilmagan",
+      "off": "oʻchirilgan",
+      "connected": "Ulangan",
+      "notConnected": "Ulanmagan",
+      "deviceSub": "Ulash kaliti va sozlash",
+      "imageTitle": "Rasm yuborish (AI oʻqiydi)",
+      "imageBody": "Kamera JPEG/PNG rasmni toʻgʻridan-toʻgʻri yuborsa (Content-Type: image/jpeg), Claude raqamni oʻzi oʻqiydi. Raqamni oʻzi taniydigan kamera esa yuqoridagi JSON’ni yuborishi mumkin."
+    },
+    "ask": {
+      "title": "AIʼdan soʻrang",
+      "sub": "Shoxobcha haqida oddiy tilda soʻrang — Claude shu shoxobchaning raqamlari (bugun, oxirgi 30 kun, qoldiq, ogohlantirishlar) asosida javob beradi.",
+      "placeholder": "Masalan: bu hafta foyda nega kamaydi?",
+      "samples": "Namuna savollar",
+      "sample": {
+        "profit": "Bugun foyda qancha boʻldi?",
+        "stock": "Qaysi yoqilgʻi tez orada tugaydi?",
+        "pumps": "Qaysi kolonka eng koʻp sotdi?",
+        "expenses": "Oxirgi 30 kunda xarajatlar qanday?",
+        "terminal": "Terminal toʻlovlari kassaga mos keladimi?"
+      },
+      "send": "Soʻrash",
+      "thinking": "AI oʻylayapti…",
+      "limit": "Kuniga 30 ta savol · Ctrl+Enter — yuborish",
+      "empty": "Hali savol berilmagan. Yuqoridagi namunalardan birini bosib koʻring.",
+      "delete": "Savolni oʻchirish",
+      "errors": {
+        "QUESTION_INVALID": "Savolni yozing (2 dan 1000 belgigacha).",
+        "ASK_LIMIT": "Bugungi 30 ta savol tugadi. Ertaga yana soʻrashingiz mumkin.",
+        "AI_REFUSED": "AI bu savolga javob bermadi. Savolni boshqacha yozib koʻring."
+      }
+    }
+  },
+  "branch": {
+    "current": "Shoxobcha: {{name}}",
+    "switch": "Shoxobcha: {{name}} — boshqasini tanlash",
+    "choose": "Qaysi shoxobcha maʼlumotlarini koʻrasiz",
+    "main": "asosiy",
+    "failed": "Almashtirib boʻlmadi. Qayta urinib koʻring."
   }
 }

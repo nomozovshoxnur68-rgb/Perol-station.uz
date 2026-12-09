@@ -41,6 +41,7 @@ async function signIn(email: string) {
   const user = userEvent.setup()
   await screen.findByRole('heading', { name: 'Tizimga kirish' })
   await user.type(screen.getByLabelText('Email'), email)
+  await user.click(screen.getByRole('button', { name: 'Davom etish' }))
   await user.type(screen.getByLabelText('Parol'), TEST_PASSWORD)
   await user.click(screen.getByRole('button', { name: 'Kirish' }))
   return user

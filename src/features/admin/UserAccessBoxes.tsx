@@ -32,6 +32,9 @@ import {
   useSaveUserOverride,
   useUserOverrides,
 } from './access'
+import { useBranches } from '@/features/customer/queries'
+import { BranchPicker } from './BranchStaffBoxes'
+import { needsBranch, useCanAssignBranches, useSetUserBranches } from './branchStaff'
 import { ConfirmModal, Modal, Skel, Switch } from './kit'
 import { useToast } from './toast'
 import type { AdminUser } from './types'
@@ -369,6 +372,7 @@ interface CreateErrors {
   email?: string
   password?: string
   phone?: string
+  branch?: string
   form?: string
 }
 
@@ -392,8 +396,18 @@ export function CreateUserModal({
   const [isActive, setIsActive] = useState(true)
   const [errors, setErrors] = useState<CreateErrors>({})
   const [serverMissing, setServerMissing] = useState(false)
+  // Qaysi shoxobcha(lar)da ishlaydi — bitta bo'lsa o'zi tanlanadi
+  const canAssign = useCanAssignBranches()
+  const branches = useBranches()
+  const setBranches = useSetUserBranches()
+  const branchList = branches.data ?? []
+  const [branchIds, setBranchIds] = useState<string[] | null>(null)
+  const chosenBranches =
+    branchIds ?? (branchList.length === 1 && branchList[0] ? [branchList[0].id] : [])
+  const showBranches = canAssign && needsBranch(role) && branchList.length > 0
 
   function reset() {
+    setBranchIds(null)
     setFullName('')
     setEmail('')
     setPassword(generatePassword())
@@ -425,7 +439,10 @@ export function CreateUserModal({
       phone: phoneError ? t(`validation.${phoneError}`) : undefined,
     }
     setErrors(next)
-    if (nameError || emailError || passwordMessage || phoneError) return
+    const branchError =
+      showBranches && chosenBranches.length === 0 ? t('admin.staff.pickOne') : undefined
+    if (branchError) setErrors((current) => ({ ...current, branch: branchError }))
+    if (nameError || emailError || passwordMessage || phoneError || branchError) return
     setServerMissing(false)
     create.mutate(
       {
@@ -439,6 +456,12 @@ export function CreateUserModal({
       {
         onSuccess: (userId) => {
           toast(t('admin.accounts.created', { name: fullName.trim() }))
+          if (userId && showBranches) {
+            setBranches.mutate(
+              { userId, branchIds: chosenBranches },
+              { onError: (error) => toast(t(`errors.${toAppError(error).code}`), true) },
+            )
+          }
           reset()
           onCreated(userId)
         },
@@ -565,6 +588,21 @@ export function CreateUserModal({
               <span>{isActive ? t('admin.users.canSignIn') : t('admin.users.cannotSignIn')}</span>
             </div>
           </div>
+          {showBranches ? (
+            <div className="span2">
+              <span className="lbl">
+                {t('admin.staff.title')}
+                <span className="req">*</span>
+              </span>
+              <BranchPicker
+                branches={branchList}
+                value={chosenBranches}
+                onChange={setBranchIds}
+                label={t('admin.staff.title')}
+              />
+              {errors.branch ? <div className="err">{errors.branch}</div> : null}
+            </div>
+          ) : null}
         </div>
         <div className="alert info" style={{ margin: '16px 0 0' }}>
           {t('admin.accounts.passwordShare')}

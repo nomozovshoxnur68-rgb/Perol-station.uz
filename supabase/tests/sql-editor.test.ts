@@ -16,8 +16,8 @@ import { createTestDatabase } from './db.ts'
  *
  * SQL Editor butun matnni bitta so'rov qilib yuboradi. Shuni takrorlaymiz: jonli bazadagi
  * migratsiyalar ustiga fayl bir urinishda (db.exec) ishga tushiriladi — ikki marta
- * (qayta ishga tushirsa ham xato bermasligi kerak). Natija migratsiyalarni alohida
- * qo'shgandagi baza bilan aynan bir xil bo'lishi shart.
+ * (ikkinchisida — aniq xabar bilan to'xtashi va hech narsani o'zgartirmasligi kerak). Natija
+ * migratsiyalarni alohida qo'shgandagi baza bilan aynan bir xil bo'lishi shart.
  */
 
 const COMBINED = readFileSync(OUTPUT_PATH, 'utf8')
@@ -32,7 +32,7 @@ const SNAPSHOT = `
   from pg_attribute a
   join pg_class c on c.oid = a.attrelid
   join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname in ('public', 'private') and c.relkind in ('r', 'v')
+  where n.nspname in ('public', 'private', 'data') and c.relkind in ('r', 'v')
     and a.attnum > 0 and not a.attisdropped
   union all
   select 'function', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid)
@@ -43,20 +43,20 @@ const SNAPSHOT = `
   union all
   select 'policy', tablename || '.' || policyname || ' ' || cmd || ' '
     || coalesce(qual, '') || ' | ' || coalesce(with_check, '')
-  from pg_policies where schemaname = 'public'
+  from pg_policies where schemaname in ('public', 'data')
   union all
   select 'trigger', pg_get_triggerdef(oid) from pg_trigger where not tgisinternal
   union all
-  select 'index', indexdef from pg_indexes where schemaname = 'public'
+  select 'index', indexdef from pg_indexes where schemaname in ('public', 'data')
   union all
   select 'constraint', conrelid::regclass::text || '.' || conname || ' ' || pg_get_constraintdef(oid)
-  from pg_constraint where connamespace = 'public'::regnamespace
+  from pg_constraint where connamespace in ('public'::regnamespace, 'data'::regnamespace)
   union all
-  select 'grant', table_name || ' ' || grantee || ' ' || privilege_type
-  from information_schema.role_table_grants where table_schema = 'public'
+  select 'grant', table_schema || '.' || table_name || ' ' || grantee || ' ' || privilege_type
+  from information_schema.role_table_grants where table_schema in ('public', 'data')
   union all
   select 'rls', relname || ' ' || relrowsecurity
-  from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+  from pg_class where relnamespace in ('public'::regnamespace, 'data'::regnamespace) and relkind = 'r'
   union all
   select 'enum', t.typname || ' ' || string_agg(e.enumlabel, ',' order by e.enumsortorder)
   from pg_enum e join pg_type t on t.oid = e.enumtypid group by t.typname
@@ -91,8 +91,10 @@ describe('SQL Editor uchun bitta fayl (bazani yangilash)', () => {
     await expect(pasted.exec(COMBINED)).resolves.toBeDefined()
   })
 
-  it('qayta ishga tushirsa ham xato bermaydi', async () => {
-    await expect(pasted.exec(COMBINED)).resolves.toBeDefined()
+  it('qayta ishga tushirilsa — aniq xabar bilan toʻxtaydi, hech narsa oʻzgarmaydi', async () => {
+    const before = await snapshot(pasted)
+    await expect(pasted.exec(COMBINED)).rejects.toThrow(/ALLAQACHON QOʻSHILGAN/)
+    expect(await snapshot(pasted)).toEqual(before)
   })
 
   it('natija migratsiyalarni alohida qoʻshgandagi baza bilan bir xil', async () => {
@@ -124,11 +126,22 @@ describe('SQL Editor uchun bitta fayl (bazani yangilash)', () => {
     }
   }, 300_000)
 
-  it('migratsiyalarning oʻzi ham qayta ishga tushirsa xato bermaydi', async () => {
-    for (const file of pendingMigrations()) {
+  it('har bir migratsiya oʻzidan keyin qayta ishga tushirilsa xato bermaydi', async () => {
+    const files = pendingMigrations()
+    const last = files.at(-1)
+    for (const file of files) {
       const sql = readFileSync(join(import.meta.dirname, '..', 'migrations', file), 'utf8')
-      await expect(separate.exec(sql), file).resolves.toBeDefined()
+      if (file === last) {
+        await expect(separate.exec(sql), file).resolves.toBeDefined()
+        continue
+      }
+      const db = await createTestDatabase((name) => name <= file)
+      try {
+        await expect(db.exec(sql), file).resolves.toBeDefined()
+      } finally {
+        await db.close()
+      }
     }
     expect(await snapshot(separate)).toEqual(await snapshot(pasted))
-  })
+  }, 300_000)
 })

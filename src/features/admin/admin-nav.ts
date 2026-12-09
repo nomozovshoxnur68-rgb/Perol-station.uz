@@ -7,6 +7,7 @@ import {
   Car,
   Cctv,
   Contact,
+  Cpu,
   FileSpreadsheet,
   Fuel,
   Gauge,
@@ -51,6 +52,7 @@ export type AdminPageKey =
   | 'station'
   | 'branches'
   | 'customers'
+  | 'devices'
 
 export interface AdminNavItem {
   key: AdminPageKey
@@ -109,6 +111,8 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
       { key: 'deliveries', segment: 'deliveries', icon: Truck, module: 'fuel' },
       { key: 'stock', segment: 'stock', icon: Gauge, module: 'fuel' },
       { key: 'cameras', segment: 'cameras', icon: Cctv, isNew: true, module: 'cameras' },
+      // Kolonka, kamera va terminal qurilmalarini ulash (kalitlar) va sozlash
+      { key: 'devices', segment: 'devices', icon: Cpu, isNew: true, module: 'kolonka' },
     ],
   },
   {

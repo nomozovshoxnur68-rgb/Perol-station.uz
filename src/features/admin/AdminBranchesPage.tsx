@@ -51,6 +51,7 @@ import {
 } from '@/lib/validation'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
+import { BranchStaffSection } from './BranchStaffBoxes'
 import { ConfirmModal, Modal, Seg, Switch } from './kit'
 import { useToast } from './toast'
 import '@/features/customer/customer.css'
@@ -940,6 +941,8 @@ function BranchCard({
           ) : null}
         </BranchMeta>
       </div>
+
+      <BranchStaffSection branchId={branch.id} branchTitle={text.name(branch)} />
 
       <div className="section-head" style={{ margin: '18px 0 10px' }}>
         <h3 className="section-title">{t('admin.branches.fuels')}</h3>

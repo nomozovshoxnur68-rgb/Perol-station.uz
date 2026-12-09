@@ -1,6 +1,17 @@
-import { CreditCard, Landmark, LoaderCircle, Pencil, Plus, Trash2, Undo2 } from 'lucide-react'
+import {
+  CreditCard,
+  Landmark,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Settings2,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { useId, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
 import { Modal, Seg, Skel, Switch, Tabs } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { can } from '@/features/auth/permissions'
@@ -22,6 +33,8 @@ import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { decimalToInput, emptyToNull, parseDecimal, validateDecimal } from '@/lib/validation'
 import { Diff, KindBadge, Money, ReasonModal } from './components/shared'
+import { AutoTab, CheckTab, TerminalHero } from './terminal/TerminalAuto'
+import './terminal/terminal.css'
 import {
   useAddPayment,
   useBankArrivals,
@@ -43,7 +56,7 @@ import {
   type ZReport,
 } from './types'
 
-type Tab = 'payments' | 'zreport' | 'days'
+type Tab = 'payments' | 'auto' | 'check' | 'zreport' | 'days'
 
 /** Yangi to'lov: turi, summasi, chek raqami; vaqtni server qo'yadi */
 function PaymentForm() {
@@ -98,12 +111,21 @@ function PaymentForm() {
           <div className="muted sm">{t('panels.terminal.addSub')}</div>
         </div>
       </div>
-      <Seg<TerminalKind>
-        label={t('panels.terminal.kind')}
-        value={kind}
-        onChange={setKind}
-        options={TERMINAL_KINDS.map((value) => ({ value, label: t(`panels.kinds.${value}`) }))}
-      />
+      <div className="kind-tiles" role="radiogroup" aria-label={t('panels.terminal.kind')}>
+        {TERMINAL_KINDS.map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={kind === value}
+            className={`kind-tile k-${value}${kind === value ? 'on' : ''}`}
+            onClick={() => setKind(value)}
+          >
+            <CreditCard aria-hidden="true" />
+            <span>{t(`panels.kinds.${value}`)}</span>
+          </button>
+        ))}
+      </div>
       <div className="pay-row">
         <div className="pay-amount">
           <label className="lbl" htmlFor={amountId}>
@@ -973,9 +995,12 @@ export function TerminalPage() {
   const todayKey = toDateKey(now)
   const manager = can(profile, 'terminal', 'edit')
   const canCreate = can(profile, 'terminal', 'create')
+  // Terminalni ulash (kalit, manbalar) — admin panelda (Qurilmalar)
+  const canManage = adminItemsFor(profile).some((item) => item.key === 'devices')
   const [tab, setTab] = useState<Tab>('payments')
   const [day, setDay] = useState(todayKey)
   const isToday = day === todayKey
+  const datedTab = tab === 'payments' || tab === 'auto' || tab === 'zreport'
 
   return (
     <div className="view">
@@ -989,7 +1014,7 @@ export function TerminalPage() {
             <p>{t('panels.terminal.sub')}</p>
           </div>
         </div>
-        {tab !== 'days' ? (
+        {datedTab ? (
           <div className="btn-row">
             <button
               type="button"
@@ -1024,12 +1049,24 @@ export function TerminalPage() {
         onChange={setTab}
         options={[
           { value: 'payments', label: t('panels.terminal.tabs.payments') },
+          { value: 'auto', label: t('panels.terminal.tabs.auto') },
+          { value: 'check', label: t('panels.terminal.tabs.check') },
           { value: 'zreport', label: t('panels.terminal.tabs.zreport') },
           { value: 'days', label: t('panels.terminal.tabs.days') },
         ]}
       />
+      {canManage ? (
+        <div className="btn-row" style={{ justifyContent: 'flex-end', marginTop: -6 }}>
+          <Link className="btn btn-sm" to={`${adminPath('devices')}?tab=terminals`}>
+            <Settings2 aria-hidden="true" />
+            {t('panels.terminal.tabs.connect')}
+          </Link>
+        </div>
+      ) : null}
 
-      {tab !== 'days' && !isToday ? (
+      {datedTab ? <TerminalHero day={day} /> : null}
+
+      {datedTab && !isToday ? (
         <div className="alert info">
           {t('panels.terminal.pastDay', { date: formatLongDate(dateFromKey(day), language) })}
         </div>
@@ -1037,6 +1074,10 @@ export function TerminalPage() {
 
       {tab === 'payments' ? (
         <PaymentsTab day={day} manager={manager} canCreate={canCreate && isToday} />
+      ) : tab === 'auto' ? (
+        <AutoTab day={day} canImport={canCreate} />
+      ) : tab === 'check' ? (
+        <CheckTab today={todayKey} />
       ) : tab === 'zreport' ? (
         <ZReportTab
           day={day}

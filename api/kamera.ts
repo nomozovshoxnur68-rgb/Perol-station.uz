@@ -1,0 +1,407 @@
+/**
+ * Kameralar uchun kirish nuqtasi (Vercel funksiyasi): POST /api/kamera
+ *
+ * Har bir kamera oʻz kaliti bilan kirgan mashina haqida xabar yuboradi. Kalitni admin
+ * Kamera sahifasidagi "Kameralar" oynasida yaratadi.
+ *
+ *   1) Kamera raqamni oʻzi oʻqiydi (ANPR kamera):
+ *        POST /api/kamera   Authorization: Bearer kz_…   Content-Type: application/json
+ *        { "plate": "01A123BC", "time": "2026-12-15T10:42:00+05:00", "confidence": 97, "id": "evt-77" }
+ *      (bitta yozuv, roʻyxat yoki { "events": [...] } — bir martada 50 tagacha)
+ *
+ *   2) Kamera faqat rasm yuboradi — raqamni Claude (Haiku 5.5) oʻqiydi:
+ *        Content-Type: image/jpeg   (tanada rasmning oʻzi)
+ *      yoki JSON: { "image": "<base64>", "media_type": "image/jpeg", "time": "...", "id": "..." }
+ *
+ * Rasmni oʻqish uchun Vercel sozlamasida ANTHROPIC_API_KEY boʻlishi kerak (VITE_ siz —
+ * brauzerga chiqmaydi). Rasm bazada saqlanmaydi: faqat raqam, vaqt va ishonch darajasi.
+ * Kalit Claude'ga uzatishdan OLDIN tekshiriladi — begona odam pullik soʻrov yubora olmaydi.
+ */
+
+import Anthropic from '@anthropic-ai/sdk'
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
+import { z } from 'zod'
+
+/** Vercel funksiyasi tanasi 4.5 MB dan oshmaydi */
+export const MAX_BODY_BYTES = 4_400_000
+const MAX_EVENTS = 50
+const KEY_PATTERN = /^kz_[0-9a-f]{64}$/
+/** Raqam oʻqish — arzon va tez model (foydalanuvchi tanlovi) */
+export const PLATE_MODEL = 'claude-haiku-5-5'
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+type ImageType = (typeof IMAGE_TYPES)[number]
+
+type Env = Record<string, string | undefined>
+type Fetch = (input: string, init: RequestInit) => Promise<Response>
+
+export interface PlateResult {
+  plate: string | null
+  confidence: number
+  vehicleType: 'car' | 'truck' | 'bus' | 'van' | 'moto' | 'other'
+  model: string
+}
+export type PlateReader = (image: { data: string; mediaType: ImageType }) => Promise<PlateResult>
+
+export type CameraErrorCode =
+  | 'NOT_CONFIGURED'
+  | 'AI_NOT_CONFIGURED'
+  | 'KEY_MISSING'
+  | 'CAMERA_KEY_INVALID'
+  | 'CAMERA_INACTIVE'
+  | 'BODY_TOO_LARGE'
+  | 'BODY_INVALID'
+  | 'IMAGE_INVALID'
+  | 'EVENTS_EMPTY'
+  | 'TOO_MANY_EVENTS'
+  | 'EVENT_INVALID'
+  | 'AI_ERROR'
+  | 'UPSTREAM'
+
+const STATUS: Record<CameraErrorCode, number> = {
+  NOT_CONFIGURED: 500,
+  AI_NOT_CONFIGURED: 501,
+  KEY_MISSING: 401,
+  CAMERA_KEY_INVALID: 401,
+  CAMERA_INACTIVE: 403,
+  BODY_TOO_LARGE: 413,
+  BODY_INVALID: 400,
+  IMAGE_INVALID: 400,
+  EVENTS_EMPTY: 400,
+  TOO_MANY_EVENTS: 400,
+  EVENT_INVALID: 400,
+  AI_ERROR: 502,
+  UPSTREAM: 502,
+}
+
+const MESSAGES: Record<CameraErrorCode, string> = {
+  NOT_CONFIGURED: 'Server is not configured (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY).',
+  AI_NOT_CONFIGURED:
+    'Plate reading from images needs ANTHROPIC_API_KEY in the Vercel settings. Send "plate" text instead.',
+  KEY_MISSING: 'Send the camera key: "Authorization: Bearer kz_…" or "X-Kamera-Key: kz_…".',
+  CAMERA_KEY_INVALID: 'Unknown or revoked camera key.',
+  CAMERA_INACTIVE: 'This camera is switched off in the panel.',
+  BODY_TOO_LARGE: `Body is larger than ${MAX_BODY_BYTES} bytes.`,
+  BODY_INVALID:
+    'Body must be JSON (event, array, { "events": [...] } or { "image": "<base64>" }) or an image.',
+  IMAGE_INVALID: 'Image must be JPEG, PNG or WebP.',
+  EVENTS_EMPTY: 'No events in the body.',
+  TOO_MANY_EVENTS: `At most ${MAX_EVENTS} events per request.`,
+  EVENT_INVALID: 'An event is invalid (see "index"; counting from 1).',
+  AI_ERROR: 'Plate reading service is not available right now. Retry later.',
+  UPSTREAM: 'Database is not reachable right now. Retry later.',
+}
+
+export function configFrom(env: Env): { url: string; key: string } | null {
+  const rawUrl = (env.SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? '').trim()
+  const key = (env.SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim()
+  if (!rawUrl || !key || key.startsWith('sb_secret_')) return null
+  try {
+    const url = new URL(rawUrl)
+    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      return null
+    }
+    return { url: url.origin, key }
+  } catch {
+    return null
+  }
+}
+
+export function keyFrom(headers: Headers): string | null {
+  const bearer = /^Bearer\s+(\S+)\s*$/i.exec(headers.get('authorization') ?? '')?.[1]
+  const value = (bearer ?? headers.get('x-kamera-key') ?? '').trim()
+  return value === '' ? null : value
+}
+
+/** "01 a 123 bc" → "01A123BC"; yaroqsiz boʻlsa null */
+export function normalizePlate(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const plate = value.toUpperCase().replace(/[^0-9A-ZА-ЯЁ]/g, '')
+  return /^[0-9A-ZА-ЯЁ]{2,15}$/.test(plate) ? plate : null
+}
+
+export function errorFromDatabase(text: string): { code: CameraErrorCode; index?: number } {
+  const match =
+    /\b(CAMERA_KEY_INVALID|CAMERA_INACTIVE|EVENTS_EMPTY|TOO_MANY_EVENTS|EVENT_INVALID)\b(?:\s+(\d+))?/.exec(
+      text,
+    )
+  if (!match) return { code: 'UPSTREAM' }
+  const code = match[1] as CameraErrorCode
+  return match[2] && code === 'EVENT_INVALID' ? { code, index: Number(match[2]) } : { code }
+}
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  })
+}
+
+function fail(code: CameraErrorCode, extra: Record<string, unknown> = {}): Response {
+  return json(STATUS[code], { ok: false, error: code, message: MESSAGES[code], ...extra })
+}
+
+async function readBytes(request: Request): Promise<Uint8Array | null> {
+  const declared = Number(request.headers.get('content-length') ?? '0')
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return null
+  if (!request.body) return new Uint8Array()
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+  const all = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    all.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return all
+}
+
+function toBase64(bytes: Uint8Array): string {
+  if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64')
+  let binary = ''
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000))
+  }
+  return btoa(binary)
+}
+
+/** Rasmning birinchi baytlaridan turini aniqlaydi */
+export function sniffImage(bytes: Uint8Array): ImageType | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47)
+    return 'image/png'
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp'
+  }
+  return null
+}
+
+const PlateSchema = z.object({
+  plate: z.string().nullable(),
+  confidence: z.number(),
+  vehicle_type: z.enum(['car', 'truck', 'bus', 'van', 'moto', 'other']),
+})
+
+const PLATE_PROMPT = `You read vehicle licence plates at a fuel station in Uzbekistan from a camera snapshot.
+Look at the main vehicle closest to the camera. Uzbek plates look like "01 A 123 BC" (private) or
+"01 123 ABC" (company): a 2-digit region code, then letters and digits.
+Return the plate as uppercase Latin letters and digits only, without spaces or the flag/UZ mark.
+If no plate is visible or you cannot read every character with reasonable certainty, return null for plate.
+confidence is your certainty from 0 to 100 that every character is right.`
+
+/** Claude bilan raqam oʻqiydigan funksiya (ANTHROPIC_API_KEY boʻlsa) */
+export function claudePlateReader(apiKey: string): PlateReader {
+  const client = new Anthropic({ apiKey, timeout: 25_000, maxRetries: 1 })
+  return async ({ data, mediaType }) => {
+    const response = await client.messages.parse({
+      model: PLATE_MODEL,
+      max_tokens: 2048,
+      system: PLATE_PROMPT,
+      output_config: { effort: 'low', format: zodOutputFormat(PlateSchema) },
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
+            { type: 'text', text: 'Read the licence plate of the main vehicle.' },
+          ],
+        },
+      ],
+    })
+    const output = response.stop_reason === 'refusal' ? null : response.parsed_output
+    return {
+      plate: output ? normalizePlate(output.plate) : null,
+      confidence: output ? Math.max(0, Math.min(100, Math.round(output.confidence))) : 0,
+      vehicleType: output?.vehicle_type ?? 'other',
+      model: response.model,
+    }
+  }
+}
+
+interface ImageInput {
+  data: string
+  mediaType: ImageType
+  time?: unknown
+  id?: unknown
+}
+
+/** Tanadan: tayyor yozuvlar yoki oʻqilishi kerak boʻlgan rasm */
+function parseBody(
+  bytes: Uint8Array,
+  contentType: string,
+): { events: unknown[] } | { image: ImageInput } | { error: CameraErrorCode } {
+  if (contentType.startsWith('image/')) {
+    const mediaType = sniffImage(bytes)
+    return mediaType ? { image: { data: toBase64(bytes), mediaType } } : { error: 'IMAGE_INVALID' }
+  }
+  let body: unknown
+  try {
+    body = JSON.parse(new TextDecoder().decode(bytes))
+  } catch {
+    return { error: 'BODY_INVALID' }
+  }
+  if (Array.isArray(body)) return { events: body }
+  if (!body || typeof body !== 'object') return { error: 'BODY_INVALID' }
+  const record = body as Record<string, unknown>
+  if (record.events !== undefined) {
+    return Array.isArray(record.events) ? { events: record.events } : { error: 'BODY_INVALID' }
+  }
+  if (typeof record.image === 'string' && record.plate === undefined) {
+    const data = record.image.replace(/^data:image\/[a-z]+;base64,/i, '').replace(/\s+/g, '')
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return { error: 'IMAGE_INVALID' }
+    let head: Uint8Array
+    try {
+      head = Uint8Array.from(atob(data.slice(0, 24)), (char) => char.charCodeAt(0))
+    } catch {
+      return { error: 'IMAGE_INVALID' }
+    }
+    const mediaType = sniffImage(head)
+    if (!mediaType) return { error: 'IMAGE_INVALID' }
+    return { image: { data, mediaType, time: record.time, id: record.id } }
+  }
+  return { events: [body] }
+}
+
+export interface CameraDeps {
+  fetch: Fetch
+  /** null — ANTHROPIC_API_KEY yoʻq */
+  readPlate: PlateReader | null
+}
+
+export async function handleCamera(
+  request: Request,
+  env: Env,
+  deps: CameraDeps,
+): Promise<Response> {
+  const config = configFrom(env)
+  if (!config) return fail('NOT_CONFIGURED')
+
+  const key = keyFrom(request.headers)
+  if (key === null) return fail('KEY_MISSING')
+  if (!KEY_PATTERN.test(key)) return fail('CAMERA_KEY_INVALID')
+
+  const bytes = await readBytes(request)
+  if (bytes === null) return fail('BODY_TOO_LARGE')
+  const parsed = parseBody(bytes, (request.headers.get('content-type') ?? '').toLowerCase())
+  if ('error' in parsed) return fail(parsed.error)
+
+  const headers: Record<string, string> = {
+    apikey: config.key,
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  }
+  if (config.key.startsWith('eyJ')) headers.Authorization = `Bearer ${config.key}`
+
+  async function rpc(name: string, args: unknown): Promise<Response> {
+    let upstream: Response
+    try {
+      upstream = await deps.fetch(`${config!.url}/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(args),
+      })
+    } catch {
+      return fail('UPSTREAM')
+    }
+    const raw = await upstream.text()
+    if (!upstream.ok) {
+      const { code, index } = errorFromDatabase(raw)
+      return fail(code, index === undefined ? {} : { index })
+    }
+    try {
+      return json(200, JSON.parse(raw))
+    } catch {
+      return fail('UPSTREAM')
+    }
+  }
+
+  let events: unknown[]
+  if ('image' in parsed) {
+    if (!deps.readPlate) return fail('AI_NOT_CONFIGURED')
+    // Avval kalit — keyin pullik oʻqish
+    const check = await rpc('camera_key_check', { p_key: key })
+    if (!check.ok) return check
+    let result: PlateResult
+    try {
+      result = await deps.readPlate({ data: parsed.image.data, mediaType: parsed.image.mediaType })
+    } catch {
+      return fail('AI_ERROR')
+    }
+    if (!result.plate) {
+      return json(200, { ok: true, saved: 0, plate: null, reason: 'NO_PLATE' })
+    }
+    events = [
+      {
+        plate: result.plate,
+        confidence: result.confidence,
+        vehicle_type: result.vehicleType,
+        time: parsed.image.time,
+        id: parsed.image.id,
+        ai: { model: result.model },
+      },
+    ]
+  } else {
+    events = parsed.events
+  }
+  if (events.length === 0) return fail('EVENTS_EMPTY')
+  if (events.length > MAX_EVENTS) return fail('TOO_MANY_EVENTS')
+
+  const response = await rpc('camera_ingest', { p_key: key, p_events: events })
+  if (!response.ok || !('image' in parsed)) return response
+  const body = (await response.json()) as Record<string, unknown>
+  const first = events[0] as { plate: string; confidence: number }
+  return json(200, { ...body, plate: first.plate, confidence: first.confidence })
+}
+
+const USAGE = {
+  ok: true,
+  endpoint: 'POST /api/kamera',
+  auth: 'Authorization: Bearer kz_… (or X-Kamera-Key: kz_…)',
+  body: [
+    `JSON with the plate text: one event, an array or { "events": [...] } — up to ${MAX_EVENTS}`,
+    'or an image (Content-Type: image/jpeg | image/png | image/webp) — the plate is read by AI',
+    'or JSON { "image": "<base64>", "time": "...", "id": "..." }',
+  ],
+  fields: {
+    plate: 'plate text, e.g. 01A123BC (spaces are removed)',
+    time: 'ISO time of the snapshot (default: now)',
+    confidence: '0–100',
+    vehicle_type: 'car | truck | bus | van | moto | other',
+    id: 'camera event id — the same id is saved only once',
+  },
+}
+
+const env = (): Env => (typeof process === 'undefined' ? {} : process.env)
+
+export function GET(): Response {
+  return json(200, USAGE)
+}
+
+export function POST(request: Request): Promise<Response> {
+  const values = env()
+  const apiKey = (values.ANTHROPIC_API_KEY ?? '').trim()
+  return handleCamera(request, values, {
+    fetch: (input, init) => fetch(input, init),
+    readPlate: apiKey ? claudePlateReader(apiKey) : null,
+  })
+}

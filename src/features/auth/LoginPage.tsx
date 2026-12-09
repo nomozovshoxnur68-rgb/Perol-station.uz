@@ -1,4 +1,13 @@
-import { FlaskConical, LoaderCircle, LogIn, ShieldCheck, UserPlus } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  FlaskConical,
+  LoaderCircle,
+  LogIn,
+  Mail,
+  ShieldCheck,
+  UserPlus,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router'
@@ -7,7 +16,7 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { PasswordField, TextField } from '@/components/ui/Field'
+import { PasswordField, SelectField, TextField } from '@/components/ui/Field'
 import { StationIllustration } from '@/features/dashboard/components/StationIllustration'
 import { cn } from '@/lib/cn'
 import type { SupabaseConfigProblem } from '@/lib/supabase-config'
@@ -21,8 +30,27 @@ import {
 import { SplashScreen } from './AuthScreens'
 import { clearIdleLogoutFlag, readIdleLogoutFlag } from './idle'
 import { safeRedirectPath } from './redirect'
-import type { AuthSettings, SignInErrorCode, SignUpErrorCode } from './types'
+import type { AuthSettings, BranchRef, SignInErrorCode, SignUpErrorCode } from './types'
 import { useAuth } from './useAuth'
+
+/** Oxirgi marta tanlangan shoxobcha (keyingi kirishda o'zi tanlanib turadi) */
+const LAST_BRANCH_KEY = 'zapravka.lastBranch'
+
+function readLastBranch(): string {
+  try {
+    return localStorage.getItem(LAST_BRANCH_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function saveLastBranch(id: string) {
+  try {
+    localStorage.setItem(LAST_BRANCH_KEY, id)
+  } catch {
+    // Brauzer saqlashga ruxsat bermasa — muhim emas
+  }
+}
 
 /** Supabase sozlanmagan bo'lsa — nima qilish kerakligini aytadi */
 function ConfigProblem({ problem }: { problem: SupabaseConfigProblem }) {
@@ -134,8 +162,8 @@ function GoogleButton({
 
 /** Tizimga kirish va ro'yxatdan o'tish sahifasi (email + parol yoki Google) */
 export function LoginPage() {
-  const { t } = useTranslation()
-  const { state, signIn, signUp, authSettings } = useAuth()
+  const { t, i18n } = useTranslation()
+  const { state, signIn, signUp, authSettings, loginBranches } = useAuth()
   const [searchParams] = useSearchParams()
   const next = safeRedirectPath(searchParams.get('next'))
 
@@ -155,6 +183,10 @@ export function LoginPage() {
   const [signUpError, setSignUpError] = useState<SignUpErrorCode | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Kirish ikki bosqichda: 1) email; 2) shoxobcha va parol
+  const [step, setStep] = useState<'email' | 'password'>('email')
+  const [branches, setBranches] = useState<BranchRef[] | null>(null)
+  const [branchId, setBranchId] = useState(readLastBranch)
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
@@ -173,10 +205,23 @@ export function LoginPage() {
     void authSettings().then((value) => {
       if (active) setSettings(value)
     })
+    void loginBranches().then((list) => {
+      if (!active) return
+      setBranches(list)
+      // Oxirgi tanlangani ro'yxatda bo'lmasa — asosiy shoxobcha
+      setBranchId((current) =>
+        list.some((branch) => branch.id === current) ? current : (list[0]?.id ?? ''),
+      )
+    })
     return () => {
       active = false
     }
-  }, [configured, authSettings])
+  }, [configured, authSettings, loginBranches])
+
+  // Ikkinchi bosqichga o'tilganda — parolga
+  useEffect(() => {
+    if (step === 'password') passwordRef.current?.focus()
+  }, [step])
 
   if (state.status === 'loading') return <SplashScreen />
   // Sessiya bor (faol yoki muammoli) — himoyalangan qism o'zi hal qiladi
@@ -186,6 +231,7 @@ export function LoginPage() {
 
   function switchMode(target: Mode) {
     setMode(target)
+    setStep('email')
     setFormError(null)
     setSignUpError(null)
     setPasswordError(null)
@@ -195,19 +241,37 @@ export function LoginPage() {
     setConfirmation('')
   }
 
-  async function handleSignIn(event: FormEvent<HTMLFormElement>) {
+  // 1-bosqich: email
+  function handleEmailStep(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextEmailError = validateEmail(email)
-    const nextPasswordError = password ? null : 'required'
     setEmailError(nextEmailError)
-    setPasswordError(nextPasswordError)
     if (nextEmailError) return emailRef.current?.focus()
+    setFormError(null)
+    setStep('password')
+  }
+
+  function backToEmail() {
+    setStep('email')
+    setPassword('')
+    setPasswordError(null)
+    setFormError(null)
+    window.setTimeout(() => emailRef.current?.focus(), 0)
+  }
+
+  // 2-bosqich: shoxobcha va parol
+  async function handleSignIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const nextPasswordError = password ? null : 'required'
+    setPasswordError(nextPasswordError)
     if (nextPasswordError) return passwordRef.current?.focus()
 
+    const chosen = branches && branches.length > 0 ? branchId || branches[0]?.id || null : null
     setSubmitting(true)
     setFormError(null)
-    const error = await signIn(email.trim(), password)
+    const error = await signIn(email.trim(), password, chosen)
     setSubmitting(false)
+    if (!error && chosen) saveLastBranch(chosen)
     if (error) {
       setFormError(error)
       if (error === 'invalidCredentials') {
@@ -216,6 +280,9 @@ export function LoginPage() {
       }
     }
   }
+
+  const branchName = (branch: BranchRef) =>
+    i18n.language.startsWith('ru') ? branch.nameRu || branch.nameUz : branch.nameUz
 
   async function handleSignUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -343,27 +410,28 @@ export function LoginPage() {
                     <Alert tone="info">{t('auth.idle.loggedOut')}</Alert>
                   )}
 
-                  <GoogleButton
-                    settings={settings}
-                    disabled={submitting}
-                    onError={(code) => setFormError(code)}
-                  />
+                  {/* Google — mijozlar uchun; parol bosqichida yashiriladi */}
+                  {!(mode === 'signin' && step === 'password') && (
+                    <>
+                      <GoogleButton
+                        settings={settings}
+                        disabled={submitting}
+                        onError={(code) => setFormError(code)}
+                      />
 
-                  <div
-                    className="flex items-center gap-3 text-xs text-ink-faint"
-                    aria-hidden="true"
-                  >
-                    <span className="h-px flex-1 bg-line" />
-                    {t('auth.or')}
-                    <span className="h-px flex-1 bg-line" />
-                  </div>
+                      <div
+                        className="flex items-center gap-3 text-xs text-ink-faint"
+                        aria-hidden="true"
+                      >
+                        <span className="h-px flex-1 bg-line" />
+                        {t('auth.or')}
+                        <span className="h-px flex-1 bg-line" />
+                      </div>
+                    </>
+                  )}
 
-                  {mode === 'signin' ? (
-                    <form
-                      noValidate
-                      onSubmit={(event) => void handleSignIn(event)}
-                      className="space-y-5"
-                    >
+                  {mode === 'signin' && step === 'email' ? (
+                    <form noValidate onSubmit={handleEmailStep} className="space-y-5">
                       <TextField
                         label={t('auth.email')}
                         type="email"
@@ -378,6 +446,48 @@ export function LoginPage() {
                         error={fieldError(emailError)}
                         disabled={submitting}
                       />
+                      {formError && <Alert tone="error">{t(`auth.errors.${formError}`)}</Alert>}
+                      <Button type="submit" className="w-full">
+                        {t('auth.next')}
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Button>
+                    </form>
+                  ) : mode === 'signin' ? (
+                    <form
+                      noValidate
+                      onSubmit={(event) => void handleSignIn(event)}
+                      className="space-y-5"
+                    >
+                      <div className="flex items-center gap-2 rounded-xl border border-line bg-panel-2 px-3 py-2.5">
+                        <Mail className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+                          {email.trim()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={backToEmail}
+                          disabled={submitting}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-brand hover:underline"
+                        >
+                          <ArrowLeft className="size-3.5" aria-hidden="true" />
+                          {t('auth.changeEmail')}
+                        </button>
+                      </div>
+                      {/* Bir nechta shoxobcha bo'lsa — qaysi biriga kirilishini tanlaydi */}
+                      {branches && branches.length > 1 && (
+                        <SelectField
+                          label={t('auth.branch')}
+                          hint={t('auth.branchHint')}
+                          name="branch"
+                          value={branchId}
+                          onChange={(event) => setBranchId(event.target.value)}
+                          options={branches.map((branch) => ({
+                            value: branch.id,
+                            label: branchName(branch),
+                          }))}
+                          disabled={submitting}
+                        />
+                      )}
                       <PasswordField
                         label={t('auth.password')}
                         name="password"

@@ -5,11 +5,12 @@ import {
 } from '@supabase/supabase-js'
 import { toAppError } from '@/lib/errors'
 import type { AppSupabaseClient } from '@/lib/supabase'
-import type { ProfileRow } from '@/types/database'
+import type { BranchJson, ProfileRow } from '@/types/database'
 import { parsePermissions } from './permissions'
 import type {
   AuthGateway,
   AuthSettings,
+  BranchRef,
   Customer,
   MfaGateway,
   Profile,
@@ -58,6 +59,16 @@ function mapSignUpError(error: AuthError): SignUpErrorCode {
     return 'rateLimited'
   }
   return 'unknown'
+}
+
+/** Bazadagi shoxobcha (login_branches / my_branches) → ilovadagi ko'rinish */
+export function mapBranch(row: BranchJson): BranchRef {
+  return {
+    id: row.id,
+    nameUz: row.name_uz,
+    nameRu: row.name_ru || row.name_uz,
+    isMain: row.is_main,
+  }
 }
 
 export const CUSTOMER_COLUMNS = 'id, email, full_name, phone'
@@ -175,6 +186,9 @@ export function createSupabaseGateway(
 ): AuthGateway {
   // Auth sozlamalari bir marta o'qiladi (xato bo'lsa — keyingi safar qayta)
   let settings: Promise<AuthSettings> | null = null
+  // Kirishda tanlangan shoxobcha saqlanguncha profil (va ma'lumotlar) yuklanmaydi —
+  // aks holda sahifa bir lahza oldingi shoxobchani ko'rsatib qo'yardi
+  let branchReady: Promise<void> = Promise.resolve()
 
   return {
     mfa: createSupabaseMfa(client),
@@ -201,13 +215,45 @@ export function createSupabaseGateway(
       return () => data.subscription.unsubscribe()
     },
 
-    async signIn(email, password) {
+    async signIn(email, password, branchId) {
+      let markReady: (() => void) | undefined
+      if (branchId) {
+        branchReady = new Promise<void>((resolve) => {
+          markReady = resolve
+        })
+      }
       try {
         const { error } = await client.auth.signInWithPassword({ email, password })
-        return error ? mapSignInError(error) : null
+        if (error) return mapSignInError(error)
+        if (branchId) {
+          const selected = await client.rpc('select_branch', { p_branch: branchId })
+          if (selected.error && /BRANCH_FORBIDDEN/.test(selected.error.message)) {
+            await client.auth.signOut({ scope: 'local' })
+            return 'branchForbidden'
+          }
+          // Boshqa xato (masalan, baza hali yangilanmagan) — kirishni to'xtatmaymiz
+        }
+        return null
       } catch {
         return 'network'
+      } finally {
+        markReady?.()
       }
+    },
+
+    async loginBranches() {
+      try {
+        const { data, error } = await client.rpc('login_branches')
+        if (error || !Array.isArray(data)) return []
+        return data.map(mapBranch)
+      } catch {
+        return []
+      }
+    },
+
+    async selectBranch(branchId) {
+      const { error } = await client.rpc('select_branch', { p_branch: branchId })
+      if (error) throw toAppError(error)
     },
 
     async signOut() {
@@ -282,6 +328,7 @@ export function createSupabaseGateway(
     },
 
     async fetchProfile(userId) {
+      await branchReady
       const { data, error } = await client
         .from('profiles')
         .select(PROFILE_COLUMNS)
@@ -293,10 +340,16 @@ export function createSupabaseGateway(
       if (!profile.isActive) return profile
       // Haqiqiy ruxsatlar (admin panelda berilgan). Baza hali yangilanmagan bo'lsa —
       // rolning boshlang'ich ruxsatlari bilan davom etamiz (asosiy himoya baribir RLS'da).
-      const permissions = await client.rpc('my_permissions')
+      const [permissions, branches] = await Promise.all([
+        client.rpc('my_permissions'),
+        client.rpc('my_branches'),
+      ])
+      const branchRows = !branches.error && Array.isArray(branches.data) ? branches.data : []
       return {
         ...profile,
         permissions: parsePermissions(permissions.error ? null : permissions.data, profile.role),
+        branches: branchRows.map(mapBranch),
+        branchId: branchRows.find((row) => row.current)?.id ?? null,
       }
     },
   }

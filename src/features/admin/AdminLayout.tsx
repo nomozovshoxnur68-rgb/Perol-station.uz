@@ -33,6 +33,7 @@ import { initial } from './toast'
 import { setThemePref, useResolvedTheme, useThemePref, type ThemePref } from '@/lib/theme'
 import { setPref, useAdminPrefs } from './prefs'
 import { ADMIN_KEYS, useAdminUsers } from './queries'
+import { BranchSwitcher } from '@/components/layout/BranchSwitcher'
 
 const THEMES: readonly { value: ThemePref; icon: typeof Sun }[] = [
   { value: 'light', icon: Sun },
@@ -285,6 +286,7 @@ export function AdminLayout() {
             </button>
             <span className="topbar-sep" aria-hidden="true" />
             <div className="topbar-title">{title}</div>
+            <BranchSwitcher size="sm" className="min-w-0" />
             <button
               type="button"
               className="btn btn-sm"

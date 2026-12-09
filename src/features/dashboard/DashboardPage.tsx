@@ -10,6 +10,7 @@ import { addDays, dateFromKey, toDateKey } from '@/lib/dates'
 import { formatNumber, formatQuantity, formatUnit, type FuelUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { percentChange } from './calc'
+import { BranchesCompareCard } from './components/BranchesCompareCard'
 import { CashSummaryCard } from './components/CashSummaryCard'
 import { CurrentShiftCard } from './components/CurrentShiftCard'
 import { DailyStatsCard } from './components/DailyStatsCard'
@@ -113,6 +114,8 @@ export function DashboardPage() {
       <WelcomeBanner />
 
       <MobileShortcuts className="lg:hidden" />
+
+      <BranchesCompareCard />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard

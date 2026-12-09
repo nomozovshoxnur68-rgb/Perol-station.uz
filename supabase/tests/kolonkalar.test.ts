@@ -66,7 +66,8 @@ beforeAll(async () => {
   )
   methaneId = fuel.rows[0]?.id ?? ''
   const branch = await db.query<{ id: string }>(
-    `insert into public.branches (name_uz, is_main) values ('Asosiy', true) returning id`,
+    // Asosiy shoxobcha bazada avtomatik yaratilgan
+    `select id from public.branches where is_main`,
   )
   branchId = branch.rows[0]?.id ?? ''
   await db.query(

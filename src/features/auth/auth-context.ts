@@ -2,6 +2,7 @@ import { createContext } from 'react'
 import type { SupabaseConfigProblem } from '@/lib/supabase-config'
 import type {
   AuthSettings,
+  BranchRef,
   Customer,
   LoginEventKind,
   MfaGateway,
@@ -27,7 +28,12 @@ export type AuthState =
 
 export interface AuthContextValue {
   state: AuthState
-  signIn(email: string, password: string): Promise<SignInErrorCode | null>
+  /** branchId — kirishda tanlangan shoxobcha (bo'lmasa — oxirgi tanlangani yoki birinchisi) */
+  signIn(email: string, password: string, branchId?: string | null): Promise<SignInErrorCode | null>
+  /** Kirish sahifasidagi shoxobchalar ro'yxati */
+  loginBranches(): Promise<BranchRef[]>
+  /** Boshqa shoxobchaga o'tish: keshdagi hamma ma'lumot tozalanib, yangisi yuklanadi */
+  switchBranch(branchId: string): Promise<void>
   /** Saytda yangi (mijoz) akkaunt ochish */
   signUp(input: SignUpInput): Promise<SignUpResult>
   /** Google orqali kirish (brauzer Google sahifasiga o'tadi) */

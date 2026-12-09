@@ -353,6 +353,29 @@ type CreatedByRelationship<T extends string> = {
 export type Database = {
   public: {
     Tables: {
+      /** Xodim qaysi shoxobchada ishlaydi (yozish — admin_set_user_branches orqali) */
+      branch_staff: {
+        Row: { branch_id: string; user_id: string; created_by: string | null; created_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      /** AI ga berilgan savollar (o'qish va o'chirish; yozish — /api/ai orqali) */
+      ai_questions: {
+        Row: {
+          id: string
+          branch_id: string
+          user_id: string | null
+          question: string
+          answer: string
+          lang: 'uz' | 'ru'
+          model: string
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       profiles: {
         Row: ProfileRow
         Insert: never
@@ -512,6 +535,26 @@ export type Database = {
         Args: Record<string, never>
         Returns: Record<string, Partial<Record<'view' | 'create' | 'edit' | 'delete', boolean>>>
       }
+      login_branches: {
+        Args: Record<string, never>
+        Returns: BranchJson[]
+      }
+      my_branches: {
+        Args: Record<string, never>
+        Returns: (BranchJson & { current: boolean })[]
+      }
+      select_branch: {
+        Args: { p_branch: string }
+        Returns: string | null
+      }
+      admin_set_user_branches: {
+        Args: { p_user: string; p_branches: string[] }
+        Returns: undefined
+      }
+      branches_overview: {
+        Args: { p_from: string; p_to: string }
+        Returns: BranchOverviewJson[]
+      }
       daily_finance: {
         Args: { p_from: string; p_to: string }
         Returns: DailyFinanceJson
@@ -528,4 +571,27 @@ export type Database = {
     Enums: Enums
     CompositeTypes: { [_ in never]: never }
   }
+}
+
+/** Shoxobcha (login_branches / my_branches) */
+export interface BranchJson {
+  id: string
+  name_uz: string
+  name_ru: string
+  is_main: boolean
+}
+
+/** Shoxobchalarni solishtirish (branches_overview) */
+export interface BranchOverviewJson extends BranchJson {
+  vehicles: number
+  fuel_total: number
+  income_total: number
+  expense_total: number
+  /** null — tannarxi noma'lum yoqilg'i bor (yetkazib berish narxi kiritilmagan) */
+  profit: number | null
+  staff: number
+  open_alerts: number
+  critical_alerts: number
+  last_sale_at: string | null
+  days: { day: string; total: number }[]
 }

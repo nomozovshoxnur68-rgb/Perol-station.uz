@@ -105,6 +105,12 @@ export const AdminSettingsPage = lazy(() =>
 )
 
 /** Qo'shish / o'zgartirish / o'chirish bo'limlari (xodimlar, smenalar, sotuvlar, moliya...) */
+export const AdminDevicesPage = lazy(() =>
+  import('@/features/admin/AdminDevicesPage').then((module) => ({
+    default: module.AdminDevicesPage,
+  })),
+)
+
 export const AdminResourcePage = lazy(() =>
   import('@/features/admin/AdminResourcePage').then((module) => ({
     default: module.AdminResourcePage,
@@ -169,4 +175,7 @@ export const CustomerLocationsPage = lazy(() =>
   import('@/features/customer/CustomerLocationsPage').then((module) => ({
     default: module.CustomerLocationsPage,
   })),
+)
+export const AiPage = lazy(() =>
+  import('@/features/ai/AiPage').then((module) => ({ default: module.AiPage })),
 )

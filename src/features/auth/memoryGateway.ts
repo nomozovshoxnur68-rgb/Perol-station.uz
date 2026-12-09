@@ -1,6 +1,8 @@
+import { AppError } from '@/lib/errors'
 import type {
   AuthGateway,
   AuthSettings,
+  BranchRef,
   Customer,
   LoginEventKind,
   MfaGateway,
@@ -26,6 +28,10 @@ interface MemoryGatewayOptions {
   mfa?: { enrolled: boolean; code: string }
   /** Kirishlar tarixiga yozilgan hodisalar shu ro'yxatga qo'shiladi (testlar tekshiradi) */
   events?: LoginEventKind[]
+  /** Shoxobchalar (berilmasa — yo'q: kirish sahifasida tanlash ko'rinmaydi) */
+  branches?: BranchRef[]
+  /** Xodim → kira oladigan shoxobchalari (admin va ega — hammasi; berilmagan xodim — hammasi) */
+  branchAccess?: Record<string, string[]>
 }
 
 const MEMORY_FACTOR = 'memory-factor'
@@ -77,6 +83,8 @@ export function createMemoryGateway({
   initialUserId = null,
   mfa: mfaOptions,
   events,
+  branches = [],
+  branchAccess = {},
 }: MemoryGatewayOptions): AuthGateway {
   const customers = [...initialCustomers]
   const allPasswords = passwords ? { ...passwords } : undefined
@@ -84,6 +92,16 @@ export function createMemoryGateway({
   const session = { verified: false }
   const listeners = new Set<(userId: string | null) => void>()
   const emit = () => listeners.forEach((listener) => listener(currentUserId))
+  const chosenBranch = new Map<string, string>()
+
+  /** Bu xodim kira oladigan shoxobchalar */
+  function allowedBranches(userId: string): BranchRef[] {
+    const profile = profiles.find((candidate) => candidate.id === userId)
+    if (!profile || !profile.isActive) return []
+    const access = branchAccess[userId]
+    if (profile.role === 'admin' || profile.role === 'owner' || !access) return branches
+    return branches.filter((branch) => access.includes(branch.id))
+  }
 
   return {
     mfa: createMemoryMfa(mfaOptions, session),
@@ -103,7 +121,7 @@ export function createMemoryGateway({
       }
     },
 
-    async signIn(email, password) {
+    async signIn(email, password, branchId) {
       const normalized = email.trim().toLowerCase()
       const account = allPasswords
         ? [...profiles, ...customers].find((candidate) => candidate.email === normalized)
@@ -112,10 +130,30 @@ export function createMemoryGateway({
       if (allPasswords && allPasswords[account.email ?? ''] !== password) {
         return 'invalidCredentials'
       }
+      if (branchId) {
+        const isStaff = profiles.some((profile) => profile.id === account.id && profile.isActive)
+        if (isStaff) {
+          if (!allowedBranches(account.id).some((branch) => branch.id === branchId)) {
+            return 'branchForbidden'
+          }
+          chosenBranch.set(account.id, branchId)
+        }
+      }
       currentUserId = account.id
       session.verified = false
       emit()
       return null
+    },
+
+    async loginBranches() {
+      return branches
+    },
+
+    async selectBranch(branchId) {
+      if (!currentUserId || !allowedBranches(currentUserId).some((item) => item.id === branchId)) {
+        throw new AppError('branchForbidden')
+      }
+      chosenBranch.set(currentUserId, branchId)
     },
 
     async signUp({ email, password, fullName }) {
@@ -157,7 +195,13 @@ export function createMemoryGateway({
     },
 
     async fetchProfile(userId) {
-      return profiles.find((profile) => profile.id === userId) ?? null
+      const profile = profiles.find((candidate) => candidate.id === userId)
+      if (!profile) return null
+      if (branches.length === 0) return profile
+      const allowed = allowedBranches(userId)
+      const chosen = chosenBranch.get(userId)
+      const current = allowed.find((branch) => branch.id === chosen) ?? allowed[0]
+      return { ...profile, branches: allowed, branchId: current?.id ?? null }
     },
   }
 }

@@ -1,0 +1,556 @@
+/* AI nazorat sahifasi (panel ko'rinishi ichida, .adm uslublari ustiga) */
+
+.adm .ai-page .neg {
+  color: var(--bad);
+}
+.adm .ai-page .pos {
+  color: var(--ok);
+}
+.adm .ai-page .stat-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm .ai-page .stat-value > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--muted);
+}
+.adm .ai-page .stat-value.neg > svg {
+  color: var(--bad);
+}
+
+/* Holat qatori: hammasi joyida / muammo bor */
+.adm .ai-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.adm .ai-status > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.adm .ai-status > div {
+  display: grid;
+  gap: 2px;
+}
+.adm .ai-status.ok {
+  border-color: color-mix(in srgb, var(--ok) 30%, var(--line));
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .ai-status.warn {
+  border-color: color-mix(in srgb, var(--warn) 30%, var(--line));
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.adm .ai-status.bad {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.adm .ai-status .muted {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* Ikki ustun: chapda xulosa va ogohlantirishlar, o'ngda raqamlar */
+.adm .ai-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.adm .ai-col {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.adm .ai-layout .card,
+.adm .ai-cams .card {
+  margin: 0;
+}
+.adm .ai-page .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm .ai-page .section-title > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--c2);
+}
+.adm .ai-page .section-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Claude xulosasi */
+.adm .ai-summary {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--c2) 9%, transparent), transparent 60%),
+    var(--card);
+  border-color: color-mix(in srgb, var(--c2) 28%, var(--line));
+}
+.adm .ai-summary-title {
+  margin: 4px 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.adm .ai-summary-text {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+.adm .ai-points {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* Ogohlantirishlar */
+.adm .ai-alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.adm .ai-alert {
+  --tone: var(--info);
+  --tone-bg: var(--info-bg);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone);
+  border-radius: 10px;
+  background: var(--card);
+}
+.adm .ai-alert.warn {
+  --tone: var(--warn);
+  --tone-bg: var(--warn-bg);
+}
+.adm .ai-alert.critical {
+  --tone: var(--bad);
+  --tone-bg: var(--bad-bg);
+}
+.adm .ai-alert.resolved {
+  --tone: var(--ok);
+  --tone-bg: var(--ok-bg);
+  opacity: 0.85;
+}
+.adm .ai-alert-ico {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+.adm .ai-alert-ico svg {
+  width: 17px;
+  height: 17px;
+}
+.adm .ai-alert-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.adm .ai-alert-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adm .ai-alert-head strong {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.adm .ai-alert-body {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.adm .ai-explain {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c2) 8%, var(--card-2));
+  border: 1px solid color-mix(in srgb, var(--c2) 22%, var(--line));
+}
+.adm .ai-explain svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--c2);
+}
+.adm .ai-explain p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.adm .ai-alert-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.adm .ai-alert-foot .btn {
+  margin-left: auto;
+}
+.adm .ai-acked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+}
+.adm .ai-acked svg {
+  width: 14px;
+  height: 14px;
+}
+.adm .ai-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 12px;
+  text-align: center;
+}
+.adm .ai-empty svg {
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+}
+.adm .ai-empty p {
+  margin: 0;
+}
+
+/* Foyda hisobi */
+.adm .ai-ledger {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.adm .ai-ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.adm .ai-ledger dt {
+  color: var(--ink-2);
+}
+.adm .ai-ledger dd {
+  margin: 0;
+  text-align: right;
+}
+.adm .ai-ledger .ai-ledger-total {
+  border-bottom: 0;
+  padding-top: 10px;
+  font-size: 16px;
+}
+.adm .ai-ledger .ai-ledger-total dt {
+  color: var(--ink);
+  font-weight: 650;
+}
+.adm .ai-ledger .ai-ledger-prev {
+  border-bottom: 0;
+  padding-top: 0;
+  font-size: 12.5px;
+}
+.adm .ai-ledger .ai-ledger-prev dt,
+.adm .ai-ledger .ai-ledger-prev dd {
+  color: var(--muted);
+}
+
+/* Kolonkalar: bosim va hajm */
+.adm .ai-pumps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.adm .ai-pumps > li {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.adm .ai-pumps > li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.adm .ai-pump-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm .ai-pump-head svg {
+  width: 16px;
+  height: 16px;
+  color: var(--c1);
+}
+.adm .ai-pump-head .badge {
+  margin-left: auto;
+}
+.adm .ai-pump-pressure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+/* Mashinalar */
+.adm .ai-cars-head .btn-row {
+  flex-wrap: wrap;
+}
+.adm .ai-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.adm .ai-search svg {
+  position: absolute;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.adm .ai-search .field {
+  padding-left: 32px;
+  width: 190px;
+}
+.adm .ai-plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1.5px solid #0b1226;
+  border-radius: 5px;
+  background: #fff;
+  color: #0b1226;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.adm .ai-plate:hover,
+.adm .ai-plate:focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 1px;
+}
+.adm .ai-note {
+  margin: 12px 0 0;
+}
+
+/* Kameralar */
+.adm .ai-cam-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.adm .ai-cam-intro svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+}
+.adm .ai-cams {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+  gap: 18px;
+  align-items: start;
+}
+.adm .ai-cam-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.adm .ai-cam {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.adm .ai-cam > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--c2);
+}
+.adm .ai-cam > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.adm .ai-cam:hover {
+  background: var(--card-2);
+}
+.adm .ai-cam.active {
+  border-color: var(--c2);
+  box-shadow: 0 0 0 1px var(--c2) inset;
+}
+.adm .ai-cam-image {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px dashed color-mix(in srgb, var(--c2) 40%, var(--line));
+  border-radius: 10px;
+}
+.adm .ai-cam-image > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--c2);
+}
+.adm .ai-cam-image p {
+  margin: 4px 0 0;
+}
+.adm .ai-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .adm .ai-layout,
+  .adm .ai-cams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .adm .ai-search .field {
+    width: 100%;
+  }
+  .adm .ai-search {
+    flex: 1 1 100%;
+  }
+  .adm .ai-alert {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .ai-alert-ico {
+    display: none;
+  }
+}
+
+/* ── AI ga savol ── */
+.adm .ai-ask {
+  display: grid;
+  gap: 14px;
+  max-width: 860px;
+}
+.adm .ai-ask-form {
+  display: grid;
+  gap: 10px;
+}
+.adm .ai-ask-form .section-title {
+  margin: 0;
+}
+.adm .ai-ask-form p {
+  margin: 0;
+}
+.adm .ai-ask-form textarea {
+  min-height: 84px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.5;
+}
+.adm .ai-ask-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm .ai-chip {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.adm .ai-chip:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.adm .ai-chip:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.adm .ai-ask-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.adm .ai-ask-list {
+  display: grid;
+  gap: 10px;
+}
+.adm .ai-qa {
+  display: grid;
+  gap: 8px;
+}
+.adm .ai-q {
+  font-weight: 650;
+  color: var(--ink);
+}
+.adm .ai-a {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.adm .ai-qa.pending .ai-a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm .ai-qa.pending .ai-a svg {
+  width: 15px;
+  height: 15px;
+}
+.adm .ai-qa-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

@@ -25,6 +25,7 @@ import { cn } from '@/lib/cn'
 import { useResolvedTheme } from '@/lib/theme'
 import './panels.css'
 import { PANEL_KEYS as QUERY_KEYS, refreshPanelData } from './queries'
+import { BranchSwitcher } from '@/components/layout/BranchSwitcher'
 
 function panelFromPath(pathname: string): PanelKey {
   return PANEL_KEYS.find((key) => pathname.startsWith(getNavItem(key).path)) ?? 'kassa'
@@ -171,6 +172,7 @@ export function PanelLayout() {
             </button>
             <span className="topbar-sep" aria-hidden="true" />
             <div className="topbar-title">{title}</div>
+            <BranchSwitcher size="sm" className="min-w-0" />
             <button
               type="button"
               className="btn btn-sm"

@@ -2173,3 +2173,47 @@ textarea.field {
   align-items: center;
   gap: 4px;
 }
+
+/* ── shoxobcha tanlash (xodimni biriktirish) ── */
+.pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.pick svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.pick:has(input:checked) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.pick:has(input:checked) svg {
+  color: currentColor;
+}
+.pick input {
+  margin: 0;
+}
+.pick:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+.staff-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
