@@ -84,7 +84,7 @@ export function BottomNav() {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const closeQuick = useCallback(() => setQuickOpen(false), [])
   // Faqat foydalanuvchi roliga ruxsat berilgan bo'limlar
-  const { groups, primary, more, isAdmin } = useNavItems()
+  const { groups, primary, more, showAdmin } = useNavItems()
   const quickActions = useQuickActions()
   const profile = useCurrentProfile()
   const { signOut, pending, error } = useSignOut()
@@ -187,7 +187,7 @@ export function BottomNav() {
             <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
           </Link>
 
-          {isAdmin && (
+          {showAdmin && (
             <Link
               to={ADMIN_PATH}
               onClick={closeMenu}

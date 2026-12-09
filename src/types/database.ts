@@ -263,6 +263,8 @@ export type RolePermissionRow = {
   can_create: boolean
   can_edit: boolean
   can_delete: boolean
+  /** Bo'lim admin panelda ko'rinadimi (admin boshqa xodimga beradi) */
+  can_admin: boolean
   updated_at: string
 }
 
@@ -275,6 +277,7 @@ export type UserPermissionRow = {
   can_create: boolean | null
   can_edit: boolean | null
   can_delete: boolean | null
+  can_admin: boolean | null
   updated_at: string
 }
 
@@ -404,7 +407,10 @@ export type Database = {
         Row: RolePermissionRow
         Insert: Omit<RolePermissionRow, 'id' | 'updated_at'>
         Update: Partial<
-          Pick<RolePermissionRow, 'can_view' | 'can_create' | 'can_edit' | 'can_delete'>
+          Pick<
+            RolePermissionRow,
+            'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_admin'
+          >
         >
         Relationships: []
       }
@@ -412,7 +418,10 @@ export type Database = {
         Row: UserPermissionRow
         Insert: Omit<UserPermissionRow, 'id' | 'updated_at'>
         Update: Partial<
-          Pick<UserPermissionRow, 'can_view' | 'can_create' | 'can_edit' | 'can_delete'>
+          Pick<
+            UserPermissionRow,
+            'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_admin'
+          >
         >
         Relationships: []
       }

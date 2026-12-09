@@ -14,7 +14,7 @@ import { navItemClass } from './nav-styles'
  */
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation()
-  const { groups, isAdmin } = useNavItems()
+  const { groups, showAdmin } = useNavItems()
 
   return (
     <aside
@@ -66,7 +66,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
           </div>
         ))}
 
-        {isAdmin && (
+        {showAdmin && (
           <Link
             to={ADMIN_PATH}
             title={collapsed ? t('admin.title') : undefined}

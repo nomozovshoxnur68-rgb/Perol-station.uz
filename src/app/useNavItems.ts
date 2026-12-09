@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { canOpenAdmin } from '@/features/admin/admin-nav'
 import { canAccess } from '@/features/auth/permissions'
 import { useAuth } from '@/features/auth/useAuth'
 import {
@@ -36,7 +37,8 @@ export function useNavItems() {
       groups,
       primary,
       more: items.filter((item) => !primary.includes(item)),
-      isAdmin: profile?.role === 'admin',
+      // Admin panelga havola: admin yoki admin bo'lim bergan xodim
+      showAdmin: profile ? canOpenAdmin(profile) : false,
     }
     // Rol yoki alohida ruxsatlar o'zgarsa (profil qayta o'qilganda) — menyu ham yangilanadi
   }, [profile])

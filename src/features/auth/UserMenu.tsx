@@ -5,6 +5,7 @@ import { ADMIN_PATH, getNavItem } from '@/app/navigation'
 import { Alert } from '@/components/ui/Alert'
 import { Popover } from '@/components/ui/Popover'
 import { cn } from '@/lib/cn'
+import { canOpenAdmin } from '@/features/admin/admin-nav'
 import { useCurrentProfile } from './useAuth'
 import { UserAvatar } from './UserAvatar'
 import { useSignOut } from './useSignOut'
@@ -95,7 +96,7 @@ export function UserMenu() {
             </div>
           </div>
           <div className="pt-1.5">
-            {profile.role === 'admin' && (
+            {canOpenAdmin(profile) && (
               <Link
                 to={ADMIN_PATH}
                 onClick={close}

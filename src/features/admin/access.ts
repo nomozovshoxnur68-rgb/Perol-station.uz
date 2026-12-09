@@ -40,7 +40,7 @@ function emptySet(): PermissionSet {
   return Object.fromEntries(
     PERMISSION_MODULES.map((module) => [
       module,
-      { view: false, create: false, edit: false, delete: false },
+      { view: false, create: false, edit: false, delete: false, admin: false },
     ]),
   ) as PermissionSet
 }
@@ -64,7 +64,7 @@ function useDemo(): boolean {
 async function fetchRoleMatrix(): Promise<RoleMatrix> {
   const { data, error } = await requireClient()
     .from('role_permissions')
-    .select('role, module, can_view, can_create, can_edit, can_delete')
+    .select('role, module, can_view, can_create, can_edit, can_delete, can_admin')
   if (error) throw toAppError(error)
   const matrix = Object.fromEntries(
     CONFIGURABLE_ROLES.map((role) => [role, emptySet()]),
@@ -76,6 +76,8 @@ async function fetchRoleMatrix(): Promise<RoleMatrix> {
       create: row.can_create,
       edit: row.can_edit,
       delete: row.can_delete,
+      // Bazada hali yo'q bo'lsa (yangi migratsiya qo'llanmagan) — yo'q deb olamiz
+      admin: row.can_admin === true,
     }
   }
   return matrix
@@ -100,7 +102,7 @@ export interface RoleCellChange {
 /** Ko'rishsiz boshqa amal bo'lmaydi; ko'rish olib tashlansa — hammasi olib tashlanadi */
 export function normalizeFlags(flags: PermFlags, changed: PermAction): PermFlags {
   if (changed === 'view' && !flags.view) {
-    return { view: false, create: false, edit: false, delete: false }
+    return { view: false, create: false, edit: false, delete: false, admin: false }
   }
   if (changed !== 'view' && flags[changed]) return { ...flags, view: true }
   return flags
@@ -120,6 +122,7 @@ export function useSaveRoleCell() {
           can_create: flags.create,
           can_edit: flags.edit,
           can_delete: flags.delete,
+          can_admin: flags.admin,
         },
         { onConflict: 'role,module' },
       )
@@ -142,7 +145,7 @@ export function useSaveRoleCell() {
 async function fetchUserOverrides(userId: string): Promise<UserOverrides> {
   const { data, error } = await requireClient()
     .from('user_permissions')
-    .select('module, can_view, can_create, can_edit, can_delete')
+    .select('module, can_view, can_create, can_edit, can_delete, can_admin')
     .eq('user_id', userId)
   if (error) throw toAppError(error)
   const result: UserOverrides = {}
@@ -153,6 +156,7 @@ async function fetchUserOverrides(userId: string): Promise<UserOverrides> {
       create: row.can_create,
       edit: row.can_edit,
       delete: row.can_delete,
+      admin: row.can_admin ?? null,
     }
   }
   return result
@@ -202,6 +206,7 @@ export function useSaveUserOverride() {
           can_create: override.create,
           can_edit: override.edit,
           can_delete: override.delete,
+          can_admin: override.admin,
         },
         { onConflict: 'user_id,module' },
       )

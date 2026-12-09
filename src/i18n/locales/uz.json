@@ -65,7 +65,8 @@
     },
     "kassa": "Kassir paneli",
     "terminal": "Terminal",
-    "rahbar": "Rahbar paneli"
+    "rahbar": "Rahbar paneli",
+    "kolonka": "Kolonkalar"
   },
   "navShort": {
     "dashboard": "Asosiy",
@@ -81,7 +82,8 @@
     "settings": "Sozlamalar",
     "kassa": "Kassir",
     "terminal": "Terminal",
-    "rahbar": "Rahbar"
+    "rahbar": "Rahbar",
+    "kolonka": "Kolonka"
   },
   "header": {
     "search": "Qidiruv",
@@ -1366,7 +1368,8 @@
         "view": "Koʻrish",
         "create": "Qoʻshish",
         "edit": "Oʻzgartirish",
-        "delete": "Oʻchirish"
+        "delete": "Oʻchirish",
+        "admin": "Admin panelda"
       },
       "modules": {
         "dashboard": "Bosh sahifa",
@@ -1382,7 +1385,10 @@
         "audit": "Oʻzgarishlar jurnali",
         "kassa": "Kassir paneli (kunlik sotuv)",
         "terminal": "Terminal toʻlovlari",
-        "rahbar": "Rahbar paneli"
+        "rahbar": "Rahbar paneli",
+        "branches": "Filiallar",
+        "customers": "Mijozlar",
+        "kolonka": "Kolonkalar"
       },
       "hints": {
         "dashboard": "Bugungi koʻrsatkichlar",
@@ -1398,9 +1404,14 @@
         "audit": "Kim nimani oʻzgartirgani",
         "kassa": "Kunlik sotuvni kiritish — faqat kassir va ega",
         "terminal": "Karta va QR toʻlovlari, Z-hisobot — faqat kassir va ega",
-        "rahbar": "Partiyalar, foyda, tuzatishlar — faqat ega"
+        "rahbar": "Partiyalar, foyda, tuzatishlar — faqat ega",
+        "branches": "Filiallar, manzillar, yoqilgʻi narxi va bosimi",
+        "customers": "Mijozlar roʻyxati va ularning mashina raqamlari",
+        "kolonka": "Kolonkalar va ularning maʼlumotlari — faqat kassir, ega va operator. Maʼlumot kiritish uchun kolonkaga biriktirilishi ham kerak"
       },
-      "panelLocked": "Bu rol uchun yopiq — faqat kassir va ega (Rahbar: faqat ega)"
+      "panelLocked": "Bu rol uchun yopiq — Kassa: kassir va ega; Terminal: kassir, ega, buxgalter; Rahbar: ega; Kolonkalar: kassir, ega, operator",
+      "adminOpens": "Admin panelda ochiladi: {{pages}}",
+      "adminNote": "“Admin panelda” belgisi — shu boʻlim admin panelda shu rolga ham ochiladi (masalan, kassirga “Kassa”). Xavfsizlik, Rollar, Foydalanuvchilar va Tizim faqat sizda qoladi. Ichida nima qila olishi Koʻrish/Qoʻshish/Oʻzgartirish/Oʻchirish belgilariga bogʻliq."
     },
     "accounts": {
       "title": "Akkaunt",
@@ -1682,6 +1693,11 @@
       "toStaffBody": "Akkaunt Foydalanuvchilar boʻlimiga “Tasdiqlanmagan” boʻlib oʻtadi — u yerda rol tanlab, faol qiling. Uning mashina raqamlari oʻchiriladi.",
       "madeStaff": "Xodimlar roʻyxatiga oʻtkazildi — Foydalanuvchilar boʻlimida rol bering",
       "howVisits": "Tashriflar mashina raqami yozilgan sotuvlardan hisoblanadi (Sotuvlar boʻlimi yoki kameralar). Kassir faqat kunlik jami summani kiritsa, tashrif sanalmaydi. Mijoz raqamini qoʻshgach, oldingi tashriflari ham koʻrinadi."
+    },
+    "delegate": {
+      "title": "Sizga berilgan boʻlimlar",
+      "forbidden": "Sizga admin paneldan hali hech qaysi boʻlim berilmagan. Administratorga murojaat qiling.",
+      "who": "{{role}} · berilgan boʻlimlar"
     }
   },
   "finance": {
@@ -2115,7 +2131,9 @@
       "recent": "Soʻnggi tashriflar",
       "noVisits": "Hali tashrif yoʻq. Mashina raqamingiz yozilgan har bir quyish shu yerda chiqadi.",
       "nowAt": "Hozir",
-      "allPrices": "Barcha narxlar"
+      "allPrices": "Barcha narxlar",
+      "ctaPrices": "Narxlarni koʻrish",
+      "ctaLocations": "Manzilni topish"
     },
     "plates": {
       "title": "Mening mashinalarim",
@@ -2160,6 +2178,134 @@
       "phone": "Telefon (ixtiyoriy)",
       "phoneHint": "Masalan: +998 90 123 45 67",
       "saved": "Saqlandi"
+    },
+    "site": {
+      "tagline": "Yoqilgʻi quyish shoxobchasi",
+      "about": "Yoqilgʻi narxi, bosim va ish vaqti — shu yerda doim yangilanib turadi.",
+      "sections": "Boʻlimlar",
+      "contact": "Aloqa",
+      "footerNav": "Sayt boʻlimlari",
+      "rights": "Barcha huquqlar himoyalangan"
+    }
+  },
+  "kolonka": {
+    "sub": "Har bir kolonka: yoqilgʻi turi, sotilgan hajm, bosim va qurilmadan kelgan maʼlumotlar",
+    "unit": {
+      "pressure": "bar"
+    },
+    "off": "Oʻchirilgan",
+    "youCanEdit": "Siz kirita olasiz",
+    "pressure": "Bosim",
+    "noData": "Hali maʼlumot yoʻq",
+    "todayVolume": "Bugun (qurilma)",
+    "todayAmount": "Bugun summa",
+    "kassaToday": "Bugun (kassa)",
+    "records": "Yozuvlar",
+    "open": "Ochish",
+    "setup": "Sozlash",
+    "empty": "Hali kolonka qoʻshilmagan.",
+    "readOnly": "Siz faqat koʻrasiz. Maʼlumot kiritish uchun administrator sizni kolonkaga biriktirishi kerak.",
+    "kpi": {
+      "pumps": "Ishlayotgan kolonkalar",
+      "pumpsSub": "jami {{n}} ta",
+      "online": "Qurilma ulangan",
+      "onlineSub": "soʻnggi 15 daqiqada maʼlumot kelgan",
+      "pressure": "Bosim",
+      "pressureSub": "kolonkalardagi soʻnggi qiymat, bar",
+      "mine": "Siz kirita oladigan",
+      "mineSub": "sizga biriktirilgan kolonkalar"
+    },
+    "device": {
+      "never": "Qurilma ulanmagan",
+      "online": "Qurilma ulangan · {{ago}}",
+      "stale": "Qurilma jim · {{ago}}",
+      "copied": "Nusxa olindi",
+      "copyFailed": "Nusxa olib boʻlmadi — qoʻlda belgilab oling",
+      "revoked": "Kalit oʻchirildi — qurilma endi maʼlumot yubora olmaydi",
+      "keyHint": "Kalit: {{hint}}",
+      "keyOnce": "Kalitni hozir nusxalab oling va qurilmaga (yoki uni ulaydigan dasturga) kiriting. Bu oynani yopgandan keyin kalit boshqa koʻrinmaydi — yoʻqolsa, yangisini yarating.",
+      "copy": "Nusxa olish",
+      "reissue": "Yangi kalit yaratish",
+      "issue": "Kalit yaratish",
+      "revoke": "Kalitni oʻchirish",
+      "adminOnly": "Qurilma kalitini faqat administrator yaratadi.",
+      "howTitle": "Qurilmani qanday ulash",
+      "step1": "Yuqoridagi tugma bilan shu kolonka uchun kalit yarating.",
+      "step2": "Qurilma maʼlumotni shu manzilga yuboradi:",
+      "step3": "Har bir soʻrovda kalit sarlavhada boʻladi:",
+      "step4": "Maʼlumot JSON koʻrinishida (bitta yozuv yoki roʻyxat, bir martada 200 tagacha):",
+      "fields": "Maydonlar: time — vaqt, volume — litr/m³, price — narx, amount — summa, pressure — bosim (bar), temperature — harorat (°C), meter — hisoblagich, id — takrorlanmasligi uchun yozuv raqami. Hammasi ixtiyoriy, lekin kamida bittasi boʻlishi kerak.",
+      "issueTitle": "Qurilma kaliti",
+      "issueBody": "Shu kolonka uchun yangi kalit yaratiladi. U faqat bir marta koʻrsatiladi.",
+      "reissueBody": "Yangi kalit yaratiladi va eskisi darhol ishlamay qoladi — qurilmaga yangisini kiritmaguncha maʼlumot kelmaydi.",
+      "revokeBody": "Kalit oʻchiriladi va qurilma maʼlumot yubora olmaydi. Eski yozuvlar saqlanib qoladi.",
+      "issueConfirm": "Yaratish"
+    },
+    "reading": {
+      "added": "Yozuv qoʻshildi",
+      "updated": "Yozuv saqlandi",
+      "addTitle": "{{name}} — yangi yozuv",
+      "editTitle": "{{name}} — yozuvni oʻzgartirish",
+      "sub": "Qoʻlda oʻlchangan qiymatlar. Kamida bittasini kiriting.",
+      "at": "Vaqt",
+      "volume": "Hajm",
+      "price": "Narx",
+      "amountIs": "Summa: {{amount}} soʻm",
+      "amount": "Summa",
+      "pressure": "Bosim, bar",
+      "temperature": "Harorat, °C",
+      "temperatureShort": "Harorat",
+      "meter": "Hisoblagich",
+      "note": "Izoh",
+      "empty": "Kamida bitta qiymat kiriting",
+      "deleted": "Yozuv oʻchirildi",
+      "add": "Yozuv qoʻshish",
+      "none": "Bu oraliqda yozuv yoʻq",
+      "source": "Manba",
+      "deleteTitle": "Yozuvni oʻchirish",
+      "deleteBody": "Qoʻlda kiritilgan yozuv oʻchiriladi. Bu oʻzgarishlar jurnalida qoladi.",
+      "deleteDeviceBody": "Bu yozuv qurilmadan kelgan. Uni faqat administrator oʻchira oladi va bu jurnalda qoladi."
+    },
+    "range": {
+      "label": "Davr",
+      "today": "Bugun",
+      "week": "7 kun",
+      "month": "30 kun"
+    },
+    "summary": {
+      "volume": "Hajm",
+      "amount": "Summa",
+      "pressure": "Bosim (min – max)",
+      "count": "Yozuvlar"
+    },
+    "source": {
+      "device": "Qurilma",
+      "manual": "Qoʻlda"
+    },
+    "kassa": {
+      "entered": "Kassir kiritgan",
+      "device": "Qurilma koʻrsatgan",
+      "diff": "Farq",
+      "hint": "Kassir kiritgan sotuv va qurilma oʻlchagan hajm solishtiriladi. Katta farq boʻlsa, tekshirib koʻring.",
+      "none": "Bu oraliqda kassada shu kolonka boʻyicha sotuv yoʻq",
+      "meter": "Hisoblagich"
+    },
+    "access": {
+      "hint": "Bu yerdagi odamlar shu kolonkaga maʼlumot qoʻsha va oʻzgartira oladi. Qolganlar faqat koʻradi.",
+      "none": "Hech kim biriktirilmagan",
+      "removed": "{{name}} kolonkadan olib tashlandi",
+      "remove": "{{name}} ni olib tashlash",
+      "added": "{{name}} kolonkaga biriktirildi",
+      "choose": "Xodim qoʻshish",
+      "placeholder": "Xodimni tanlang…",
+      "add": "Biriktirish",
+      "noCandidates": "Biriktirish mumkin boʻlgan faol kassir, ega yoki operator qolmadi."
+    },
+    "tabs": {
+      "data": "Maʼlumotlar",
+      "kassa": "Kassa bilan",
+      "access": "Kim kiritadi",
+      "device": "Qurilma"
     }
   }
 }

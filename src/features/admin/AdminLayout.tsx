@@ -13,13 +13,21 @@ import {
 } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { getNavItem, PANEL_KEYS } from '@/app/navigation'
+import { canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { cn } from '@/lib/cn'
 import './admin.css'
-import { ADMIN_ITEMS, ADMIN_NAV, adminPageFromPath, adminPath } from './admin-nav'
+import {
+  ADMIN_ITEMS,
+  ADMIN_NAV,
+  adminItemsFor,
+  adminPageFromPath,
+  adminPath,
+  type AdminNavItem,
+} from './admin-nav'
 import { Skel, ToastProvider } from './kit'
 import { initial } from './toast'
 import { setThemePref, useResolvedTheme, useThemePref, type ThemePref } from '@/lib/theme'
@@ -56,25 +64,57 @@ export function ThemeSeg() {
   )
 }
 
-function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
+/** Tasdiq kutayotgan akkauntlar soni (faqat adminning "Foydalanuvchilar" bandida) */
+function PendingUsersPill() {
   const { t } = useTranslation()
-  const { signOut, pending } = useSignOut()
   const users = useAdminUsers()
   const pendingUsers = users.data?.filter((user) => !user.isActive).length ?? 0
+  if (pendingUsers === 0) return null
+  return (
+    <span className="pill" title={t('admin.kpi.pending')}>
+      {pendingUsers}
+    </span>
+  )
+}
+
+function Sidebar({
+  open,
+  onNavigate,
+  allowed,
+  isAdmin,
+}: {
+  open: boolean
+  onNavigate: () => void
+  /** Shu odamga ochiq sahifalar (admin — hammasi) */
+  allowed: readonly AdminNavItem[]
+  isAdmin: boolean
+}) {
+  const { t } = useTranslation()
+  const profile = useCurrentProfile()
+  const { signOut, pending } = useSignOut()
+  const groups = ADMIN_NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => allowed.includes(item)),
+  })).filter((group) => group.items.length > 0)
+  const panels = PANEL_KEYS.filter((key) => canAccess(profile, key))
 
   return (
     <aside className={cn('adm-side', open && 'open')} aria-label={t('admin.navLabel')}>
-      <Link className="adm-brand" to={adminPath('')} onClick={onNavigate}>
+      <Link
+        className="adm-brand"
+        to={adminPath(isAdmin ? '' : (allowed[0]?.segment ?? ''))}
+        onClick={onNavigate}
+      >
         <span className="logo" aria-hidden="true">
           <Fuel />
         </span>
         <div>
           <strong>Zapravka Manager</strong>
-          <small>{t('admin.title')}</small>
+          <small>{isAdmin ? t('admin.title') : t('admin.delegate.title')}</small>
         </div>
       </Link>
       <nav className="adm-nav">
-        {ADMIN_NAV.map((group) => (
+        {groups.map((group) => (
           <div key={group.key}>
             <div className="nav-label">{t(`admin.groups.${group.key}`)}</div>
             {group.items.map((item) => (
@@ -87,10 +127,8 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
               >
                 <item.icon aria-hidden="true" />
                 <span className="fill">{t(`admin.pages.${item.key}`)}</span>
-                {item.key === 'users' && pendingUsers > 0 ? (
-                  <span className="pill" title={t('admin.kpi.pending')}>
-                    {pendingUsers}
-                  </span>
+                {item.key === 'users' ? (
+                  <PendingUsersPill />
                 ) : item.isNew ? (
                   <span className="nav-new">{t('admin.new')}</span>
                 ) : null}
@@ -98,8 +136,8 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
             ))}
           </div>
         ))}
-        <div className="nav-label">{t('nav.groups.panels')}</div>
-        {PANEL_KEYS.map((key) => {
+        {panels.length > 0 ? <div className="nav-label">{t('nav.groups.panels')}</div> : null}
+        {panels.map((key) => {
           const item = getNavItem(key)
           return (
             <Link key={key} className="nav-item" to={item.path} onClick={onNavigate}>
@@ -129,13 +167,13 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
 }
 
 /** Panel ochilganda tanlangan "boshlang'ich sahifa"ga o'tadi (faqat /admin manzilida, bir marta) */
-function useStartPage() {
+function useStartPage(enabled: boolean) {
   const prefs = useAdminPrefs()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const done = useRef(false)
   useEffect(() => {
-    if (done.current) return
+    if (done.current || !enabled) return
     done.current = true
     const target = ADMIN_ITEMS.find((item) => item.segment === prefs.start)
     if (target && target.segment && adminPageFromPath(pathname).segment === '') {
@@ -144,7 +182,17 @@ function useStartPage() {
         { replace: true },
       )
     }
-  }, [prefs.start, pathname, navigate])
+  }, [prefs.start, pathname, navigate, enabled])
+}
+
+/** Xodimga berilmagan sahifa */
+function AdminForbidden() {
+  const { t } = useTranslation()
+  return (
+    <div className="view">
+      <div className="alert warn">{t('admin.delegate.forbidden')}</div>
+    </div>
+  )
 }
 
 /**
@@ -166,9 +214,12 @@ export function AdminLayout() {
     setShownPath(pathname)
     setMenuOpen(false)
   }
+  const isAdmin = profile.role === 'admin'
+  const allowed = adminItemsFor(profile)
   const page = adminPageFromPath(pathname)
+  const pageAllowed = allowed.includes(page)
   const title = t(`admin.pages.${page.key}`)
-  useStartPage()
+  useStartPage(isAdmin)
 
   useEffect(() => {
     document.title = `${title} · ${t('admin.title')}`
@@ -208,7 +259,12 @@ export function AdminLayout() {
       style={{ '--side': '256px' } as CSSProperties}
     >
       <ToastProvider>
-        <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+        <Sidebar
+          open={menuOpen}
+          onNavigate={() => setMenuOpen(false)}
+          allowed={allowed}
+          isAdmin={isAdmin}
+        />
         <button
           type="button"
           className={cn('scrim', menuOpen && 'open')}
@@ -240,29 +296,50 @@ export function AdminLayout() {
               <span className="refresh-label">{t('admin.refresh')}</span>
             </button>
             <ThemeSeg />
-            <Link
-              className="icon-btn"
-              to={adminPath('settings')}
-              aria-label={t('admin.pages.settings')}
-              title={t('admin.pages.settings')}
-            >
-              <Settings aria-hidden="true" />
-            </Link>
+            {isAdmin ? (
+              <Link
+                className="icon-btn"
+                to={adminPath('settings')}
+                aria-label={t('admin.pages.settings')}
+                title={t('admin.pages.settings')}
+              >
+                <Settings aria-hidden="true" />
+              </Link>
+            ) : null}
             <div className="admin-user">
               <div>
                 <strong>{profile.fullName}</strong>
-                <div className="muted sm">{profile.email ?? t('admin.fullAccess')}</div>
+                <div className="muted sm">
+                  {isAdmin
+                    ? (profile.email ?? t('admin.fullAccess'))
+                    : t('admin.delegate.who', { role: t(`roles.${profile.role}`) })}
+                </div>
               </div>
-              <Link to={adminPath('settings')} title={t('admin.pages.settings')}>
+              {isAdmin ? (
+                <Link to={adminPath('settings')} title={t('admin.pages.settings')}>
+                  <div className="avatar" aria-hidden="true">
+                    {initial(profile.fullName)}
+                  </div>
+                </Link>
+              ) : (
                 <div className="avatar" aria-hidden="true">
                   {initial(profile.fullName)}
                 </div>
-              </Link>
+              )}
             </div>
           </header>
           <main className="page" id="admin-main">
             <Suspense fallback={<Skel height={320} />}>
-              <Outlet />
+              {pageAllowed ? (
+                <Outlet />
+              ) : page.segment === '' && allowed[0] ? (
+                <Navigate
+                  to={{ pathname: adminPath(allowed[0].segment), search: window.location.search }}
+                  replace
+                />
+              ) : (
+                <AdminForbidden />
+              )}
             </Suspense>
           </main>
         </div>

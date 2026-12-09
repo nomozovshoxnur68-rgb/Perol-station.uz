@@ -8,6 +8,8 @@ import { formatDateTime, formatLongDate } from '@/lib/dates'
 import { isDemoMode } from '@/lib/demo'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatPlate } from '@/lib/format'
+import { can } from '@/features/auth/permissions'
+import { useCurrentProfile } from '@/features/auth/useAuth'
 import { ConfirmModal } from './kit'
 import { initial, useToast } from './toast'
 import '@/features/customer/customer.css'
@@ -28,6 +30,10 @@ export function AdminCustomersPage() {
   const customers = useAdminCustomers()
   const toStaff = useCustomerToStaff()
   const removePlate = useRemovePlate()
+  const profile = useCurrentProfile()
+  // Xodimga aylantirish — faqat admin; raqamni olib tashlash — "Mijozlar" bo'limida o'chirish huquqi
+  const isAdmin = profile.role === 'admin'
+  const canRemovePlate = can(profile, 'customers', 'delete')
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const demo = import.meta.env.DEV && isDemoMode()
@@ -184,18 +190,20 @@ export function AdminCustomersPage() {
                             <span key={plate.id} className="cu-plate" style={{ fontSize: 12.5 }}>
                               {formatPlate(plate.plate)}
                               {plate.label ? <small>{plate.label}</small> : null}
-                              <button
-                                type="button"
-                                onClick={() => setDialog({ kind: 'plate', customer, plate })}
-                                aria-label={t('admin.customers.removePlate', {
-                                  plate: formatPlate(plate.plate),
-                                })}
-                                title={t('admin.customers.removePlate', {
-                                  plate: formatPlate(plate.plate),
-                                })}
-                              >
-                                <X aria-hidden="true" />
-                              </button>
+                              {canRemovePlate ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setDialog({ kind: 'plate', customer, plate })}
+                                  aria-label={t('admin.customers.removePlate', {
+                                    plate: formatPlate(plate.plate),
+                                  })}
+                                  title={t('admin.customers.removePlate', {
+                                    plate: formatPlate(plate.plate),
+                                  })}
+                                >
+                                  <X aria-hidden="true" />
+                                </button>
+                              ) : null}
                             </span>
                           ))}
                         </div>
@@ -215,15 +223,17 @@ export function AdminCustomersPage() {
                       {formatLongDate(new Date(customer.createdAt), language)}
                     </td>
                     <td className="right">
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => setDialog({ kind: 'staff', customer })}
-                        title={t('admin.customers.toStaffHint')}
-                      >
-                        <UserCog aria-hidden="true" />
-                        {t('admin.customers.toStaff')}
-                      </button>
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setDialog({ kind: 'staff', customer })}
+                          title={t('admin.customers.toStaffHint')}
+                        >
+                          <UserCog aria-hidden="true" />
+                          {t('admin.customers.toStaff')}
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

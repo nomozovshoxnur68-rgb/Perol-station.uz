@@ -49,6 +49,8 @@ import {
   validatePhone,
   validateRequired,
 } from '@/lib/validation'
+import { can } from '@/features/auth/permissions'
+import { useCurrentProfile } from '@/features/auth/useAuth'
 import { ConfirmModal, Modal, Seg, Switch } from './kit'
 import { useToast } from './toast'
 import '@/features/customer/customer.css'
@@ -801,7 +803,21 @@ type Dialog =
   | { kind: 'deleteBranch'; branch: Branch }
   | { kind: 'deleteFuel'; fuel: BranchFuel }
 
-function BranchCard({ branch, open }: { branch: Branch; open: (dialog: Dialog) => void }) {
+/** Bo'lim berilgan xodimning huquqlari (admin — hammasi) */
+interface BranchPerms {
+  edit: boolean
+  remove: boolean
+}
+
+function BranchCard({
+  branch,
+  open,
+  perms,
+}: {
+  branch: Branch
+  open: (dialog: Dialog) => void
+  perms: BranchPerms
+}) {
   const { t } = useTranslation()
   const language = useLanguage()
   const toast = useToast()
@@ -874,32 +890,38 @@ function BranchCard({ branch, open }: { branch: Branch; open: (dialog: Dialog) =
           <StatusBadge branch={branch} />
         </div>
         <div className="btn-row">
-          <Seg
-            label={t('admin.branches.statusMode')}
-            value={branch.statusMode}
-            onChange={(mode) => void changeMode(mode)}
-            options={[
-              { value: 'auto', label: t('admin.branches.modes.auto') },
-              { value: 'open', label: t('admin.branches.modes.open') },
-              { value: 'closed', label: t('admin.branches.modes.closed') },
-            ]}
-          />
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => open({ kind: 'branch', branch })}
-          >
-            <Pencil aria-hidden="true" />
-            {t('common.edit')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-danger"
-            onClick={() => open({ kind: 'deleteBranch', branch })}
-            aria-label={t('admin.branches.deleteTitle', { name: branch.name.uz })}
-          >
-            <Trash2 aria-hidden="true" />
-          </button>
+          {perms.edit ? (
+            <>
+              <Seg
+                label={t('admin.branches.statusMode')}
+                value={branch.statusMode}
+                onChange={(mode) => void changeMode(mode)}
+                options={[
+                  { value: 'auto', label: t('admin.branches.modes.auto') },
+                  { value: 'open', label: t('admin.branches.modes.open') },
+                  { value: 'closed', label: t('admin.branches.modes.closed') },
+                ]}
+              />
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => open({ kind: 'branch', branch })}
+              >
+                <Pencil aria-hidden="true" />
+                {t('common.edit')}
+              </button>
+            </>
+          ) : null}
+          {perms.remove ? (
+            <button
+              type="button"
+              className="btn btn-sm btn-danger"
+              onClick={() => open({ kind: 'deleteBranch', branch })}
+              aria-label={t('admin.branches.deleteTitle', { name: branch.name.uz })}
+            >
+              <Trash2 aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -921,7 +943,7 @@ function BranchCard({ branch, open }: { branch: Branch; open: (dialog: Dialog) =
 
       <div className="section-head" style={{ margin: '18px 0 10px' }}>
         <h3 className="section-title">{t('admin.branches.fuels')}</h3>
-        <div className="btn-row">
+        <div className="btn-row" hidden={!perms.edit}>
           <button
             type="button"
             className="btn btn-sm"
@@ -993,7 +1015,11 @@ function BranchCard({ branch, open }: { branch: Branch; open: (dialog: Dialog) =
                     )}
                   </td>
                   <td className="right nowrap">
-                    <div className="btn-row" style={{ justifyContent: 'flex-end' }}>
+                    <div
+                      className="btn-row"
+                      style={{ justifyContent: 'flex-end' }}
+                      hidden={!perms.edit}
+                    >
                       <button
                         type="button"
                         className="btn btn-sm btn-primary"
@@ -1046,6 +1072,12 @@ export function AdminBranchesPage() {
   const branches = useBranches()
   const removeBranch = useDeleteBranch()
   const removeFuel = useDeleteBranchFuel()
+  const profile = useCurrentProfile()
+  const canCreate = can(profile, 'branches', 'create')
+  const perms: BranchPerms = {
+    edit: can(profile, 'branches', 'edit'),
+    remove: can(profile, 'branches', 'delete'),
+  }
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const list = branches.data ?? []
   const close = () => setDialog(null)
@@ -1084,14 +1116,16 @@ export function AdminBranchesPage() {
             <Eye aria-hidden="true" />
             {t('admin.branches.preview')}
           </Link>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setDialog({ kind: 'branch', branch: null })}
-          >
-            <Plus aria-hidden="true" />
-            {t('admin.branches.add')}
-          </button>
+          {canCreate ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setDialog({ kind: 'branch', branch: null })}
+            >
+              <Plus aria-hidden="true" />
+              {t('admin.branches.add')}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -1104,17 +1138,21 @@ export function AdminBranchesPage() {
       ) : list.length === 0 ? (
         <div className="card empty">
           <p>{t('admin.branches.empty')}</p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setDialog({ kind: 'branch', branch: null })}
-          >
-            <Plus aria-hidden="true" />
-            {t('admin.branches.add')}
-          </button>
+          {canCreate ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setDialog({ kind: 'branch', branch: null })}
+            >
+              <Plus aria-hidden="true" />
+              {t('admin.branches.add')}
+            </button>
+          ) : null}
         </div>
       ) : (
-        list.map((branch) => <BranchCard key={branch.id} branch={branch} open={setDialog} />)
+        list.map((branch) => (
+          <BranchCard key={branch.id} branch={branch} open={setDialog} perms={perms} />
+        ))
       )}
 
       {dialog?.kind === 'branch' ? <BranchModal branch={dialog.branch} onClose={close} /> : null}

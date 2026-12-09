@@ -26,10 +26,17 @@ export const PERMISSION_MODULES = [
   'kassa',
   'terminal',
   'rahbar',
+  'branches',
+  'customers',
+  'kolonka',
 ] as const
 export type PermModule = (typeof PERMISSION_MODULES)[number]
 
-export const PERMISSION_ACTIONS = ['view', 'create', 'edit', 'delete'] as const
+/**
+ * 5-amal "admin" — bo'lim admin panelda ko'rinadimi (admin uni boshqa xodimga beradi).
+ * Faqat ADMIN_MODULES dagi bo'limlarda bo'ladi.
+ */
+export const PERMISSION_ACTIONS = ['view', 'create', 'edit', 'delete', 'admin'] as const
 export type PermAction = (typeof PERMISSION_ACTIONS)[number]
 
 export type PermFlags = Record<PermAction, boolean>
@@ -39,7 +46,7 @@ export type PermissionSet = Record<PermModule, PermFlags>
 export type ConfigurableRole = Exclude<AppRole, 'admin'>
 
 /** Panel bo'limlari */
-export const PANEL_MODULES = ['kassa', 'terminal', 'rahbar'] as const
+export const PANEL_MODULES = ['kassa', 'terminal', 'rahbar', 'kolonka'] as const
 export type PanelModule = (typeof PANEL_MODULES)[number]
 
 /**
@@ -48,8 +55,38 @@ export type PanelModule = (typeof PANEL_MODULES)[number]
  */
 export const PANEL_ROLES: Record<PanelModule, readonly ConfigurableRole[]> = {
   kassa: ['owner', 'cashier'],
-  terminal: ['owner', 'cashier'],
+  terminal: ['owner', 'cashier', 'accountant'],
   rahbar: ['owner'],
+  kolonka: ['owner', 'cashier', 'operator'],
+}
+
+/**
+ * Admin panelda sahifasi bor bo'limlar (bazadagi private.admin_modules() bilan bir xil).
+ * Faqat shularga "Admin panelda" belgisi qo'yiladi. Xavfsizlik, Rollar, Foydalanuvchilar,
+ * Tizim va Sozlamalar bu ro'yxatda yo'q — ular hech kimga berilmaydi.
+ */
+export const ADMIN_MODULES = [
+  'vehicles',
+  'fuel',
+  'finance',
+  'cash',
+  'employees',
+  'shifts',
+  'cameras',
+  'audit',
+  'excel',
+  'branches',
+  'customers',
+] as const satisfies readonly PermModule[]
+
+export function isAdminModule(module: PermModule): boolean {
+  return (ADMIN_MODULES as readonly string[]).includes(module)
+}
+
+/** Jadvaldagi katakni belgilash mumkinmi: panel cheklovi va "Admin panelda" faqat ADMIN_MODULES uchun */
+export function cellAllowed(role: AppRole, module: PermModule, action: PermAction): boolean {
+  if (!roleMayHave(role, module)) return false
+  return action !== 'admin' || isAdminModule(module)
 }
 
 export function isPanelModule(module: PermModule): module is PanelModule {
@@ -62,13 +99,14 @@ export function roleMayHave(role: AppRole, module: PermModule): boolean {
   return PANEL_ROLES[module].includes(role)
 }
 
-/** "VCED" → { view, create, edit, delete } */
+/** "VCEDA" → { view, create, edit, delete, admin } */
 function flags(code: string): PermFlags {
   return {
     view: code.includes('V'),
     create: code.includes('C'),
     edit: code.includes('E'),
     delete: code.includes('D'),
+    admin: code.includes('A'),
   }
 }
 
@@ -98,6 +136,8 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     kassa: 'VCED',
     terminal: 'VCED',
     rahbar: 'V',
+    customers: 'V',
+    kolonka: 'VCED',
   }),
   manager: set({
     dashboard: 'V',
@@ -119,8 +159,9 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     cash: 'VC',
     kassa: 'VC',
     terminal: 'VC',
+    kolonka: 'V',
   }),
-  operator: set({ dashboard: 'V', vehicles: 'VC', fuel: 'VC', cameras: 'VCE' }),
+  operator: set({ dashboard: 'V', vehicles: 'VC', fuel: 'VC', cameras: 'VCE', kolonka: 'V' }),
   accountant: set({
     dashboard: 'V',
     vehicles: 'V',
@@ -131,6 +172,7 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     shifts: 'V',
     reports: 'VC',
     excel: 'VC',
+    terminal: 'V',
   }),
 }
 
@@ -172,7 +214,7 @@ function permissionsOf(subject: PermissionSubject): { role: AppRole; set: Permis
 export function can(subject: PermissionSubject, module: PermModule, action: PermAction): boolean {
   const { role, set: perms } = permissionsOf(subject)
   if (role === 'admin') return true
-  if (!roleMayHave(role, module)) return false
+  if (!cellAllowed(role, module, action)) return false
   return perms[module][action]
 }
 
@@ -191,6 +233,7 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings'>, PermModule> = {
   kassa: 'kassa',
   terminal: 'terminal',
   rahbar: 'rahbar',
+  kolonka: 'kolonka',
 }
 
 /** Bo'limni ochish mumkinmi (menyu va sahifalar uchun) */

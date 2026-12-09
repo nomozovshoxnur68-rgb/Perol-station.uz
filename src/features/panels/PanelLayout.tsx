@@ -17,6 +17,7 @@ import { ThemeSeg } from '@/features/admin/AdminLayout'
 import { Skel, ToastProvider } from '@/features/admin/kit'
 import { setPref, useAdminPrefs } from '@/features/admin/prefs'
 import { initial } from '@/features/admin/toast'
+import { canOpenAdmin } from '@/features/admin/admin-nav'
 import { canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useSignOut } from '@/features/auth/useSignOut'
@@ -67,7 +68,7 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
           <ExternalLink aria-hidden="true" />
           <span className="fill">{t('admin.backToApp')}</span>
         </Link>
-        {profile.role === 'admin' ? (
+        {canOpenAdmin(profile) ? (
           <Link className="nav-item" to={ADMIN_PATH} onClick={onNavigate}>
             <ShieldCheck aria-hidden="true" />
             <span className="fill">{t('panels.adminPanel')}</span>

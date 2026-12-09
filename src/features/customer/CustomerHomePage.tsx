@@ -3,7 +3,9 @@ import {
   CalendarDays,
   Car,
   History,
+  MapPinned,
   Plus,
+  Tags,
   Wallet,
   X,
   type LucideIcon,
@@ -327,6 +329,16 @@ export function CustomerHomePage() {
                     ? t('customer.home.waiting')
                     : t('customer.home.summary', { n: data.total })}
           </p>
+          <div className="cu-hero-actions">
+            <Link className="btn btn-primary" to={`${CUSTOMER_PATH}/narxlar`}>
+              <Tags aria-hidden="true" />
+              {t('customer.home.ctaPrices')}
+            </Link>
+            <Link className="btn" to={`${CUSTOMER_PATH}/manzillar`}>
+              <MapPinned aria-hidden="true" />
+              {t('customer.home.ctaLocations')}
+            </Link>
+          </div>
         </div>
       </div>
 

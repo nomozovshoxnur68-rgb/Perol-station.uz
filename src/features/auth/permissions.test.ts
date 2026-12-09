@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAV_ITEMS } from '@/app/navigation'
 import {
+  ADMIN_MODULES,
   applyOverrides,
   can,
   canAccess,
@@ -10,6 +11,7 @@ import {
   canManageUsers,
   canReceiveFuel,
   canRecordSales,
+  cellAllowed,
   defaultPermissions,
   parsePermissions,
   PERMISSION_ACTIONS,
@@ -82,17 +84,23 @@ describe('alohida odam uchun ruxsatlar', () => {
   it('istisno rol ruxsatini ustidan yozadi, null — rol boʻyicha qoladi', () => {
     const base = defaultPermissions('cashier')
     const result = applyOverrides(base, {
-      finance: { view: null, create: null, edit: true, delete: null },
-      cash: { view: false, create: false, edit: null, delete: null },
+      finance: { view: null, create: null, edit: true, delete: null, admin: true },
+      cash: { view: false, create: false, edit: null, delete: null, admin: null },
     })
-    expect(result.finance).toEqual({ view: true, create: true, edit: true, delete: false })
+    expect(result.finance).toEqual({
+      view: true,
+      create: true,
+      edit: true,
+      delete: false,
+      admin: true,
+    })
     expect(result.cash.view).toBe(false)
     expect(result.vehicles).toEqual(base.vehicles)
   })
 
   it('profil oʻz ruxsatlari bilan tekshiriladi', () => {
     const permissions = applyOverrides(defaultPermissions('operator'), {
-      reports: { view: true, create: null, edit: null, delete: null },
+      reports: { view: true, create: null, edit: null, delete: null, admin: null },
     })
     expect(canAccess({ role: 'operator', permissions }, 'reports')).toBe(true)
     expect(canAccess('operator', 'reports')).toBe(false)
@@ -104,5 +112,28 @@ describe('alohida odam uchun ruxsatlar', () => {
     expect(parsed.finance.create).toBe(true)
     expect(parsed.reports).toEqual(defaultPermissions('accountant').reports)
     expect(parsePermissions(null, 'cashier')).toEqual(defaultPermissions('cashier'))
+    expect(parsePermissions({ customers: { admin: true } }, 'accountant').customers.admin).toBe(
+      true,
+    )
+  })
+})
+
+describe("admin bo'limlarini berish", () => {
+  it("'Admin panelda' faqat admin panelda sahifasi bor bo'limlarda; panel cheklovi ham amal qiladi", () => {
+    expect(cellAllowed('cashier', 'finance', 'admin')).toBe(true)
+    expect(cellAllowed('cashier', 'kassa', 'admin')).toBe(false)
+    expect(cellAllowed('cashier', 'dashboard', 'admin')).toBe(false)
+    expect(cellAllowed('manager', 'kolonka', 'view')).toBe(false)
+    expect(cellAllowed('operator', 'kolonka', 'view')).toBe(true)
+    expect(cellAllowed('accountant', 'terminal', 'view')).toBe(true)
+  })
+
+  it("boshlang'ich holatda hech kimda admin panel bo'limi yo'q", () => {
+    for (const role of ['owner', 'manager', 'cashier', 'operator', 'accountant'] as const) {
+      const permissions = defaultPermissions(role)
+      expect(ADMIN_MODULES.some((module) => can({ role, permissions }, module, 'admin'))).toBe(
+        false,
+      )
+    }
   })
 })

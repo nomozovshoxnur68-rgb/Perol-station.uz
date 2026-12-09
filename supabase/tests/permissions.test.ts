@@ -64,16 +64,16 @@ async function permissionsOf(userId: string) {
 }
 
 describe('rollar va ruxsatlar', () => {
-  it('har bir rol uchun 14 ta boʻlim yozilgan, admin uchun yozuv yoʻq', async () => {
+  it('har bir rol uchun 17 ta boʻlim yozilgan, admin uchun yozuv yoʻq', async () => {
     const result = await db.query<{ role: string; n: number }>(
       'select role::text, count(*)::int as n from public.role_permissions group by role order by role',
     )
     expect(result.rows).toEqual([
-      { role: 'accountant', n: 14 },
-      { role: 'cashier', n: 14 },
-      { role: 'manager', n: 14 },
-      { role: 'operator', n: 14 },
-      { role: 'owner', n: 14 },
+      { role: 'accountant', n: 17 },
+      { role: 'cashier', n: 17 },
+      { role: 'manager', n: 17 },
+      { role: 'operator', n: 17 },
+      { role: 'owner', n: 17 },
     ])
     await expect(
       db.query(
@@ -84,10 +84,22 @@ describe('rollar va ruxsatlar', () => {
 
   it('my_permissions: kassir moliyaga kiritadi, lekin oʻzgartira olmaydi; admin — hammasi', async () => {
     const cashier = await permissionsOf(users.cashier)
-    expect(cashier.finance).toEqual({ view: true, create: true, edit: false, delete: false })
-    expect(cashier.cameras).toEqual({ view: false, create: false, edit: false, delete: false })
+    expect(cashier.finance).toEqual({
+      view: true,
+      create: true,
+      edit: false,
+      delete: false,
+      admin: false,
+    })
+    expect(cashier.cameras).toEqual({
+      view: false,
+      create: false,
+      edit: false,
+      delete: false,
+      admin: false,
+    })
     const admin = await permissionsOf(users.admin)
-    expect(Object.keys(admin)).toHaveLength(14)
+    expect(Object.keys(admin)).toHaveLength(17)
     expect(Object.values(admin).every((flags) => Object.values(flags).every(Boolean))).toBe(true)
     // Faol emas foydalanuvchida hech qanday ruxsat yo'q
     const pending = await permissionsOf(users.pending)
@@ -159,6 +171,7 @@ describe('rollar va ruxsatlar', () => {
       create: false,
       edit: false,
       delete: false,
+      admin: false,
     })
     // Odam o'z istisnosini ko'radi, lekin o'zgartira olmaydi
     const own = await queryAs(db, users.operator, 'select module from public.user_permissions')
