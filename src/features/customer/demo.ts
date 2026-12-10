@@ -51,6 +51,8 @@ function fuel(
 const branches: Branch[] = [
   {
     id: 'demo-branch-1',
+    stationId: 'demo-station-1',
+    stationName: 'Chilonzor Gaz',
     name: { uz: 'Markaziy shoxobcha', ru: 'Центральная заправка' },
     address: {
       uz: 'Toshkent, Chilonzor tumani, Bunyodkor shoh ko‘chasi',
@@ -72,6 +74,8 @@ const branches: Branch[] = [
   },
   {
     id: 'demo-branch-2',
+    stationId: 'demo-station-1',
+    stationName: 'Chilonzor Gaz',
     name: { uz: 'Sergeli filiali', ru: 'Филиал Сергели' },
     address: {
       uz: 'Toshkent, Sergeli tumani, Yangi Sergeli ko‘chasi',
@@ -93,7 +97,9 @@ const branches: Branch[] = [
   },
   {
     id: 'demo-branch-3',
-    name: { uz: 'Yunusobod filiali', ru: 'Филиал Юнусабад' },
+    stationId: 'demo-station-2',
+    stationName: 'Yunusobod Metan',
+    name: { uz: 'Yunusobod Metan', ru: 'Юнусабад Метан' },
     address: {
       uz: 'Toshkent, Yunusobod tumani, Amir Temur shoh ko‘chasi',
       ru: 'Ташкент, Юнусабадский район, проспект Амира Темура',
@@ -107,7 +113,7 @@ const branches: Branch[] = [
     daysOff: [7],
     statusMode: 'closed',
     statusNote: 'Kompressor taʼmirlanmoqda, ertaga ochiladi',
-    isMain: false,
+    isMain: true,
     isActive: true,
     sortOrder: 2,
     fuels: [],
@@ -308,9 +314,14 @@ export async function demoRemovePlate(id: string): Promise<void> {
 
 // ── Admin (namuna) ──
 
+const stationNameOf = (stationId: string | null) =>
+  branches.find((branch) => branch.stationId === stationId)?.stationName ?? null
+
 function toBranch(id: string, input: BranchInput, fuels: BranchFuel[]): Branch {
   return {
     id,
+    stationId: input.stationId,
+    stationName: stationNameOf(input.stationId),
     name: { uz: input.nameUz.trim(), ru: input.nameRu.trim() || input.nameUz.trim() },
     address: { uz: input.addressUz, ru: input.addressRu },
     phone: input.phone,
@@ -332,10 +343,16 @@ function toBranch(id: string, input: BranchInput, fuels: BranchFuel[]): Branch {
 export async function demoSaveBranch(id: string | null, input: BranchInput): Promise<string> {
   const duplicate = branches.some(
     (branch) =>
-      branch.id !== id && branch.name.uz.trim().toLowerCase() === input.nameUz.trim().toLowerCase(),
+      branch.id !== id &&
+      branch.stationId === input.stationId &&
+      branch.name.uz.trim().toLowerCase() === input.nameUz.trim().toLowerCase(),
   )
   if (duplicate) throw new AppError('duplicate')
-  if (input.isMain) branches.forEach((branch) => (branch.isMain = branch.id === id))
+  if (input.isMain) {
+    for (const branch of branches) {
+      if (branch.stationId === input.stationId) branch.isMain = branch.id === id
+    }
+  }
   if (id) {
     const index = branches.findIndex((branch) => branch.id === id)
     if (index < 0) throw new AppError('notFound')
@@ -431,8 +448,56 @@ export async function demoDeleteFuel(id: string): Promise<void> {
   }
 }
 
-export async function demoInsertFuels(inputs: BranchFuelInput[]): Promise<void> {
-  for (const input of inputs) await demoSaveFuel(null, input)
+/** Yangi zapravka (admin/stations.ts): birinchi shoxobchasi va yoqilg'ilari bilan */
+export function demoAddStationBranch(
+  station: { id: string; name: string; address: string },
+  fuels: Omit<BranchFuelInput, 'branchId' | 'pressure' | 'isAvailable' | 'sortOrder'>[],
+): void {
+  const id = nextId('demo-branch')
+  branches.push({
+    id,
+    stationId: station.id,
+    stationName: station.name,
+    name: { uz: station.name, ru: station.name },
+    address: { uz: station.address, ru: null },
+    phone: null,
+    latitude: null,
+    longitude: null,
+    is24h: false,
+    opensAt: '07:00',
+    closesAt: '23:00',
+    daysOff: [],
+    statusMode: 'auto',
+    statusNote: null,
+    isMain: true,
+    isActive: true,
+    sortOrder: 0,
+    fuels: fuels.map((item, index) =>
+      toFuel(
+        nextId('demo-fuel'),
+        {
+          ...item,
+          branchId: id,
+          pressure: null,
+          isAvailable: item.price > 0,
+          sortOrder: index,
+        },
+        null,
+      ),
+    ),
+  })
+}
+
+/** Zapravka nomi o'zgardi */
+export function demoRenameStation(stationId: string, name: string): void {
+  for (const branch of branches) if (branch.stationId === stationId) branch.stationName = name
+}
+
+/** Zapravka o'chirildi — shoxobchalari bilan */
+export function demoRemoveStation(stationId: string): void {
+  for (let index = branches.length - 1; index >= 0; index -= 1) {
+    if (branches[index]?.stationId === stationId) branches.splice(index, 1)
+  }
 }
 
 const customers: AdminCustomer[] = [

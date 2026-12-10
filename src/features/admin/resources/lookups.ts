@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useCurrentStationId } from '@/components/layout/branch'
 import { toNumber } from '@/lib/api-client'
 import { isDemoMode } from '@/lib/demo'
 import type { Language } from '@/lib/language'
@@ -37,18 +38,29 @@ export interface LookupUser {
   id: string
   full_name: string
   email: string | null
+  /** Ishlaydigan zapravkasi */
+  station_id?: string | null
 }
 
 export interface Lookups {
   fuels: LookupFuel[]
   employees: LookupEmployee[]
   categories: LookupCategory[]
+  /** Hamma ko'rinadigan akkauntlar — "kim kiritgan" ustunidagi ismlar uchun */
   users: LookupUser[]
+  /** Faqat tanlangan zapravkaning akkauntlari — tanlash ro'yxatlari uchun */
+  stationUsers: LookupUser[]
 }
 
-export const EMPTY_LOOKUPS: Lookups = { fuels: [], employees: [], categories: [], users: [] }
+export const EMPTY_LOOKUPS: Lookups = {
+  fuels: [],
+  employees: [],
+  categories: [],
+  users: [],
+  stationUsers: [],
+}
 
-async function fetchLookups(): Promise<Lookups> {
+async function fetchLookups(stationId: string | null): Promise<Lookups> {
   const [fuels, employees, categories, users] = await Promise.all([
     fetchLookupRows<LookupFuel>(
       'fuel_categories',
@@ -65,24 +77,26 @@ async function fetchLookups(): Promise<Lookups> {
       'id, type, name_uz, name_ru, is_active',
       'sort_order',
     ),
-    fetchLookupRows<LookupUser>('profiles', 'id, full_name, email', 'full_name'),
+    fetchLookupRows<LookupUser>('profiles', '*', 'full_name'),
   ])
   return {
     fuels: fuels.map((fuel) => ({ ...fuel, price_per_unit: toNumber(fuel.price_per_unit) })),
     employees,
     categories,
     users,
+    stationUsers: stationId ? users.filter((user) => user.station_id === stationId) : users,
   }
 }
 
 export function useLookups() {
+  const stationId = useCurrentStationId()
   const demo = import.meta.env.DEV && isDemoMode()
   return useQuery<Lookups>({
-    queryKey: ['admin', 'lookups', demo ? 'demo' : 'live'],
+    queryKey: ['admin', 'lookups', demo ? 'demo' : 'live', stationId],
     queryFn: () =>
       import.meta.env.DEV && demo
         ? import('./demo').then((module) => module.demoLookups())
-        : fetchLookups(),
+        : fetchLookups(stationId),
     staleTime: demo ? Infinity : 30_000,
   })
 }

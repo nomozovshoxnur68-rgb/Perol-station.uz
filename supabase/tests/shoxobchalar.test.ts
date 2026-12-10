@@ -11,7 +11,8 @@ import {
 /**
  * H-bosqich: bir nechta shoxobcha.
  *   - asosiy shoxobcha avtomatik bor, hozirgi ma'lumotlar unga tegishli;
- *   - xodim faqat biriktirilgan shoxobchasini ko'radi va unga yozadi; admin va ega — hammasini;
+ *   - xodim faqat biriktirilgan shoxobchasini ko'radi va unga yozadi; admin va ega — hammasini
+ *     (ega — o'z zapravkasidagilarni: zapravkalar.test.ts);
  *   - kirishda tanlangan shoxobcha (select_branch) — keyingi so'rovlar faqat o'shaniki;
  *   - qurilma kaliti o'z shoxobchasiga yozadi; kun har bir shoxobchada alohida yopiladi;
  *   - mijoz hamma shoxobchadagi tashriflarini ko'radi.
@@ -132,13 +133,9 @@ describe('asosiy shoxobcha va xodimlar', () => {
     ])
   })
 
-  it('kirish sahifasi shoxobchalar nomini koʻradi (boshqa hech narsa emas)', async () => {
-    const list = await one<{ id: string; name_uz: string }[]>(
-      'anon',
-      'select public.login_branches() as v',
-    )
-    expect(list.map((item) => item.name_uz)).toEqual(['Zapravka', 'Sergeli'])
-    expect(Object.keys(list[0] ?? {}).sort()).toEqual(['id', 'is_main', 'name_ru', 'name_uz'])
+  it('kirmagan odamga shoxobchalar roʻyxati koʻrinmaydi (I bosqichdan: kirish STIR orqali)', async () => {
+    await expect(rows('anon', 'select public.login_branches()')).rejects.toThrow(/does not exist/)
+    await expect(rows('anon', 'select * from public.branches')).rejects.toThrow(/permission denied/)
   })
 })
 
@@ -168,11 +165,12 @@ describe('har bir shoxobchaning maʼlumoti alohida', () => {
         "insert into public.vehicles (plate_number, branch_id) values ('01X000XX', $1)",
         [otherId],
       ),
-    ).rejects.toThrow(/check option/)
+      // Ikki qavat himoya: jadvalning o'z qoidasi (RLS) va ko'rinish (check option)
+    ).rejects.toThrow(/vehicles_only_branch|check option/)
     // Admin ham yozuvni boshqa shoxobchaga ko'chira olmaydi
     await expect(
       rows(users.admin, 'update public.vehicles set branch_id = $1', [otherId]),
-    ).rejects.toThrow(/check option/)
+    ).rejects.toThrow(/vehicles_only_branch|check option/)
     // Boshqa shoxobchaning yozuvini oʻzgartira olmaydi (koʻrmaydi ham)
     await rows(
       users.admin,

@@ -9,6 +9,14 @@ import type {
   Profile,
 } from './types'
 
+/** Xotiradagi zapravka (STIRi bilan) */
+export interface MemoryStation {
+  id: string
+  name: string
+  /** null — STIRi hali kiritilmagan */
+  taxId: string | null
+}
+
 interface MemoryGatewayOptions {
   profiles: Profile[]
   /** Mijozlar (xodim bo'lmagan akkauntlar) */
@@ -28,10 +36,14 @@ interface MemoryGatewayOptions {
   mfa?: { enrolled: boolean; code: string }
   /** Kirishlar tarixiga yozilgan hodisalar shu ro'yxatga qo'shiladi (testlar tekshiradi) */
   events?: LoginEventKind[]
-  /** Shoxobchalar (berilmasa — yo'q: kirish sahifasida tanlash ko'rinmaydi) */
+  /** Shoxobchalar (berilmasa — yo'q) */
   branches?: BranchRef[]
-  /** Xodim → kira oladigan shoxobchalari (admin va ega — hammasi; berilmagan xodim — hammasi) */
+  /** Xodim → kira oladigan shoxobchalari (berilmagan xodim — zapravkasidagi hammasi) */
   branchAccess?: Record<string, string[]>
+  /** Zapravkalar (berilmasa — STIR so'ralmaydi) */
+  stations?: MemoryStation[]
+  /** Xodim → ishlaydigan zapravkasi */
+  stationOf?: Record<string, string>
 }
 
 const MEMORY_FACTOR = 'memory-factor'
@@ -85,6 +97,8 @@ export function createMemoryGateway({
   events,
   branches = [],
   branchAccess = {},
+  stations = [],
+  stationOf = {},
 }: MemoryGatewayOptions): AuthGateway {
   const customers = [...initialCustomers]
   const allPasswords = passwords ? { ...passwords } : undefined
@@ -93,14 +107,41 @@ export function createMemoryGateway({
   const listeners = new Set<(userId: string | null) => void>()
   const emit = () => listeners.forEach((listener) => listener(currentUserId))
   const chosenBranch = new Map<string, string>()
+  // Shu sessiyada STIRi kiritilgan zapravka
+  let enteredStation: string | null = null
+
+  /** STIRni tekshiradi (bazadagi enter_station() bilan bir xil qoida) */
+  function checkTaxId(userId: string, taxId: string): 'taxIdWrong' | null {
+    const profile = profiles.find((candidate) => candidate.id === userId && candidate.isActive)
+    // Mijozga STIR kerak emas
+    if (!profile || stations.length === 0) return null
+    if (profile.role === 'admin') {
+      const target = stations.find((station) => station.taxId === taxId)
+      if (!target) return 'taxIdWrong'
+      const first = branches.find((branch) => branch.stationId === target.id)
+      if (first) chosenBranch.set(userId, first.id)
+      return null
+    }
+    const own = stations.find((station) => station.id === stationOf[userId])
+    if (!own) return null
+    if (own.taxId !== null && own.taxId !== taxId) return 'taxIdWrong'
+    enteredStation = own.id
+    return null
+  }
 
   /** Bu xodim kira oladigan shoxobchalar */
   function allowedBranches(userId: string): BranchRef[] {
     const profile = profiles.find((candidate) => candidate.id === userId)
     if (!profile || !profile.isActive) return []
+    if (profile.role === 'admin') return branches
+    // Xodim (ega ham) faqat o'z zapravkasining shoxobchalarini ko'radi
+    const own =
+      stations.length > 0
+        ? branches.filter((branch) => branch.stationId === stationOf[userId])
+        : branches
     const access = branchAccess[userId]
-    if (profile.role === 'admin' || profile.role === 'owner' || !access) return branches
-    return branches.filter((branch) => access.includes(branch.id))
+    if (profile.role === 'owner' || !access) return own
+    return own.filter((branch) => access.includes(branch.id))
   }
 
   return {
@@ -121,7 +162,7 @@ export function createMemoryGateway({
       }
     },
 
-    async signIn(email, password, branchId) {
+    async signIn(email, password, taxId) {
       const normalized = email.trim().toLowerCase()
       const account = allPasswords
         ? [...profiles, ...customers].find((candidate) => candidate.email === normalized)
@@ -130,14 +171,10 @@ export function createMemoryGateway({
       if (allPasswords && allPasswords[account.email ?? ''] !== password) {
         return 'invalidCredentials'
       }
-      if (branchId) {
-        const isStaff = profiles.some((profile) => profile.id === account.id && profile.isActive)
-        if (isStaff) {
-          if (!allowedBranches(account.id).some((branch) => branch.id === branchId)) {
-            return 'branchForbidden'
-          }
-          chosenBranch.set(account.id, branchId)
-        }
+      enteredStation = null
+      if (taxId) {
+        const wrong = checkTaxId(account.id, taxId)
+        if (wrong) return wrong
       }
       currentUserId = account.id
       session.verified = false
@@ -145,8 +182,8 @@ export function createMemoryGateway({
       return null
     },
 
-    async loginBranches() {
-      return branches
+    async enterStation(taxId) {
+      return currentUserId ? checkTaxId(currentUserId, taxId) : 'unknown'
     },
 
     async selectBranch(branchId) {
@@ -190,13 +227,23 @@ export function createMemoryGateway({
 
     async signOut() {
       currentUserId = null
+      enteredStation = null
       session.verified = false
       emit()
     },
 
     async fetchProfile(userId) {
-      const profile = profiles.find((candidate) => candidate.id === userId)
-      if (!profile) return null
+      const found = profiles.find((candidate) => candidate.id === userId)
+      if (!found) return null
+      let profile = found
+      if (stations.length > 0 && found.role !== 'admin' && found.isActive) {
+        const own = stations.find((station) => station.id === stationOf[userId])
+        profile = {
+          ...found,
+          station: own ? { id: own.id, name: own.name, needsTaxId: own.taxId !== null } : null,
+          stationEntered: own ? enteredStation === own.id : undefined,
+        }
+      }
       if (branches.length === 0) return profile
       const allowed = allowedBranches(userId)
       const chosen = chosenBranch.get(userId)

@@ -5,8 +5,9 @@ import {
 } from '@supabase/supabase-js'
 import { toAppError } from '@/lib/errors'
 import type { AppSupabaseClient } from '@/lib/supabase'
-import type { BranchJson, ProfileRow } from '@/types/database'
+import type { BranchJson, ProfileRow, StationJson } from '@/types/database'
 import { parsePermissions } from './permissions'
+import { forgetStation, hasEnteredStation, rememberStation } from './stationEntry'
 import type {
   AuthGateway,
   AuthSettings,
@@ -16,6 +17,7 @@ import type {
   Profile,
   SignInErrorCode,
   SignUpErrorCode,
+  StationRef,
 } from './types'
 
 export const PROFILE_COLUMNS = 'id, email, full_name, phone, role, is_active'
@@ -61,14 +63,20 @@ function mapSignUpError(error: AuthError): SignUpErrorCode {
   return 'unknown'
 }
 
-/** Bazadagi shoxobcha (login_branches / my_branches) → ilovadagi ko'rinish */
+/** Bazadagi shoxobcha (my_branches) → ilovadagi ko'rinish */
 export function mapBranch(row: BranchJson): BranchRef {
   return {
     id: row.id,
     nameUz: row.name_uz,
     nameRu: row.name_ru || row.name_uz,
     isMain: row.is_main,
+    stationId: row.station_id,
+    stationName: row.station_name,
   }
+}
+
+function mapStation(row: StationJson): StationRef {
+  return { id: row.id, name: row.name, needsTaxId: row.needs_tax_id }
 }
 
 export const CUSTOMER_COLUMNS = 'id, email, full_name, phone'
@@ -186,9 +194,9 @@ export function createSupabaseGateway(
 ): AuthGateway {
   // Auth sozlamalari bir marta o'qiladi (xato bo'lsa — keyingi safar qayta)
   let settings: Promise<AuthSettings> | null = null
-  // Kirishda tanlangan shoxobcha saqlanguncha profil (va ma'lumotlar) yuklanmaydi —
-  // aks holda sahifa bir lahza oldingi shoxobchani ko'rsatib qo'yardi
-  let branchReady: Promise<void> = Promise.resolve()
+  // Kirishda yozilgan STIR tekshirilguncha profil (va ma'lumotlar) yuklanmaydi —
+  // aks holda noto'g'ri STIR bilan ham sahifa bir lahza ochilib qolardi
+  let stationReady: Promise<void> = Promise.resolve()
 
   return {
     mfa: createSupabaseMfa(client),
@@ -215,23 +223,27 @@ export function createSupabaseGateway(
       return () => data.subscription.unsubscribe()
     },
 
-    async signIn(email, password, branchId) {
+    async signIn(email, password, taxId) {
+      // Har yangi kirishda STIR qaytadan tekshiriladi
+      forgetStation()
       let markReady: (() => void) | undefined
-      if (branchId) {
-        branchReady = new Promise<void>((resolve) => {
+      if (taxId) {
+        stationReady = new Promise<void>((resolve) => {
           markReady = resolve
         })
       }
       try {
-        const { error } = await client.auth.signInWithPassword({ email, password })
+        const { data, error } = await client.auth.signInWithPassword({ email, password })
         if (error) return mapSignInError(error)
-        if (branchId) {
-          const selected = await client.rpc('select_branch', { p_branch: branchId })
-          if (selected.error && /BRANCH_FORBIDDEN/.test(selected.error.message)) {
+        if (taxId) {
+          const entered = await client.rpc('enter_station', { p_tax_id: taxId })
+          if (entered.error && /STATION_TAX_ID_WRONG/.test(entered.error.message)) {
             await client.auth.signOut({ scope: 'local' })
-            return 'branchForbidden'
+            return 'taxIdWrong'
           }
-          // Boshqa xato (masalan, baza hali yangilanmagan) — kirishni to'xtatmaymiz
+          if (!entered.error && entered.data) rememberStation(data.user.id, entered.data.id)
+          // Boshqa xato (internet uzildi, zapravkaga biriktirilmagan, baza yangilanmagan):
+          // STIR "kiritilmagan" bo'lib qoladi — keyingi ekran uni qayta so'raydi yoki tushuntiradi
         }
         return null
       } catch {
@@ -241,13 +253,20 @@ export function createSupabaseGateway(
       }
     },
 
-    async loginBranches() {
+    async enterStation(taxId) {
       try {
-        const { data, error } = await client.rpc('login_branches')
-        if (error || !Array.isArray(data)) return []
-        return data.map(mapBranch)
+        const { data: session } = await client.auth.getSession()
+        const userId = session.session?.user.id
+        if (!userId) return 'unknown'
+        const { data, error } = await client.rpc('enter_station', { p_tax_id: taxId })
+        if (error) {
+          const { code } = toAppError(error)
+          return code === 'taxIdWrong' || code === 'network' ? code : 'unknown'
+        }
+        if (data) rememberStation(userId, data.id)
+        return null
       } catch {
-        return []
+        return 'network'
       }
     },
 
@@ -257,6 +276,7 @@ export function createSupabaseGateway(
     },
 
     async signOut() {
+      forgetStation()
       // "local" — faqat shu qurilmadagi sessiya yopiladi
       const { error } = await client.auth.signOut({ scope: 'local' })
       if (error) throw toAppError(error)
@@ -278,6 +298,8 @@ export function createSupabaseGateway(
     },
 
     async signInWithGoogle() {
+      // Google'dan qaytgan xodimdan STIR alohida ekranda so'raladi
+      forgetStation()
       try {
         const { error } = await client.auth.signInWithOAuth({
           provider: 'google',
@@ -328,7 +350,7 @@ export function createSupabaseGateway(
     },
 
     async fetchProfile(userId) {
-      await branchReady
+      await stationReady
       const { data, error } = await client
         .from('profiles')
         .select(PROFILE_COLUMNS)
@@ -340,16 +362,26 @@ export function createSupabaseGateway(
       if (!profile.isActive) return profile
       // Haqiqiy ruxsatlar (admin panelda berilgan). Baza hali yangilanmagan bo'lsa —
       // rolning boshlang'ich ruxsatlari bilan davom etamiz (asosiy himoya baribir RLS'da).
-      const [permissions, branches] = await Promise.all([
+      const [permissions, branches, station] = await Promise.all([
         client.rpc('my_permissions'),
         client.rpc('my_branches'),
+        profile.role === 'admin' ? null : client.rpc('my_station'),
       ])
+      // Vaqtinchalik xato (internet) "zapravka yo'q" deb tushunilmasin. Funksiyaning o'zi
+      // yo'q bo'lsa (baza yangilanmagan) — zapravkalarsiz, avvalgidek ishlaydi.
+      if (station?.error && station.error.code !== 'PGRST202') throw toAppError(station.error)
+      const myStation = station && !station.error ? station.data : undefined
+      // STIRi hali yozilmagan zapravka: hozir kirgan xodim keyin STIR qo'shilganda
+      // ish o'rtasida to'xtab qolmaydi — STIR keyingi kirishdan boshlab so'raladi
+      if (myStation && !myStation.needs_tax_id) rememberStation(profile.id, myStation.id)
       const branchRows = !branches.error && Array.isArray(branches.data) ? branches.data : []
       return {
         ...profile,
         permissions: parsePermissions(permissions.error ? null : permissions.data, profile.role),
         branches: branchRows.map(mapBranch),
         branchId: branchRows.find((row) => row.current)?.id ?? null,
+        station: myStation ? mapStation(myStation) : myStation,
+        stationEntered: myStation ? hasEnteredStation(profile.id, myStation.id) : undefined,
       }
     },
   }

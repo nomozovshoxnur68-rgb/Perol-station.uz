@@ -423,8 +423,12 @@ export async function deletePump(id: string): Promise<void> {
 const CORRECTION_TABLES = ['fuel_transactions', 'terminal_payments', 'terminal_zreports'] as const
 
 /** Ega/admin sabab bilan tuzatgan yoki o'chirgan yozuvlar (audit jurnalidan) */
-export async function fetchCorrections(limit = 50): Promise<Correction[]> {
-  const { data, error } = await untyped()
+/** branchId — faqat shu shoxobchaning tuzatishlari (null — baza hali yangilanmagan) */
+export async function fetchCorrections(
+  branchId: string | null = null,
+  limit = 50,
+): Promise<Correction[]> {
+  let query = untyped()
     .from('audit_logs')
     .select('id, occurred_at, actor_id, action, table_name, record_id, old_data, new_data')
     .in('table_name', CORRECTION_TABLES)
@@ -432,6 +436,8 @@ export async function fetchCorrections(limit = 50): Promise<Correction[]> {
     .or('new_data->>edit_reason.not.is.null,old_data->>edit_reason.not.is.null')
     .order('occurred_at', { ascending: false })
     .limit(limit)
+  if (branchId) query = query.eq('branch_id', branchId)
+  const { data, error } = await query
   if (error) throw toAppError(error)
   const rows = (data ?? []) as Raw[]
   // Kim tuzatgani: ism-familiya profillardan

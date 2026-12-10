@@ -18,16 +18,20 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-/** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-08 kechasi SQL Editor'da "Success": customers, branches jadvallari bor) */
-export const LIVE_MIGRATION = '20261213120000_customers_branches.sql'
+/** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-10 REST orqali tekshirildi: branch_staff, ai_alerts, pump_readings bor).
+ * DIQQAT: fayldagi 20261217120000_zapravkalar ham 2026-12-10 da jonli bazaga qo'shildi ("Success").
+ * KEYINGI migratsiyani yozishdan oldin: LIVE_MIGRATION = '20261217120000_zapravkalar.sql',
+ * LIVE_MARKER = stations, APPLIED_MARKER = yangi migratsiyaning obyekti. Aks holda fayl
+ * bazada bor narsani ikkinchi marta qo'shmoqchi bo'ladi. */
+export const LIVE_MIGRATION = '20261216120000_shoxobchalar.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
-const LIVE_MARKER = "to_regclass('public.branches')"
+const LIVE_MARKER = "to_regclass('public.branch_staff')"
 /**
  * Fayldagi oxirgi migratsiya yaratadigan obyekt: bazada bor bo'lsa — fayl allaqachon qo'shilgan,
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
  * o'shaning obyektiga almashtiring.)
  */
-export const APPLIED_MARKER = "to_regclass('public.branch_staff')"
+export const APPLIED_MARKER = "to_regclass('public.stations')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

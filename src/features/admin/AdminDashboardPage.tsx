@@ -20,6 +20,7 @@ import {
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useCurrentStationId } from '@/components/layout/branch'
 import { APP_ROLES } from '@/features/auth/types'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { stockStatus } from '@/features/dashboard/calc'
@@ -121,8 +122,13 @@ export function AdminDashboardPage() {
   const language = useLanguage()
   const profile = useCurrentProfile()
   const overview = useAdminOverview()
+  const stationId = useCurrentStationId()
   const users = useAdminUsers()
-  const audit = useAuditLogs({ table: null, action: null, page: 0, pageSize: 6 })
+  const audit = useAuditLogs({ table: null, action: null, stationId, page: 0, pageSize: 6 })
+  // Tanlangan zapravka xodimlari va hali hech qayerga biriktirilmaganlar (yangi akkauntlar)
+  const staff = users.data?.filter(
+    (user) => stationId === null || user.stationId === null || user.stationId === stationId,
+  )
   const dashboard = useDashboard()
   const [series, setSeries] = useState<Series>('both')
   const demo = import.meta.env.DEV && isDemoMode()
@@ -146,7 +152,7 @@ export function AdminDashboardPage() {
   const changes = activity.map((day) => day.changes)
   const last7 = (values: number[]) => sum(values.slice(-7))
   const prev7 = (values: number[]) => sum(values.slice(-14, -7))
-  const pending = (users.data ?? []).filter((user) => !user.isActive)
+  const pending = (staff ?? []).filter((user) => !user.isActive)
   const activeShare =
     data && data.users.total ? Math.round((data.users.active / data.users.total) * 100) : 0
   const money = (value: number) => (
@@ -547,7 +553,7 @@ export function AdminDashboardPage() {
             </Link>
           </div>
           <div className="dash-list">
-            {(users.data ?? []).slice(0, 6).map((user) => (
+            {(staff ?? []).slice(0, 6).map((user) => (
               <div key={user.id} className="row">
                 <div className="avatar">{initial(user.fullName || user.email)}</div>
                 <div className="main">
@@ -567,7 +573,7 @@ export function AdminDashboardPage() {
                 </Link>
               </div>
             ))}
-            {users.data && users.data.length === 0 ? (
+            {staff && staff.length === 0 ? (
               <div className="empty">{t('admin.users.empty')}</div>
             ) : null}
           </div>

@@ -1,21 +1,24 @@
 import { Building2, LoaderCircle, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBranches } from '@/features/customer/queries'
-import type { AppRole } from '@/features/auth/types'
+import { useCurrentProfile } from '@/features/auth/useAuth'
 import type { Branch } from '@/features/customer/types'
 import { useLanguage } from '@/i18n/useLanguage'
 import { toAppError } from '@/lib/errors'
 import {
   branchName,
+  defaultBranches,
   needsBranch,
   useCanAssignBranches,
   useSetUserBranches,
+  useSetUserStation,
   useStaffBranches,
   type StaffBranches,
 } from './branchStaff'
 import { Modal } from './kit'
 import { useAdminUsers } from './queries'
+import { useStations, type Station } from './stations'
 import { useToast } from './toast'
 import type { AdminUser } from './types'
 
@@ -54,22 +57,74 @@ export function BranchPicker({
   )
 }
 
-/** Foydalanuvchi oynasidagi bo'lim: "Qaysi shoxobchalarda ishlaydi" */
-export function UserBranchesBox({ userId, role }: { userId: string; role: AppRole }) {
+/** Zapravkani tanlash (nomi va STIRi bilan) */
+export function StationSelect({
+  id,
+  stations,
+  value,
+  onChange,
+  disabled,
+  invalid,
+}: {
+  id: string
+  stations: Station[]
+  value: string
+  onChange: (stationId: string) => void
+  disabled?: boolean
+  invalid?: boolean
+}) {
+  const { t } = useTranslation()
+  return (
+    <select
+      id={id}
+      className="field"
+      value={value}
+      disabled={disabled}
+      aria-invalid={invalid ? true : undefined}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="" disabled>
+        {t('admin.staff.chooseStation')}
+      </option>
+      {stations.map((station) => (
+        <option key={station.id} value={station.id}>
+          {station.taxId
+            ? t('admin.staff.stationOption', { name: station.name, taxId: station.taxId })
+            : station.name}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+/**
+ * Foydalanuvchi oynasidagi bo'lim: qaysi zapravkada va uning qaysi shoxobchalarida ishlaydi.
+ * Zapravkani faqat admin o'zgartiradi (bazada ham).
+ */
+export function UserBranchesBox({ user }: { user: AdminUser }) {
   const { t } = useTranslation()
   const toast = useToast()
+  const stationId = useId()
+  const isAdmin = useCurrentProfile().role === 'admin'
   const canAssign = useCanAssignBranches()
   const branches = useBranches()
+  const stations = useStations(isAdmin)
   const staff = useStaffBranches(canAssign)
-  const save = useSetUserBranches()
-  const [draft, setDraft] = useState<string[] | null>(null)
-  const list = branches.data ?? []
-  const current = staff.data?.[userId] ?? []
-  const value = draft ?? current
+  const saveStation = useSetUserStation()
+  const saveBranches = useSetUserBranches()
+  const [draft, setDraft] = useState<{ station: string; branches: string[] } | null>(null)
+  const pending = saveStation.isPending || saveBranches.isPending
+  const saved = { station: user.stationId ?? '', branches: staff.data?.[user.id] ?? [] }
+  const value = draft ?? saved
+  const withBranches = needsBranch(user.role)
+  const list = (branches.data ?? []).filter((branch) => (branch.stationId ?? '') === value.station)
   const changed =
-    draft !== null && (draft.length !== current.length || draft.some((id) => !current.includes(id)))
+    draft !== null &&
+    (draft.station !== saved.station ||
+      draft.branches.length !== saved.branches.length ||
+      draft.branches.some((id) => !saved.branches.includes(id)))
 
-  if (!needsBranch(role)) {
+  if (user.role === 'admin') {
     return (
       <div className="box">
         <h4>{t('admin.staff.title')}</h4>
@@ -80,16 +135,20 @@ export function UserBranchesBox({ userId, role }: { userId: string; role: AppRol
 
   function submit() {
     if (draft === null) return
-    save.mutate(
-      { userId, branchIds: draft },
-      {
-        onSuccess: () => {
-          setDraft(null)
-          toast(t('admin.staff.saved'))
-        },
-        onError: (error) => toast(t(`errors.${toAppError(error).code}`), true),
+    const done = {
+      onSuccess: () => {
+        setDraft(null)
+        toast(t('admin.staff.saved'))
       },
-    )
+      onError: (error: Error) => toast(t(`errors.${toAppError(error).code}`), true),
+    }
+    // Ega hamma shoxobchaga kiradi — alohida biriktirilmaydi
+    const branchIds = withBranches ? draft.branches : []
+    if (isAdmin) {
+      saveStation.mutate({ userId: user.id, stationId: draft.station, branchIds }, done)
+    } else {
+      saveBranches.mutate({ userId: user.id, branchIds }, done)
+    }
   }
 
   return (
@@ -97,35 +156,57 @@ export function UserBranchesBox({ userId, role }: { userId: string; role: AppRol
       <h4>{t('admin.staff.title')}</h4>
       {!canAssign ? (
         <div className="muted sm">{t('admin.staff.onlyAdmin')}</div>
-      ) : branches.isPending || staff.isPending ? (
+      ) : branches.isPending || staff.isPending || (isAdmin && stations.isPending) ? (
         <div className="muted sm">{t('common.loading')}</div>
-      ) : staff.isError ? (
-        <div className="alert">{t(`errors.${toAppError(staff.error).code}`)}</div>
+      ) : staff.isError || stations.isError ? (
+        <div className="alert">{t(`errors.${toAppError(staff.error ?? stations.error).code}`)}</div>
       ) : (
         <>
-          <BranchPicker
-            branches={list}
-            value={value}
-            onChange={setDraft}
-            disabled={save.isPending}
-            label={t('admin.staff.title')}
-          />
-          {value.length === 0 ? (
+          {isAdmin ? (
+            <div style={{ marginBottom: withBranches ? 12 : 0 }}>
+              <label className="lbl" htmlFor={stationId}>
+                {t('admin.staff.station')}
+              </label>
+              <StationSelect
+                id={stationId}
+                stations={stations.data ?? []}
+                value={value.station}
+                disabled={pending}
+                onChange={(station) =>
+                  setDraft({ station, branches: defaultBranches(branches.data ?? [], station) })
+                }
+              />
+            </div>
+          ) : null}
+          {withBranches && list.length > 0 ? (
+            <BranchPicker
+              branches={list}
+              value={value.branches}
+              onChange={(next) => setDraft({ station: value.station, branches: next })}
+              disabled={pending}
+              label={t('admin.staff.title')}
+            />
+          ) : null}
+          {!value.station ? (
+            <div className="alert warn" style={{ margin: '10px 0 0' }}>
+              {t('admin.staff.noStation')}
+            </div>
+          ) : withBranches && value.branches.length === 0 ? (
             <div className="alert warn" style={{ margin: '10px 0 0' }}>
               {t('admin.staff.none')}
             </div>
           ) : null}
           <div className="modal-actions" style={{ marginTop: 12 }}>
             <span className="hint" style={{ marginRight: 'auto' }}>
-              {t('admin.staff.hint')}
+              {withBranches ? t('admin.staff.hint') : t('admin.staff.ownerHint')}
             </span>
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              disabled={!changed || save.isPending}
+              disabled={!changed || pending}
               onClick={submit}
             >
-              {save.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
+              {pending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
               {t('common.save')}
             </button>
           </div>
@@ -138,9 +219,12 @@ export function UserBranchesBox({ userId, role }: { userId: string; role: AppRol
 /** Shoxobcha kartasidagi "Xodimlar" bo'limi: kimlar shu shoxobchada ishlaydi */
 export function BranchStaffSection({
   branchId,
+  stationId,
   branchTitle,
 }: {
   branchId: string
+  /** Faqat shu zapravkaning xodimlari biriktiriladi */
+  stationId: string | null
   branchTitle: string
 }) {
   const { t } = useTranslation()
@@ -150,7 +234,9 @@ export function BranchStaffSection({
   const [open, setOpen] = useState(false)
   if (!canAssign) return null
 
-  const people = (users.data ?? []).filter((user) => needsBranch(user.role))
+  const people = (users.data ?? []).filter(
+    (user) => needsBranch(user.role) && user.stationId === stationId,
+  )
   const here = people.filter((user) => staff.data?.[user.id]?.includes(branchId))
 
   return (

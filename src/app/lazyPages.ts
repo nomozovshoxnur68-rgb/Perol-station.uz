@@ -139,7 +139,7 @@ export const KolonkalarPage = lazy(() =>
   })),
 )
 
-// Admin → Filiallar va narxlar, Mijozlar
+// Admin → Shoxobchalar (zapravkalar), Mijozlar
 export const AdminBranchesPage = lazy(() =>
   import('@/features/admin/AdminBranchesPage').then((module) => ({
     default: module.AdminBranchesPage,

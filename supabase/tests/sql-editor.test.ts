@@ -103,6 +103,25 @@ describe('SQL Editor uchun bitta fayl (bazani yangilash)', () => {
     expect(actual).toEqual(expected)
   })
 
+  // SQL Editor Windows'da satr oxirini CRLF qilib yuboradi — funksiyalar bazada shunday saqlanadi
+  it('Windows satr oxiri (CRLF) bilan joylansa ham ishlaydi, natija bir xil', async () => {
+    const crlf = (sql: string) => sql.replace(/\r?\n/g, '\r\n')
+    const patched = async (from: PGlite) => {
+      const { rows } = await from.query<{ src: string }>(
+        `select replace(prosrc, chr(13), '') as src from pg_proc
+         where proname in ('admin_overview', 'branches_overview', 'ai_targets') order by proname`,
+      )
+      return rows.map((row) => row.src.replace(/\r/g, ''))
+    }
+    const db = await createTestDatabase(LIVE_NOW, crlf)
+    try {
+      await expect(db.exec(crlf(COMBINED))).resolves.toBeDefined()
+      expect(await patched(db)).toEqual(await patched(separate))
+    } finally {
+      await db.close()
+    }
+  }, 300_000)
+
   it('boshqa (Zapravka boʻlmagan) loyihada aniq xabar bilan toʻxtaydi', async () => {
     const empty = await createTestDatabase(() => false)
     try {
@@ -110,7 +129,7 @@ describe('SQL Editor uchun bitta fayl (bazani yangilash)', () => {
     } finally {
       await empty.close()
     }
-  })
+  }, 300_000)
 
   it('oldingi migratsiya qoʻshilmagan boʻlsa — toʻxtaydi va hech narsa oʻzgarmaydi', async () => {
     const old = await createTestDatabase((file) => file < '20261208')

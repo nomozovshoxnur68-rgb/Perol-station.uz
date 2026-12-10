@@ -30,6 +30,9 @@ export interface BranchFuel {
 
 export interface Branch {
   id: string
+  /** Qaysi zapravkaniki (baza yangilanmagan bo'lsa — null) */
+  stationId: string | null
+  stationName: string | null
   name: { uz: string; ru: string }
   address: { uz: string | null; ru: string | null }
   phone: string | null
@@ -50,6 +53,8 @@ export interface Branch {
 
 /** Admin formasidan keladigan filial ma'lumotlari */
 export interface BranchInput {
+  /** Yangi shoxobcha qaysi zapravkaga qo'shiladi (keyin o'zgarmaydi); null — hozir tanlangani */
+  stationId: string | null
   nameUz: string
   nameRu: string
   addressUz: string | null

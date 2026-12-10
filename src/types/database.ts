@@ -49,10 +49,30 @@ export type ProfileRow = {
   phone: string | null
   role: AppRole
   is_active: boolean
+  /** Qaysi zapravkada ishlaydi (admin — null; o'zgartirish — admin_set_user_station orqali) */
+  station_id: string | null
   created_at: string
   updated_at: string
 }
 
+/** stations jadvali: har biri alohida korxona (o'z STIRi, egasi, shoxobchalari, xodimlari) */
+export type StationRow = {
+  id: string
+  name: string
+  tax_id: string | null
+  address: string | null
+  phone: string | null
+  owner_first_name: string
+  owner_last_name: string
+  owner_phone: string | null
+  staff_count: number | null
+  currency_code: string
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** Tanlangan zapravkaning sozlamalari (stations ustidagi ko'rinish) */
 export type StationSettingsRow = {
   id: number
   station_name: string
@@ -252,6 +272,9 @@ export type AuditLogRow = {
   record_id: string | null
   old_data: Record<string, unknown> | null
   new_data: Record<string, unknown> | null
+  /** Qaysi zapravka va shoxobchaga tegishli (umumiy yozuvlarda — null) */
+  station_id: string | null
+  branch_id: string | null
 }
 
 /** role_permissions jadvali qatori (admin roli jadvalda yo'q — unga hammasi ruxsat) */
@@ -380,6 +403,25 @@ export type Database = {
         Row: ProfileRow
         Insert: never
         Update: Partial<Pick<ProfileRow, 'full_name' | 'phone' | 'role' | 'is_active'>>
+        Relationships: []
+      }
+      /** Yangi zapravka — faqat admin_create_station orqali */
+      stations: {
+        Row: StationRow
+        Insert: never
+        Update: Partial<
+          Pick<
+            StationRow,
+            | 'name'
+            | 'tax_id'
+            | 'address'
+            | 'phone'
+            | 'owner_first_name'
+            | 'owner_last_name'
+            | 'owner_phone'
+            | 'staff_count'
+          >
+        >
         Relationships: []
       }
       station_settings: {
@@ -535,9 +577,27 @@ export type Database = {
         Args: Record<string, never>
         Returns: Record<string, Partial<Record<'view' | 'create' | 'edit' | 'delete', boolean>>>
       }
-      login_branches: {
+      /** Mening zapravkam; admin, mijoz yoki biriktirilmagan xodimda — null */
+      my_station: {
         Args: Record<string, never>
-        Returns: BranchJson[]
+        Returns: StationJson | null
+      }
+      /** Parol to'g'ri kiritilgach STIRni tekshiradi (STATION_TAX_ID_WRONG) */
+      enter_station: {
+        Args: { p_tax_id: string }
+        Returns: StationJson | null
+      }
+      admin_create_station: {
+        Args: { p_data: Record<string, unknown>; p_fuels: Record<string, unknown>[] }
+        Returns: { station_id: string; branch_id: string }
+      }
+      admin_set_user_station: {
+        Args: { p_user: string; p_station: string; p_branches: string[] }
+        Returns: undefined
+      }
+      branch_fuels_import: {
+        Args: { p_branch: string }
+        Returns: number
       }
       my_branches: {
         Args: Record<string, never>
@@ -573,12 +633,23 @@ export type Database = {
   }
 }
 
-/** Shoxobcha (login_branches / my_branches) */
+/** Zapravka (my_station / enter_station) */
+export interface StationJson {
+  id: string
+  name: string
+  /** STIRi kiritilgan — kirishda so'raladi */
+  needs_tax_id: boolean
+}
+
+/** Shoxobcha (my_branches, branches_overview) */
 export interface BranchJson {
   id: string
   name_uz: string
   name_ru: string
   is_main: boolean
+  /** Faqat my_branches'da: qaysi zapravkaniki */
+  station_id?: string
+  station_name?: string
 }
 
 /** Shoxobchalarni solishtirish (branches_overview) */

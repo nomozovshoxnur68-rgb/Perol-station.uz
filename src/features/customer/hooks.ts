@@ -11,6 +11,11 @@ export function useBranchText() {
   return {
     language,
     name: (branch: Branch) => branch.name[language] || branch.name.uz,
+    /** Zapravka nomi — shoxobcha nomi bilan bir xil bo'lsa, takrorlanmaydi (null) */
+    station: (branch: Branch) =>
+      branch.stationName && ![branch.name.uz, branch.name.ru].includes(branch.stationName)
+        ? branch.stationName
+        : null,
     address: (branch: Branch) =>
       (language === 'ru' ? branch.address.ru : branch.address.uz) ??
       branch.address.uz ??

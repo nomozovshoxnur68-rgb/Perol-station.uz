@@ -170,7 +170,7 @@ export function employeesDef(ctx: ResourceCtx): ResourceDef<EmployeeRow> {
       name: 'profile_id',
       label: t('admin.f.account'),
       type: 'select',
-      options: ctx.lookups.users.map((user) => ({
+      options: ctx.lookups.stationUsers.map((user) => ({
         value: user.id,
         label: user.email ? `${user.full_name} · ${user.email}` : user.full_name,
       })),

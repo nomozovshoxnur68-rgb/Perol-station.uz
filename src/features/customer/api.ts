@@ -47,11 +47,13 @@ const modeOf = (value: unknown): BranchStatusMode =>
 
 // ── Filiallar ──────────────────────────────────────────────────────────────
 
-const BRANCH_COLUMNS =
+const BASE_COLUMNS =
   'id, name_uz, name_ru, address_uz, address_ru, phone, latitude, longitude, is_24h, opens_at, ' +
   'closes_at, days_off, status_mode, status_note, is_main, is_active, sort_order, ' +
   'branch_fuels(id, branch_id, kind, name_uz, name_ru, unit, price, pressure, is_available, ' +
   'sort_order, price_updated_at, pressure_updated_at)'
+// station_title — bazadagi hisoblanadigan maydon (zapravka nomi)
+const BRANCH_COLUMNS = `${BASE_COLUMNS}, station_id, station_title`
 
 export function mapBranchFuel(raw: Raw): BranchFuel {
   const nameUz = str(raw.name_uz)
@@ -75,6 +77,8 @@ export function mapBranch(raw: Raw): Branch {
   const days = Array.isArray(raw.days_off) ? (raw.days_off as unknown[]).map(Number) : []
   return {
     id: str(raw.id),
+    stationId: strOrNull(raw.station_id),
+    stationName: strOrNull(raw.station_title),
     name: { uz: nameUz, ru: str(raw.name_ru) || nameUz },
     address: { uz: strOrNull(raw.address_uz), ru: strOrNull(raw.address_ru) },
     phone: strOrNull(raw.phone),
@@ -107,7 +111,11 @@ export function sortBranches(branches: Branch[]): Branch[] {
 
 /** Filiallar va ularning yoqilg'ilari (mijozga — faqat faollari; adminga — hammasi) */
 export async function fetchBranches(): Promise<Branch[]> {
-  const { data, error } = await untyped().from('branches').select(BRANCH_COLUMNS)
+  let { data, error } = await untyped().from('branches').select(BRANCH_COLUMNS)
+  // Baza hali yangilanmagan (zapravkalar yo'q) — mijozlar sahifasi baribir ishlasin
+  if (error?.code === '42703') {
+    ;({ data, error } = await untyped().from('branches').select(BASE_COLUMNS))
+  }
   if (error) throw toAppError(error)
   return sortBranches(list(data).map(mapBranch))
 }
@@ -136,10 +144,13 @@ function branchPayload(input: BranchInput): Raw {
 export async function saveBranch(id: string | null, input: BranchInput): Promise<string> {
   const client = untyped()
   const payload = branchPayload(input)
-  // Asosiy filial faqat bitta: boshqasini avval oddiy filialga aylantiramiz
+  // Har zapravkada asosiy shoxobcha bitta: oldingisini avval oddiy shoxobchaga aylantiramiz
+  // (faqat SHU zapravkada — boshqalarning asosiy shoxobchasiga tegilmaydi)
   if (input.isMain) {
-    const reset = client.from('branches').update({ is_main: false }).eq('is_main', true)
-    const { error } = id ? await reset.neq('id', id) : await reset
+    let reset = client.from('branches').update({ is_main: false }).eq('is_main', true)
+    if (input.stationId) reset = reset.eq('station_id', input.stationId)
+    if (id) reset = reset.neq('id', id)
+    const { error } = await reset
     if (error) throw toAppError(error)
   }
   if (id) {
@@ -148,6 +159,7 @@ export async function saveBranch(id: string | null, input: BranchInput): Promise
     ensureAffected(data)
     return id
   }
+  if (input.stationId) payload.station_id = input.stationId
   const { data, error } = await client.from('branches').insert(payload).select('id').single()
   if (error) throw toAppError(error)
   return str((data as Raw).id)
@@ -225,11 +237,14 @@ export async function deleteBranchFuel(id: string): Promise<void> {
   ensureAffected(data)
 }
 
-/** Ko'p yoqilg'ini bir yo'la qo'shish ("Yoqilg'i turlaridan olish" tugmasi) */
-export async function insertBranchFuels(inputs: BranchFuelInput[]): Promise<void> {
-  if (inputs.length === 0) return
-  const { error } = await untyped().from('branch_fuels').insert(inputs.map(fuelPayload))
+/**
+ * "Yoqilg'i turlaridan olish" tugmasi: SHU shoxobchaning o'z yoqilg'i turlari va narxlarini
+ * mijozlar ro'yxatiga qo'shadi (borlariga tegmaydi). Nechta qo'shilganini qaytaradi.
+ */
+export async function importBranchFuels(branchId: string): Promise<number> {
+  const { data, error } = await untyped().rpc('branch_fuels_import', { p_branch: branchId })
   if (error) throw toAppError(error)
+  return toNumber(data)
 }
 
 // ── Mijoz: statistika, mashinalar, profil ────────────────────────────────

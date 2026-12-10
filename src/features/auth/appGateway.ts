@@ -33,20 +33,32 @@ export function createAppGateway(): AuthGateway | null {
           phone: null,
         },
       ],
-      // Namunada uchta shoxobcha (admin hammasiga kiradi; ma'lumotlari namunada bir xil)
+      // Namunada ikkita zapravka: birinchisida ikkita shoxobcha, ikkinchisida bitta
+      // (admin hammasiga kiradi; raqamlari namunada bir xil)
       branches: [
         {
           id: 'demo-branch-1',
           nameUz: 'Markaziy shoxobcha',
           nameRu: 'Центральная заправка',
           isMain: true,
+          stationId: 'demo-station-1',
+          stationName: 'Chilonzor Gaz',
         },
-        { id: 'demo-branch-2', nameUz: 'Sergeli filiali', nameRu: 'Филиал Сергели', isMain: false },
+        {
+          id: 'demo-branch-2',
+          nameUz: 'Sergeli filiali',
+          nameRu: 'Филиал Сергели',
+          isMain: false,
+          stationId: 'demo-station-1',
+          stationName: 'Chilonzor Gaz',
+        },
         {
           id: 'demo-branch-3',
-          nameUz: 'Yunusobod filiali',
-          nameRu: 'Филиал Юнусабад',
-          isMain: false,
+          nameUz: 'Yunusobod Metan',
+          nameRu: 'Юнусабад Метан',
+          isMain: true,
+          stationId: 'demo-station-2',
+          stationName: 'Yunusobod Metan',
         },
       ],
       initialUserId: customer ? 'demo-customer' : 'demo-user',

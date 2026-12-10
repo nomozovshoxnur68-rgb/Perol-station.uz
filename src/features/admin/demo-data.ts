@@ -43,6 +43,8 @@ export function createDemoUsers(now: Date): AdminUser[] {
         : `+998 90 ${String(120 + index * 7).padStart(3, '0')} 45 ${String(10 + index).padStart(2, '0')}`,
     role: person.role,
     isActive: person.active,
+    // 1–6-xodim birinchi zapravkada, 7-si ikkinchisida, 8-si hali biriktirilmagan
+    stationId: index === 0 || index > 7 ? null : index === 7 ? 'demo-station-2' : 'demo-station-1',
     createdAt: new Date(now.getTime() - person.daysAgo * DAY_MS - index * 3_600_000).toISOString(),
   })).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }

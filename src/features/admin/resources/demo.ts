@@ -64,6 +64,15 @@ const CATEGORIES: CategoryRow[] = [
 }))
 
 export function demoLookups(): Lookups {
+  const users = [
+    { id: 'demo-user', full_name: 'Namuna foydalanuvchi', email: 'demo@example.com' },
+    { id: 'demo-2', full_name: 'Bekzod Yusupov', email: 'bekzod@example.com' },
+    { id: 'demo-3', full_name: 'Sardor Aliyev', email: 'sardor@example.com' },
+    { id: 'demo-4', full_name: 'Jasur Toshmatov', email: 'jasur@example.com' },
+    { id: 'demo-5', full_name: 'Dilnoza Rahimova', email: 'dilnoza@example.com' },
+    { id: 'demo-6', full_name: 'Aziz Karimov', email: 'aziz@example.com' },
+    { id: 'demo-7', full_name: 'Malika Ergasheva', email: 'malika@example.com' },
+  ]
   return {
     fuels: DEMO_FUELS.map((fuel) => ({
       id: fuel.id,
@@ -80,15 +89,8 @@ export function demoLookups(): Lookups {
       profile_id,
     })),
     categories: CATEGORIES,
-    users: [
-      { id: 'demo-user', full_name: 'Namuna foydalanuvchi', email: 'demo@example.com' },
-      { id: 'demo-2', full_name: 'Bekzod Yusupov', email: 'bekzod@example.com' },
-      { id: 'demo-3', full_name: 'Sardor Aliyev', email: 'sardor@example.com' },
-      { id: 'demo-4', full_name: 'Jasur Toshmatov', email: 'jasur@example.com' },
-      { id: 'demo-5', full_name: 'Dilnoza Rahimova', email: 'dilnoza@example.com' },
-      { id: 'demo-6', full_name: 'Aziz Karimov', email: 'aziz@example.com' },
-      { id: 'demo-7', full_name: 'Malika Ergasheva', email: 'malika@example.com' },
-    ],
+    users,
+    stationUsers: users,
   }
 }
 

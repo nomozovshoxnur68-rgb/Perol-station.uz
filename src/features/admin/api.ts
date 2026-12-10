@@ -39,16 +39,21 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
 export async function fetchAdminUsers(): Promise<AdminUser[]> {
   const { data, error } = await requireClient()
     .from('profiles')
-    .select('id, email, full_name, phone, role, is_active, created_at')
+    .select('*')
     .order('created_at', { ascending: false })
   if (error) throw toAppError(error)
-  return data.map((row) => ({ ...mapProfile(row), createdAt: row.created_at }))
+  return data.map((row) => ({
+    ...mapProfile(row),
+    createdAt: row.created_at,
+    stationId: row.station_id ?? null,
+  }))
 }
 
 export async function fetchAuditLogs({
   table,
   action,
   actorId,
+  stationId,
   page,
   pageSize,
 }: AuditFilters): Promise<AuditPage> {
@@ -66,6 +71,8 @@ export async function fetchAuditLogs({
   if (table) query = query.eq('table_name', table)
   if (action) query = query.eq('action', action)
   if (actorId) query = query.eq('actor_id', actorId)
+  // Admin bir zapravkaning jurnalini ko'radi; null — umumiy yozuvlar (rollar, xavfsizlik)
+  if (stationId) query = query.or(`station_id.eq.${stationId},station_id.is.null`)
 
   const { data, error, count } = await query
   if (error) throw toAppError(error)
