@@ -1,0 +1,695 @@
+/* Rezervuar paneli — admin panel uslubida (.adm ichida), uning ranglari va o'lchamlari bilan */
+
+/* Holat ranglari: rang doim belgi va matn bilan birga */
+.adm .tk-card,
+.adm .tk-tag,
+.adm .tk-checks > li,
+.adm .tk-health,
+.adm .tk-sensor,
+.adm .tk-report {
+  --tone: var(--faint);
+}
+.adm .tk-card.ok,
+.adm .tk-tag.ok,
+.adm .tk-checks > li.ok,
+.adm .tk-health.ok,
+.adm .tk-sensor.ok,
+.adm .tk-report.ok {
+  --tone: var(--c3);
+}
+.adm .tk-card.warn,
+.adm .tk-tag.warn,
+.adm .tk-checks > li.warn,
+.adm .tk-health.warn,
+.adm .tk-sensor.warn,
+.adm .tk-report.warn {
+  --tone: var(--c4);
+}
+.adm .tk-card.critical,
+.adm .tk-tag.critical,
+.adm .tk-checks > li.critical,
+.adm .tk-health.critical,
+.adm .tk-sensor.critical,
+.adm .tk-report.critical {
+  --tone: var(--c5);
+}
+
+/* Oddiy sxema (SVG) */
+.adm .tk-scheme {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.adm .tk-shell {
+  fill: var(--chip);
+}
+.adm .tk-edge {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 2.5;
+}
+.adm .tk-liquid {
+  transition:
+    y 0.35s ease,
+    height 0.35s ease;
+}
+.adm .tk-min,
+.adm .tk-max {
+  stroke: var(--bad);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+.adm .tk-max {
+  stroke: var(--warn);
+}
+.adm .tk-size line {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.adm .tk-size text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+/* Rezervuar tanlash */
+.adm .tk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.adm .tk-card {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.adm .tk-card:hover {
+  border-color: var(--line-2);
+}
+.adm .tk-card.on {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+}
+.adm .tk-card.off {
+  opacity: 0.6;
+}
+.adm .tk-card-main {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.adm .tk-card-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.adm .tk-card-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .tk-status {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--tone);
+}
+.adm .tk-card-value {
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm .tk-card-value small {
+  margin-left: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.adm .tk-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.adm .tk-main > .card {
+  margin: 0;
+  min-width: 0;
+}
+
+/* 3D ko'rinish */
+.adm .tk-3d {
+  position: relative;
+  height: 430px;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--line);
+  background: radial-gradient(
+    circle at 50% 38%,
+    var(--card) 0%,
+    var(--card-2) 55%,
+    var(--chip) 100%
+  );
+}
+.adm .tk-3d:fullscreen {
+  height: 100%;
+  border-radius: 0;
+}
+.adm .tk-3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* Telefonda sahifa yuqoriga-pastga siljiyveradi, yonga surish — modelni aylantiradi */
+  touch-action: pan-y;
+}
+.adm .tk-3d canvas:active {
+  cursor: grabbing;
+}
+.adm .tk-3d canvas:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -3px;
+}
+.adm .tk-3d-flat {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 20px 12%;
+}
+.adm .tk-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.adm .tk-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.adm .tk-3d.loading .tk-tag {
+  visibility: hidden;
+}
+/* 3D ishlamasa, yorliqlar pastda qator bo'lib turadi */
+.adm .tk-3d.failed .tk-tags {
+  inset: auto 10px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm .tk-3d.failed .tk-tag {
+  position: static;
+}
+.adm .tk-tag i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.adm .tk-tag strong {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.adm .tk-tag.on {
+  border-color: var(--accent-text);
+}
+.adm .tk-tag.warn,
+.adm .tk-tag.critical {
+  border-color: var(--tone);
+}
+.adm .tk-3d-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 6px;
+}
+.adm .tk-3d-tools button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.adm .tk-3d-tools button:hover {
+  background: var(--hover);
+}
+.adm .tk-3d-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.adm .tk-3d-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.adm .tk-sensor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.adm .tk-sensor > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--tone);
+}
+
+/* Umumiy baho va raqamlar */
+.adm .tk-info {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.adm .tk-health {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.adm .tk-health p {
+  margin: 2px 0 0;
+}
+.adm .tk-health svg {
+  width: 74px;
+  height: 74px;
+  flex: none;
+}
+.adm .tk-health circle {
+  fill: none;
+  stroke-width: 8;
+}
+.adm .tk-health .track {
+  stroke: var(--chip);
+}
+.adm .tk-health .value {
+  stroke: var(--tone);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.adm .tk-health.unknown .value {
+  display: none;
+}
+.adm .tk-health text {
+  fill: var(--ink);
+  font-size: 21px;
+  font-weight: 700;
+}
+.adm .tk-facts {
+  display: grid;
+  margin: 0;
+}
+.adm .tk-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.adm .tk-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.adm .tk-facts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.adm .tk-facts small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.adm .tk-chart {
+  height: 270px;
+  margin-top: 12px;
+}
+.adm .tk-chart-empty {
+  display: grid;
+  place-items: center;
+  height: 200px;
+  text-align: center;
+}
+
+/* Tekshiruvlar ro'yxati */
+.adm .tk-checks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .tk-checks > li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+}
+.adm .tk-checks > li > svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--tone);
+}
+.adm .tk-checks > li > span {
+  display: grid;
+  gap: 1px;
+}
+.adm .tk-checks strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* Sensor topgan qabul */
+.adm .tk-refill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.adm .tk-refill > div:first-of-type {
+  flex: 1 1 260px;
+}
+
+/* AI */
+.adm .tk-ai,
+.adm .tk-ai + .card {
+  margin-bottom: 14px;
+}
+.adm .tk-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.adm .tk-ai h3 {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.adm .tk-ai-clean {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.adm .tk-ai-clean svg {
+  width: 18px;
+  height: 18px;
+  color: var(--c3);
+}
+.adm .tk-report {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .tk-report p,
+.adm .tk-report ol {
+  margin: 0;
+}
+.adm .tk-report ol {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.adm .tk-more {
+  margin-top: 12px;
+}
+
+/* Formalar: chapda sxema va natija, o'ngda maydonlar */
+.adm .tk-form {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 20px;
+}
+.adm .tk-form-view {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .tk-form-total {
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.adm .tk-form-total strong {
+  font-size: 21px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.adm .tk-form-total .bad {
+  color: var(--bad);
+}
+.adm .tk-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.adm .tk-form-row .seg {
+  flex-wrap: wrap;
+}
+.adm .tk-shapes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.adm .tk-shapes button {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.adm .tk-shapes button.on {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+  color: var(--ink);
+}
+.adm .tk-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.adm .tk-big {
+  font-size: 20px;
+  font-weight: 600;
+}
+.adm .tk-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* Kassa va Rahbar panelidagi qisqa ko'rinish */
+.adm .tk-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.adm .tk-strip a {
+  --tone: var(--faint);
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.adm .tk-strip a:hover {
+  background: var(--hover);
+}
+.adm .tk-strip a.warn {
+  --tone: var(--c4);
+}
+.adm .tk-strip a.critical {
+  --tone: var(--c5);
+}
+.adm .tk-strip a.ok {
+  --tone: var(--c3);
+}
+.adm .tk-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adm .tk-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--chip);
+}
+.adm .tk-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+@media (max-width: 1100px) {
+  .adm .tk-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .adm .tk-3d {
+    height: 340px;
+  }
+  .adm .tk-3d-hint {
+    display: none;
+  }
+  .adm .tk-tag {
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+  .adm .tk-tag strong {
+    font-size: 12px;
+  }
+  .adm .tk-ai-grid,
+  .adm .tk-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .tk-form-view {
+    position: static;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: center;
+  }
+  .adm .tk-shapes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.adm .tk-strip-card {
+  margin-bottom: 14px;
+}
+.adm .tk-section-tabs {
+  margin-bottom: 14px;
+}
+
+/* Qo'shish formalari: yoqilg'i tugmalari, sensor topgan qabullar, ranglar */
+.adm .tk-fuels,
+.adm .tk-refills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+.adm .tk-refills {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.adm .tk-fuels button,
+.adm .tk-refills button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.adm .tk-fuels button:hover,
+.adm .tk-refills button:hover {
+  background: var(--hover);
+}
+.adm .tk-fuels button.on,
+.adm .tk-refills button.on {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+}
+.adm .tk-refills svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.adm .tk-readonly {
+  padding: 8px 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.adm .tk-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm .tk-swatches button {
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--card);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.adm .tk-swatches button.taken {
+  opacity: 0.35;
+}
+.adm .tk-swatches button.on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--ink);
+}

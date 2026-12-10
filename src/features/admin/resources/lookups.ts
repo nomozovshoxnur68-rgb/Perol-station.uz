@@ -3,7 +3,7 @@ import { useCurrentStationId } from '@/components/layout/branch'
 import { toNumber } from '@/lib/api-client'
 import { isDemoMode } from '@/lib/demo'
 import type { Language } from '@/lib/language'
-import type { FuelUnitEnum } from '@/types/database'
+import type { FuelKindEnum, FuelUnitEnum } from '@/types/database'
 import { fetchLookupRows } from './api'
 
 /**
@@ -12,10 +12,19 @@ import { fetchLookupRows } from './api'
  */
 export interface LookupFuel {
   id: string
+  kind: FuelKindEnum
   name_uz: string
   name_ru: string
   unit: FuelUnitEnum
+  color_slot: number
   price_per_unit: number
+  is_active: boolean
+}
+
+export interface LookupTank {
+  id: string
+  name: string
+  fuel_category_id: string
   is_active: boolean
 }
 
@@ -44,6 +53,7 @@ export interface LookupUser {
 
 export interface Lookups {
   fuels: LookupFuel[]
+  tanks: LookupTank[]
   employees: LookupEmployee[]
   categories: LookupCategory[]
   /** Hamma ko'rinadigan akkauntlar — "kim kiritgan" ustunidagi ismlar uchun */
@@ -54,6 +64,7 @@ export interface Lookups {
 
 export const EMPTY_LOOKUPS: Lookups = {
   fuels: [],
+  tanks: [],
   employees: [],
   categories: [],
   users: [],
@@ -61,12 +72,18 @@ export const EMPTY_LOOKUPS: Lookups = {
 }
 
 async function fetchLookups(stationId: string | null): Promise<Lookups> {
-  const [fuels, employees, categories, users] = await Promise.all([
+  const [fuels, tanks, employees, categories, users] = await Promise.all([
     fetchLookupRows<LookupFuel>(
       'fuel_categories',
-      'id, name_uz, name_ru, unit, price_per_unit, is_active',
+      'id, kind, name_uz, name_ru, unit, color_slot, price_per_unit, is_active',
       'sort_order',
     ),
+    // Faqat nomi uchun: rezervuar jadvali o'qilmasa ham, boshqa bo'limlar ishlayversin
+    fetchLookupRows<LookupTank>(
+      'fuel_tanks',
+      'id, name, fuel_category_id, is_active',
+      'sort_order',
+    ).catch((): LookupTank[] => []),
     fetchLookupRows<LookupEmployee>(
       'employees',
       'id, full_name, is_active, profile_id',
@@ -81,6 +98,7 @@ async function fetchLookups(stationId: string | null): Promise<Lookups> {
   ])
   return {
     fuels: fuels.map((fuel) => ({ ...fuel, price_per_unit: toNumber(fuel.price_per_unit) })),
+    tanks,
     employees,
     categories,
     users,
@@ -104,6 +122,7 @@ export function useLookups() {
 /** Nomlarni topish uchun yordamchilar */
 export function lookupNames(lookups: Lookups, language: Language) {
   const fuel = new Map(lookups.fuels.map((item) => [item.id, item]))
+  const tank = new Map(lookups.tanks.map((item) => [item.id, item.name]))
   const employee = new Map(lookups.employees.map((item) => [item.id, item.full_name]))
   const category = new Map(
     lookups.categories.map((item) => [item.id, language === 'ru' ? item.name_ru : item.name_uz]),
@@ -114,6 +133,7 @@ export function lookupNames(lookups: Lookups, language: Language) {
       const item = fuel.get(String(id))
       return item ? (language === 'ru' ? item.name_ru : item.name_uz) : '—'
     },
+    tank: (id: unknown) => (id ? (tank.get(String(id)) ?? null) : null),
     fuelItem: (id: unknown) => fuel.get(String(id)) ?? null,
     employee: (id: unknown) => (id ? (employee.get(String(id)) ?? '—') : '—'),
     category: (id: unknown) => category.get(String(id)) ?? '—',

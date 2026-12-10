@@ -118,8 +118,8 @@ function set(codes: Partial<Record<PermModule, string>>): PermissionSet {
 }
 
 /**
- * supabase/migrations/20261210130000_permissions.sql, 20261212120000_kassa_terminal.sql va
- * 20261215120000_ai_nazorat.sql dagi
+ * supabase/migrations/20261210130000_permissions.sql, 20261212120000_kassa_terminal.sql,
+ * 20261215120000_ai_nazorat.sql va 20261218120000_rezervuar.sql dagi
  * boshlang'ich qiymatlar bilan bir xil
  */
 export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
@@ -157,7 +157,7 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
   cashier: set({
     dashboard: 'V',
     vehicles: 'VC',
-    fuel: 'V',
+    fuel: 'VC',
     finance: 'VC',
     cash: 'VC',
     kassa: 'VC',
@@ -238,6 +238,10 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings'>, PermModule> = {
   rahbar: 'rahbar',
   kolonka: 'kolonka',
   ai: 'ai',
+  rezervuar: 'fuel',
+  sotuv: 'vehicles',
+  qabul: 'fuel',
+  yoqilgi: 'fuel',
 }
 
 /** Bo'limni ochish mumkinmi (menyu va sahifalar uchun) */

@@ -58,6 +58,12 @@ export type DeliveryRow = Pick<
   | 'supplier'
   | 'document_number'
   | 'delivered_at'
+  | 'tank_id'
+  | 'refill_id'
+  | 'document_quantity'
+  | 'volume_before'
+  | 'volume_after'
+  | 'entry_method'
   | 'employee_id'
   | 'notes'
 >

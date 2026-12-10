@@ -2100,6 +2100,10 @@ textarea.field {
   .topbar {
     padding: 0 14px;
   }
+  /* Tor ekranda shoxobcha tugmasi qo'shni tugma ustiga chiqib ketmasin */
+  .topbar > .min-w-0 button[aria-expanded] {
+    max-width: 100%;
+  }
   .page {
     padding: 18px 14px 32px;
   }

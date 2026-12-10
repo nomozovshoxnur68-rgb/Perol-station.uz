@@ -221,6 +221,9 @@
 .adm .entry-inputs .btn {
   flex: none;
 }
+.adm .entry-auto {
+  margin-top: 8px;
+}
 .adm .entry-preview {
   min-height: 18px;
   margin-top: 6px;

@@ -14,6 +14,7 @@ import {
   type PaymentInput,
   type Pump,
   type PumpInput,
+  type PumpMeter,
   type RahbarDay,
   type SaleCorrection,
   type SaleInput,
@@ -384,6 +385,19 @@ export async function fetchPumps(): Promise<Pump[]> {
     .order('name')
   if (error) throw toAppError(error)
   return ((data ?? []) as Raw[]).map(mapPump)
+}
+
+/** Kolonka qurilmalari ko'rsatkichi (public.pump_meters) */
+export async function fetchPumpMeters(): Promise<PumpMeter[]> {
+  const { data, error } = await untyped().rpc('pump_meters')
+  if (error) throw toAppError(error)
+  return ((data ?? []) as Raw[]).map((row) => ({
+    pumpId: String(row.pump_id),
+    meter: toNullableNumber(row.meter),
+    meterAt: strOrNull(row.meter_at),
+    volume: toNullableNumber(row.volume),
+    volumeAt: strOrNull(row.volume_at),
+  }))
 }
 
 export async function savePump(

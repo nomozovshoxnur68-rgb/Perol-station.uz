@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import type { PermAction } from '@/features/auth/permissions'
+import type { ResourceCtx } from './ResourcePage'
 
 /**
  * Admin paneldagi "yozuvlar" sahifalari (xodimlar, smenalar, sotuvlar, kirim, chiqim, kassa ...)
@@ -64,6 +66,20 @@ export interface ResourceApi<R> {
   remove?: (id: string, row: R) => Promise<void>
 }
 
+/** Bo'limning o'z formasi: qiymatlar umumiy (values), tekshiruv va saqlash — ResourcePage'da */
+export interface ResourceFormProps<R> {
+  /** null — yangi yozuv */
+  row: R | null
+  /** Ro'yxatdagi boshqa yozuvlar (taklif uchun: yetkazib beruvchilar, band ranglar) */
+  rows: readonly R[]
+  values: FormValues
+  set: (patch: FormValues) => void
+  errors: Record<string, string>
+  /** Tavsifdagi maydonni odatiy ko'rinishda chizadi */
+  field: (name: string, options?: { label?: string; autoFocus?: boolean }) => ReactNode
+  ctx: ResourceCtx
+}
+
 export interface ResourceDef<R extends { id: string }> {
   /** So'rov kaliti va namuna ma'lumotlari uchun */
   key: string
@@ -78,6 +94,10 @@ export interface ResourceDef<R extends { id: string }> {
   emptyText: string
   columns: readonly ColumnDef<R>[]
   fields: readonly FieldDef[]
+  /** Oddiy maydonlar ro'yxati o'rniga o'z formasi */
+  Form?: ComponentType<ResourceFormProps<R>>
+  /** Qo'shish qaysi ruxsatga bog'liq (bazadagi qoida bilan bir xil); odatda — "qo'shish" */
+  createAction?: PermAction
   tabs?: readonly ResourceTab<R>[]
   /** Qidiruv qaysi matnlar bo'yicha ishlaydi */
   searchText: (row: R) => string

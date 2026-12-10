@@ -109,7 +109,7 @@ describe('SQL Editor uchun bitta fayl (bazani yangilash)', () => {
     const patched = async (from: PGlite) => {
       const { rows } = await from.query<{ src: string }>(
         `select replace(prosrc, chr(13), '') as src from pg_proc
-         where proname in ('admin_overview', 'branches_overview', 'ai_targets') order by proname`,
+         where proname in ('ai_run_checks_one', 'ai_snapshot_one') order by proname`,
       )
       return rows.map((row) => row.src.replace(/\r/g, ''))
     }

@@ -3,8 +3,8 @@ import type { TFunction } from 'i18next'
 import { ChevronLeft, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router'
-import { can, type PermAction } from '@/features/auth/permissions'
+import { useLocation, useNavigate } from 'react-router'
+import { can, type PermAction, type PermModule } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useLanguage } from '@/i18n/useLanguage'
 import { formatDateTime } from '@/lib/dates'
@@ -17,9 +17,10 @@ import { adminPageFromPath } from '../admin-nav'
 import { downloadCsv } from '../csv'
 import { ConfirmModal, Modal, Skel, Tabs } from '../kit'
 import { useToast } from '../toast'
+import { FieldInput } from './FieldInput'
 import { validateFields } from './form'
 import { EMPTY_LOOKUPS, lookupNames, useLookups, type Lookups } from './lookups'
-import type { FieldDef, FormValues, ResourceDef } from './types'
+import type { FormValues, ResourceDef } from './types'
 
 /** Bo'lim tavsifi yasaladigan muhit: tarjima, til, nomlar va formatlash */
 export interface ResourceCtx {
@@ -34,6 +35,15 @@ export interface ResourceCtx {
 
 const PAGE_SIZE = 25
 
+/**
+ * Boshqa sahifadan tayyor qiymatlar bilan ochish: <Link to=... state={{ prefill }}>
+ * (masalan, sensor topgan qabul → qabul formasi to'ldirilgan holda ochiladi)
+ */
+function prefillOf(state: unknown): FormValues | null {
+  const prefill = (state as { prefill?: unknown } | null)?.prefill
+  return prefill && typeof prefill === 'object' ? (prefill as FormValues) : null
+}
+
 type FormState<R> = { row: R | null } | null
 
 /**
@@ -43,21 +53,26 @@ type FormState<R> = { row: R | null } | null
  */
 export function ResourcePage<R extends { id: string }>({
   build,
+  module,
 }: {
   build: (ctx: ResourceCtx) => ResourceDef<R>
+  /** Xodim panelida: ruxsat shu bo'limdan. Berilmasa — admin sahifasi, bo'lim manzildan topiladi */
+  module?: PermModule
 }) {
   const { t } = useTranslation()
   const language = useLanguage()
   const toast = useToast()
   const queryClient = useQueryClient()
   const profile = useCurrentProfile()
-  const pageModule = adminPageFromPath(useLocation().pathname).module
+  const location = useLocation()
+  const navigate = useNavigate()
+  const pageModule = module ?? adminPageFromPath(location.pathname).module
   const demo = import.meta.env.DEV && isDemoMode()
   const lookupsQuery = useLookups()
   const lookups = lookupsQuery.data ?? EMPTY_LOOKUPS
 
-  const def = useMemo(() => {
-    const ctx: ResourceCtx = {
+  const ctx = useMemo<ResourceCtx>(
+    () => ({
       t,
       language,
       lookups,
@@ -70,9 +85,15 @@ export function ResourcePage<R extends { id: string }>({
             ? formatQuantity(value, unit, language)
             : formatNumber(value, 3),
       when: (iso) => (iso ? formatDateTime(new Date(iso), language) : '—'),
-    }
-    return build(ctx)
-  }, [build, t, language, lookups])
+    }),
+    [t, language, lookups],
+  )
+  const def = useMemo(() => build(ctx), [build, ctx])
+  // Admin — hammasi; bo'lim berilgan xodim — o'z ruxsatlari bo'yicha (baza ham shunday tekshiradi)
+  const allowed = (action: PermAction) => !pageModule || can(profile, pageModule, action)
+  const canCreate = Boolean(def.api.create) && allowed(def.createAction ?? 'create')
+  const canEdit = Boolean(def.api.update) && allowed('edit')
+  const canDelete = Boolean(def.api.remove) && allowed('delete')
 
   const queryKey = ['admin', 'res', def.key, demo ? 'demo' : 'live']
   const list = useQuery<R[]>({
@@ -84,8 +105,11 @@ export function ResourcePage<R extends { id: string }>({
   const [tab, setTab] = useState(def.tabs?.[0]?.value ?? '')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
-  const [form, setForm] = useState<FormState<R>>(null)
-  const [values, setValues] = useState<FormValues>({})
+  const [prefill] = useState(() => (canCreate ? prefillOf(location.state) : null))
+  const [form, setForm] = useState<FormState<R>>(prefill ? { row: null } : null)
+  const [values, setValues] = useState<FormValues>(() =>
+    prefill ? { ...def.toForm(null), ...prefill } : {},
+  )
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<R | null>(null)
@@ -122,7 +146,7 @@ export function ResourcePage<R extends { id: string }>({
       else await def.api.create?.(payload)
     },
     onSuccess: (_, { row }) => {
-      setForm(null)
+      closeForm()
       toast(row ? t('admin.crud.updated') : t('admin.crud.created'))
       // Bu o'zgarish bosh sahifa, hisobot va boshqa bo'limlarga ham ta'sir qiladi
       if (!demo) void queryClient.invalidateQueries()
@@ -158,6 +182,12 @@ export function ResourcePage<R extends { id: string }>({
     setForm({ row })
   }
 
+  function closeForm() {
+    setForm(null)
+    // Sahifa yangilanganda tayyor forma qayta ochilmasin
+    if (prefillOf(location.state)) void navigate(location.pathname, { replace: true, state: null })
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!form) return
@@ -174,12 +204,24 @@ export function ResourcePage<R extends { id: string }>({
   }
 
   const Icon = def.icon
-  // Admin — hammasi; bo'lim berilgan xodim — o'z ruxsatlari bo'yicha (baza ham shunday tekshiradi)
-  const allowed = (action: PermAction) => !pageModule || can(profile, pageModule, action)
-  const canCreate = Boolean(def.api.create) && allowed('create')
-  const canEdit = Boolean(def.api.update) && allowed('edit')
-  const canDelete = Boolean(def.api.remove) && allowed('delete')
   const formId = `form-${def.key}`
+  const CustomForm = def.Form
+  const patch = (next: FormValues) => setValues((old) => ({ ...old, ...next }))
+  const fieldInput = (name: string, options: { label?: string; autoFocus?: boolean } = {}) => {
+    const field = def.fields.find((item) => item.name === name)
+    if (!field) return null
+    return (
+      <FieldInput
+        key={field.name}
+        field={options.label ? { ...field, label: options.label } : field}
+        value={values[field.name]}
+        error={errors[field.name]}
+        autoFocus={options.autoFocus ?? false}
+        onChange={(value) => patch({ [field.name]: value })}
+        formId={formId}
+      />
+    )
+  }
 
   return (
     <div className="view">
@@ -189,7 +231,7 @@ export function ResourcePage<R extends { id: string }>({
             <Icon aria-hidden="true" />
           </div>
           <div>
-            <div className="eyebrow">{t('admin.title')}</div>
+            {module ? null : <div className="eyebrow">{t('admin.title')}</div>}
             <h1>{def.title}</h1>
             <p>{def.subtitle}</p>
           </div>
@@ -383,13 +425,13 @@ export function ResourcePage<R extends { id: string }>({
 
       <Modal
         open={form !== null}
-        onClose={() => setForm(null)}
+        onClose={closeForm}
         wide
         title={form?.row ? def.editTitle : def.newTitle}
         sub={form?.row ? def.rowName(form.row) : def.subtitle}
         footer={
           <>
-            <button type="button" className="btn" onClick={() => setForm(null)}>
+            <button type="button" className="btn" onClick={closeForm}>
               {t('common.cancel')}
             </button>
             <button
@@ -404,21 +446,23 @@ export function ResourcePage<R extends { id: string }>({
         }
       >
         <form id={formId} onSubmit={submit} noValidate>
-          <div className="form-grid">
-            {def.fields
-              .filter((field) => !field.visible || field.visible(values))
-              .map((field, index) => (
-                <FieldInput
-                  key={field.name}
-                  field={field}
-                  value={values[field.name]}
-                  error={errors[field.name]}
-                  autoFocus={index === 0}
-                  onChange={(value) => setValues((old) => ({ ...old, [field.name]: value }))}
-                  formId={formId}
-                />
-              ))}
-          </div>
+          {CustomForm ? (
+            <CustomForm
+              row={form?.row ?? null}
+              rows={rows}
+              values={values}
+              set={patch}
+              errors={errors}
+              field={fieldInput}
+              ctx={ctx}
+            />
+          ) : (
+            <div className="form-grid">
+              {def.fields
+                .filter((field) => !field.visible || field.visible(values))
+                .map((field, index) => fieldInput(field.name, { autoFocus: index === 0 }))}
+            </div>
+          )}
           {formError ? (
             <div className="alert" role="alert" style={{ marginTop: 14, marginBottom: 0 }}>
               {formError}
@@ -437,119 +481,6 @@ export function ResourcePage<R extends { id: string }>({
         onConfirm={() => toDelete && remove.mutate(toDelete)}
         onClose={() => setToDelete(null)}
       />
-    </div>
-  )
-}
-
-function FieldInput({
-  field,
-  value,
-  error,
-  onChange,
-  autoFocus,
-  formId,
-}: {
-  field: FieldDef
-  value: string | boolean | undefined
-  error: string | undefined
-  onChange: (value: string | boolean) => void
-  autoFocus: boolean
-  formId: string
-}) {
-  const { t } = useTranslation()
-  const id = `${formId}-${field.name}`
-  const describedBy = error || field.hint ? `${id}-note` : undefined
-  const common = {
-    id,
-    'aria-invalid': error ? true : undefined,
-    'aria-describedby': describedBy,
-    'data-autofocus': autoFocus ? true : undefined,
-  }
-  const text = typeof value === 'string' ? value : ''
-
-  if (field.type === 'switch') {
-    return (
-      <div className="span2">
-        <label className="check" htmlFor={id}>
-          <input
-            {...common}
-            type="checkbox"
-            checked={value === true}
-            onChange={(event) => onChange(event.target.checked)}
-          />
-          {field.label}
-        </label>
-      </div>
-    )
-  }
-
-  let input
-  if (field.type === 'select') {
-    input = (
-      <select
-        {...common}
-        className="field"
-        value={text}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {!field.required || text === '' ? (
-          <option value="">{field.placeholder ?? t('common.select')}</option>
-        ) : null}
-        {field.options?.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    )
-  } else if (field.type === 'textarea') {
-    input = (
-      <textarea
-        {...common}
-        className="field"
-        value={text}
-        maxLength={field.maxLength}
-        placeholder={field.placeholder}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    )
-  } else {
-    input = (
-      <input
-        {...common}
-        className="field"
-        type={
-          field.type === 'datetime' ? 'datetime-local' : field.type === 'date' ? 'date' : 'text'
-        }
-        inputMode={field.type === 'number' ? 'decimal' : undefined}
-        value={text}
-        maxLength={field.maxLength}
-        placeholder={field.placeholder}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    )
-  }
-
-  return (
-    <div className={cn((field.span || field.type === 'textarea') && 'span2')}>
-      <label className="lbl" htmlFor={id}>
-        {field.label}
-        {field.required ? (
-          <span className="req" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </label>
-      {input}
-      {error ? (
-        <div className="err" id={`${id}-note`}>
-          {error}
-        </div>
-      ) : field.hint ? (
-        <div className="hint" id={`${id}-note`}>
-          {field.hint}
-        </div>
-      ) : null}
     </div>
   )
 }

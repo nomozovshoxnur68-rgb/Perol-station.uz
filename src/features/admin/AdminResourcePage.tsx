@@ -1,3 +1,4 @@
+import type { PermModule } from '@/features/auth/permissions'
 import {
   camerasDef,
   cashDef,
@@ -26,21 +27,30 @@ export type ResourceKey =
   | 'categories'
   | 'cameras'
 
-/** Admin paneldagi "yozuvlar" bo'limlari: qo'shish, o'zgartirish, o'chirish */
-export function AdminResourcePage({ resource }: { resource: ResourceKey }) {
+/**
+ * "Yozuvlar" bo'limlari: qo'shish, o'zgartirish, o'chirish. Admin panelda, sotuv va yoqilg'i
+ * bo'limlari esa xodim panellarida ham (module — tugmalar qaysi ruxsatga qarab ko'rinadi).
+ */
+export function AdminResourcePage({
+  resource,
+  module,
+}: {
+  resource: ResourceKey
+  module?: PermModule
+}) {
   switch (resource) {
     case 'employees':
       return <ResourcePage key={resource} build={employeesDef} />
     case 'shifts':
       return <ResourcePage key={resource} build={shiftsDef} />
     case 'sales':
-      return <ResourcePage key={resource} build={salesDef} />
+      return <ResourcePage key={resource} build={salesDef} module={module} />
     case 'fuelTypes':
-      return <ResourcePage key={resource} build={fuelTypesDef} />
+      return <ResourcePage key={resource} build={fuelTypesDef} module={module} />
     case 'deliveries':
-      return <ResourcePage key={resource} build={deliveriesDef} />
+      return <ResourcePage key={resource} build={deliveriesDef} module={module} />
     case 'stock':
-      return <ResourcePage key={resource} build={stockDef} />
+      return <ResourcePage key={resource} build={stockDef} module={module} />
     case 'income':
       return <ResourcePage key={resource} build={incomeDef} />
     case 'expenses':

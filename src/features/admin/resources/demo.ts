@@ -76,12 +76,20 @@ export function demoLookups(): Lookups {
   return {
     fuels: DEMO_FUELS.map((fuel) => ({
       id: fuel.id,
+      kind: fuel.kind,
       name_uz: fuel.name.uz,
       name_ru: fuel.name.ru,
       unit: fuel.unit,
+      color_slot: fuel.colorSlot,
       price_per_unit: fuel.price,
       is_active: true,
     })),
+    tanks: [
+      { id: 'demo-tank-propane', name: 'Propan №1', fuel_category_id: 'demo-propane' },
+      { id: 'demo-tank-ai92', name: 'AI-92 №1', fuel_category_id: 'demo-petrol' },
+      { id: 'demo-tank-ai92-2', name: 'AI-92 №2', fuel_category_id: 'demo-petrol' },
+      { id: 'demo-tank-methane', name: 'Metan ballonlari', fuel_category_id: 'demo-methane' },
+    ].map((tank) => ({ ...tank, is_active: true })),
     employees: EMPLOYEES.map(({ id, full_name, is_active, profile_id }) => ({
       id,
       full_name,
@@ -162,6 +170,13 @@ export async function demoDeliveries(): Promise<DeliveryRow[]> {
       delivered_at: ago(index * 3 * DAY + 5 * HOUR),
       employee_id: EMPLOYEES[index % 3].id,
       notes: null,
+      tank_id:
+        { 'demo-propane': 'demo-tank-propane', 'demo-petrol': 'demo-tank-ai92' }[fuel.id] ?? null,
+      refill_id: null,
+      document_quantity: index % 3 === 1 ? quantity + 40 : null,
+      volume_before: index % 3 === 1 ? 2_100 : null,
+      volume_after: index % 3 === 1 ? 2_100 + quantity : null,
+      entry_method: index % 3 === 1 ? ('levels' as const) : ('quantity' as const),
     }
   })
 }

@@ -74,7 +74,13 @@ describe('rollar boʻyicha boshlangʻich ruxsatlar', () => {
       'operator',
     ])
     expect(APP_ROLES.filter(canEditRecords)).toEqual(['admin', 'owner', 'manager'])
-    expect(APP_ROLES.filter(canReceiveFuel)).toEqual(['admin', 'owner', 'manager', 'operator'])
+    expect(APP_ROLES.filter(canReceiveFuel)).toEqual([
+      'admin',
+      'owner',
+      'manager',
+      'cashier',
+      'operator',
+    ])
     expect(APP_ROLES.filter(canManageFuel)).toEqual(['admin', 'owner', 'manager'])
     expect(APP_ROLES.filter(canDeleteFuelType)).toEqual(['admin', 'owner', 'manager'])
   })

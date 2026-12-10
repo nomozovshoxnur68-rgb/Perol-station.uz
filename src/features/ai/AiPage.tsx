@@ -36,18 +36,17 @@ import { KindBadge, Money } from '@/features/panels/components/shared'
 import { usePumps } from '@/features/panels/queries'
 import { useLanguage } from '@/i18n/useLanguage'
 import {
-  dateFromKey,
   formatDateTime,
-  formatDayMonth,
   formatTime,
   getTashkentDayRange,
   getTashkentLastDaysRange,
 } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
-import { formatNumber, formatPlate, formatUnit, type FuelUnit } from '@/lib/format'
+import { formatNumber, formatPlate } from '@/lib/format'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useNow } from '@/lib/useNow'
 import './ai.css'
+import { useAlertText } from './alertText'
 import {
   useAcknowledgeAlert,
   useAiAlerts,
@@ -86,73 +85,6 @@ const SEVERITY_ICON = {
   warn: TriangleAlert,
   info: Info,
 } as const
-
-const num = (value: unknown): number | null =>
-  typeof value === 'number'
-    ? value
-    : typeof value === 'string' && value !== ''
-      ? Number(value)
-      : null
-
-// ── Ogohlantirish matni ─────────────────────────────────────────────────────
-
-/** Ogohlantirishni tanlangan tilda yozadi (raqamlar bazadan, matn tarjima faylidan) */
-function useAlertText() {
-  const { t } = useTranslation()
-  const language = useLanguage()
-  const money = (value: unknown) => {
-    const n = num(value)
-    return n === null ? '—' : `${n < 0 ? '−' : ''}${formatNumber(Math.abs(n))}`
-  }
-  const amount = (value: unknown) => {
-    const n = num(value)
-    return n === null ? '—' : formatNumber(n, 2)
-  }
-  const duration = (value: unknown) => {
-    const minutes = num(value) ?? 0
-    return minutes >= 60
-      ? t('ai.duration.hours', { n: formatNumber(minutes / 60, 1) })
-      : t('ai.duration.minutes', { n: formatNumber(minutes) })
-  }
-  return (alert: AiAlert): { title: string; body: string } => {
-    const p = alert.params
-    const day =
-      typeof p.day === 'string' ? formatDayMonth(dateFromKey(p.day.slice(0, 10)), language) : ''
-    const values: Record<string, string> = {
-      pump: String(p.pump ?? ''),
-      camera: String(p.camera ?? ''),
-      kind: typeof p.kind === 'string' ? t(`panels.kinds.${p.kind}`, { defaultValue: p.kind }) : '',
-      date: day,
-      duration: duration(p.minutes),
-      pressure: amount(p.pressure),
-      baseline: amount(p.baseline),
-      drop: formatNumber(num(p.drop_pct) ?? 0, 1),
-      rawDrop: formatNumber(num(p.raw_drop_pct) ?? 0, 1),
-      temperature: num(p.temperature) === null ? '—' : formatNumber(num(p.temperature) ?? 0, 1),
-      device: amount(p.device),
-      kassa: amount(p.kassa),
-      diff: alert.kind === 'kassa_device_gap' ? amount(p.diff) : money(p.diff),
-      manual: money(p.manual),
-      auto: money(p.auto),
-      z: money(p.z),
-      revenue: money(p.revenue),
-      cost: money(p.cost),
-      expense: money(p.expense),
-      profit: money(p.profit),
-      average: money(p.average),
-      fuel: String((language === 'ru' ? p.fuel_ru || p.fuel : p.fuel) ?? ''),
-      stock: amount(p.stock),
-      perDay: amount(p.per_day),
-      unit: typeof p.unit === 'string' ? formatUnit(p.unit as FuelUnit, language) : '',
-      days: formatNumber(num(p.days) ?? 0, 1),
-    }
-    return {
-      // Har bir turning o'z o'zgaruvchilari bor — kalit dinamik, shuning uchun defaultValue bilan
-      title: t(`ai.alerts.${alert.kind}.title`, { ...values, defaultValue: alert.kind }),
-      body: t(`ai.alerts.${alert.kind}.body`, { ...values, defaultValue: '' }),
-    }
-  }
-}
 
 function AlertItem({ alert, canAck }: { alert: AiAlert; canAck: boolean }) {
   const { t } = useTranslation()

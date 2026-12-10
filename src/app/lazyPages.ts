@@ -139,6 +139,13 @@ export const KolonkalarPage = lazy(() =>
   })),
 )
 
+/** Rezervuarlar: 3D ko'rinish, o'lchovlar, tekshiruvlar, AI (panelda va admin panelda bitta sahifa) */
+export const RezervuarSection = lazy(() =>
+  import('@/features/rezervuar/RezervuarSection').then((module) => ({
+    default: module.RezervuarSection,
+  })),
+)
+
 // Admin → Shoxobchalar (zapravkalar), Mijozlar
 export const AdminBranchesPage = lazy(() =>
   import('@/features/admin/AdminBranchesPage').then((module) => ({

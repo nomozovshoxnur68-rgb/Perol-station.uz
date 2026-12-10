@@ -31,6 +31,9 @@ import type {
 import { initial } from '../toast'
 import { tableApi } from './api'
 import { formToPayload, fromInput, nowInput, rowToForm } from './form'
+import { DeliveryForm } from './forms/DeliveryForm'
+import { FuelTypeForm } from './forms/FuelTypeForm'
+import { SaleForm } from './forms/SaleForm'
 import type { ResourceCtx } from './ResourcePage'
 import {
   CAMERA_EVENT_TYPES,
@@ -485,6 +488,7 @@ export function salesDef(ctx: ResourceCtx): ResourceDef<SaleRow> {
     editTitle: t('admin.res.sales.edit'),
     emptyText: t('admin.res.sales.empty'),
     fields,
+    Form: SaleForm,
     columns: [
       {
         key: 'when',
@@ -705,6 +709,8 @@ export function fuelTypesDef(ctx: ResourceCtx): ResourceDef<FuelTypeRow> {
     editTitle: t('admin.res.fuelTypes.edit'),
     emptyText: t('admin.res.fuelTypes.empty'),
     fields,
+    Form: FuelTypeForm,
+    createAction: 'edit',
     columns: [
       {
         key: 'name',
@@ -728,7 +734,17 @@ export function fuelTypesDef(ctx: ResourceCtx): ResourceDef<FuelTypeRow> {
       {
         key: 'capacity',
         label: t('admin.f.capacity'),
-        render: (row) => (row.tank_capacity ? ctx.qty(row.tank_capacity, row.unit) : '—'),
+        render: (row) => {
+          const tanks = ctx.lookups.tanks.filter((tank) => tank.fuel_category_id === row.id).length
+          return (
+            <>
+              {row.tank_capacity ? ctx.qty(row.tank_capacity, row.unit) : '—'}
+              {tanks > 0 ? (
+                <div className="muted sm">{t('tank.fuelForm.count', { n: tanks })}</div>
+              ) : null}
+            </>
+          )
+        },
         align: 'right',
         nowrap: true,
       },
@@ -758,8 +774,13 @@ export function fuelTypesDef(ctx: ResourceCtx): ResourceDef<FuelTypeRow> {
       rowToForm(fields, row, {
         kind: 'methane',
         unit: 'm3',
-        color_slot: '1',
-        sort_order: '0',
+        // Band bo'lmagan birinchi rang — grafiklarda yoqilg'ilar aralashmasin
+        color_slot: String(
+          [1, 2, 3, 4, 5, 6, 7, 8].find(
+            (slot) => !ctx.lookups.fuels.some((fuel) => fuel.color_slot === slot),
+          ) ?? 1,
+        ),
+        sort_order: String(ctx.lookups.fuels.length),
         is_active: true,
       }),
     toPayload: (values) => {
@@ -820,6 +841,18 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
     { name: 'supplier', label: t('admin.f.supplier'), type: 'text', maxLength: 120 },
     { name: 'document_number', label: t('admin.f.document'), type: 'text', maxLength: 60 },
     { name: 'delivered_at', label: t('admin.f.when'), type: 'datetime', required: true },
+    // Quyidagilarni DeliveryForm to'ldiradi
+    { name: 'tank_id', label: t('tank.delivery.tank'), type: 'text' },
+    { name: 'entry_method', label: t('tank.delivery.method'), type: 'text' },
+    { name: 'refill_id', label: t('tank.delivery.by.sensor'), type: 'text' },
+    {
+      name: 'document_quantity',
+      label: t('tank.delivery.document'),
+      type: 'number',
+      positive: true,
+    },
+    { name: 'volume_before', label: t('tank.delivery.before'), type: 'number' },
+    { name: 'volume_after', label: t('tank.delivery.after'), type: 'number' },
     notesField(ctx),
   ]
   return {
@@ -833,6 +866,7 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
     editTitle: t('admin.res.deliveries.edit'),
     emptyText: t('admin.res.deliveries.empty'),
     fields,
+    Form: DeliveryForm,
     columns: [
       {
         key: 'when',
@@ -843,12 +877,31 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
       {
         key: 'fuel',
         label: t('admin.f.fuel'),
-        render: (row) => <strong>{ctx.names.fuel(row.fuel_category_id)}</strong>,
+        render: (row) => (
+          <>
+            <strong>{ctx.names.fuel(row.fuel_category_id)}</strong>
+            {row.tank_id ? <div className="muted sm">{ctx.names.tank(row.tank_id)}</div> : null}
+          </>
+        ),
       },
       {
         key: 'qty',
         label: t('admin.f.quantity'),
-        render: (row) => ctx.qty(row.quantity, unitOf(ctx, row.fuel_category_id)),
+        render: (row) => {
+          const gap = row.document_quantity ? roundTo(row.quantity - row.document_quantity, 3) : 0
+          return (
+            <>
+              {ctx.qty(row.quantity, unitOf(ctx, row.fuel_category_id))}
+              {gap !== 0 ? (
+                <div className="muted sm">
+                  {t('tank.delivery.gapCell', {
+                    value: `${gap > 0 ? '+' : '−'}${ctx.qty(Math.abs(gap), unitOf(ctx, row.fuel_category_id))}`,
+                  })}
+                </div>
+              ) : null}
+            </>
+          )
+        },
         align: 'right',
         nowrap: true,
       },
@@ -884,6 +937,15 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
         ),
       },
       {
+        key: 'method',
+        label: t('tank.delivery.method'),
+        render: (row) => (
+          <span className={row.entry_method === 'sensor' ? 'badge badge-info' : 'badge'}>
+            {t(`tank.delivery.by.${row.entry_method}`)}
+          </span>
+        ),
+      },
+      {
         key: 'by',
         label: t('admin.f.employee'),
         render: (row) => ctx.names.employee(row.employee_id),
@@ -906,7 +968,21 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
     },
     searchText: (row) =>
       `${ctx.names.fuel(row.fuel_category_id)} ${row.supplier ?? ''} ${row.document_number ?? ''}`,
-    toForm: (row) => rowToForm(fields, row, { delivered_at: nowInput() }),
+    tabs: [
+      { value: 'all', label: t('common.all'), test: () => true },
+      ...(['quantity', 'levels', 'sensor'] as const).map((value) => ({
+        value,
+        label: t(`tank.delivery.by.${value}`),
+        test: (row: DeliveryRow) => row.entry_method === value,
+      })),
+    ],
+    toForm: (row) => {
+      const values = rowToForm(fields, row, { delivered_at: nowInput(), entry_method: 'quantity' })
+      // O'lchov maydonlari formada hajm ko'rinishida ochiladi
+      return { ...values, before_raw: values.volume_before, after_raw: values.volume_after }
+    },
+    validate: (values) =>
+      values.entry_method === 'sensor' && !values.refill_id ? t('tank.delivery.pickRefill') : null,
     toPayload: (values) => {
       const payload = formToPayload(fields, values)
       const quantity = Number(payload.quantity)
@@ -922,15 +998,25 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
     rowName: (row) => `${ctx.names.fuel(row.fuel_category_id)} · ${ctx.when(row.delivered_at)}`,
     api: tableApi<DeliveryRow>('fuel_deliveries', {
       columns:
-        'id, fuel_category_id, quantity, unit_cost, total_cost, sale_price, supplier, document_number, delivered_at, employee_id, notes',
+        'id, fuel_category_id, quantity, unit_cost, total_cost, sale_price, supplier, document_number, delivered_at, tank_id, refill_id, document_quantity, volume_before, volume_after, entry_method, employee_id, notes',
       order: 'delivered_at',
-      numeric: ['quantity', 'unit_cost', 'total_cost', 'sale_price'],
+      numeric: [
+        'quantity',
+        'unit_cost',
+        'total_cost',
+        'sale_price',
+        'document_quantity',
+        'volume_before',
+        'volume_after',
+      ],
     }),
     demo: () => import('./demo').then((module) => module.demoDeliveries()),
     csv: (row) => ({
       [t('admin.f.when')]: row.delivered_at,
       [t('admin.f.fuel')]: ctx.names.fuel(row.fuel_category_id),
       [t('admin.f.quantity')]: row.quantity,
+      [t('tank.delivery.document')]: row.document_quantity ?? '',
+      [t('tank.delivery.tank')]: ctx.names.tank(row.tank_id) ?? '',
       [t('admin.f.totalCost')]: row.total_cost ?? '',
       [t('admin.f.supplier')]: row.supplier ?? '',
     }),
@@ -976,6 +1062,7 @@ export function stockDef(ctx: ResourceCtx): ResourceDef<StockCountRow> {
     editTitle: t('admin.res.stock.new'),
     emptyText: t('admin.res.stock.empty'),
     fields,
+    createAction: 'edit',
     columns: [
       {
         key: 'when',

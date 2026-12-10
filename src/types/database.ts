@@ -112,6 +112,9 @@ type FuelCategoryWritable = Pick<
   | 'is_active'
 >
 
+/** Miqdor qanday aniqlandi: yozilgan, oldin/keyin o'lchovidan yoki sensordan */
+export type DeliveryEntryMethod = 'quantity' | 'levels' | 'sensor'
+
 export type FuelDeliveryRow = {
   id: string
   fuel_category_id: string
@@ -123,6 +126,15 @@ export type FuelDeliveryRow = {
   supplier: string | null
   document_number: string | null
   delivered_at: string
+  /** Qaysi rezervuarga quyildi */
+  tank_id: string | null
+  /** Sensor topgan qabul (tank_refills) */
+  refill_id: string | null
+  /** Yuk xatida yozilgan miqdor */
+  document_quantity: number | null
+  volume_before: number | null
+  volume_after: number | null
+  entry_method: DeliveryEntryMethod
   employee_id: string | null
   shift_id: string | null
   notes: string | null
