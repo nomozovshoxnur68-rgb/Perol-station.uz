@@ -169,8 +169,13 @@ describe('qabul qilish', () => {
     expect(createDelivery).not.toHaveBeenCalled()
   })
 
-  it('kassir qabul qila olmaydi', async () => {
+  it('kassir ham qabul qila oladi', async () => {
     renderApp('/fuel?new=delivery', { user: 'cashier' })
+    expect(await screen.findByRole('dialog', { name: 'Yoqilgʻi qabul qilish' })).toBeTruthy()
+  })
+
+  it('faqat koʻrish ruxsati borlar (buxgalter) qabul qila olmaydi', async () => {
+    renderApp('/fuel?new=delivery', { user: 'accountant' })
     expect(await screen.findByText('Hali qabul yozuvi yoʻq')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Qabul qilish' })).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()

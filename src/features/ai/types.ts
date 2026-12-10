@@ -13,6 +13,17 @@ export const ALERT_KINDS = [
   'weather_cold',
   'weather_hot',
   'stock_low',
+  'tank_silent',
+  'tank_low',
+  'tank_high',
+  'tank_pressure',
+  'tank_water',
+  'tank_temperature',
+  'tank_loss',
+  'tank_book',
+  'tank_inspection',
+  'refill_pending',
+  'delivery_short',
 ] as const
 export type AlertKind = (typeof ALERT_KINDS)[number]
 export type AlertSeverity = 'info' | 'warn' | 'critical'

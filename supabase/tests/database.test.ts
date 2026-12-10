@@ -160,7 +160,8 @@ describe('profillar va foydalanuvchilar', () => {
     // + branch_staff, ai_questions, fuel_stock (shoxobchalar; ish jadvallari endi data sxemasida,
     //   public'da — shu nomli ko'rinishlar)
     // + stations (zapravkalar; station_settings endi tanlangan zapravkaning ko'rinishi)
-    expect(tables.size).toBe(41)
+    // + fuel_tanks, tank_readings, tank_refills, ai_tank_reports (rezervuarlar)
+    expect(tables.size).toBe(45)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -208,7 +209,8 @@ describe('profillar va foydalanuvchilar', () => {
          from pg_class c where c.relnamespace = 'data'::regnamespace and c.relkind = 'r'`,
     )
     // 26 ish jadvali + finance_categories (endi har zapravkada o'ziniki)
-    expect(hidden.rows.length).toBe(27)
+    // + 4 ta rezervuar jadvali
+    expect(hidden.rows.length).toBe(31)
     for (const row of hidden.rows) {
       expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
     }

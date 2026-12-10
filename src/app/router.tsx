@@ -4,7 +4,7 @@
  *
  *   /login          — kirish sahifasi (hamma uchun ochiq)
  *   /admin/...     — admin panel (faqat administrator, AdminRoute)
- *   /kassa, /terminal, /rahbar, /kolonkalar — xodim panellari (PanelRoute, admin panel uslubida)
+ *   /kassa, /terminal, /rahbar, /kolonkalar, /rezervuar, /sotuvlar ... — xodim panellari (PanelRoute, admin panel uslubida)
  *   /mijoz/...     — oddiy foydalanuvchi (mijoz) paneli: 3 ta bo'lim (CustomerRoute)
  *   /  va boshqalar — faqat tizimga kirgan faol foydalanuvchilar uchun (RequireAuth);
  *                     har bir bo'lim foydalanuvchi roliga qarab ochiladi (RequireModule)
@@ -45,6 +45,7 @@ import {
   KolonkalarPage,
   RahbarPage,
   ReportsPage,
+  RezervuarSection,
   SettingsPage,
   TerminalPage,
   VehiclesPage,
@@ -125,7 +126,7 @@ const adminRoutes: RouteObject[] = [
   { path: 'sales', element: <AdminResourcePage resource="sales" /> },
   { path: 'fuel', element: <AdminResourcePage resource="fuelTypes" /> },
   { path: 'deliveries', element: <AdminResourcePage resource="deliveries" /> },
-  { path: 'stock', element: <AdminResourcePage resource="stock" /> },
+  { path: 'stock', element: <RezervuarSection admin /> },
   { path: 'cameras', element: <AdminResourcePage resource="cameras" /> },
   { path: 'income', element: <AdminResourcePage resource="income" /> },
   { path: 'expenses', element: <AdminResourcePage resource="expenses" /> },
@@ -185,6 +186,38 @@ const panelRoutes: RouteObject[] = [
     element: (
       <RequirePanel panel="ai">
         <AiPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/rezervuar',
+    element: (
+      <RequirePanel panel="rezervuar">
+        <RezervuarSection />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/sotuvlar',
+    element: (
+      <RequirePanel panel="sotuv">
+        <AdminResourcePage resource="sales" module="vehicles" />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/yoqilgi-qabuli',
+    element: (
+      <RequirePanel panel="qabul">
+        <AdminResourcePage resource="deliveries" module="fuel" />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/yoqilgi-turlari',
+    element: (
+      <RequirePanel panel="yoqilgi">
+        <AdminResourcePage resource="fuelTypes" module="fuel" />
       </RequirePanel>
     ),
   },

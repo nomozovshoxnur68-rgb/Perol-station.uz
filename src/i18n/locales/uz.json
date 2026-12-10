@@ -67,7 +67,11 @@
     "terminal": "Terminal",
     "rahbar": "Rahbar paneli",
     "kolonka": "Kolonkalar",
-    "ai": "AI nazorat"
+    "ai": "AI nazorat",
+    "rezervuar": "Rezervuar",
+    "sotuv": "Sotuvlar",
+    "qabul": "Yoqilgʻi qabuli",
+    "yoqilgi": "Yoqilgʻi turlari"
   },
   "navShort": {
     "dashboard": "Asosiy",
@@ -85,7 +89,11 @@
     "terminal": "Terminal",
     "rahbar": "Rahbar",
     "kolonka": "Kolonka",
-    "ai": "AI"
+    "ai": "AI",
+    "rezervuar": "Rezervuar",
+    "sotuv": "Sotuvlar",
+    "qabul": "Qabul",
+    "yoqilgi": "Turlar"
   },
   "header": {
     "search": "Qidiruv",
@@ -445,7 +453,11 @@
     "taxIdRequired": "STIRni oʻchirib boʻlmaydi — xodimlar saytga shu STIR bilan kiradi.",
     "taxIdWrong": "STIR notoʻgʻri.",
     "stationNotAssigned": "Bu xodim hech qaysi zapravkaga biriktirilmagan.",
-    "stationMismatch": "Bu shoxobcha boshqa zapravkaniki. Har bir zapravkaning shoxobchalari alohida."
+    "stationMismatch": "Bu shoxobcha boshqa zapravkaniki. Har bir zapravkaning shoxobchalari alohida.",
+    "tankUnavailable": "Rezervuar topilmadi yoki u boshqa yoqilgʻi uchun. Sahifani yangilab, qayta tanlang.",
+    "tankLevel": "Kiritilgan qiymat rezervuar balandligi yoki sigʻimidan katta.",
+    "deliveryLevels": "Quyishdan keyingi oʻlchov oldingisidan katta boʻlishi kerak.",
+    "refillDone": "Sensor topgan bu qabul allaqachon yozilgan yoki yopilgan."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -897,7 +909,7 @@
       "sales": "Sotuvlar",
       "fuelTypes": "Yoqilgʻi turlari",
       "deliveries": "Yoqilgʻi qabuli",
-      "stock": "Rezervuar oʻlchovlari",
+      "stock": "Rezervuar",
       "cameras": "Kamera hodisalari",
       "income": "Kirimlar",
       "expenses": "Xarajatlar",
@@ -1351,8 +1363,8 @@
         "statSuppliers": "Yetkazib beruvchilar"
       },
       "stock": {
-        "title": "Rezervuar oʻlchovlari",
-        "sub": "Haqiqiy qoldiq oʻlchovlari va farqlar",
+        "title": "Hisob bilan solishtirish",
+        "sub": "Haqiqiy qoldiq oʻlchanadi va hisobdagi qoldiq shunga tenglashtiriladi",
         "add": "Oʻlchov qoʻshish",
         "new": "Yangi oʻlchov",
         "edit": "Oʻlchov",
@@ -1782,7 +1794,7 @@
       "ownerHint": "Ega shu zapravkaning hamma shoxobchalarini koʻradi."
     },
     "devices": {
-      "sub": "Kolonka, kamera va toʻlov terminallarini ulash va sozlash. Natijalari saytning oʻzida koʻrinadi.",
+      "sub": "Kolonkalar, rezervuar sensorlari, kameralar va toʻlov terminallarini ulash va sozlash. Natijalar saytning oʻzida koʻrinadi.",
       "branchNote": "“{{name}}” shoxobchasining qurilmalari. Boshqa shoxobchaniki uchun yuqoridagi shoxobcha tugmasidan tanlang.",
       "nothing": "Sizga qurilmalarni boshqarish ruxsati berilmagan.",
       "pumps": "Kolonkalar",
@@ -1793,7 +1805,9 @@
       "device": "Qurilma",
       "connect": "Ulash",
       "manage": "Kolonkalarni sozlash",
-      "manageHint": "Kameralarni ulash va sozlash — admin panelda"
+      "manageHint": "Kameralarni ulash va sozlash — admin panelda",
+      "tanks": "Rezervuar sensorlari",
+      "tanksHint": "Har bir rezervuar sensoriga oʻz kaliti beriladi. Sensor ulansa, daraja, bosim, harorat va suv oʻzi keladi, quyilgan yoqilgʻi ham oʻzi aniqlanadi."
     },
     "stations": {
       "add": "Yangi zapravka",
@@ -1938,10 +1952,11 @@
     "navLabel": "Panellar menyusi",
     "groups": {
       "work": "Panellar",
-      "other": "Boshqa"
+      "other": "Boshqa",
+      "fuel": "Savdo va yoqilgʻi"
     },
     "adminPanel": "Admin panel",
-    "secureNote": "Himoyalangan boʻlim: faqat kassir, ega va admin. Har bir oʻzgarish jurnalga yoziladi.",
+    "secureNote": "Himoyalangan boʻlim: har kim faqat ruxsati bor sahifani koʻradi. Har bir oʻzgarish jurnalga yoziladi.",
     "forbidden": "Bu panel sizning rolingiz ({{role}}) uchun yopiq. Kerak boʻlsa, ega yoki admin bilan bogʻlaning.",
     "day": "Kun",
     "prevDay": "← Oldingi kun",
@@ -2009,7 +2024,8 @@
       "meterFrom": "Boshlangʻich koʻrsatkich: {{value}}",
       "newAmount": "Yangi: {{quantity}} {{unit}} — {{amount}} soʻm",
       "deleteTitle": "Sotuvni oʻchirish",
-      "deleteSub": "{{amount}} soʻmlik yozuv oʻchiriladi. Sabab jurnalda qoladi."
+      "deleteSub": "{{amount}} soʻmlik yozuv oʻchiriladi. Sabab jurnalda qoladi.",
+      "fromDevice": "Qurilmadan olish: {{value}} · {{ago}}"
     },
     "terminal": {
       "sub": "Karta terminali va QR orqali kelgan har bir toʻlov — sana va vaqti bilan",
@@ -2678,6 +2694,66 @@
       "stock_low": {
         "title": "{{fuel}} tez orada tugaydi (~{{days}} kun)",
         "body": "Hisob boʻyicha qoldiq {{stock}} {{unit}}, kuniga oʻrtacha {{perDay}} {{unit}} sotilmoqda. Yetkazib beruvchiga buyurtma bering va kelganini “Kelgan yoqilgʻi” ga kiriting."
+      },
+      "tank_silent": {
+        "title": "{{tank}}: sensor jim",
+        "body": "Rezervuar sensori {{duration}}dan beri maʼlumot yubormayapti. Tok, internet yoki sensorning oʻzini tekshiring."
+      },
+      "tank_silent_manual": {
+        "title": "{{tank}} uzoq vaqt oʻlchanmagan",
+        "body": "Oxirgi oʻlchovga {{duration}} boʻldi. Darajani oʻlchab, Rezervuar sahifasida kiriting."
+      },
+      "tank_low": {
+        "title": "{{tank}}: yoqilgʻi kam qoldi ({{percent}}%)",
+        "body": "Rezervuarda {{volume}} {{unit}} {{fuel}} qoldi — chegara {{min}}%. Yetkazib beruvchiga buyurtma bering."
+      },
+      "tank_high": {
+        "title": "{{tank}} haddan ortiq toʻla ({{percent}}%)",
+        "body": "Xavfsiz chegara {{max}}%. Yoqilgʻi isiganda kengayadi: quyishni toʻxtating va bosimni kuzating."
+      },
+      "tank_pressure": {
+        "title": "{{tank}}: bosim baland — {{pressure}} bar",
+        "body": "Ruxsat etilgani {{max}} bargacha. Saqlagich klapanni va haroratni darhol tekshiring."
+      },
+      "tank_pressure_low": {
+        "title": "{{tank}}: bosim past — {{pressure}} bar",
+        "body": "Eng kami {{min}} bar boʻlishi kerak. Kompressor, ventil va ulanish joylarini tekshiring — gaz chiqayotgan boʻlishi mumkin."
+      },
+      "tank_water": {
+        "title": "{{tank}} tubida suv: {{water}} mm",
+        "body": "Suv nasosga yetsa, mashinalar dvigateliga zarar yetadi. Suvni chiqarib tashlang va qopqoqlar zichligini tekshiring."
+      },
+      "tank_temperature": {
+        "title": "{{tank}}: harorat {{temperature}} °C",
+        "body": "Issiqda yoqilgʻi bugʻlanadi va bosim oshadi. Rezervuarni sovuting va bosimni kuzating."
+      },
+      "tank_loss": {
+        "title": "{{fuel}}: {{diff}} {{unit}} yetishmayapti ({{date}})",
+        "body": "Qabul va sotuv boʻyicha {{expected}} {{unit}} boʻlishi kerak edi, oʻlchovda {{measured}} {{unit}}. Sotuvlar toʻliq kiritilganini, oʻlchovni va sizib chiqishni tekshiring."
+      },
+      "tank_surplus": {
+        "title": "{{fuel}}: {{diff}} {{unit}} ortiqcha ({{date}})",
+        "body": "Hisob boʻyicha {{expected}} {{unit}}, oʻlchovda {{measured}} {{unit}}. Kiritilmagan qabul bor yoki sotuv ortiqcha yozilgan boʻlishi mumkin."
+      },
+      "tank_book": {
+        "title": "{{fuel}}: hisob va rezervuar farqi {{diff}} {{unit}}",
+        "body": "Hisobda {{book}} {{unit}}, rezervuarlarda {{measured}} {{unit}}. “Hisob bilan solishtirish” boʻlimida qoldiqni tenglashtiring."
+      },
+      "tank_inspection": {
+        "title": "{{tank}}: texnik koʻrikka {{days}} kun qoldi",
+        "body": "Koʻrik muddati: {{due}}. Ustani oldindan chaqiring."
+      },
+      "tank_inspection_late": {
+        "title": "{{tank}}: texnik koʻrik {{days}} kun kechikdi",
+        "body": "Koʻrik {{due}} kuni oʻtishi kerak edi. Koʻrikdan oʻtkazing va yangi sanani rezervuar sozlamasiga yozing."
+      },
+      "refill_pending": {
+        "title": "{{tank}}: sensor topgan qabul yozilmagan ({{count}} ta)",
+        "body": "Rezervuarga yoqilgʻi quyilgan, lekin qabul yozilmagan — hisobdagi qoldiq notoʻgʻri. Rezervuar sahifasida tasdiqlang."
+      },
+      "delivery_short": {
+        "title": "{{fuel}}: yuk xatidan {{diff}} {{unit}} kam keldi",
+        "body": "Yuk xatida {{document}} {{unit}}, qabul qilingani {{accepted}} {{unit}} ({{percent}}% kam). Yetkazib beruvchi bilan aniqlashtiring."
       }
     },
     "profit": {
@@ -2806,5 +2882,326 @@
     "choose": "Qaysi shoxobcha maʼlumotlarini koʻrasiz",
     "main": "asosiy",
     "failed": "Almashtirib boʻlmadi. Qayta urinib koʻring."
+  },
+  "tank": {
+    "one": "Rezervuar",
+    "sub": "Qoldiq, bosim, harorat va suv — 3D koʻrinishda. Har bir rezervuar avtomatik tekshiriladi.",
+    "tabs": {
+      "tanks": "Rezervuarlar",
+      "counts": "Hisob bilan solishtirish"
+    },
+    "add": "Rezervuar qoʻshish",
+    "measure": "Oʻlchov kiritish",
+    "receive": "Qabul yozish",
+    "setup": "Sozlash",
+    "checkNow": "Hozir tekshirish",
+    "checked": "Tekshirildi, ogohlantirishlar yangilandi",
+    "inactive": "Ishlatilmayapti",
+    "notMeasured": "oʻlchanmagan",
+    "left": "Qoldiq: {{value}}",
+    "mm": "mm",
+    "metres": "{{value}} m",
+    "bar": "{{value}} bar",
+    "perHour": "{{value}} {{unit}}/soat",
+    "filling": "Quyilyapti",
+    "flow": "Sarf",
+    "view3d": "{{name}} rezervuarining 3D koʻrinishi: {{data}}",
+    "no3d": "Bu qurilmada 3D ishlamadi, oddiy sxema koʻrsatilyapti.",
+    "zoomIn": "Yaqinlashtirish",
+    "zoomOut": "Uzoqlashtirish",
+    "resetView": "Boshlangʻich koʻrinish",
+    "fullscreen": "Butun ekran",
+    "dragHint": "Aylantirish uchun suring. Koʻrsatkichni bossangiz, uning grafigi ochiladi.",
+    "deleteTitle": "Rezervuar oʻchirilsinmi?",
+    "deleteBody": "“{{name}}” va uning barcha oʻlchovlari butunlay oʻchiriladi. Vaqtincha ishlamayotgan boʻlsa, oʻchirmang: sozlamada “Ishlatilyapti” belgisini oling.",
+    "empty": {
+      "title": "Hali rezervuar qoʻshilmagan",
+      "noFuel": "Avval “Yoqilgʻi turlari” boʻlimida yoqilgʻi qoʻshing.",
+      "add": "“Rezervuar qoʻshish” tugmasini bosing: shaklini tanlab, oʻlchamini yozsangiz, sigʻimi oʻzi hisoblanadi.",
+      "ask": "Rezervuarni ega yoki administrator qoʻshadi."
+    },
+    "metric": {
+      "volume": "Hajm",
+      "pressure": "Bosim",
+      "temperature": "Harorat",
+      "water": "Suv"
+    },
+    "shape": {
+      "horizontal": "Yotiq silindr",
+      "vertical": "Tik silindr",
+      "rect": "Toʻrtburchak",
+      "sphere": "Shar",
+      "cascade": "Gaz ballonlari"
+    },
+    "placement": {
+      "above": "Yer ustida",
+      "under": "Yer ostida"
+    },
+    "status": {
+      "ok": "Normada",
+      "warn": "Eʼtibor bering",
+      "critical": "Xavfli",
+      "unknown": "Maʼlumot yoʻq"
+    },
+    "health": {
+      "label": "Holat bahosi: {{n}} / 100",
+      "ok": "Yaxshi ishlayapti",
+      "warn": "Kamchilik bor",
+      "critical": "Darhol qarash kerak",
+      "unknown": "Hali oʻlchanmagan",
+      "sub": "100 balldan, quyidagi tekshiruvlar boʻyicha"
+    },
+    "facts": {
+      "volume": "Hozirgi hajm",
+      "capacity": "Sigʻimi",
+      "room": "Yana sigʻadi",
+      "roomHint": "xavfsiz chegaragacha",
+      "rate": "Hozirgi sarf",
+      "hours": "shu sarfda {{n}} soatga yetadi",
+      "daysLeft": "Necha kunga yetadi",
+      "days": "{{n}} kun",
+      "perDay": "kuniga oʻrtacha {{value}}",
+      "soldToday": "Bugun sotildi",
+      "cameToday": "Bugun keldi",
+      "book": "Hisobdagi qoldiq",
+      "allTanks": "shu yoqilgʻining hamma rezervuarlari"
+    },
+    "sensor": {
+      "none": "Sensor ulanmagan, qoʻlda oʻlchanadi",
+      "waiting": "Kalit berilgan, sensordan hali maʼlumot kelmadi",
+      "online": "Sensor ulangan · {{ago}}",
+      "silent": "Sensor jim · {{ago}}",
+      "connect": "Sensor ulash",
+      "fields": "Maydonlar: time — vaqt, level — daraja (mm), percent — daraja (%), volume — hajm, pressure — bosim (bar), temperature — harorat (°C), water — suv (mm), id — takrorlanmasligi uchun yozuv raqami. Hammasi shart emas: sensor nimani oʻlchasa, shuni yuboradi."
+    },
+    "check": {
+      "title": "Tekshiruvlar",
+      "sub": "Har bir yangi maʼlumotda avtomatik",
+      "data": {
+        "name": "Maʼlumot yangiligi",
+        "device": "Sensor: {{ago}}",
+        "manual": "Qoʻlda oʻlchangan: {{ago}}",
+        "unknown": "Hali birorta oʻlchov yoʻq"
+      },
+      "level": {
+        "name": "Daraja",
+        "text": "{{percent}}%, chegaralar {{min}}–{{max}}%",
+        "unknown": "Daraja oʻlchanmagan"
+      },
+      "pressure": {
+        "name": "Bosim",
+        "text": "{{pressure}} bar, chegaralar {{min}}–{{max}} bar",
+        "unknown": "Bosim yoki uning chegarasi kiritilmagan"
+      },
+      "temperature": {
+        "name": "Harorat",
+        "text": "{{temperature}} °C",
+        "unknown": "Harorat oʻlchanmagan"
+      },
+      "water": {
+        "name": "Suv va choʻkma",
+        "text": "Tubida {{water}} mm",
+        "unknown": "Suv oʻlchanmagan"
+      },
+      "balance": {
+        "name": "Kunlik balans",
+        "text": "Kecha: qabul va sotuvga nisbatan {{diff}}",
+        "unknown": "Balans uchun kun boshida va oxirida oʻlchov kerak"
+      },
+      "book": {
+        "name": "Hisob bilan farq",
+        "text": "Hisobdagi qoldiqqa nisbatan {{diff}}",
+        "unknown": "Solishtirish uchun oʻlchov yoki hisob yetarli emas"
+      },
+      "refill": {
+        "name": "Tasdiqlanmagan qabul",
+        "text": "{{count}} ta qabul tasdiq kutyapti",
+        "none": "Yoʻq",
+        "unknown": "Yoʻq"
+      },
+      "inspection": {
+        "name": "Texnik koʻrik",
+        "text": "{{days}} kun qoldi",
+        "late": "{{days}} kun kechikdi",
+        "unknown": "Sanasi kiritilmagan"
+      }
+    },
+    "chart": {
+      "title": "Oʻzgarish tarixi",
+      "period": "Davr",
+      "day": "24 soat",
+      "week": "7 kun",
+      "month": "30 kun",
+      "min": "Quyi chegara",
+      "max": "Yuqori chegara",
+      "empty": "Bu davrda grafik uchun maʼlumot yetarli emas",
+      "label": "{{name}}, {{metric}} grafigi: {{from}} dan {{to}} gacha"
+    },
+    "readings": {
+      "title": "Oʻlchovlar",
+      "sub": "Qoʻlda kiritilgan va sensordan kelgan qiymatlar",
+      "source": "Manba",
+      "manual": "Qoʻlda",
+      "device": "Sensor",
+      "level": "Daraja",
+      "who": "Kim oʻlchadi",
+      "more": "Yana {{n}} ta yozuv",
+      "empty": {
+        "manual": "Qoʻlda oʻlchov kiritilmagan",
+        "device": "Sensordan maʼlumot kelmagan"
+      },
+      "deleteTitle": "Oʻlchov oʻchirilsinmi?",
+      "deleteBody": "Bu oʻlchov grafik va tekshiruvlardan ham oʻchadi."
+    },
+    "refill": {
+      "filling": "{{tank}}: hozir quyilyapti, +{{quantity}}",
+      "pending": "{{tank}}: sensor {{quantity}} qabulni topdi",
+      "detail": "{{before}} dan {{after}} gacha koʻtarildi · {{ago}}",
+      "accept": "Qabulni yozish",
+      "dismiss": "Bu qabul emas",
+      "dismissTitle": "Bu qabul emasmi?",
+      "dismissBody": "{{quantity}} qabul deb yozilmaydi va boshqa soʻralmaydi. Masalan, yoqilgʻi boshqa rezervuardan koʻchirilgan boʻlsa.",
+      "dismissed": "Yopildi"
+    },
+    "ai": {
+      "title": "AI tekshiruvi",
+      "sub": "Daraja, bosim, suv, balans, qabul va hisobni birga koʻrib, nima qilish kerakligini yozadi",
+      "run": "AI tekshirsin",
+      "running": "Tekshiryapti…",
+      "done": "AI hisoboti tayyor",
+      "alerts": "Faol ogohlantirishlar: {{n}}",
+      "noAlerts": "Ogohlantirish yoʻq",
+      "report": "Oxirgi AI hisoboti",
+      "noReport": "AI hali tekshirmagan. “AI tekshirsin” tugmasini bosing.",
+      "actions": "Nima qilish kerak",
+      "written": "Yozildi: {{ago}}",
+      "errors": {
+        "AI_NOT_CONFIGURED": "AI ulanmagan: administrator Vercel sozlamasiga ANTHROPIC_API_KEY qoʻshishi kerak.",
+        "AI_TANK_LIMIT": "Bugungi 10 ta AI tekshiruvi tugadi. Ertaga yana ishlaydi.",
+        "TANKS_EMPTY": "Tekshirish uchun faol rezervuar yoʻq.",
+        "AI_BUSY": "AI hozir band. Bir daqiqadan keyin qayta bosing.",
+        "AI_FAILED": "AI javob bera olmadi. Birozdan keyin qayta urinib koʻring.",
+        "AI_REFUSED": "AI bu soʻrovga javob bermadi. Birozdan keyin qayta urinib koʻring."
+      }
+    },
+    "strip": {
+      "title": "Rezervuarlar",
+      "sub": "Hozirgi qoldiq va holat",
+      "pending": "Sensor topgan {{n}} ta qabul tasdiq kutyapti",
+      "open": "Ochish"
+    },
+    "form": {
+      "newTitle": "Yangi rezervuar",
+      "editTitle": "Rezervuarni sozlash",
+      "sub": "Shaklini tanlang va oʻlchamlarini yozing — sigʻimi oʻzi hisoblanadi",
+      "added": "Rezervuar qoʻshildi",
+      "updated": "Rezervuar saqlandi",
+      "shape": "Shakli",
+      "name": "Nomi",
+      "namePlaceholder": "Masalan: AI-92 №1",
+      "method": "Sigʻimni qanday kiritish",
+      "bySize": "Oʻlchamlaridan hisoblash",
+      "byBottles": "Ballonlar sonidan hisoblash",
+      "byHand": "Sigʻimni oʻzim yozaman",
+      "capacity": "Sigʻimi",
+      "usable": "Foydali hajm: {{value}}",
+      "cylinders": "Ballonlar soni",
+      "bottle": "Bitta ballon hajmi (litr)",
+      "diameter": "Diametri (mm)",
+      "height": "Balandligi (mm)",
+      "heightHint": "Ichki oʻlcham. Darajani mm da oʻlchash uchun ham kerak",
+      "length": "Uzunligi (mm)",
+      "width": "Eni (mm)",
+      "min": "Quyi chegara (%)",
+      "minHint": "Shundan kam qolsa, ogohlantiradi",
+      "max": "Yuqori chegara (%)",
+      "maxHint": "Shundan ortiq quyib boʻlmaydi: propan uchun 85%",
+      "pressureMin": "Eng past bosim (bar)",
+      "pressureMax": "Eng baland bosim (bar)",
+      "pressureHint": "Bosim oʻlchanmasa, boʻsh qoldiring",
+      "pressureGas": "Gaz hajmi shu bosimdan hisoblanadi",
+      "placement": "Joylashuvi",
+      "inspection": "Keyingi texnik koʻrik",
+      "inspectionHint": "Muddat yaqinlashganda eslatadi",
+      "auto": "Qabulni avtomatik yozish",
+      "autoHint": "Sensor yoqilgʻi quyilganini aniqlasa, qabul tasdiqsiz yoziladi. Oʻchiq boʻlsa, xodim tasdiqlaydi.",
+      "note": "Izoh",
+      "active": "Ishlatilyapti"
+    },
+    "reading": {
+      "title": "Oʻlchov kiritish",
+      "sub": "Qanday oʻlchagan boʻlsangiz, shuni tanlang — hajm oʻzi hisoblanadi",
+      "added": "Oʻlchov saqlandi",
+      "result": "Rezervuarda",
+      "share": "{{percent}}% · sigʻimi {{capacity}} {{unit}}",
+      "before": "Oldingi oʻlchov: {{value}}",
+      "method": "Oʻlchash usuli",
+      "by": {
+        "mm": "Reyka (mm)",
+        "percent": "Foiz",
+        "volume": "Hajm",
+        "pressure": "Bosim"
+      },
+      "value": {
+        "mm": "Yoqilgʻi balandligi (mm)",
+        "percent": "Toʻlganlik (%)",
+        "volume": "Hajm ({{unit}})",
+        "pressure": "Manometrdagi bosim (bar)"
+      },
+      "mmHint": "Reykani tubigacha tushiring va hoʻl joyini oʻqing",
+      "pressure": "Bosim (bar)",
+      "temperature": "Harorat (°C)",
+      "water": "Tubidagi suv (mm)",
+      "waterHint": "Suv sezuvchi pasta bilan oʻlchanadi",
+      "sync": "Hisobdagi qoldiqni ham {{value}} ga tenglashtirish"
+    },
+    "delivery": {
+      "method": "Usuli",
+      "by": {
+        "quantity": "Miqdor",
+        "levels": "Oldin / keyin",
+        "sensor": "Sensor"
+      },
+      "hint": {
+        "quantity": "Qabul qilingan miqdorni oʻzingiz yozasiz",
+        "levels": "Quyishdan oldin va keyin oʻlchaysiz, miqdor oʻzi chiqadi",
+        "sensor": "Sensor topgan qabulni tanlaysiz, hammasi tayyor"
+      },
+      "tank": "Qaysi rezervuarga",
+      "accepted": "Qabul qilindi",
+      "sensorQuantity": "Sensor oʻlchagan. Kerak boʻlsa, tuzating",
+      "change": "{{before}} → {{after}} {{unit}}",
+      "overflow": "Sigʻmaydi! Rezervuar sigʻimi {{value}}",
+      "overMax": "Xavfsiz chegaradan ({{percent}}%) oshadi",
+      "document": "Yuk xatida",
+      "documentHint": "Yozsangiz, kam kelgani darhol koʻrinadi",
+      "gap": "Yuk xatiga nisbatan",
+      "gapNone": "Toʻliq keldi",
+      "gapShort": "{{percent}}% kam",
+      "gapMore": "{{percent}}% koʻp",
+      "gapCell": "yuk xatiga {{value}}",
+      "profit": "Kutilayotgan foyda",
+      "levelUnit": "Oʻlchov birligi",
+      "before": "Quyishdan oldin",
+      "after": "Quyishdan keyin",
+      "useCurrent": "Hozirgi hajmni olish",
+      "noRefills": "Sensor topgan yangi qabul yoʻq. Sensor ulangan rezervuarga yoqilgʻi quyilsa, qabul shu yerda oʻzi paydo boʻladi.",
+      "pickRefill": "Sensor topgan qabullardan birini tanlang."
+    },
+    "sale": {
+      "by": "Qanday kiritish",
+      "byQuantity": "Hajm boʻyicha",
+      "byAmount": "Summa boʻyicha",
+      "auto": "Narxdan oʻzi hisoblanadi, tuzatish mumkin",
+      "quick": "Tez tanlash",
+      "notEnough": "Hisobda {{value}} qoldi. Kiritilgan hajmni tekshiring."
+    },
+    "fuelForm": {
+      "presets": "Tayyor variantlar",
+      "exists": "Bu yoqilgʻi allaqachon bor",
+      "colorTaken": "Bu rang boshqa yoqilgʻida ishlatilgan",
+      "fromTanks": "Rezervuarlar yigʻindisi: {{names}}",
+      "count": "{{n}} ta rezervuar"
+    }
   }
 }

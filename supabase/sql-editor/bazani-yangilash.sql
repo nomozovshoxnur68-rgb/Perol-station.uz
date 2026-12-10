@@ -13,7 +13,7 @@
 --
 -- Ichida, tartib bilan, quyidagi 1 ta migratsiya bor (ularni alohida ishga
 --   tushirish shart emas):
---     20261217120000_zapravkalar
+--     20261218120000_rezervuar
 --
 -- Qayta ishga tushirilsa — "ALLAQACHON QOʻSHILGAN" degan xabar chiqadi va hech narsa
 --   o'zgarmaydi (fayl bazaga bir marta qo'shiladi).
@@ -32,10 +32,10 @@ begin
   if to_regtype('public.app_role') is null or to_regclass('public.profiles') is null then
     raise exception 'NOTOʻGʻRI LOYIHA: bu bazada Zapravka jadvallari yoʻq. Supabase''da yuqoridagi loyiha tanlagichdan Zapravka loyihasini tanlang (manzili .env.local dagi VITE_SUPABASE_URL bilan bir xil) va shu faylni qayta Run qiling';
   end if;
-  if to_regclass('public.branch_staff') is null then
-    raise exception 'OLDINGI MIGRATSIYA YOʻQ: avval supabase/migrations/20261216120000_shoxobchalar.sql ni Run qiling, keyin shu faylni';
+  if to_regclass('public.stations') is null then
+    raise exception 'OLDINGI MIGRATSIYA YOʻQ: avval supabase/migrations/20261217120000_zapravkalar.sql ni Run qiling, keyin shu faylni';
   end if;
-  if to_regclass('public.stations') is not null then
+  if to_regclass('public.fuel_tanks') is not null then
     raise exception 'ALLAQACHON QOʻSHILGAN: bu fayl bazaga avval qoʻshilgan, qayta ishga tushirish shart emas (hech narsa oʻzgarmadi)';
   end if;
 end
@@ -49,791 +49,867 @@ $guard$;
 begin;
 
 -- ════════════════════════════════════════════════════════════════════════════
--- A. I bosqich: har bir zapravka alohida (STIR bilan), ichida o'z shoxobchalari
---   (manba: supabase/migrations/20261217120000_zapravkalar.sql)
+-- A. J bosqich: rezervuarlar, sensor, avtomatik qabul va AI tekshiruvi
+--   (manba: supabase/migrations/20261218120000_rezervuar.sql)
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 1. Zapravkalar
+-- 1. Jadvallar
 -- ────────────────────────────────────────────────────────────────────────────
 
-create table if not exists public.stations (
+create table if not exists data.fuel_tanks (
   id uuid primary key default gen_random_uuid(),
-  name text not null check (char_length(btrim(name)) between 1 and 120),
-  -- STIR: 9 ta raqam. Xodim kirishda shuni yozadi. Bo'sh bo'lishi faqat eski (birinchi)
-  -- zapravkada mumkin — admin kiritguncha xodimlardan STIR so'ralmaydi.
-  tax_id text constraint stations_tax_id_format check (tax_id is null or tax_id ~ '^[0-9]{9}$'),
-  address text check (address is null or char_length(address) <= 300),
-  -- Zapravkaning o'z telefoni
-  phone text check (phone is null or char_length(phone) <= 30),
-  owner_first_name text not null default '' check (char_length(owner_first_name) <= 60),
-  owner_last_name text not null default '' check (char_length(owner_last_name) <= 60),
-  owner_phone text check (owner_phone is null or char_length(owner_phone) <= 30),
-  -- Ishchilar soni (admin yozgan son; saytdagi akkauntlar soni alohida sanaladi)
-  staff_count integer check (staff_count is null or staff_count between 0 and 100000),
-  currency_code text not null default 'UZS' check (currency_code ~ '^[A-Z]{3}$'),
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  fuel_category_id uuid not null references data.fuel_categories (id),
+  -- horizontal — yotiq silindr; vertical — tik silindr; rect — to'rtburchak; sphere — shar;
+  -- cascade — gaz ballonlari (hajm bosimdan hisoblanadi)
+  shape text not null default 'horizontal'
+    check (shape in ('horizontal', 'vertical', 'rect', 'sphere', 'cascade')),
+  -- above — yer ustida; under — yer ostida
+  placement text not null default 'above' check (placement in ('above', 'under')),
+  -- To'la sig'im, yoqilg'i turining birligida (l, m³, kg)
+  capacity numeric(14, 3) not null check (capacity > 0 and capacity <= 10000000),
+  -- Ichki balandlik (yotiq va shar shaklda — diametr). Daraja (mm) shunga nisbatan
+  height_mm numeric(8, 1) check (height_mm is null or height_mm between 100 and 40000),
+  length_mm numeric(8, 1) check (length_mm is null or length_mm between 100 and 100000),
+  width_mm numeric(8, 1) check (width_mm is null or width_mm between 100 and 100000),
+  cylinders integer check (cylinders is null or cylinders between 1 and 200),
+  -- Ogohlantirish chegaralari: shundan past — kam qoldi, shundan baland — to'lib ketdi
+  min_percent numeric(5, 2) not null default 15,
+  max_percent numeric(5, 2) not null default 95,
+  -- Ishchi bosim, bar
+  pressure_min numeric(6, 1) check (pressure_min is null or pressure_min between 0 and 400),
+  pressure_max numeric(6, 1) check (pressure_max is null or pressure_max between 0.1 and 400),
+  -- Sensor topgan qabul tasdiqsiz yozilsinmi
+  auto_delivery boolean not null default false,
+  -- Keyingi texnik ko'rik (tozalash, kalibrlash) sanasi
+  inspection_due date,
+  note text check (note is null or char_length(note) <= 300),
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint stations_tax_id_key unique (tax_id)
+  constraint fuel_tanks_name_key unique (branch_id, name),
+  constraint fuel_tanks_percent_check check (
+    min_percent >= 0 and max_percent <= 100 and min_percent < max_percent
+  ),
+  constraint fuel_tanks_pressure_check check (
+    pressure_min is null or pressure_max is null or pressure_min < pressure_max
+  ),
+  -- Gaz ballonlarida hajm bosimdan hisoblanadi — to'la bosim ma'lum bo'lishi shart
+  constraint fuel_tanks_cascade_check check (shape <> 'cascade' or pressure_max is not null)
 );
-comment on table public.stations is 'Zapravkalar (har biri alohida korxona: o''z STIRi, egasi, shoxobchalari, xodimlari)';
-create index if not exists stations_created_by_idx on public.stations (created_by);
+comment on table data.fuel_tanks is 'Yoqilg''i rezervuarlari: shakli, sig''imi va ruxsat etilgan chegaralar';
+create index if not exists fuel_tanks_branch_idx on data.fuel_tanks (branch_id);
+create index if not exists fuel_tanks_fuel_idx on data.fuel_tanks (fuel_category_id);
 
-create or replace trigger stations_set_updated_at before update on public.stations
-  for each row execute function private.set_updated_at();
-create or replace trigger stations_set_creator before insert or update on public.stations
-  for each row execute function private.set_creator();
+create table if not exists data.tank_readings (
+  id uuid primary key default gen_random_uuid(),
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete restrict,
+  tank_id uuid not null references data.fuel_tanks (id) on delete cascade,
+  -- device — sensor yubordi; manual — odam kiritdi
+  source text not null default 'manual' check (source in ('device', 'manual')),
+  recorded_at timestamptz not null default now(),
+  level_mm numeric(8, 1) check (level_mm is null or level_mm between 0 and 40000),
+  volume numeric(14, 3) check (volume is null or volume >= 0),
+  pressure numeric(6, 1) check (pressure is null or pressure between 0 and 400),
+  temperature numeric(5, 1) check (temperature is null or temperature between -60 and 90),
+  -- Tubidagi suv qatlami, mm
+  water_mm numeric(7, 1) check (water_mm is null or water_mm between 0 and 5000),
+  note text check (note is null or char_length(note) <= 300),
+  -- Sensorning o'z yozuv raqami: bir xil yozuv ikki marta saqlanmaydi
+  device_ref text check (device_ref is null or char_length(device_ref) <= 80),
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  constraint tank_readings_not_empty check (
+    coalesce(level_mm, volume, pressure, temperature, water_mm) is not null
+  )
+);
+comment on table data.tank_readings is 'Rezervuar o''lchovlari: daraja, hajm, bosim, harorat, suv';
+create index if not exists tank_readings_tank_idx on data.tank_readings (tank_id, recorded_at desc);
+create index if not exists tank_readings_branch_idx on data.tank_readings (branch_id);
+create unique index if not exists tank_readings_device_ref_key
+  on data.tank_readings (tank_id, device_ref) where device_ref is not null;
 
--- Hozirgi sozlamalar (station_settings) → birinchi zapravka
-do $first$
-begin
-  if exists (
-    select 1 from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relname = 'station_settings' and c.relkind = 'r'
-  ) then
-    execute $sql$
-      insert into public.stations (name, tax_id, address, phone, currency_code)
-      select s.station_name, s.tax_id, s.address, s.phone, s.currency_code
-      from public.station_settings s
-      where s.id = 1 and not exists (select 1 from public.stations)
-    $sql$;
-    -- Ma'lumoti yuqorida ko'chirildi; o'rniga pastda shu nomli ko'rinish (view) yaratiladi
-    drop table public.station_settings;
-  end if;
-  if not exists (select 1 from public.stations) then
-    insert into public.stations (name) values ('Zapravka');
-  end if;
-end
-$first$;
+-- Sensor topgan qabullar: hajm qachon va qanchaga oshdi
+create table if not exists data.tank_refills (
+  id uuid primary key default gen_random_uuid(),
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete restrict,
+  tank_id uuid not null references data.fuel_tanks (id) on delete cascade,
+  started_at timestamptz not null,
+  finished_at timestamptz not null,
+  volume_before numeric(14, 3) not null check (volume_before >= 0),
+  volume_after numeric(14, 3) not null,
+  quantity numeric(14, 3) generated always as (volume_after - volume_before) stored,
+  -- filling — hali quyilyapti; pending — tasdiq kutyapti; accepted — qabul yozildi; dismissed — qabul emas
+  status text not null default 'filling'
+    check (status in ('filling', 'pending', 'accepted', 'dismissed')),
+  decided_by uuid references public.profiles (id) on delete set null,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint tank_refills_volume_check check (volume_after > volume_before),
+  constraint tank_refills_time_check check (finished_at >= started_at)
+);
+comment on table data.tank_refills is 'Sensor o''zi topgan yoqilg''i qabullari';
+create index if not exists tank_refills_tank_idx on data.tank_refills (tank_id, finished_at desc);
+create index if not exists tank_refills_branch_idx on data.tank_refills (branch_id, status);
+create unique index if not exists tank_refills_one_filling_idx
+  on data.tank_refills (tank_id) where status = 'filling';
+
+-- AI'ning rezervuarlar bo'yicha hisobotlari: {"status": "ok|warn|critical", "uz": {...}, "ru": {...}}
+create table if not exists data.ai_tank_reports (
+  id uuid primary key default gen_random_uuid(),
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete cascade,
+  content jsonb not null check (
+    jsonb_typeof(content) = 'object' and content ->> 'status' in ('ok', 'warn', 'critical')
+    and jsonb_typeof(content -> 'uz') = 'object' and jsonb_typeof(content -> 'ru') = 'object'
+    and octet_length(content::text) <= 40000
+  ),
+  model text check (model is null or char_length(model) <= 80),
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+comment on table data.ai_tank_reports is 'AI''ning rezervuarlar bo''yicha hisobotlari';
+create index if not exists ai_tank_reports_branch_idx on data.ai_tank_reports (branch_id, created_at desc);
+
+-- Yoqilg'i qabuli: qaysi rezervuarga va qanday o'lchandi
+alter table data.fuel_deliveries
+  add column if not exists tank_id uuid references data.fuel_tanks (id) on delete set null,
+  add column if not exists refill_id uuid references data.tank_refills (id) on delete set null,
+  -- Hujjatda (yuk xatida) yozilgan miqdor; quantity — haqiqatda qabul qilingani
+  add column if not exists document_quantity numeric(14, 3),
+  add column if not exists volume_before numeric(14, 3),
+  add column if not exists volume_after numeric(14, 3),
+  -- quantity — miqdor yozildi; levels — oldin/keyin o'lchandi; sensor — sensor topdi
+  add column if not exists entry_method text not null default 'quantity';
+alter table data.fuel_deliveries drop constraint if exists fuel_deliveries_tank_check;
+alter table data.fuel_deliveries add constraint fuel_deliveries_tank_check check (
+  entry_method in ('quantity', 'levels', 'sensor')
+  and (document_quantity is null or document_quantity > 0)
+  and (volume_before is null or volume_before >= 0)
+  and (volume_after is null or volume_after >= 0)
+);
+create index if not exists fuel_deliveries_tank_idx
+  on data.fuel_deliveries (tank_id, delivered_at desc) where tank_id is not null;
+create unique index if not exists fuel_deliveries_refill_key
+  on data.fuel_deliveries (refill_id) where refill_id is not null;
+
+-- Sensor kalitlari: kalitning o'zi emas, faqat xeshi saqlanadi (kolonka kaliti bilan bir xil tartib)
+create table if not exists private.tank_device_keys (
+  tank_id uuid primary key references data.fuel_tanks (id) on delete cascade,
+  key_hash bytea not null unique,
+  key_hint text not null,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz
+);
+revoke all on private.tank_device_keys from public, anon, authenticated;
+
+-- Yangi turdagi ogohlantirishlar
+alter table data.ai_alerts drop constraint if exists ai_alerts_kind_check;
+alter table data.ai_alerts add constraint ai_alerts_kind_check check (kind in (
+  'pump_silent', 'pressure_drop', 'pressure_cold', 'kassa_device_gap', 'terminal_gap',
+  'zreport_gap', 'day_loss', 'expense_spike', 'camera_silent', 'weather_cold', 'weather_hot',
+  'stock_low',
+  'tank_silent', 'tank_low', 'tank_high', 'tank_pressure', 'tank_water', 'tank_temperature',
+  'tank_loss', 'tank_book', 'tank_inspection', 'refill_pending', 'delivery_short'
+));
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 2. Shoxobcha va xodim qaysi zapravkaniki
+-- 2. Himoya: RLS, shoxobcha qulfi, public'dagi ko'rinishlar
 -- ────────────────────────────────────────────────────────────────────────────
 
-alter table public.branches add column if not exists station_id uuid
-  references public.stations (id) on delete cascade;
-alter table public.profiles add column if not exists station_id uuid
-  references public.stations (id) on delete restrict;
-comment on column public.profiles.station_id is 'Xodim ishlaydigan zapravka (admin uchun bo''sh — u hammasini ko''radi)';
+insert into private.branch_tables (name, on_branch_delete) values
+  ('fuel_tanks', 'cascade'),
+  ('tank_readings', 'restrict'),
+  ('tank_refills', 'restrict'),
+  ('ai_tank_reports', 'cascade')
+on conflict (name) do nothing;
 
--- Hozir bor shoxobcha va xodimlar — birinchi (yagona) zapravkada
-update public.branches set station_id = (select s.id from public.stations s order by s.created_at, s.id limit 1)
-where station_id is null;
-update public.profiles set station_id = (select s.id from public.stations s order by s.created_at, s.id limit 1)
-where station_id is null and role <> 'admin' and (select count(*) from public.stations) = 1;
+alter table data.fuel_tanks enable row level security;
+alter table data.tank_readings enable row level security;
+alter table data.tank_refills enable row level security;
+alter table data.ai_tank_reports enable row level security;
 
-alter table public.branches alter column station_id set not null;
-create index if not exists branches_station_idx on public.branches (station_id);
-create index if not exists profiles_station_idx on public.profiles (station_id);
+-- Rezervuarni ko'rish — yoqilg'i bo'limi yoki kassa; sozlash — yoqilg'i "o'zgartirish"
+drop policy if exists "fuel_tanks_select" on data.fuel_tanks;
+create policy "fuel_tanks_select" on data.fuel_tanks for select to authenticated
+  using ((select private.can('fuel', 'view')) or (select private.can('kassa', 'view')));
+drop policy if exists "fuel_tanks_insert" on data.fuel_tanks;
+create policy "fuel_tanks_insert" on data.fuel_tanks for insert to authenticated
+  with check ((select private.can('fuel', 'edit')));
+drop policy if exists "fuel_tanks_update" on data.fuel_tanks;
+create policy "fuel_tanks_update" on data.fuel_tanks for update to authenticated
+  using ((select private.can('fuel', 'edit')))
+  with check ((select private.can('fuel', 'edit')));
+drop policy if exists "fuel_tanks_delete" on data.fuel_tanks;
+create policy "fuel_tanks_delete" on data.fuel_tanks for delete to authenticated
+  using ((select private.can('fuel', 'delete')));
 
--- Shoxobcha nomi va "asosiy" belgisi endi bitta zapravka ichida takrorlanmaydi
-drop index if exists public.branches_name_uz_key;
-create unique index branches_name_uz_key on public.branches (station_id, lower(btrim(name_uz)));
-drop index if exists public.branches_single_main_idx;
-create unique index branches_single_main_idx on public.branches (station_id) where is_main;
-
--- ────────────────────────────────────────────────────────────────────────────
--- 3. Kim qayerga kira oladi
--- ────────────────────────────────────────────────────────────────────────────
-
--- Asosiy shoxobcha (tizimga kirmagan server vazifalari uchun): birinchi zapravkaniki
-create or replace function private.main_branch()
-returns uuid
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select b.id
-  from public.branches b
-  join public.stations s on s.id = b.station_id
-  order by s.created_at, s.id, b.is_main desc, b.sort_order, b.created_at
-  limit 1
-$$;
-
--- Bu odam shu shoxobchaga kira oladimi:
---   admin — hammasiga; ega — faqat o'z zapravkasining hamma shoxobchasiga;
---   boshqa xodim — o'z zapravkasida o'zi biriktirilgan shoxobchaga.
-create or replace function private.branch_allowed(p_user uuid, p_branch uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.profiles p
-    join public.branches b on b.id = p_branch
-    where p.id = p_user
-      and p.is_active
+-- O'lchov: kiritish — "qo'shish" ruxsati. Yozuv o'zgartirilmaydi; qo'lda kiritilganini o'zi
+-- (bir soat ichida) yoki "o'zgartirish" ruxsati bor odam o'chiradi; sensornikini — faqat admin
+drop policy if exists "tank_readings_select" on data.tank_readings;
+create policy "tank_readings_select" on data.tank_readings for select to authenticated
+  using ((select private.can('fuel', 'view')));
+drop policy if exists "tank_readings_insert" on data.tank_readings;
+create policy "tank_readings_insert" on data.tank_readings for insert to authenticated
+  with check (source = 'manual' and (select private.can('fuel', 'create')));
+drop policy if exists "tank_readings_delete" on data.tank_readings;
+create policy "tank_readings_delete" on data.tank_readings for delete to authenticated
+  using (
+    (select private.has_role('admin'))
+    or (
+      source = 'manual'
       and (
-        p.role = 'admin'
-        or (
-          p.station_id = b.station_id
-          and (
-            p.role = 'owner'
-            or exists (
-              select 1 from public.branch_staff s where s.user_id = p_user and s.branch_id = p_branch
-            )
-          )
-        )
-      )
-  )
-$$;
-
-create or replace function private.current_branch()
-returns uuid
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_setting text := nullif(current_setting('app.branch_id', true), '');
-  v_uid uuid := auth.uid();
-  v_branch uuid;
-begin
-  if v_setting is not null then
-    v_branch := v_setting::uuid;
-    if v_uid is null or private.branch_allowed(v_uid, v_branch) then
-      return v_branch;
-    end if;
-  end if;
-  if v_uid is null then
-    return private.main_branch();
-  end if;
-  select c.branch_id into v_branch from private.branch_choice c where c.user_id = v_uid;
-  if v_branch is not null and private.branch_allowed(v_uid, v_branch) then
-    return v_branch;
-  end if;
-  select b.id into v_branch
-  from public.branches b
-  join public.stations s on s.id = b.station_id
-  where private.branch_allowed(v_uid, b.id)
-  order by s.created_at, s.id, b.is_main desc, b.sort_order, b.created_at
-  limit 1;
-  return v_branch;
-end;
-$$;
-
--- Hozirgi so'rov qaysi zapravka uchun: xodim — o'zi ishlaydigani; admin, qurilma va server
--- vazifasi — hozirgi shoxobchaning zapravkasi; mijoz — hech qaysi (null).
-create or replace function private.current_station()
-returns uuid
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_uid uuid := auth.uid();
-  v_station uuid;
-begin
-  if v_uid is not null then
-    select p.station_id into v_station
-    from public.profiles p
-    where p.id = v_uid and p.is_active and p.role <> 'admin';
-    if found then
-      return v_station;
-    end if;
-  end if;
-  select b.station_id into v_station from public.branches b where b.id = private.current_branch();
-  return v_station;
-end;
-$$;
-
--- Shoxobcha menga tegishli zapravkadami (admin uchun — har doim)
-create or replace function private.branch_in_scope(p_branch uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select private.has_role('admin') or exists (
-    select 1 from public.branches b
-    where b.id = p_branch and b.station_id = private.current_station()
-  )
-$$;
-
-revoke all on function private.current_station() from public, anon;
-revoke all on function private.branch_in_scope(uuid) from public, anon;
-grant execute on function private.current_station() to authenticated, service_role;
-grant execute on function private.branch_in_scope(uuid) to authenticated, service_role;
-
-alter table public.branches alter column station_id set default private.current_station();
-
--- Shoxobchani boshqa zapravkaga ko'chirib bo'lmaydi (ma'lumotlari aralashib ketmasin)
-create or replace function private.guard_branch_station()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if new.station_id is distinct from old.station_id then
-    raise exception 'BRANCH_STATION_IMMUTABLE' using errcode = '42501';
-  end if;
-  return new;
-end;
-$$;
-create or replace trigger branches_station_guard before update on public.branches
-  for each row execute function private.guard_branch_station();
-
--- Xodim faqat o'z zapravkasining shoxobchasiga biriktiriladi
-create or replace function private.guard_branch_staff()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not exists (
-    select 1 from public.profiles p
-    join public.branches b on b.station_id = p.station_id
-    where p.id = new.user_id and b.id = new.branch_id
-  ) then
-    raise exception 'BRANCH_OTHER_STATION' using errcode = '42501';
-  end if;
-  return new;
-end;
-$$;
-create or replace trigger branch_staff_guard before insert or update on public.branch_staff
-  for each row execute function private.guard_branch_staff();
-
--- Kolonkaga ham faqat shu zapravkaning xodimi biriktiriladi
-create or replace function private.check_pump_access()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = new.user_id and p.role = any (private.panel_roles('kolonka'))
-  ) then
-    raise exception 'PUMP_ACCESS_ROLE' using errcode = 'P0001',
-      hint = 'Kolonkaga faqat ega, kassir yoki operator biriktiriladi';
-  end if;
-  if not exists (
-    select 1 from public.profiles p
-    join public.branches b on b.station_id = p.station_id
-    where p.id = new.user_id and b.id = new.branch_id
-  ) then
-    raise exception 'BRANCH_OTHER_STATION' using errcode = '42501';
-  end if;
-  if current_user in ('authenticated', 'anon') then
-    new.created_by := auth.uid();
-    new.created_at := now();
-  end if;
-  return new;
-end;
-$$;
-
--- Zapravka bitta bo'lsa, yangi xodim avtomatik o'shaniki; shoxobchasi ham bitta bo'lsa — biriktiriladi
-create or replace function private.profile_default_station()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if new.station_id is null and new.role <> 'admin' and (select count(*) from public.stations) = 1 then
-    select s.id into new.station_id from public.stations s;
-  end if;
-  return new;
-end;
-$$;
-create or replace trigger profiles_default_station before insert on public.profiles
-  for each row execute function private.profile_default_station();
-
-create or replace function private.profile_default_branch()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if new.role not in ('admin', 'owner') and new.station_id is not null
-    and (select count(*) from public.branches b where b.station_id = new.station_id) = 1
-  then
-    insert into public.branch_staff (branch_id, user_id)
-    select b.id, new.id from public.branches b where b.station_id = new.station_id
-    on conflict do nothing;
-  end if;
-  return new;
-end;
-$$;
-
--- Xodim boshqa zapravkaga o'tkazilsa — eski zapravkadagi hamma biriktirishlar olib tashlanadi
-create or replace function private.profile_station_changed()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  delete from public.branch_staff s
-  using public.branches b
-  where s.user_id = new.id and b.id = s.branch_id and b.station_id is distinct from new.station_id;
-  delete from private.branch_choice c
-  using public.branches b
-  where c.user_id = new.id and b.id = c.branch_id and b.station_id is distinct from new.station_id;
-  delete from data.pump_access a
-  using public.branches b
-  where a.user_id = new.id and b.id = a.branch_id and b.station_id is distinct from new.station_id;
-  return null;
-end;
-$$;
-create or replace trigger profiles_station_changed after update of station_id on public.profiles
-  for each row when (old.station_id is distinct from new.station_id)
-  execute function private.profile_station_changed();
-
--- Zapravkani faqat admin o'zgartiradi (o'zini boshqa zapravkaga o'tkazib bo'lmaydi)
-create or replace function private.guard_profile_update()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if new.id is distinct from old.id then
-    raise exception 'PROFILE_ID_IMMUTABLE' using errcode = '42501';
-  end if;
-  new.created_at := old.created_at;
-
-  if current_user in ('authenticated', 'anon') then
-    if new.email is distinct from old.email then
-      raise exception 'PROFILE_EMAIL_READONLY' using errcode = '42501';
-    end if;
-    if new.station_id is distinct from old.station_id and not private.has_role('admin') then
-      raise exception 'ONLY_ADMIN' using errcode = '42501';
-    end if;
-    if new.role is distinct from old.role and not private.has_role('admin') then
-      raise exception 'ONLY_ADMIN_CAN_CHANGE_ROLE' using errcode = '42501';
-    end if;
-    -- Admin faqat bitta: hech kim (admin ham) boshqa odamga admin rolini bera olmaydi
-    if new.role = 'admin' and old.role is distinct from 'admin' then
-      raise exception 'ADMIN_IS_UNIQUE' using errcode = '42501';
-    end if;
-    -- Ega faqat oddiy xodimlarni (admin va boshqa egani emas) faollashtira oladi
-    if new.is_active is distinct from old.is_active
-       and not private.has_role('admin')
-       and not (
-         private.has_role('owner')
-         and old.role not in ('admin', 'owner')
-         and old.id <> auth.uid()
-       ) then
-      raise exception 'ONLY_ADMIN_CAN_CHANGE_ROLE' using errcode = '42501';
-    end if;
-  end if;
-
-  if old.role = 'admin' and old.is_active
-     and (new.role <> 'admin' or not new.is_active)
-     and not exists (
-       select 1 from public.profiles p
-       where p.role = 'admin' and p.is_active and p.id <> old.id
-     ) then
-    raise exception 'LAST_ADMIN' using errcode = 'P0001',
-      hint = 'Kamida bitta faol administrator qolishi shart';
-  end if;
-
-  return new;
-end;
-$$;
-
--- STIR va ega ma'lumotlarini faqat admin o'zgartiradi (ega — nomi, manzili va telefonini)
-create or replace function private.guard_station_update()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if current_user in ('authenticated', 'anon') and not private.has_role('admin') and (
-    new.tax_id is distinct from old.tax_id
-    or new.owner_first_name is distinct from old.owner_first_name
-    or new.owner_last_name is distinct from old.owner_last_name
-    or new.owner_phone is distinct from old.owner_phone
-    or new.staff_count is distinct from old.staff_count
-    or new.currency_code is distinct from old.currency_code
-  ) then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
-  -- STIR bir marta yozilgandan keyin o'chirib tashlanmaydi (kirishda kerak)
-  if old.tax_id is not null and new.tax_id is null then
-    raise exception 'STATION_TAX_ID_REQUIRED' using errcode = '23514';
-  end if;
-  return new;
-end;
-$$;
-create or replace trigger stations_guard before update on public.stations
-  for each row execute function private.guard_station_update();
-
--- ────────────────────────────────────────────────────────────────────────────
--- 4. Kirim/xarajat turkumlari — har bir zapravkada o'ziniki
--- ────────────────────────────────────────────────────────────────────────────
-
-do $finance$
-begin
-  if exists (
-    select 1 from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relname = 'finance_categories' and c.relkind = 'r'
-  ) then
-    alter table public.finance_categories set schema data;
-  end if;
-end
-$finance$;
-
-alter table data.finance_categories add column if not exists station_id uuid
-  references public.stations (id) on delete cascade;
-update data.finance_categories
-set station_id = (select s.id from public.stations s order by s.created_at, s.id limit 1)
-where station_id is null;
-alter table data.finance_categories alter column station_id set not null;
-alter table data.finance_categories alter column station_id set default private.current_station();
-alter table data.finance_categories drop constraint if exists finance_categories_code_key;
-alter table data.finance_categories add constraint finance_categories_code_key unique (station_id, code);
-alter table data.finance_categories drop constraint if exists finance_categories_type_name_uz_key;
-alter table data.finance_categories
-  add constraint finance_categories_type_name_uz_key unique (station_id, type, name_uz);
-revoke all on data.finance_categories from anon;
-revoke truncate, references, trigger on data.finance_categories from authenticated;
-
-create or replace view public.finance_categories with (security_invoker = true) as
-  select * from data.finance_categories where station_id = (select private.current_station())
-  with local check option;
-alter view public.finance_categories alter column station_id set default private.current_station();
-revoke all on public.finance_categories from public, anon, authenticated, service_role;
-grant select, insert, update, delete on public.finance_categories to authenticated, service_role;
-
--- Yangi zapravka: tizimning tayyor turkumlari (boshqa zapravka qo'shganlari ko'chmaydi)
-create or replace function private.station_seed()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into data.finance_categories (station_id, type, code, name_uz, name_ru, sort_order)
-  select new.id, d.type::public.finance_category_type, d.code, d.name_uz, d.name_ru, d.sort_order
-  from (values
-    ('expense', 'salary', 'Ish haqi', 'Заработная плата', 10),
-    ('expense', 'fuel_purchase', 'Yoqilgʻi xaridi', 'Закупка топлива', 20),
-    ('expense', 'electricity', 'Elektr energiyasi', 'Электроэнергия', 30),
-    ('expense', 'utilities', 'Kommunal xizmatlar', 'Коммунальные услуги', 40),
-    ('expense', 'rent', 'Ijara', 'Аренда', 50),
-    ('expense', 'maintenance', 'Taʼmirlash va xizmat koʻrsatish', 'Ремонт и обслуживание', 60),
-    ('expense', 'taxes', 'Soliqlar va toʻlovlar', 'Налоги и сборы', 70),
-    ('expense', 'other_expense', 'Boshqa xarajatlar', 'Прочие расходы', 100),
-    ('income', 'car_wash', 'Avtomoyka', 'Автомойка', 10),
-    ('income', 'shop', 'Doʻkon', 'Магазин', 20),
-    ('income', 'services', 'Xizmatlar', 'Услуги', 30),
-    ('income', 'other_income', 'Boshqa kirimlar', 'Прочие доходы', 100)
-  ) as d (type, code, name_uz, name_ru, sort_order)
-  on conflict do nothing;
-  return null;
-end;
-$$;
-create or replace trigger stations_seed after insert on public.stations
-  for each row execute function private.station_seed();
-
--- Yangi shoxobchaga yoqilg'i turlari faqat O'Z zapravkasining asosiy shoxobchasidan nusxalanadi
-create or replace function private.branch_seed()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_from uuid;
-begin
-  select b.id into v_from
-  from public.branches b
-  where b.id <> new.id and b.station_id = new.station_id
-  order by b.is_main desc, b.sort_order, b.created_at
-  limit 1;
-  if v_from is not null then
-    insert into data.fuel_categories (
-      branch_id, kind, name_uz, name_ru, unit, price_per_unit, color_slot, sort_order, is_active
-    )
-    select new.id, f.kind, f.name_uz, f.name_ru, f.unit, f.price_per_unit, f.color_slot, f.sort_order, f.is_active
-    from data.fuel_categories f
-    where f.branch_id = v_from
-    on conflict do nothing;
-  end if;
-  return new;
-end;
-$$;
-
--- ────────────────────────────────────────────────────────────────────────────
--- 5. Zapravka sozlamalari — hozirgi zapravkaniki (ilova avvalgidek station_settings'dan o'qiydi)
--- ────────────────────────────────────────────────────────────────────────────
-
-create or replace view public.station_settings with (security_invoker = true) as
-  select
-    1::smallint as id,
-    s.name as station_name,
-    s.address,
-    s.phone,
-    s.tax_id,
-    s.currency_code,
-    s.updated_at
-  from public.stations s
-  where s.id = (select private.current_station())
-  with local check option;
-revoke all on public.station_settings from public, anon, authenticated, service_role;
-grant select, update on public.station_settings to authenticated, service_role;
-
--- ────────────────────────────────────────────────────────────────────────────
--- 6. Faollik jurnali: yozuv qaysi zapravka va shoxobchaga tegishli
--- ────────────────────────────────────────────────────────────────────────────
-
--- Havola (foreign key) ataylab yo'q: zapravka o'chirilsa ham jurnal qoladi
-alter table public.audit_logs add column if not exists station_id uuid;
-alter table public.audit_logs add column if not exists branch_id uuid;
-
-update public.audit_logs l
-set
-  station_id = (select s.id from public.stations s order by s.created_at, s.id limit 1),
-  branch_id = case
-    when l.table_name in ('profiles', 'station_settings', 'finance_categories', 'user_permissions') then null
-    when l.table_name = 'branches' then nullif(l.record_id, '')::uuid
-    else coalesce(
-      nullif(coalesce(l.new_data, l.old_data) ->> 'branch_id', '')::uuid,
-      private.main_branch()
-    )
-  end
-where l.station_id is null
-  and l.table_name not in ('role_permissions', 'security_settings')
-  and (select count(*) from public.stations) = 1;
-
-create index if not exists audit_logs_station_idx on public.audit_logs (station_id, occurred_at desc);
-create index if not exists audit_logs_branch_idx on public.audit_logs (branch_id, occurred_at desc);
-
-create or replace function private.audit_scope()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_row jsonb := coalesce(new.new_data, new.old_data, '{}'::jsonb);
-begin
-  if new.table_name in ('role_permissions', 'security_settings') then
-    -- Butun tizimga tegishli — faqat admin ko'radi
-    return new;
-  elsif new.table_name = 'stations' then
-    new.station_id := nullif(v_row ->> 'id', '')::uuid;
-  elsif new.table_name in ('profiles', 'finance_categories') then
-    new.station_id := nullif(v_row ->> 'station_id', '')::uuid;
-  elsif new.table_name = 'user_permissions' then
-    select p.station_id into new.station_id
-    from public.profiles p where p.id = nullif(v_row ->> 'user_id', '')::uuid;
-  elsif new.table_name = 'branches' then
-    new.branch_id := nullif(v_row ->> 'id', '')::uuid;
-    new.station_id := nullif(v_row ->> 'station_id', '')::uuid;
-  else
-    new.branch_id := coalesce(nullif(v_row ->> 'branch_id', '')::uuid, private.current_branch());
-    select b.station_id into new.station_id from public.branches b where b.id = new.branch_id;
-    new.station_id := coalesce(new.station_id, private.current_station());
-  end if;
-  return new;
-end;
-$$;
-create or replace trigger audit_logs_scope before insert on public.audit_logs
-  for each row execute function private.audit_scope();
-
-create or replace trigger stations_audit after insert or update or delete on public.stations
-  for each row execute function private.write_audit_log();
-
--- ────────────────────────────────────────────────────────────────────────────
--- 7. Ko'rish va o'zgartirish qoidalari (RLS)
--- ────────────────────────────────────────────────────────────────────────────
-
-alter table public.stations enable row level security;
-drop policy if exists "stations_select" on public.stations;
-create policy "stations_select" on public.stations for select to authenticated
-  using (
-    (select private.has_role('admin'))
-    or ((select private.is_active_user()) and id = (select private.current_station()))
-  );
-drop policy if exists "stations_update" on public.stations;
-create policy "stations_update" on public.stations for update to authenticated
-  using (
-    (select private.has_role('admin'))
-    or ((select private.has_role('owner')) and id = (select private.current_station()))
-  )
-  with check (
-    (select private.has_role('admin'))
-    or ((select private.has_role('owner')) and id = (select private.current_station()))
-  );
-drop policy if exists "stations_delete" on public.stations;
-create policy "stations_delete" on public.stations for delete to authenticated
-  using ((select private.has_role('admin')));
--- Qo'shish — faqat admin_create_station orqali (shoxobcha va yoqilg'ilari bilan birga)
-revoke all on public.stations from public, anon, authenticated;
-grant select, update, delete on public.stations to authenticated;
-grant select, insert, update, delete on public.stations to service_role;
-
--- Xodimlar ro'yxati: admin — hammani, xodim — faqat o'z zapravkasidagilarni
-drop policy if exists "profiles_select" on public.profiles;
-create policy "profiles_select" on public.profiles for select to authenticated
-  using (
-    id = (select auth.uid())
-    or (select private.has_role('admin'))
-    or ((select private.is_active_user()) and station_id = (select private.current_station()))
-  );
-drop policy if exists "profiles_update" on public.profiles;
-create policy "profiles_update" on public.profiles for update to authenticated
-  using (
-    (id = (select auth.uid()) and (select private.is_active_user()))
-    or (select private.has_role('admin'))
-    or (
-      (select private.has_role('owner'))
-      and role not in ('admin', 'owner')
-      and station_id = (select private.current_station())
-    )
-  )
-  with check (
-    id = (select auth.uid())
-    or (select private.has_role('admin'))
-    or (
-      (select private.has_role('owner'))
-      and role not in ('admin', 'owner')
-      and station_id = (select private.current_station())
-    )
-  );
-
--- Shoxobchalar: mijoz — hamma faol shoxobchani; xodim — faqat o'z zapravkasinikini; admin — hammasini
-drop policy if exists "branches_select" on public.branches;
-create policy "branches_select" on public.branches for select to authenticated
-  using (
-    (select private.has_role('admin'))
-    or (is_active and not (select private.is_active_user()))
-    or (
-      station_id = (select private.current_station())
-      and (is_active or (select private.can('branches', 'view')))
-    )
-  );
-drop policy if exists "branches_insert" on public.branches;
-create policy "branches_insert" on public.branches for insert to authenticated
-  with check (
-    (select private.can('branches', 'create'))
-    and ((select private.has_role('admin')) or station_id = (select private.current_station()))
-  );
-drop policy if exists "branches_update" on public.branches;
-create policy "branches_update" on public.branches for update to authenticated
-  using (
-    (select private.can('branches', 'edit'))
-    and ((select private.has_role('admin')) or station_id = (select private.current_station()))
-  )
-  with check (
-    (select private.can('branches', 'edit'))
-    and ((select private.has_role('admin')) or station_id = (select private.current_station()))
-  );
-drop policy if exists "branches_delete" on public.branches;
-create policy "branches_delete" on public.branches for delete to authenticated
-  using (
-    (select private.can('branches', 'delete'))
-    and ((select private.has_role('admin')) or station_id = (select private.current_station()))
-  );
-
-drop policy if exists "branch_fuels_insert" on public.branch_fuels;
-create policy "branch_fuels_insert" on public.branch_fuels for insert to authenticated
-  with check ((select private.can('branches', 'edit')) and private.branch_in_scope(branch_id));
-drop policy if exists "branch_fuels_update" on public.branch_fuels;
-create policy "branch_fuels_update" on public.branch_fuels for update to authenticated
-  using ((select private.can('branches', 'edit')) and private.branch_in_scope(branch_id))
-  with check ((select private.can('branches', 'edit')) and private.branch_in_scope(branch_id));
-drop policy if exists "branch_fuels_delete" on public.branch_fuels;
-create policy "branch_fuels_delete" on public.branch_fuels for delete to authenticated
-  using ((select private.can('branches', 'edit')) and private.branch_in_scope(branch_id));
-
-drop policy if exists "branch_staff_select" on public.branch_staff;
-create policy "branch_staff_select" on public.branch_staff for select to authenticated
-  using (
-    user_id = (select auth.uid())
-    or (select private.has_role('admin'))
-    or ((select private.has_role('owner')) and private.branch_in_scope(branch_id))
-  );
-
--- Faollik jurnali: admin — hammasi; ega — o'z zapravkasi; boshqalar (ruxsat berilsa) — o'z shoxobchasi
-drop policy if exists "audit_logs_select" on public.audit_logs;
-create policy "audit_logs_select" on public.audit_logs for select to authenticated
-  using (
-    (select private.can('audit', 'view'))
-    and (
-      (select private.has_role('admin'))
-      or (
-        station_id = (select private.current_station())
-        and (
-          (select private.has_role('owner'))
-          or branch_id = (select private.current_branch())
-        )
+        (select private.can('fuel', 'edit'))
+        or (created_by = (select auth.uid()) and created_at > now() - interval '1 hour')
       )
     )
   );
 
--- Ish jadvallariga qo'shimcha qulf: ko'rinishni (view) chetlab o'tilsa ham, boshqa shoxobcha yopiq
-do $lock$
+drop policy if exists "tank_refills_select" on data.tank_refills;
+create policy "tank_refills_select" on data.tank_refills for select to authenticated
+  using ((select private.can('fuel', 'view')));
+
+drop policy if exists "ai_tank_reports_select" on data.ai_tank_reports;
+create policy "ai_tank_reports_select" on data.ai_tank_reports for select to authenticated
+  using ((select private.can('fuel', 'view')));
+
+revoke all on data.fuel_tanks, data.tank_readings, data.tank_refills, data.ai_tank_reports
+  from public, anon, authenticated;
+grant select, insert, update, delete on data.fuel_tanks to authenticated;
+grant select, insert, delete on data.tank_readings to authenticated;
+grant select on data.tank_refills, data.ai_tank_reports to authenticated;
+grant all on data.fuel_tanks, data.tank_readings, data.tank_refills, data.ai_tank_reports to service_role;
+
+do $views$
 declare
-  t record;
+  t text;
 begin
-  for t in select name from private.branch_tables order by name loop
-    execute format('drop policy if exists %I on data.%I', t.name || '_only_branch', t.name);
+  -- fuel_deliveries ko'rinishi yangi ustunlarni ham ko'rsatishi uchun qayta yaratiladi
+  foreach t in array array['fuel_tanks', 'tank_readings', 'tank_refills', 'ai_tank_reports', 'fuel_deliveries']
+  loop
+    execute format('drop policy if exists %I on data.%I', t || '_only_branch', t);
     execute format(
       'create policy %I on data.%I as restrictive for all to authenticated '
       'using (branch_id = (select private.current_branch())) '
       'with check (branch_id = (select private.current_branch()))',
-      t.name || '_only_branch', t.name
+      t || '_only_branch', t
     );
+    execute format(
+      'create or replace view public.%1$I with (security_invoker = true) as '
+      'select * from data.%1$I where branch_id = (select private.current_branch()) '
+      'with local check option', t
+    );
+    execute format('alter view public.%I alter column branch_id set default private.current_branch()', t);
+    if t <> 'fuel_deliveries' then
+      execute format('revoke all on public.%I from public, anon, authenticated, service_role', t);
+    end if;
   end loop;
 end
-$lock$;
-drop policy if exists "finance_categories_only_station" on data.finance_categories;
-create policy "finance_categories_only_station" on data.finance_categories as restrictive for all to authenticated
-  using (station_id = (select private.current_station()))
-  with check (station_id = (select private.current_station()));
+$views$;
 
--- Mijozlar bo'limi berilgan xodim faqat o'z zapravkasiga kelgan mijozlarni ko'radi (admin — hammasini)
-create or replace function private.customer_in_scope(p_customer uuid)
-returns boolean
+grant select, insert, update, delete on public.fuel_tanks to authenticated, service_role;
+grant select, insert, delete on public.tank_readings to authenticated, service_role;
+grant select on public.tank_refills, public.ai_tank_reports to authenticated, service_role;
+
+-- Kassir qabul va o'lchovni kiritadi (faqat admin bu ruxsatni hali o'zgartirmagan bo'lsa)
+update public.role_permissions
+set can_create = true
+where role = 'cashier' and module = 'fuel' and can_view and not can_create and updated_at = created_at;
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 3. Hajmni hisoblash
+-- ────────────────────────────────────────────────────────────────────────────
+
+-- Daraja ulushi (0..1) → hajm ulushi (0..1). Yotiq silindrda daraja yarmi = hajm yarmi,
+-- lekin chorak daraja — hajmning faqat 19.5% i.
+create or replace function private.tank_fraction(p_shape text, p_level numeric)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_level is null then null
+    when p_level <= 0 then 0
+    when p_level >= 1 then 1
+    when p_shape = 'horizontal' then round((
+      (acos((1 - 2 * p_level)::float8)
+        - (1 - 2 * p_level)::float8 * 2 * sqrt((p_level - p_level * p_level)::float8)) / pi()
+    )::numeric, 6)
+    when p_shape = 'sphere' then round(3 * p_level * p_level - 2 * p_level * p_level * p_level, 6)
+    else p_level
+  end
+$$;
+
+-- O'lchovdan hajm: gaz ballonlarida bosimdan (15 °C ga keltirib), qolganida darajadan
+create or replace function private.tank_volume(
+  p_shape text,
+  p_capacity numeric,
+  p_height numeric,
+  p_pressure_max numeric,
+  p_level numeric,
+  p_pressure numeric,
+  p_temperature numeric
+)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_shape = 'cascade' then round(
+      p_capacity * greatest(private.pressure_at_15c(p_pressure, p_temperature), 0) / nullif(p_pressure_max, 0), 3)
+    when p_level is not null and p_height is not null then
+      round(p_capacity * private.tank_fraction(p_shape, p_level / p_height), 3)
+  end
+$$;
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 4. Triggerlar
+-- ────────────────────────────────────────────────────────────────────────────
+
+-- Rezervuar o'z shoxobchasidagi yoqilg'i turiga bog'lanadi
+create or replace function private.guard_fuel_tank()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  new.name := btrim(new.name);
+  new.note := nullif(btrim(coalesce(new.note, '')), '');
+  if tg_op = 'UPDATE' then
+    new.branch_id := old.branch_id;
+  end if;
+  if not exists (
+    select 1 from data.fuel_categories c
+    where c.id = new.fuel_category_id and c.branch_id = new.branch_id
+  ) then
+    raise exception 'FUEL_NOT_FOUND' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+create or replace trigger fuel_tanks_guard before insert or update on data.fuel_tanks
+  for each row execute function private.guard_fuel_tank();
+create or replace trigger fuel_tanks_set_updated_at before update on data.fuel_tanks
+  for each row execute function private.set_updated_at();
+create or replace trigger fuel_tanks_set_creator before insert or update on data.fuel_tanks
+  for each row execute function private.set_creator();
+create or replace trigger fuel_tanks_audit after insert or update or delete on data.fuel_tanks
+  for each row execute function private.write_audit_log();
+
+-- Yoqilg'i turining sig'imi = faol rezervuarlar sig'imi (rezervuar bo'lmasa — qo'lda yozilgani qoladi)
+create or replace function private.tanks_capacity(p_fuel uuid)
+returns numeric
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select private.has_role('admin') or exists (
-    select 1
-    from public.customer_vehicles cv
-    join data.vehicles v on v.plate_number = cv.plate_number
-    join public.branches b on b.id = v.branch_id
-    where cv.customer_id = p_customer and b.station_id = private.current_station()
-  )
+  select sum(t.capacity) from data.fuel_tanks t where t.fuel_category_id = p_fuel and t.is_active
 $$;
-revoke all on function private.customer_in_scope(uuid) from public, anon;
-grant execute on function private.customer_in_scope(uuid) to authenticated, service_role;
 
-drop policy if exists "customers_select" on public.customers;
-create policy "customers_select" on public.customers for select to authenticated
-  using (
-    id = (select auth.uid())
-    or ((select private.can('customers', 'view')) and private.customer_in_scope(id))
-  );
-drop policy if exists "customer_vehicles_select" on public.customer_vehicles;
-create policy "customer_vehicles_select" on public.customer_vehicles for select to authenticated
-  using (
-    customer_id = (select auth.uid())
-    or ((select private.can('customers', 'view')) and private.customer_in_scope(customer_id))
-  );
-drop policy if exists "customer_vehicles_delete" on public.customer_vehicles;
-create policy "customer_vehicles_delete" on public.customer_vehicles for delete to authenticated
-  using (
-    customer_id = (select auth.uid())
-    or ((select private.can('customers', 'delete')) and private.customer_in_scope(customer_id))
-  );
+create or replace function private.keep_tank_capacity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  new.tank_capacity := coalesce(private.tanks_capacity(new.id), new.tank_capacity);
+  return new;
+end;
+$$;
+create or replace trigger fuel_categories_tank_capacity before update on data.fuel_categories
+  for each row execute function private.keep_tank_capacity();
 
-create or replace function public.admin_customers()
+create or replace function private.sync_tank_capacity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_fuel uuid;
+  v_capacity numeric;
+begin
+  foreach v_fuel in array array[
+    case when tg_op <> 'INSERT' then old.fuel_category_id end,
+    case when tg_op <> 'DELETE' then new.fuel_category_id end
+  ] loop
+    v_capacity := private.tanks_capacity(v_fuel);
+    if v_capacity is not null then
+      update data.fuel_categories c set tank_capacity = v_capacity
+      where c.id = v_fuel and c.tank_capacity is distinct from v_capacity;
+    end if;
+  end loop;
+  return null;
+end;
+$$;
+create or replace trigger fuel_tanks_sync_capacity
+  after insert or update of capacity, is_active, fuel_category_id or delete on data.fuel_tanks
+  for each row execute function private.sync_tank_capacity();
+
+-- O'lchov: odam sensor yozuvini soxtalashtira olmaydi; hajm berilmasa — hisoblanadi
+create or replace function private.guard_tank_reading()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_tank data.fuel_tanks%rowtype;
+begin
+  if current_user in ('authenticated', 'anon') then
+    new.source := 'manual';
+    new.device_ref := null;
+    new.created_at := now();
+  end if;
+  if new.recorded_at > now() + interval '10 minutes' then
+    raise exception 'TIME_IN_FUTURE' using errcode = '22023';
+  end if;
+  select * into v_tank from data.fuel_tanks t where t.id = new.tank_id and t.branch_id = new.branch_id;
+  if not found then
+    raise exception 'TANK_NOT_FOUND' using errcode = '22023';
+  end if;
+  if new.level_mm is not null and v_tank.height_mm is not null and new.level_mm > v_tank.height_mm * 1.02 then
+    raise exception 'TANK_LEVEL_TOO_HIGH' using errcode = '22023';
+  end if;
+  if new.volume is null then
+    new.volume := private.tank_volume(
+      v_tank.shape, v_tank.capacity, v_tank.height_mm, v_tank.pressure_max,
+      new.level_mm, new.pressure, new.temperature
+    );
+  end if;
+  -- Biroz oshishi mumkin (bosim, harorat), lekin sig'imdan ancha ko'p — xato o'lchov
+  if new.volume > v_tank.capacity * 1.1 then
+    raise exception 'TANK_OVER_CAPACITY' using errcode = '22023';
+  end if;
+  new.note := nullif(btrim(coalesce(new.note, '')), '');
+  return new;
+end;
+$$;
+create or replace trigger tank_readings_guard before insert or update on data.tank_readings
+  for each row execute function private.guard_tank_reading();
+create or replace trigger tank_readings_set_creator before insert or update on data.tank_readings
+  for each row execute function private.set_creator();
+-- Sensorning har daqiqalik yozuvi jurnalni to'ldirmasin: faqat qo'lda kiritilgani va o'chirish
+create or replace trigger tank_readings_audit_insert after insert on data.tank_readings
+  for each row when (new.source = 'manual') execute function private.write_audit_log();
+create or replace trigger tank_readings_audit_delete after delete on data.tank_readings
+  for each row when (old.source = 'manual') execute function private.write_audit_log();
+create or replace trigger tank_refills_audit after update on data.tank_refills
+  for each row when (old.status is distinct from new.status and new.decided_by is not null)
+  execute function private.write_audit_log();
+
+-- Qo'lda yozilgan qabul va sensor topgani — bitta voqeami: vaqti yaqin, miqdor farqi 10% gacha
+create or replace function private.same_refill(
+  p_started timestamptz, p_finished timestamptz, p_refill numeric, p_delivered timestamptz, p_quantity numeric
+)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_delivered between p_started - interval '3 hours' and p_finished + interval '12 hours'
+    and abs(p_refill - p_quantity) <= p_quantity * 0.1
+$$;
+
+-- Qabul: rezervuar shu yoqilg'iniki bo'lsin; sensor topgan qabul ikki marta yozilmasin
+create or replace function private.guard_delivery_tank()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_refill data.tank_refills%rowtype;
+begin
+  if tg_op = 'INSERT' then
+    if new.refill_id is not null then
+      select * into v_refill from data.tank_refills r
+      where r.id = new.refill_id and r.branch_id = new.branch_id for update;
+      if not found or v_refill.status <> 'pending' then
+        raise exception 'REFILL_NOT_PENDING' using errcode = '22023';
+      end if;
+      new.tank_id := v_refill.tank_id;
+      new.volume_before := v_refill.volume_before;
+      new.volume_after := v_refill.volume_after;
+      new.entry_method := 'sensor';
+    elsif new.entry_method = 'sensor' then
+      new.entry_method := 'quantity';
+    end if;
+    -- Shu yoqilg'ining bitta rezervuari bo'lsa — o'zi tanlanadi
+    if new.tank_id is null then
+      select min(t.id::text)::uuid into new.tank_id
+      from data.fuel_tanks t
+      where t.fuel_category_id = new.fuel_category_id and t.branch_id = new.branch_id and t.is_active
+      having count(*) = 1;
+    end if;
+    -- Xodim qo'lda yozgan qabulni sensor ham topgan bo'lsa — bittasi hisoblanadi
+    if new.refill_id is null and new.tank_id is not null then
+      select * into v_refill from data.tank_refills r
+      where r.tank_id = new.tank_id and r.status = 'pending'
+        and private.same_refill(r.started_at, r.finished_at, r.quantity, new.delivered_at, new.quantity)
+      order by abs(r.quantity - new.quantity) limit 1 for update;
+      if found then
+        new.refill_id := v_refill.id;
+        new.volume_before := coalesce(new.volume_before, v_refill.volume_before);
+        new.volume_after := coalesce(new.volume_after, v_refill.volume_after);
+      end if;
+    end if;
+  elsif new.refill_id is distinct from old.refill_id and not (
+    -- Rezervuar o'chirilganda bog'lanish uziladi; sensor keyin topgan qabulni tank_refill_close bog'laydi
+    (old.refill_id is not null and not exists (select 1 from data.tank_refills r where r.id = old.refill_id))
+    or (old.refill_id is null and exists (
+      select 1 from data.tank_refills r
+      where r.id = new.refill_id and r.tank_id = new.tank_id and r.status = 'accepted'
+    ))
+  ) then
+    new.refill_id := old.refill_id;
+  end if;
+
+  if new.tank_id is not null
+    and (tg_op = 'INSERT' or new.tank_id is distinct from old.tank_id
+      or new.fuel_category_id is distinct from old.fuel_category_id)
+    and not exists (
+      select 1 from data.fuel_tanks t
+      where t.id = new.tank_id and t.branch_id = new.branch_id and t.fuel_category_id = new.fuel_category_id
+    )
+  then
+    raise exception 'TANK_FUEL_MISMATCH' using errcode = '22023';
+  end if;
+  if new.entry_method = 'levels'
+    and (new.volume_before is null or new.volume_after is null or new.volume_after <= new.volume_before)
+  then
+    raise exception 'DELIVERY_LEVELS_INVALID' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+create or replace trigger fuel_deliveries_guard_tank before insert or update on data.fuel_deliveries
+  for each row execute function private.guard_delivery_tank();
+
+create or replace function private.sync_refill_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    update data.tank_refills set status = 'accepted', decided_by = auth.uid(), decided_at = now()
+    where id = new.refill_id;
+  else
+    -- Qabul o'chirilsa, sensor topgani yana tasdiq kutadi
+    update data.tank_refills set status = 'pending', decided_by = auth.uid(), decided_at = now()
+    where id = old.refill_id and status = 'accepted';
+  end if;
+  return null;
+end;
+$$;
+create or replace trigger fuel_deliveries_refill_accept after insert on data.fuel_deliveries
+  for each row when (new.refill_id is not null) execute function private.sync_refill_status();
+create or replace trigger fuel_deliveries_refill_reopen after delete on data.fuel_deliveries
+  for each row when (old.refill_id is not null) execute function private.sync_refill_status();
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 5. Sensor: kalit, qabul qilish, avtomatik aniqlash
+-- ────────────────────────────────────────────────────────────────────────────
+
+create or replace function public.tank_key_issue(p_tank_id uuid)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_key text;
+begin
+  if not private.has_role('admin') then
+    raise exception 'ONLY_ADMIN' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.fuel_tanks t where t.id = p_tank_id) then
+    raise exception 'NOT_FOUND' using errcode = 'P0002';
+  end if;
+  v_key := private.new_device_key('zr_');
+  insert into private.tank_device_keys (tank_id, key_hash, key_hint, created_by, created_at, last_seen_at)
+  values (p_tank_id, sha256(convert_to(v_key, 'UTF8')), 'zr_…' || right(v_key, 4), auth.uid(), now(), null)
+  on conflict (tank_id) do update
+    set key_hash = excluded.key_hash, key_hint = excluded.key_hint, created_by = excluded.created_by,
+        created_at = excluded.created_at, last_seen_at = null;
+  insert into public.audit_logs (actor_id, actor_role, action, table_name, record_id, old_data, new_data)
+  values (auth.uid(), private.user_role(), 'update', 'tank_device_keys', p_tank_id, null,
+    jsonb_build_object('key_hint', 'zr_…' || right(v_key, 4)));
+  return v_key;
+end;
+$$;
+
+create or replace function public.tank_key_revoke(p_tank_id uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.has_role('admin') then
+    raise exception 'ONLY_ADMIN' using errcode = '42501';
+  end if;
+  delete from private.tank_device_keys k
+  where k.tank_id = p_tank_id and exists (select 1 from public.fuel_tanks t where t.id = k.tank_id);
+  insert into public.audit_logs (actor_id, actor_role, action, table_name, record_id, old_data, new_data)
+  values (auth.uid(), private.user_role(), 'delete', 'tank_device_keys', p_tank_id, null, null);
+end;
+$$;
+
+-- Qabul tugadi: avtomatik yoziladi yoki xodim tasdig'ini kutadi
+create or replace function private.tank_refill_close(p_refill uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_refill data.tank_refills%rowtype;
+  v_tank data.fuel_tanks%rowtype;
+  v_delivery uuid;
+begin
+  update data.tank_refills set status = 'pending'
+  where id = p_refill and status = 'filling'
+  returning * into v_refill;
+  if not found then
+    return;
+  end if;
+  select * into v_tank from data.fuel_tanks where id = v_refill.tank_id;
+  -- Xodim quyish tugamasdan qabulni yozib qo'ygan bo'lsa — o'shanga bog'lanadi
+  select d.id into v_delivery from data.fuel_deliveries d
+  where d.tank_id = v_tank.id and d.refill_id is null
+    and private.same_refill(v_refill.started_at, v_refill.finished_at, v_refill.quantity, d.delivered_at, d.quantity)
+  order by abs(d.quantity - v_refill.quantity) limit 1;
+  -- Qabul yozilmay qolsa ham sensor ma'lumoti yo'qolmasin: bunda u tasdiq kutadi
+  begin
+    if v_delivery is not null then
+      update data.tank_refills set status = 'accepted', decided_at = now() where id = v_refill.id;
+      update data.fuel_deliveries set refill_id = v_refill.id,
+        volume_before = coalesce(volume_before, v_refill.volume_before),
+        volume_after = coalesce(volume_after, v_refill.volume_after)
+      where id = v_delivery;
+    elsif v_tank.auto_delivery then
+      insert into data.fuel_deliveries (branch_id, fuel_category_id, refill_id, quantity, delivered_at)
+      values (v_refill.branch_id, v_tank.fuel_category_id, v_refill.id, v_refill.quantity, v_refill.finished_at);
+    end if;
+  exception when others then
+    raise notice 'Avtomatik qabul yozilmadi: %', sqlerrm;
+  end;
+end;
+$$;
+
+-- Sensorning navbatdagi hajmi: qabul boshlandimi, davom etyaptimi, tugadimi.
+--   boshlanishi — oxirgi 45 daqiqadagi eng past hajmdan sig'imning 2% iga oshsa;
+--   tugashi — 10 daqiqa davomida yangi eng yuqori hajm bo'lmasa.
+-- Gaz ballonlari bundan mustasno: ularni kompressor to'xtovsiz to'ldirib turadi.
+create or replace function private.tank_refill_step(p_tank uuid, p_volume numeric, p_at timestamptz)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_tank data.fuel_tanks%rowtype;
+  v_open data.tank_refills%rowtype;
+  v_since timestamptz;
+  v_low numeric;
+  v_low_at timestamptz;
+begin
+  select * into v_tank from data.fuel_tanks where id = p_tank;
+  if not found or v_tank.shape = 'cascade' then
+    return;
+  end if;
+
+  select * into v_open from data.tank_refills r
+  where r.tank_id = p_tank and r.status = 'filling' for update;
+  if found then
+    if p_at <= v_open.finished_at then
+      return;
+    elsif p_at - v_open.finished_at >= interval '10 minutes' then
+      perform private.tank_refill_close(v_open.id);
+    elsif p_volume > v_open.volume_after then
+      update data.tank_refills set volume_after = p_volume, finished_at = p_at where id = v_open.id;
+      return;
+    else
+      return;
+    end if;
+  end if;
+
+  -- Oldingi qabuldan keyingi o'lchovlar bilan solishtiramiz
+  select max(r.finished_at) into v_since from data.tank_refills r where r.tank_id = p_tank;
+  if p_at <= v_since then
+    return;
+  end if;
+  select r.volume, r.recorded_at into v_low, v_low_at
+  from data.tank_readings r
+  where r.tank_id = p_tank and r.source = 'device' and r.volume is not null
+    and r.recorded_at < p_at and r.recorded_at >= p_at - interval '45 minutes'
+    and (v_since is null or r.recorded_at >= v_since)
+  order by r.volume, r.recorded_at desc
+  limit 1;
+  if v_low is null then
+    -- Sensor shu orada jim turgan: undan oldingi oxirgi o'lchov
+    select r.volume, r.recorded_at into v_low, v_low_at
+    from data.tank_readings r
+    where r.tank_id = p_tank and r.source = 'device' and r.volume is not null
+      and r.recorded_at < p_at and (v_since is null or r.recorded_at >= v_since)
+    order by r.recorded_at desc
+    limit 1;
+  end if;
+  if v_low is not null and p_volume - v_low >= v_tank.capacity * 0.02 then
+    insert into data.tank_refills (branch_id, tank_id, started_at, finished_at, volume_before, volume_after)
+    values (v_tank.branch_id, p_tank, v_low_at, p_at, v_low, p_volume);
+  end if;
+end;
+$$;
+
+-- Sensor ma'lumot yuboradi. Kirish — faqat kalit bilan.
+--   { "time": "2026-12-18T08:30:00+05:00", "level": 1240, "percent": 62, "volume": 12400,
+--     "pressure": 7.8, "temperature": 12.4, "water": 4, "id": "yozuv-raqami" }
+-- Hammasi ixtiyoriy, lekin o'lchovlardan bittasi bo'lishi shart. Bir martada 200 tagacha.
+create or replace function public.tank_ingest(p_key text, p_readings jsonb)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_tank data.fuel_tanks%rowtype;
+  v_items jsonb;
+  v_item jsonb;
+  v_index integer := 0;
+  v_ids uuid[] := '{}';
+  v_id uuid;
+  v_at timestamptz;
+  v_level numeric;
+  v_percent numeric;
+  v_volume numeric;
+  v_pressure numeric;
+  v_temperature numeric;
+  v_water numeric;
+  r record;
+begin
+  select t.* into v_tank
+  from private.tank_device_keys k
+  join data.fuel_tanks t on t.id = k.tank_id
+  where k.key_hash = private.key_hash(p_key);
+  if v_tank.id is null then
+    raise exception 'TANK_KEY_INVALID' using errcode = '28000';
+  end if;
+  if not v_tank.is_active then
+    raise exception 'TANK_INACTIVE' using errcode = '42501';
+  end if;
+  perform private.use_device_branch(v_tank.branch_id);
+
+  v_items := case jsonb_typeof(p_readings)
+    when 'array' then p_readings
+    when 'object' then jsonb_build_array(p_readings)
+  end;
+  if v_items is null or jsonb_array_length(v_items) = 0 then
+    raise exception 'READINGS_EMPTY' using errcode = '22023';
+  end if;
+  if jsonb_array_length(v_items) > 200 then
+    raise exception 'TOO_MANY_READINGS' using errcode = '22023';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(v_items) loop
+    v_index := v_index + 1;
+    if jsonb_typeof(v_item) is distinct from 'object' then
+      raise exception 'READING_INVALID %', v_index using errcode = '22023';
+    end if;
+    begin
+      v_at := coalesce((v_item ->> 'time')::timestamptz, now());
+      v_level := (v_item ->> 'level')::numeric;
+      v_percent := (v_item ->> 'percent')::numeric;
+      v_volume := (v_item ->> 'volume')::numeric;
+      v_pressure := (v_item ->> 'pressure')::numeric;
+      v_temperature := (v_item ->> 'temperature')::numeric;
+      v_water := (v_item ->> 'water')::numeric;
+      if v_at < now() - interval '35 days' or v_percent not between 0 and 110 then
+        raise exception 'READING_INVALID';
+      end if;
+      v_id := null;
+      insert into data.tank_readings (
+        branch_id, tank_id, source, recorded_at, level_mm, volume, pressure, temperature, water_mm, device_ref
+      )
+      values (
+        v_tank.branch_id, v_tank.id, 'device', v_at, v_level,
+        coalesce(v_volume, round(v_tank.capacity * v_percent / 100, 3)),
+        v_pressure, v_temperature, v_water,
+        nullif(btrim(coalesce(v_item ->> 'id', '')), '')
+      )
+      on conflict (tank_id, device_ref) where device_ref is not null do nothing
+      returning id into v_id;
+    exception when others then
+      raise exception 'READING_INVALID %', v_index using errcode = '22023';
+    end;
+    if v_id is not null then
+      v_ids := v_ids || v_id;
+    end if;
+  end loop;
+
+  update private.tank_device_keys set last_seen_at = now() where tank_id = v_tank.id;
+
+  for r in
+    select x.volume, x.recorded_at from data.tank_readings x
+    where x.id = any (v_ids) and x.volume is not null
+    order by x.recorded_at
+  loop
+    perform private.tank_refill_step(v_tank.id, r.volume, r.recorded_at);
+  end loop;
+
+  return jsonb_build_object(
+    'ok', true, 'tank', v_tank.name, 'received', v_index,
+    'saved', cardinality(v_ids), 'duplicates', v_index - cardinality(v_ids)
+  );
+end;
+$$;
+
+-- "Bu qabul emas" (masalan, yoqilg'i boshqa rezervuardan quyildi)
+create or replace function public.tank_refill_dismiss(p_id uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.can('fuel', 'create') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  update public.tank_refills set status = 'dismissed', decided_by = auth.uid(), decided_at = now()
+  where id = p_id and status = 'pending';
+  if not found then
+    raise exception 'REFILL_NOT_PENDING' using errcode = '22023';
+  end if;
+end;
+$$;
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 6. Holat va tekshiruvlar (panel ham, AI nazorat ham shulardan foydalanadi)
+-- ────────────────────────────────────────────────────────────────────────────
+
+-- Rezervuarning oxirgi qiymatlari
+create or replace function private.tank_state(p_tank uuid)
 returns jsonb
 language plpgsql
 stable
@@ -841,54 +917,421 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_admin boolean := private.has_role('admin');
-  v_station uuid := private.current_station();
+  v_tank data.fuel_tanks%rowtype;
+  v_vol record;
+  v_prs record;
+  v_tmp record;
+  v_wat record;
+  v_first record;
+  v_last_at timestamptz;
+  v_seen timestamptz;
+  v_has_key boolean;
+  v_hours numeric;
 begin
-  if not private.can('customers', 'view') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
+  select * into v_tank from data.fuel_tanks where id = p_tank;
+  select k.last_seen_at into v_seen from private.tank_device_keys k where k.tank_id = p_tank;
+  v_has_key := found;
+  select max(r.recorded_at) into v_last_at from data.tank_readings r where r.tank_id = p_tank;
+  select r.volume as value, r.recorded_at as at, r.source into v_vol
+  from data.tank_readings r
+  where r.tank_id = p_tank and r.volume is not null order by r.recorded_at desc, r.created_at desc limit 1;
+  select r.pressure as value, r.recorded_at as at into v_prs
+  from data.tank_readings r
+  where r.tank_id = p_tank and r.pressure is not null and r.recorded_at > now() - interval '7 days'
+  order by r.recorded_at desc, r.created_at desc limit 1;
+  select r.temperature as value, r.recorded_at as at into v_tmp
+  from data.tank_readings r
+  where r.tank_id = p_tank and r.temperature is not null and r.recorded_at > now() - interval '7 days'
+  order by r.recorded_at desc, r.created_at desc limit 1;
+  select r.water_mm as value, r.recorded_at as at into v_wat
+  from data.tank_readings r
+  where r.tank_id = p_tank and r.water_mm is not null and r.recorded_at > now() - interval '30 days'
+  order by r.recorded_at desc, r.created_at desc limit 1;
 
-  return (
-    select coalesce(jsonb_agg(
-      jsonb_build_object(
-        'id', c.id,
-        'email', c.email,
-        'full_name', c.full_name,
-        'phone', c.phone,
-        'created_at', c.created_at,
-        'plates', (
-          select coalesce(
-            jsonb_agg(
-              jsonb_build_object('id', cv.id, 'plate_number', cv.plate_number, 'label', cv.label)
-              order by cv.created_at
-            ),
-            '[]'::jsonb
-          )
-          from public.customer_vehicles cv where cv.customer_id = c.id
-        ),
-        'visits', seen.visits,
-        'last_visit', seen.last_visit
-      )
-      order by c.created_at desc
-    ), '[]'::jsonb)
-    from public.customers c
-    cross join lateral (
-      select count(*) as visits, max(v.recorded_at) as last_visit
-      from public.customer_vehicles cv
-      join data.vehicles v on v.plate_number = cv.plate_number
-      join public.branches b on b.id = v.branch_id
-      where cv.customer_id = c.id and (v_admin or b.station_id = v_station)
-    ) seen
-    where v_admin or seen.visits > 0
+  -- Hozirgi sarf tezligi: oxirgi 3 soatdagi sensor o'lchovlari (oxirgi qabuldan keyin)
+  select r.volume as value, r.recorded_at as at into v_first
+  from data.tank_readings r
+  where r.tank_id = p_tank and r.source = 'device' and r.volume is not null
+    and r.recorded_at >= greatest(
+      now() - interval '3 hours',
+      coalesce((select max(f.finished_at) from data.tank_refills f where f.tank_id = p_tank), '-infinity')
+    )
+  order by r.recorded_at limit 1;
+  v_hours := extract(epoch from v_vol.at - v_first.at) / 3600;
+
+  return jsonb_build_object(
+    'last_at', v_last_at,
+    'volume', v_vol.value,
+    'volume_at', v_vol.at,
+    'volume_source', v_vol.source,
+    'percent', round(v_vol.value / v_tank.capacity * 100, 1),
+    'pressure', v_prs.value,
+    'pressure_at', v_prs.at,
+    'temperature', v_tmp.value,
+    'temperature_at', v_tmp.at,
+    'water', v_wat.value,
+    'water_at', v_wat.at,
+    'has_device', v_has_key,
+    'device_last_seen_at', v_seen,
+    'rate_per_hour', case when v_hours >= 0.5 and v_vol.source = 'device'
+      then round((v_first.value - v_vol.value) / v_hours, 2) end
   );
 end;
 $$;
 
--- ────────────────────────────────────────────────────────────────────────────
--- 8. Hamma shoxobchani aylanib chiqadigan funksiyalar — endi zapravka ichida
--- ────────────────────────────────────────────────────────────────────────────
+create or replace function private.tank_volume_near(p_tank uuid, p_at timestamptz)
+returns numeric
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.volume
+  from data.tank_readings r
+  where r.tank_id = p_tank and r.volume is not null
+    and r.recorded_at between p_at - interval '3 hours' and p_at + interval '3 hours'
+  order by abs(extract(epoch from r.recorded_at - p_at))
+  limit 1
+$$;
 
--- Funksiya matnidagi bir bo'lakni almashtiradi (faqat shu migratsiya uchun yordamchi)
+-- Bir kunlik balans: kun boshidagi hajm + qabul − sotuv = kun oxirida bo'lishi kerak bo'lgan hajm.
+-- Hamma rezervuarda kun boshi va oxirida (±3 soat) o'lchov bo'lsagina hisoblanadi.
+create or replace function private.fuel_balance(p_fuel uuid, p_day date)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with span as (
+    select private.tashkent_day_start(p_day) as t_from, private.tashkent_day_start(p_day + 1) as t_to
+  ),
+  tanks as (
+    select t.capacity, t.shape,
+      private.tank_volume_near(t.id, s.t_from) as v_start,
+      private.tank_volume_near(t.id, s.t_to) as v_end
+    from public.fuel_tanks t, span s
+    where t.fuel_category_id = p_fuel and t.is_active
+  ),
+  total as (
+    select count(*) as n, count(v_start) as n_start, count(v_end) as n_end,
+      sum(v_start) as v_start, sum(v_end) as v_end, sum(capacity) as capacity,
+      bool_or(shape = 'cascade') as gas
+    from tanks
+  ),
+  flow as (
+    select
+      coalesce((select sum(d.quantity) from public.fuel_deliveries d, span s
+        where d.fuel_category_id = p_fuel and d.delivered_at >= s.t_from and d.delivered_at < s.t_to), 0) as came,
+      coalesce((select sum(x.quantity) from public.fuel_transactions x, span s
+        where x.fuel_category_id = p_fuel and x.sold_at >= s.t_from and x.sold_at < s.t_to), 0) as sold
+  )
+  select case when t.n > 0 and t.n_start = t.n and t.n_end = t.n and not t.gas then
+    jsonb_build_object(
+      'day', p_day, 'start', t.v_start, 'came', f.came, 'sold', f.sold,
+      'expected', t.v_start + f.came - f.sold, 'measured', t.v_end,
+      'diff', t.v_end - (t.v_start + f.came - f.sold), 'capacity', t.capacity
+    ) end
+  from total t, flow f
+$$;
+
+-- Yoqilg'i turlari bo'yicha: rezervuarlarda o'lchangan jami, hisobdagi qoldiq, necha kunga yetadi
+create or replace function private.tank_fuels()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with today as (select private.tashkent_day_start(private.tashkent_date(now())) as t_from),
+  tanks as (
+    select t.fuel_category_id, t.capacity, t.shape, private.tank_state(t.id) as st
+    from public.fuel_tanks t where t.is_active
+  ),
+  measured as (
+    select k.fuel_category_id, count(*) as tanks, sum(k.capacity) as capacity,
+      bool_or(k.shape = 'cascade') as gas,
+      case when count(k.st ->> 'volume') = count(*) then sum((k.st ->> 'volume')::numeric) end as volume,
+      min((k.st ->> 'volume_at')::timestamptz) as volume_at
+    from tanks k group by 1
+  ),
+  rows as (
+    select c.*, m.tanks, m.capacity as tanks_capacity, m.volume, m.volume_at, coalesce(m.gas, false) as gas,
+      private.fuel_book_stock(c.id, now()) as book,
+      (
+        exists (select 1 from public.fuel_deliveries d where d.fuel_category_id = c.id)
+        or exists (select 1 from public.fuel_stock_counts s where s.fuel_category_id = c.id)
+      ) as has_book,
+      coalesce((select sum(x.quantity) from public.fuel_transactions x, today
+        where x.fuel_category_id = c.id and x.sold_at >= today.t_from), 0) as sold_today,
+      coalesce((select sum(d.quantity) from public.fuel_deliveries d, today
+        where d.fuel_category_id = c.id and d.delivered_at >= today.t_from), 0) as came_today,
+      coalesce((select sum(x.quantity) from public.fuel_transactions x
+        where x.fuel_category_id = c.id and x.sold_at >= now() - interval '7 days'), 0) / 7.0 as per_day
+    from public.fuel_categories c
+    left join measured m on m.fuel_category_id = c.id
+    where c.is_active or m.tanks > 0
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', r.id, 'kind', r.kind, 'name_uz', r.name_uz, 'name_ru', r.name_ru, 'unit', r.unit,
+    'color_slot', r.color_slot, 'price', r.price_per_unit,
+    'tanks', coalesce(r.tanks, 0), 'gas', r.gas,
+    'capacity', coalesce(r.tanks_capacity, r.tank_capacity),
+    'measured', r.volume, 'measured_at', r.volume_at,
+    'book', case when r.has_book then round(r.book, 3) end,
+    'sold_today', r.sold_today, 'came_today', r.came_today,
+    'per_day', round(r.per_day, 2),
+    'days_left', case when r.per_day > 0 and coalesce(r.volume, case when r.has_book then r.book end) is not null
+      then round(greatest(coalesce(r.volume, r.book), 0) / r.per_day, 1) end
+  ) order by r.sort_order, r.name_uz), '[]'::jsonb)
+  from rows r
+$$;
+
+-- Bitta rezervuarning hamma tekshiruvi: [{"code": "level", "status": "ok|warn|critical|unknown", "params": {...}}]
+create or replace function private.tank_checks(p_tank uuid, p_state jsonb, p_fuel jsonb)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_tank data.fuel_tanks%rowtype;
+  v_out jsonb := '[]'::jsonb;
+  v_seen timestamptz := (p_state ->> 'device_last_seen_at')::timestamptz;
+  v_last timestamptz := (p_state ->> 'last_at')::timestamptz;
+  v_percent numeric := (p_state ->> 'percent')::numeric;
+  v_volume numeric := (p_state ->> 'volume')::numeric;
+  v_pressure numeric := (p_state ->> 'pressure')::numeric;
+  v_temperature numeric := (p_state ->> 'temperature')::numeric;
+  v_water numeric := (p_state ->> 'water')::numeric;
+  v_balance jsonb;
+  v_diff numeric;
+  v_limit numeric;
+  v_status text;
+  v_params jsonb;
+  v_days integer;
+  v_waiting integer;
+  v_oldest timestamptz;
+begin
+  select * into v_tank from data.fuel_tanks where id = p_tank;
+
+  -- 1) Ma'lumot kelyaptimi
+  if (p_state ->> 'has_device')::boolean then
+    v_status := case
+      when v_seen is null then 'unknown'
+      when v_seen < now() - interval '3 hours' then 'critical'
+      when v_seen < now() - interval '30 minutes' then 'warn'
+      else 'ok' end;
+    v_params := jsonb_build_object('mode', 'device', 'since', v_seen,
+      'minutes', floor(extract(epoch from now() - v_seen) / 60));
+  else
+    v_status := case when v_last is null then 'unknown' when v_last < now() - interval '26 hours' then 'warn' else 'ok' end;
+    v_params := jsonb_build_object('mode', 'manual', 'since', v_last,
+      'minutes', floor(extract(epoch from now() - v_last) / 60));
+  end if;
+  v_out := v_out || jsonb_build_object('code', 'data', 'status', v_status, 'params', v_params);
+
+  -- 2) Daraja
+  v_status := case
+    when v_percent is null then 'unknown'
+    when v_percent <= v_tank.min_percent / 2 then 'critical'
+    when v_percent <= v_tank.min_percent then 'warn'
+    when v_percent >= least(v_tank.max_percent + 3, 99.5) then 'critical'
+    when v_percent >= v_tank.max_percent then 'warn'
+    else 'ok' end;
+  v_out := v_out || jsonb_build_object('code', 'level', 'status', v_status, 'params', jsonb_build_object(
+    'percent', v_percent, 'volume', v_volume, 'min', v_tank.min_percent, 'max', v_tank.max_percent,
+    'side', case when v_percent <= v_tank.min_percent then 'low' when v_percent >= v_tank.max_percent then 'high' end));
+
+  -- 3) Bosim (chegara qo'yilgan bo'lsa)
+  v_status := case
+    when v_pressure is null or (v_tank.pressure_min is null and v_tank.pressure_max is null) then 'unknown'
+    when v_pressure > v_tank.pressure_max then 'critical'
+    when v_pressure < v_tank.pressure_min * 0.8 then 'critical'
+    when v_pressure < v_tank.pressure_min then 'warn'
+    else 'ok' end;
+  v_out := v_out || jsonb_build_object('code', 'pressure', 'status', v_status, 'params', jsonb_build_object(
+    'pressure', v_pressure, 'min', v_tank.pressure_min, 'max', v_tank.pressure_max,
+    'side', case when v_pressure < v_tank.pressure_min then 'low' when v_pressure > v_tank.pressure_max then 'high' end));
+
+  -- 4) Harorat
+  v_status := case
+    when v_temperature is null then 'unknown'
+    when v_temperature >= 55 then 'critical'
+    when v_temperature >= 45 or v_temperature <= -35 then 'warn'
+    else 'ok' end;
+  v_out := v_out || jsonb_build_object('code', 'temperature', 'status', v_status,
+    'params', jsonb_build_object('temperature', v_temperature));
+
+  if v_tank.shape <> 'cascade' then
+    -- 5) Tubidagi suv
+    v_status := case
+      when v_water is null then 'unknown' when v_water >= 60 then 'critical' when v_water >= 30 then 'warn' else 'ok' end;
+    v_out := v_out || jsonb_build_object('code', 'water', 'status', v_status, 'params', jsonb_build_object('water', v_water));
+
+    -- 6) Kechagi balans: yo'qolgan yoki ortiqcha yoqilg'i
+    v_balance := private.fuel_balance(v_tank.fuel_category_id, private.tashkent_date(now()) - 1);
+    v_diff := (v_balance ->> 'diff')::numeric;
+    v_limit := greatest((v_balance ->> 'capacity')::numeric * 0.01, 30);
+    v_status := case
+      when v_balance is null then 'unknown'
+      when v_diff <= -3 * v_limit then 'critical'
+      when abs(v_diff) >= v_limit then 'warn'
+      else 'ok' end;
+    v_out := v_out || jsonb_build_object('code', 'balance', 'status', v_status,
+      'params', coalesce(v_balance, '{}'::jsonb));
+
+    -- 7) O'lchangan hajm va hisobdagi qoldiq (bugungi sotuv hali kiritilmagan bo'lishi mumkin —
+    --    bir kunlik sotuvgacha farq xato hisoblanmaydi)
+    v_diff := (p_fuel ->> 'measured')::numeric - (p_fuel ->> 'book')::numeric;
+    v_limit := greatest((p_fuel ->> 'capacity')::numeric * 0.02, 50);
+    v_status := case
+      when v_diff is null then 'unknown'
+      when v_diff < -(v_limit + coalesce((p_fuel ->> 'per_day')::numeric, 0)) or v_diff > v_limit then 'warn'
+      else 'ok' end;
+    v_out := v_out || jsonb_build_object('code', 'book', 'status', v_status, 'params', jsonb_build_object(
+      'measured', p_fuel -> 'measured', 'book', p_fuel -> 'book', 'diff', round(v_diff, 1)));
+
+    -- 8) Sensor topgan, lekin tasdiqlanmagan qabul
+    select count(*), min(r.finished_at) into v_waiting, v_oldest
+    from data.tank_refills r where r.tank_id = p_tank and r.status = 'pending';
+    v_out := v_out || jsonb_build_object('code', 'refill',
+      'status', case when v_waiting > 0 then 'warn' else 'ok' end,
+      'params', jsonb_build_object('count', v_waiting, 'since', v_oldest));
+  end if;
+
+  -- 9) Texnik ko'rik
+  v_days := v_tank.inspection_due - private.tashkent_date(now());
+  v_status := case when v_days is null then 'unknown' when v_days < 0 then 'critical' when v_days <= 14 then 'warn' else 'ok' end;
+  v_out := v_out || jsonb_build_object('code', 'inspection', 'status', v_status,
+    'params', jsonb_build_object('due', v_tank.inspection_due, 'days', v_days));
+  return v_out;
+end;
+$$;
+
+-- AI nazorat uchun: rezervuarlardagi muammolar ro'yxati (private.ai_run_checks_one chaqiradi)
+create or replace function private.ai_tank_checks()
+returns table (key text, kind text, severity text, entity_id uuid, params jsonb)
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_fuels jsonb;
+  v_fuel jsonb;
+  v_base jsonb;
+  v_check jsonb;
+  v_code text;
+  v_status text;
+  t record;
+  f record;
+  d record;
+begin
+  -- Sensor quyish tugagandan keyin jim qolgan bo'lsa — qabulni yopamiz
+  for f in
+    select r.id from public.tank_refills r
+    where r.status = 'filling' and r.finished_at < now() - interval '15 minutes'
+  loop
+    perform private.tank_refill_close(f.id);
+  end loop;
+
+  v_fuels := private.tank_fuels();
+  for t in select * from public.fuel_tanks x where x.is_active order by x.sort_order, x.name loop
+    select value into v_fuel from jsonb_array_elements(v_fuels) where value ->> 'id' = t.fuel_category_id::text;
+    v_base := jsonb_build_object('tank', t.name, 'fuel', v_fuel -> 'name_uz', 'fuel_ru', v_fuel -> 'name_ru',
+      'unit', v_fuel -> 'unit');
+    for v_check in select value from jsonb_array_elements(private.tank_checks(t.id, private.tank_state(t.id), v_fuel)) loop
+      v_code := v_check ->> 'code';
+      v_status := v_check ->> 'status';
+      continue when v_status not in ('warn', 'critical');
+      params := v_base || (v_check -> 'params');
+      entity_id := t.id;
+      severity := v_status;
+      case v_code
+        when 'data' then
+          kind := 'tank_silent';
+          key := 'tank_silent:' || t.id;
+          if params ->> 'mode' = 'manual' then severity := 'info'; end if;
+        when 'level' then
+          kind := case when params ->> 'side' = 'low' then 'tank_low' else 'tank_high' end;
+          key := kind || ':' || t.id;
+        when 'balance' then
+          -- Yoqilg'i bo'yicha bitta topilma (rezervuar bir nechta bo'lsa ham)
+          kind := 'tank_loss';
+          key := 'tank_loss:' || t.fuel_category_id || ':' || (params ->> 'day');
+        when 'book' then
+          kind := 'tank_book';
+          key := 'tank_book:' || t.fuel_category_id;
+        when 'refill' then
+          continue when (params ->> 'since')::timestamptz > now() - interval '2 hours';
+          kind := 'refill_pending';
+          key := 'refill_pending:' || t.id;
+          severity := 'info';
+        else
+          kind := 'tank_' || v_code;
+          key := kind || ':' || t.id;
+      end case;
+      return next;
+    end loop;
+  end loop;
+
+  -- Hujjatdagidan kam kelgan yoqilg'i (oxirgi 7 kun)
+  for d in
+    select x.id, x.tank_id, x.quantity, x.document_quantity, x.delivered_at, c.name_uz, c.name_ru, c.unit,
+      x.document_quantity - x.quantity as diff,
+      round((x.document_quantity - x.quantity) / x.document_quantity * 100, 2) as pct,
+      tk.name as tank
+    from public.fuel_deliveries x
+    join public.fuel_categories c on c.id = x.fuel_category_id
+    left join public.fuel_tanks tk on tk.id = x.tank_id
+    where x.delivered_at > now() - interval '7 days'
+      and x.document_quantity - x.quantity > greatest(x.document_quantity * 0.005, 10)
+  loop
+    key := 'delivery_short:' || d.id;
+    kind := 'delivery_short';
+    severity := case when d.pct >= 2 then 'critical' else 'warn' end;
+    entity_id := d.tank_id;
+    params := jsonb_build_object('tank', d.tank, 'fuel', d.name_uz, 'fuel_ru', d.name_ru, 'unit', d.unit,
+      'document', d.document_quantity, 'accepted', d.quantity, 'diff', d.diff, 'percent', d.pct, 'at', d.delivered_at);
+    return next;
+  end loop;
+end;
+$$;
+
+-- Claude uchun rezervuarlar holati (shaxsiy ma'lumotsiz: odam va yetkazib beruvchi nomlari yo'q)
+create or replace function private.ai_tank_snapshot()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_fuels jsonb := private.tank_fuels();
+begin
+  return jsonb_build_object(
+    'fuels', v_fuels,
+    'tanks', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'name', t.name, 'fuel', f.value ->> 'name_uz', 'unit', f.value ->> 'unit', 'shape', t.shape,
+        'placement', t.placement, 'capacity', t.capacity, 'min_percent', t.min_percent, 'max_percent', t.max_percent,
+        'pressure_min', t.pressure_min, 'pressure_max', t.pressure_max,
+        'state', s.state, 'checks', private.tank_checks(t.id, s.state, f.value)
+      ) order by t.sort_order, t.name)
+      from public.fuel_tanks t
+      cross join lateral (select private.tank_state(t.id) as state) s
+      left join lateral (
+        select e.value from jsonb_array_elements(v_fuels) e where e.value ->> 'id' = t.fuel_category_id::text
+      ) f on true
+      where t.is_active
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+-- Avvalgi AI funksiyalariga qo'shamiz
 create or replace function private.patch_function(p_signature text, p_old text, p_new text)
 returns void
 language plpgsql
@@ -908,393 +1351,327 @@ begin
 end;
 $$;
 
--- Shoxobchalarni solishtirish: faqat hozirgi zapravkaning shoxobchalari
 select private.patch_function(
-  'public.branches_overview(date, date)',
-  'v_rows jsonb := ''[]''::jsonb;',
-  'v_rows jsonb := ''[]''::jsonb; v_station uuid := private.current_station();'
+  'private.ai_run_checks_one()',
+  '  -- Endi topilmagan muammolar hal bo''lgan',
+  '  for r in select * from private.ai_tank_checks() loop'
+    || ' v_keys := v_keys || r.key;'
+    || ' if private.ai_upsert(r.key, r.kind, r.severity, r.entity_id, r.params) then v_new := v_new + 1; end if;'
+    || ' end loop;' || chr(10)
+    || '  -- Endi topilmagan muammolar hal bo''lgan'
 );
 select private.patch_function(
-  'public.branches_overview(date, date)',
-  'select br.* from public.branches br order by',
-  'select br.* from public.branches br where br.station_id = v_station order by'
-);
--- Ob-havo manzillari: baza (kalit) — hammasi; odam — faqat o'zi kira oladiganlari
-select private.patch_function(
-  'public.ai_targets(text)',
-  'and b.longitude is not null and b.is_active',
-  'and b.longitude is not null and b.is_active and (private.ai_is_tick(p_secret) or private.branch_allowed(auth.uid(), b.id))'
-);
--- Admin bosh sahifasi: foydalanuvchilar va o'zgarishlar ham hozirgi zapravkaniki
--- (hali zapravkaga biriktirilmaganlar ham ko'rinadi — admin ularni biriktirishi kerak)
-select private.patch_function(
-  'public.admin_overview()',
-  'v_result jsonb;',
-  'v_result jsonb; v_station uuid := private.current_station();'
-);
-select private.patch_function(
-  'public.admin_overview()',
-  'where l.occurred_at >= v_since',
-  'where (l.station_id = v_station or l.station_id is null) and l.occurred_at >= v_since'
-);
-select private.patch_function(
-  'public.admin_overview()',
-  'where p2.is_active',
-  'where (p2.station_id = v_station or p2.station_id is null) and p2.is_active'
-);
-select private.patch_function(
-  'public.admin_overview()',
-  'from public.profiles p' || chr(10),
-  'from public.profiles p where p.station_id = v_station or p.station_id is null' || chr(10)
-);
-select private.patch_function(
-  'public.admin_overview()',
-  '(select count(*) from public.audit_logs)',
-  '(select count(*) from public.audit_logs l where l.station_id = v_station or l.station_id is null)'
-);
-select private.patch_function(
-  'public.admin_overview()',
-  '(select max(l.occurred_at) from public.audit_logs l)',
-  '(select max(l.occurred_at) from public.audit_logs l where l.station_id = v_station or l.station_id is null)'
+  'private.ai_snapshot_one(text, date)',
+  '''alerts'', coalesce((',
+  '''tanks'', private.ai_tank_snapshot(), ''alerts'', coalesce(('
 );
 
 drop function private.patch_function(text, text, text);
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 9. Kirish: STIR orqali o'z zapravkasiga
+-- 7. Panel uchun so'rovlar
 -- ────────────────────────────────────────────────────────────────────────────
 
--- Kirmagan odamga zapravkalar ro'yxati endi umuman ko'rsatilmaydi
-drop function if exists public.login_branches();
-
--- Men ishlaydigan zapravka. Admin, mijoz yoki biriktirilmagan xodim uchun — null.
-create or replace function public.my_station()
+-- Rezervuar paneli: hammasi bitta so'rovda
+create or replace function public.tank_overview()
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('id', s.id, 'name', s.name, 'needs_tax_id', s.tax_id is not null)
-  from public.profiles p
-  join public.stations s on s.id = p.station_id
-  where p.id = auth.uid() and p.is_active and p.role <> 'admin'
-$$;
-
--- Parol to'g'ri kiritilgandan keyin: yozilgan STIR xodimning O'Z zapravkasinikimi?
---   to'g'ri    → zapravka ma'lumoti (admin STIR yozsa — o'sha zapravkaga o'tadi);
---   noto'g'ri  → STATION_TAX_ID_WRONG (boshqa zapravkaning STIRi ham — noto'g'ri);
---   mijoz yoki faol bo'lmagan xodim → null (ularga STIR kerak emas).
-create or replace function public.enter_station(p_tax_id text)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
 declare
-  v_uid uuid := auth.uid();
-  v_tax_id text := regexp_replace(coalesce(p_tax_id, ''), '[^0-9]', '', 'g');
-  v_role public.app_role;
-  v_station public.stations%rowtype;
-  v_branch uuid;
+  v_admin boolean := coalesce(private.user_role() = 'admin', false);
+  v_fuels jsonb;
 begin
-  if v_uid is null then
-    raise exception 'NOT_AUTHENTICATED' using errcode = '28000';
+  if not (private.can('fuel', 'view') or private.can('kassa', 'view')) then
+    raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
-  select p.role into v_role from public.profiles p where p.id = v_uid and p.is_active;
-  if not found then
-    return null;
-  end if;
-
-  if v_role = 'admin' then
-    if v_tax_id = '' then
-      return null;
-    end if;
-    select s.* into v_station from public.stations s where s.tax_id = v_tax_id;
-    if not found then
-      raise exception 'STATION_TAX_ID_WRONG' using errcode = 'P0001';
-    end if;
-    select b.id into v_branch
-    from public.branches b
-    where b.station_id = v_station.id
-    order by b.is_main desc, b.sort_order, b.created_at
-    limit 1;
-    if v_branch is not null then
-      insert into private.branch_choice (user_id, branch_id, updated_at)
-      values (v_uid, v_branch, now())
-      on conflict (user_id) do update set branch_id = excluded.branch_id, updated_at = excluded.updated_at;
-    end if;
-  else
-    select s.* into v_station
-    from public.stations s join public.profiles p on p.station_id = s.id
-    where p.id = v_uid;
-    if not found then
-      raise exception 'STATION_NOT_ASSIGNED' using errcode = 'P0001';
-    end if;
-    if v_station.tax_id is not null and v_station.tax_id <> v_tax_id then
-      raise exception 'STATION_TAX_ID_WRONG' using errcode = 'P0001';
-    end if;
-  end if;
-
+  v_fuels := private.tank_fuels();
   return jsonb_build_object(
-    'id', v_station.id, 'name', v_station.name, 'needs_tax_id', v_station.tax_id is not null
+    'now', now(),
+    'fuels', v_fuels,
+    'tanks', coalesce((
+      select jsonb_agg(
+        to_jsonb(t) - 'branch_id' - 'created_by' - 'created_at' - 'updated_at'
+        || jsonb_build_object(
+          'state', s.state,
+          'checks', private.tank_checks(t.id, s.state, f.value),
+          'key_hint', case when v_admin then (select k.key_hint from private.tank_device_keys k where k.tank_id = t.id) end
+        )
+        order by t.is_active desc, t.sort_order, t.name
+      )
+      from public.fuel_tanks t
+      cross join lateral (select private.tank_state(t.id) as state) s
+      left join lateral (
+        select e.value from jsonb_array_elements(v_fuels) e where e.value ->> 'id' = t.fuel_category_id::text
+      ) f on true
+    ), '[]'::jsonb),
+    'refills', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', r.id, 'tank_id', r.tank_id, 'status', r.status, 'started_at', r.started_at,
+        'finished_at', r.finished_at, 'volume_before', r.volume_before, 'volume_after', r.volume_after,
+        'quantity', r.quantity
+      ) order by r.finished_at desc)
+      from public.tank_refills r where r.status in ('filling', 'pending')
+    ), '[]'::jsonb),
+    'alerts', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', a.id, 'kind', a.kind, 'severity', a.severity, 'entity_id', a.entity_id, 'params', a.params,
+        'first_seen_at', a.first_seen_at, 'last_seen_at', a.last_seen_at, 'explanation', a.explanation
+      ) order by array_position(array['critical', 'warn', 'info'], a.severity), a.first_seen_at desc)
+      from public.ai_alerts a
+      where a.resolved_at is null
+        and (a.kind like 'tank\_%' or a.kind in ('refill_pending', 'delivery_short', 'stock_low'))
+    ), '[]'::jsonb),
+    'report', (
+      select jsonb_build_object('content', x.content, 'model', x.model, 'created_at', x.created_at,
+        'created_by_name', p.full_name)
+      from public.ai_tank_reports x left join public.profiles p on p.id = x.created_by
+      order by x.created_at desc limit 1
+    )
   );
 end;
 $$;
 
--- Men kira oladigan shoxobchalar — zapravkasi bilan (admin yuqoridagi tugmada guruhlab ko'radi)
-create or replace function public.my_branches()
+-- Grafik uchun tarix: oraliq ko'pi bilan 160 bo'lakka bo'linadi, har bo'lakning oxirgi qiymati
+create or replace function public.tank_history(p_tank_id uuid, p_from timestamptz, p_to timestamptz)
+returns table (at timestamptz, volume numeric, pressure numeric, temperature numeric, water numeric)
+language sql
+stable
+set search_path = ''
+as $$
+  with step as (
+    select greatest(extract(epoch from p_to - p_from) / 160, 60) as seconds
+  )
+  select
+    max(r.recorded_at),
+    (array_agg(r.volume order by r.recorded_at desc) filter (where r.volume is not null))[1],
+    (array_agg(r.pressure order by r.recorded_at desc) filter (where r.pressure is not null))[1],
+    (array_agg(r.temperature order by r.recorded_at desc) filter (where r.temperature is not null))[1],
+    (array_agg(r.water_mm order by r.recorded_at desc) filter (where r.water_mm is not null))[1]
+  from public.tank_readings r, step
+  where r.tank_id = p_tank_id and r.recorded_at >= p_from and r.recorded_at < p_to
+  group by floor(extract(epoch from r.recorded_at - p_from) / step.seconds)
+  order by 1
+$$;
+
+-- "Hozir tekshirish": yoqilg'i bo'limini ko'radigan har kim (natija — faqat soni)
+create or replace function public.tank_check_now()
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.can('fuel', 'view') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  if private.current_branch() is null then
+    raise exception 'BRANCH_FORBIDDEN' using errcode = '42501';
+  end if;
+  return private.ai_run_checks_one();
+end;
+$$;
+
+-- "AI tekshirsin": Claude uchun ma'lumot (bitta shoxobchaga kuniga 10 tagacha hisobot — Claude pullik)
+create or replace function public.tank_ai_context()
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := private.tashkent_date(now());
+  v_branch uuid := private.current_branch();
+begin
+  if auth.uid() is null or not private.can('fuel', 'view') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  if v_branch is null then
+    raise exception 'BRANCH_FORBIDDEN' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.fuel_tanks t where t.is_active) then
+    raise exception 'TANKS_EMPTY' using errcode = '22023';
+  end if;
+  if (
+    select count(*) from public.ai_tank_reports r where r.created_at >= private.tashkent_day_start(v_today)
+  ) >= 10 then
+    raise exception 'AI_TANK_LIMIT' using errcode = 'P0001';
+  end if;
+  perform private.ai_run_checks_one();
+  return jsonb_build_object(
+    'branch', (select b.name_uz from public.branches b where b.id = v_branch),
+    'now', now(),
+    'state', private.ai_tank_snapshot(),
+    'balance_last_7_days', coalesce((
+      select jsonb_agg(b.value || jsonb_build_object('fuel', c.name_uz, 'unit', c.unit) order by g.n)
+      from generate_series(1, 7) as g (n)
+      cross join public.fuel_categories c
+      cross join lateral (select private.fuel_balance(c.id, v_today - g.n) as value) b
+      where b.value is not null
+    ), '[]'::jsonb),
+    'deliveries_last_14_days', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'fuel', c.name_uz, 'unit', c.unit, 'tank', t.name, 'at', d.delivered_at, 'method', d.entry_method,
+        'accepted', d.quantity, 'document', d.document_quantity, 'before', d.volume_before, 'after', d.volume_after,
+        'cost_entered', coalesce(d.total_cost, d.unit_cost) is not null
+      ) order by d.delivered_at desc)
+      from public.fuel_deliveries d
+      join public.fuel_categories c on c.id = d.fuel_category_id
+      left join public.fuel_tanks t on t.id = d.tank_id
+      where d.delivered_at > now() - interval '14 days'
+    ), '[]'::jsonb),
+    'waiting_refills', coalesce((
+      select jsonb_agg(jsonb_build_object('tank', t.name, 'quantity', r.quantity, 'at', r.finished_at, 'status', r.status))
+      from public.tank_refills r join public.fuel_tanks t on t.id = r.tank_id
+      where r.status in ('filling', 'pending')
+    ), '[]'::jsonb),
+    'open_alerts', coalesce((
+      select jsonb_agg(jsonb_build_object('kind', a.kind, 'severity', a.severity, 'params', a.params, 'since', a.first_seen_at))
+      from public.ai_alerts a
+      where a.resolved_at is null
+        and (a.kind like 'tank\_%' or a.kind in ('refill_pending', 'delivery_short', 'stock_low'))
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+create or replace function public.tank_ai_save(p_content jsonb, p_model text default null)
+returns uuid
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if auth.uid() is null or not private.can('fuel', 'view') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  if private.current_branch() is null then
+    raise exception 'BRANCH_FORBIDDEN' using errcode = '42501';
+  end if;
+  if (
+    select count(*) from public.ai_tank_reports r
+    where r.created_at >= private.tashkent_day_start(private.tashkent_date(now()))
+  ) >= 10 then
+    raise exception 'AI_TANK_LIMIT' using errcode = 'P0001';
+  end if;
+  insert into data.ai_tank_reports (branch_id, content, model, created_by)
+  values (private.current_branch(), p_content, left(p_model, 80), auth.uid())
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Kassa: kolonka qurilmasidan olingan hisoblagich va oxirgi kiritishdan beri quyilgan hajm
+create or replace function public.pump_meters()
 returns jsonb
 language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_uid uuid := auth.uid();
-  v_current uuid;
 begin
-  if v_uid is null then
-    return '[]'::jsonb;
+  if not private.can('kassa', 'view') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
-  v_current := private.current_branch();
   return coalesce((
     select jsonb_agg(jsonb_build_object(
-      'id', b.id, 'name_uz', b.name_uz, 'name_ru', b.name_ru, 'is_main', b.is_main,
-      'station_id', s.id, 'station_name', s.name,
-      'current', b.id = v_current
-    ) order by s.created_at, s.id, b.is_main desc, b.sort_order, b.name_uz)
-    from public.branches b
-    join public.stations s on s.id = b.station_id
-    where private.branch_allowed(v_uid, b.id)
+      'pump_id', p.id, 'meter', m.meter_total, 'meter_at', m.recorded_at,
+      'volume', v.volume, 'volume_at', v.last_at, 'since', s.since
+    ))
+    from public.pumps p
+    cross join lateral (
+      select greatest(
+        (select max(x.sold_at) from public.fuel_transactions x where x.pump_id = p.id),
+        private.tashkent_day_start(private.tashkent_date(now()))
+      ) as since
+    ) s
+    left join lateral (
+      select r.meter_total, r.recorded_at from public.pump_readings r
+      where r.pump_id = p.id and r.source = 'device' and r.meter_total is not null
+      order by r.recorded_at desc limit 1
+    ) m on true
+    left join lateral (
+      select sum(r.volume) as volume, max(r.recorded_at) as last_at from public.pump_readings r
+      where r.pump_id = p.id and r.source = 'device' and r.volume is not null and r.recorded_at > s.since
+    ) v on true
+    where p.is_active and (m.meter_total is not null or v.volume is not null)
   ), '[]'::jsonb);
 end;
 $$;
 
--- Shoxobcha kartasida zapravka nomi (mijoz sahifasi uchun): branches?select=*,station_title
-create or replace function public.station_title(public.branches)
-returns text
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select s.name from public.stations s where s.id = $1.station_id
-$$;
-
 -- ────────────────────────────────────────────────────────────────────────────
--- 10. Admin: zapravka qo'shish, xodimni biriktirish
+-- 8. Boshlang'ich rezervuarlar: sig'imi yozilgan yoqilg'i turlari uchun bittadan
 -- ────────────────────────────────────────────────────────────────────────────
 
--- Yangi zapravka bitta amalda: zapravka + birinchi (asosiy) shoxobcha + yoqilg'ilari.
--- Biror joyi xato bo'lsa — hech narsa yaratilmaydi.
---   p_data:  {name, tax_id, address, owner_first_name, owner_last_name, owner_phone, staff_count}
---   p_fuels: [{kind, name_uz, name_ru, unit, price}]  (narx noma'lum bo'lsa — 0)
-create or replace function public.admin_create_station(p_data jsonb, p_fuels jsonb)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_station uuid;
-  v_branch uuid;
-  v_name text := btrim(coalesce(p_data ->> 'name', ''));
-  v_tax_id text := regexp_replace(coalesce(p_data ->> 'tax_id', ''), '[^0-9]', '', 'g');
-  v_address text := btrim(coalesce(p_data ->> 'address', ''));
-begin
-  if not private.has_role('admin') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
-  if v_name = '' or v_address = '' or v_tax_id !~ '^[0-9]{9}$'
-    or btrim(coalesce(p_data ->> 'owner_first_name', '')) = ''
-    or btrim(coalesce(p_data ->> 'owner_last_name', '')) = ''
-    or btrim(coalesce(p_data ->> 'owner_phone', '')) = ''
-  then
-    raise exception 'STATION_INVALID' using errcode = '22023';
-  end if;
-  if jsonb_typeof(p_fuels) is distinct from 'array'
-    or jsonb_array_length(p_fuels) not between 1 and 20
-  then
-    raise exception 'STATION_FUELS_INVALID' using errcode = '22023';
-  end if;
-
-  insert into public.stations (
-    name, tax_id, address, owner_first_name, owner_last_name, owner_phone, staff_count, created_by
-  ) values (
-    v_name,
-    v_tax_id,
-    v_address,
-    btrim(p_data ->> 'owner_first_name'),
-    btrim(p_data ->> 'owner_last_name'),
-    btrim(p_data ->> 'owner_phone'),
-    nullif(p_data ->> 'staff_count', '')::integer,
-    auth.uid()
-  ) returning id into v_station;
-
-  -- Eganing telefoni shaxsiy — mijozlar ko'radigan shoxobcha kartasiga yozilmaydi
-  insert into public.branches (station_id, name_uz, name_ru, address_uz, is_main, created_by)
-  values (v_station, left(v_name, 80), left(v_name, 80), v_address, true, auth.uid())
-  returning id into v_branch;
-
-  -- Kassa va hisobotlar uchun yoqilg'i turlari
-  insert into data.fuel_categories (
-    branch_id, kind, name_uz, name_ru, unit, price_per_unit, color_slot, sort_order, created_by
-  )
-  select
-    v_branch,
-    (f.value ->> 'kind')::public.fuel_kind,
-    btrim(f.value ->> 'name_uz'),
-    coalesce(nullif(btrim(f.value ->> 'name_ru'), ''), btrim(f.value ->> 'name_uz')),
-    (f.value ->> 'unit')::public.fuel_unit,
-    coalesce(nullif(f.value ->> 'price', '')::numeric, 0),
-    ((f.ordinality - 1) % 8 + 1)::smallint,
-    f.ordinality::integer * 10,
-    auth.uid()
-  from jsonb_array_elements(p_fuels) with ordinality as f;
-
-  -- Mijozlar sahifasi uchun narxlar (narxi kiritilmagani — hozircha "yo'q")
-  insert into public.branch_fuels (branch_id, kind, name_uz, name_ru, unit, price, is_available, sort_order, created_by)
-  select c.branch_id, c.kind, c.name_uz, c.name_ru, c.unit, c.price_per_unit, c.price_per_unit > 0, c.sort_order, auth.uid()
-  from data.fuel_categories c
-  where c.branch_id = v_branch;
-
-  return jsonb_build_object('station_id', v_station, 'branch_id', v_branch);
-end;
-$$;
-
--- Xodim qaysi zapravkada (va uning qaysi shoxobchalarida) ishlaydi. Faqat admin.
--- Boshqa zapravkaga o'tkazilsa, eski zapravkadagi biriktirishlar o'zi o'chadi.
-create or replace function public.admin_set_user_station(p_user uuid, p_station uuid, p_branches uuid[] default null)
-returns void
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_role public.app_role;
-  v_list uuid[] := coalesce(p_branches, '{}');
-begin
-  if not private.has_role('admin') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
-  select p.role into v_role from public.profiles p where p.id = p_user for update;
-  if not found then
-    raise exception 'NOT_FOUND' using errcode = 'P0002';
-  end if;
-  if v_role = 'admin' then
-    raise exception 'ADMIN_HAS_NO_STATION' using errcode = '22023';
-  end if;
-  if p_station is null or not exists (select 1 from public.stations s where s.id = p_station) then
-    raise exception 'STATION_NOT_FOUND' using errcode = 'P0002';
-  end if;
-  if exists (
-    select 1 from unnest(v_list) x
-    where not exists (select 1 from public.branches b where b.id = x and b.station_id = p_station)
-  ) then
-    raise exception 'BRANCH_OTHER_STATION' using errcode = '42501';
-  end if;
-  update public.profiles set station_id = p_station where id = p_user and station_id is distinct from p_station;
-  delete from public.branch_staff where user_id = p_user and not (branch_id = any (v_list));
-  insert into public.branch_staff (branch_id, user_id, created_by)
-  select distinct x, p_user, auth.uid() from unnest(v_list) x
-  on conflict do nothing;
-end;
-$$;
-
--- Admin yoki ega: xodim o'z zapravkasining qaysi shoxobchalarida ishlaydi.
--- Ega faqat o'z zapravkasidagi oddiy xodimlarni biriktiradi.
-create or replace function public.admin_set_user_branches(p_user uuid, p_branches uuid[])
-returns void
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_list uuid[] := coalesce(p_branches, '{}');
-  v_admin boolean := private.has_role('admin');
-  v_target public.profiles%rowtype;
-begin
-  if not private.has_role('admin', 'owner') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
-  select p.* into v_target from public.profiles p where p.id = p_user;
-  -- Ega uchun boshqa zapravkaning xodimi "umuman yo'q"
-  if not found or (not v_admin and v_target.station_id is distinct from private.current_station()) then
-    raise exception 'NOT_FOUND' using errcode = 'P0002';
-  end if;
-  if not v_admin and v_target.role in ('admin', 'owner') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
-  if exists (
-    select 1 from unnest(v_list) x
-    where not exists (
-      select 1 from public.branches b where b.id = x and (v_admin or b.station_id = v_target.station_id)
-    )
-  ) then
-    raise exception 'BRANCH_NOT_FOUND' using errcode = 'P0002';
-  end if;
-  delete from public.branch_staff where user_id = p_user and not (branch_id = any (v_list));
-  insert into public.branch_staff (branch_id, user_id, created_by)
-  select distinct x, p_user, auth.uid() from unnest(v_list) x
-  on conflict do nothing;
-end;
-$$;
-
--- Shoxobcha kartasidagi "Yoqilg'i turlaridan olish": faqat SHU shoxobchaning o'z turlari va narxlari
-create or replace function public.branch_fuels_import(p_branch uuid)
-returns integer
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_count integer;
-begin
-  if not private.can('branches', 'edit') or not private.branch_in_scope(p_branch) then
-    raise exception 'BRANCH_FORBIDDEN' using errcode = '42501';
-  end if;
-  insert into public.branch_fuels (branch_id, kind, name_uz, name_ru, unit, price, is_available, sort_order, created_by)
-  select f.branch_id, f.kind, f.name_uz, f.name_ru, f.unit, f.price_per_unit, f.price_per_unit > 0, f.sort_order, auth.uid()
-  from data.fuel_categories f
-  where f.branch_id = p_branch and f.is_active
-  on conflict do nothing;
-  get diagnostics v_count = row_count;
-  return v_count;
-end;
-$$;
+insert into data.fuel_tanks (branch_id, name, fuel_category_id, shape, capacity, max_percent, pressure_max, sort_order)
+select c.branch_id, left(c.name_uz, 48) || ' rezervuari', c.id,
+  case when c.kind = 'methane' then 'cascade' else 'horizontal' end,
+  c.tank_capacity,
+  case when c.kind = 'propane' then 85 else 95 end,
+  case when c.kind = 'methane' then 250 end,
+  c.sort_order
+from data.fuel_categories c
+where c.tank_capacity > 0 and c.tank_capacity <= 10000000
+  and not exists (select 1 from data.fuel_tanks t where t.branch_id = c.branch_id)
+on conflict do nothing;
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 11. Funksiyalarga ruxsatlar
+-- 9. Funksiyalarga ruxsatlar
 -- ────────────────────────────────────────────────────────────────────────────
 
-revoke all on function private.guard_branch_station() from public, anon, authenticated;
-revoke all on function private.guard_branch_staff() from public, anon, authenticated;
-revoke all on function private.profile_default_station() from public, anon, authenticated;
-revoke all on function private.profile_station_changed() from public, anon, authenticated;
-revoke all on function private.guard_station_update() from public, anon, authenticated;
-revoke all on function private.station_seed() from public, anon, authenticated;
-revoke all on function private.audit_scope() from public, anon, authenticated;
+revoke all on function private.guard_fuel_tank() from public, anon, authenticated;
+revoke all on function private.tanks_capacity(uuid) from public, anon, authenticated;
+revoke all on function private.keep_tank_capacity() from public, anon, authenticated;
+revoke all on function private.sync_tank_capacity() from public, anon, authenticated;
+revoke all on function private.guard_tank_reading() from public, anon, authenticated;
+revoke all on function private.same_refill(timestamptz, timestamptz, numeric, timestamptz, numeric)
+  from public, anon, authenticated;
+revoke all on function private.guard_delivery_tank() from public, anon, authenticated;
+revoke all on function private.sync_refill_status() from public, anon, authenticated;
+revoke all on function private.tank_refill_close(uuid) from public, anon, authenticated;
+revoke all on function private.tank_refill_step(uuid, numeric, timestamptz) from public, anon, authenticated;
+revoke all on function private.tank_state(uuid) from public, anon, authenticated;
+revoke all on function private.tank_volume_near(uuid, timestamptz) from public, anon, authenticated;
+revoke all on function private.fuel_balance(uuid, date) from public, anon, authenticated;
+revoke all on function private.tank_fuels() from public, anon, authenticated;
+revoke all on function private.tank_checks(uuid, jsonb, jsonb) from public, anon, authenticated;
+revoke all on function private.ai_tank_checks() from public, anon, authenticated;
+revoke all on function private.ai_tank_snapshot() from public, anon, authenticated;
+-- O'lchov triggeri chaqirgan odam nomidan ishlaydi — hajm formulalari unga ochiq bo'lishi kerak
+revoke all on function private.tank_fraction(text, numeric) from public, anon;
+revoke all on function private.tank_volume(text, numeric, numeric, numeric, numeric, numeric, numeric) from public, anon;
+grant execute on function private.tank_fraction(text, numeric) to authenticated, service_role;
+grant execute on function private.tank_volume(text, numeric, numeric, numeric, numeric, numeric, numeric)
+  to authenticated, service_role;
 
-revoke all on function public.my_station() from public, anon;
-revoke all on function public.enter_station(text) from public, anon;
-revoke all on function public.station_title(public.branches) from public, anon;
-revoke all on function public.admin_create_station(jsonb, jsonb) from public, anon;
-revoke all on function public.admin_set_user_station(uuid, uuid, uuid[]) from public, anon;
-revoke all on function public.branch_fuels_import(uuid) from public, anon;
-grant execute on function public.my_station() to authenticated, service_role;
-grant execute on function public.enter_station(text) to authenticated, service_role;
-grant execute on function public.station_title(public.branches) to authenticated, service_role;
-grant execute on function public.admin_create_station(jsonb, jsonb) to authenticated, service_role;
-grant execute on function public.admin_set_user_station(uuid, uuid, uuid[]) to authenticated, service_role;
-grant execute on function public.branch_fuels_import(uuid) to authenticated, service_role;
-
--- API yangi ustun va funksiyalarni darhol ko'rsin
+revoke all on function public.tank_key_issue(uuid) from public, anon;
+revoke all on function public.tank_key_revoke(uuid) from public, anon;
+revoke all on function public.tank_refill_dismiss(uuid) from public, anon;
+revoke all on function public.tank_overview() from public, anon;
+revoke all on function public.tank_history(uuid, timestamptz, timestamptz) from public, anon;
+revoke all on function public.tank_check_now() from public, anon;
+revoke all on function public.tank_ai_context() from public, anon;
+revoke all on function public.tank_ai_save(jsonb, text) from public, anon;
+revoke all on function public.pump_meters() from public, anon;
+grant execute on function public.tank_key_issue(uuid) to authenticated, service_role;
+grant execute on function public.tank_key_revoke(uuid) to authenticated, service_role;
+grant execute on function public.tank_refill_dismiss(uuid) to authenticated, service_role;
+grant execute on function public.tank_overview() to authenticated, service_role;
+grant execute on function public.tank_history(uuid, timestamptz, timestamptz) to authenticated, service_role;
+grant execute on function public.tank_check_now() to authenticated, service_role;
+grant execute on function public.tank_ai_context() to authenticated, service_role;
+grant execute on function public.tank_ai_save(jsonb, text) to authenticated, service_role;
+grant execute on function public.pump_meters() to authenticated, service_role;
+-- Sensor tizimga kirmaydi (anon): uni faqat kalit himoya qiladi
+revoke all on function public.tank_ingest(text, jsonb) from public;
+grant execute on function public.tank_ingest(text, jsonb) to anon, authenticated, service_role;
 
 -- API yangi funksiya va jadvallarni darhol ko'rsin
 notify pgrst, 'reload schema';

@@ -43,6 +43,10 @@ export type AppErrorCode =
   | 'taxIdWrong' // STIR xodimning o'z zapravkasiniki emas
   | 'stationNotAssigned' // xodim hech qaysi zapravkaga biriktirilmagan
   | 'stationMismatch' // shoxobcha boshqa zapravkaniki
+  | 'tankUnavailable' // rezervuar topilmadi yoki boshqa yoqilg'iniki
+  | 'tankLevel' // daraja yoki hajm rezervuar sig'imidan katta
+  | 'deliveryLevels' // qabuldan keyingi hajm oldingisidan katta bo'lishi kerak
+  | 'refillDone' // sensor topgan qabul allaqachon yozilgan yoki yopilgan
   | 'unknown'
 
 export class AppError extends Error {
@@ -111,6 +115,15 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('BRANCH_OTHER_STATION') || message.includes('BRANCH_STATION_IMMUTABLE')) {
     return new AppError('stationMismatch', message)
   }
+  // Rezervuarlar (20261218120000_rezervuar.sql)
+  if (message.includes('TANK_NOT_FOUND') || message.includes('TANK_FUEL_MISMATCH')) {
+    return new AppError('tankUnavailable', message)
+  }
+  if (message.includes('TANK_LEVEL_TOO_HIGH') || message.includes('TANK_OVER_CAPACITY')) {
+    return new AppError('tankLevel', message)
+  }
+  if (message.includes('DELIVERY_LEVELS_INVALID')) return new AppError('deliveryLevels', message)
+  if (message.includes('REFILL_NOT_PENDING')) return new AppError('refillDone', message)
   // Baza boshqa shoxobchaga yozishga yo'l qo'ymadi yoki shoxobcha umuman tanlanmagan
   if (
     message.includes('check option') ||

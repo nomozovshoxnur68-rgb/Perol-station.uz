@@ -21,6 +21,7 @@ import {
   fetchCorrections,
   fetchFuelBatches,
   fetchKassaDay,
+  fetchPumpMeters,
   fetchPumps,
   fetchRahbarDays,
   fetchTerminalDays,
@@ -40,6 +41,7 @@ import type {
   PaymentInput,
   Pump,
   PumpInput,
+  PumpMeter,
   RahbarDay,
   SaleCorrection,
   SaleInput,
@@ -158,6 +160,18 @@ export function usePumps(enabled = true) {
     queryKey: PANEL_KEYS.pumps(demo),
     queryFn: () =>
       import.meta.env.DEV && demo ? demoModule().then((module) => module.DEMO_PUMPS) : fetchPumps(),
+    enabled,
+  })
+}
+
+export function usePumpMeters(enabled = true) {
+  const demo = useDemo()
+  return useQuery<PumpMeter[]>({
+    queryKey: [...PANEL_KEYS.all, 'pump-meters', demo ? 'demo' : 'live'],
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoPumpMeters(new Date()))
+        : fetchPumpMeters(),
     enabled,
   })
 }

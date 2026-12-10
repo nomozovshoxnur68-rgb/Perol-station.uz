@@ -1,5 +1,5 @@
 /**
- * AI nazorat (Vercel funksiyasi): POST /api/ai?task=tick | analyze | weather | ask
+ * AI nazorat (Vercel funksiyasi): POST /api/ai?task=tick | analyze | weather | ask | tanks
  *
  *   tick    — bazaning oʻzi har 15 daqiqada chaqiradi (pg_cron + pg_net, "X-AI-Secret" sarlavhasi bilan):
  *             havo haroratini oladi, yangi muammolarni Claude'ga tushuntirtiradi,
@@ -8,6 +8,8 @@
  *   weather — faqat havo harorati.
  *   ask     — AI'ga savol (odam tokeni bilan, {"question": "...", "lang": "uz"}): shoxobchaning
  *             raqamlari asosida javob; savol-javob bazada saqlanadi (kuniga 30 tagacha).
+ *   tanks   — Rezervuar sahifasidagi "AI tekshirsin" (odam tokeni bilan): daraja, bosim, harorat, suv,
+ *             balans va qabullarni birga koʻrib, hisobot yozadi (shoxobchaga kuniga 10 tagacha).
  *
  * Maxfiy narsalar:
  *   - ANTHROPIC_API_KEY — Vercel sozlamasida (VITE_ siz). Boʻlmasa ob-havo va tekshiruvlar
@@ -56,6 +58,31 @@ export interface SummaryContent {
 }
 export type AskLang = 'uz' | 'ru'
 
+export type TankStatus = 'ok' | 'warn' | 'critical'
+interface TwoLanguages {
+  uz: string
+  ru: string
+}
+/** Claude yozadigan shakl: har bir topilma ikki tilda birga — tillar bir-biridan farq qilib qolmaydi */
+export interface TankAnswer {
+  title: TwoLanguages
+  summary: TwoLanguages
+  findings: { status: TankStatus; title: TwoLanguages; text: TwoLanguages }[]
+  actions: TwoLanguages[]
+}
+interface TankReportText {
+  title: string
+  summary: string
+  findings: { status: TankStatus; title: string; text: string }[]
+  actions: string[]
+}
+/** Bazada saqlanadigan shakl (data.ai_tank_reports.content) */
+export interface TankReport {
+  status: TankStatus
+  uz: TankReportText
+  ru: TankReportText
+}
+
 /** Claude bilan ishlaydigan qism — testda soxtasi beriladi */
 export interface AiWriter {
   model: string
@@ -63,6 +90,8 @@ export interface AiWriter {
   summarize(snapshot: unknown): Promise<SummaryContent>
   /** Savolga shoxobcha raqamlari asosida qisqa javob */
   answer(question: string, lang: AskLang, context: unknown): Promise<string>
+  /** Rezervuarlar tekshiruvi */
+  tanks(context: unknown): Promise<TankAnswer>
 }
 
 export interface AiDeps {
@@ -80,6 +109,8 @@ export type AiErrorCode =
   | 'QUESTION_INVALID'
   | 'ASK_LIMIT'
   | 'AI_NOT_CONFIGURED'
+  | 'AI_TANK_LIMIT'
+  | 'TANKS_EMPTY'
 
 const STATUS: Record<AiErrorCode, number> = {
   NOT_CONFIGURED: 500,
@@ -90,6 +121,8 @@ const STATUS: Record<AiErrorCode, number> = {
   QUESTION_INVALID: 400,
   ASK_LIMIT: 429,
   AI_NOT_CONFIGURED: 503,
+  AI_TANK_LIMIT: 429,
+  TANKS_EMPTY: 400,
 }
 
 export function configFrom(env: Env): { url: string; key: string } | null {
@@ -137,6 +170,19 @@ const SummaryTextSchema = z.object({
   points: z.array(z.string()),
 })
 const SummarySchema = z.object({ uz: SummaryTextSchema, ru: SummaryTextSchema })
+const TwoLanguagesSchema = z.object({ uz: z.string(), ru: z.string() })
+const TankSchema = z.object({
+  title: TwoLanguagesSchema,
+  summary: TwoLanguagesSchema,
+  findings: z.array(
+    z.object({
+      status: z.enum(['ok', 'warn', 'critical']),
+      title: TwoLanguagesSchema,
+      text: TwoLanguagesSchema,
+    }),
+  ),
+  actions: z.array(TwoLanguagesSchema),
+})
 
 const CONTEXT = `You are the monitoring assistant of a gas filling station (methane / propane) in Uzbekistan.
 The owner and the administrator read your text in the admin panel. Write plainly, for people who are not
@@ -160,6 +206,18 @@ Alert kinds:
 - weather_cold / weather_hot: extreme air temperature (affects gas pressure and equipment).
 - stock_low: at the average sales of the last 7 days the fuel in the tank lasts less than 2 days
   (days = how many days are left) — order a delivery.
+- tank_silent: no fresh tank data — the level sensor stopped sending (mode = device) or nobody measured
+  the tank by hand for a long time (mode = manual).
+- tank_low / tank_high: the tank is below its lower limit or above its safe filling limit
+  (propane must never be filled above about 85%).
+- tank_pressure: tank pressure is outside its limits. tank_temperature: abnormal temperature in the tank.
+- tank_water: water at the bottom of the tank (mm) — it can reach the pump and damage car engines.
+- tank_loss: yesterday's balance does not close: volume before + deliveries − sales differs from what was
+  measured — unrecorded sales or deliveries, a wrong measurement, or a leak.
+- tank_book: the stock in the books differs from the measured stock.
+- tank_inspection: the technical inspection of the tank is near or overdue.
+- refill_pending: the sensor detected a refill that nobody has confirmed as a delivery yet.
+- delivery_short: less fuel was accepted than the supplier's document says (document vs accepted).
 The company may have several stations (branches); "branch" is the station's name. Never mix branches.`
 
 /** Claude Opus 5.5 bilan tushuntirish va xulosa */
@@ -203,8 +261,8 @@ title: one line with the main result of the day.
 summary: 3–5 sentences — revenue, profit or loss (and why), comparison with the previous days.
 points: 3–7 short points — pumps (device vs cashier, how much pressure was used: first − last,
 and what the temperature-corrected values say), weather effect, card payments check
-(manual vs automatic vs Z-report), cars seen by cameras and returning customers, open alerts and
-what to do. Skip a topic when its data is empty.
+(manual vs automatic vs Z-report), fuel tanks (level, how long it lasts, pressure, water, balance),
+cars seen by cameras and returning customers, open alerts and what to do. Skip a topic when its data is empty.
 
 Data (JSON):
 ${JSON.stringify(snapshot)}`,
@@ -244,6 +302,43 @@ Question: ${question}`,
         .trim()
       if (!text) throw new Error('AI_REFUSED')
       return text.slice(0, 8000)
+    },
+    async tanks(context) {
+      const response = await client.messages.parse(
+        {
+          model: SUMMARY_MODEL,
+          max_tokens: 8000,
+          system: CONTEXT,
+          output_config: { effort: 'low', format: zodOutputFormat(TankSchema) },
+          messages: [
+            {
+              role: 'user',
+              content: `Check all fuel tanks of this station and write a report for its staff, every text in
+Uzbek (uz) and the same in Russian (ru).
+The data already holds the automatic checks of every tank ("checks": ok, warn, critical, unknown). Do not just
+repeat them: look at the tanks together — level, pressure against temperature, water, how fast the fuel is used
+and how long it lasts, the daily balance of the last 7 days (does fuel go missing again and again?), deliveries
+against the supplier's documents, refills waiting for confirmation, the sensors themselves.
+title: one line — the most important thing now.
+summary: 2–3 sentences about the overall condition.
+findings: at most 6, the most serious first; title — the tank or topic, text — 1–2 short sentences with the
+numbers and the likely cause. Put healthy tanks together into one "ok" finding.
+actions: at most 4 concrete steps, the most urgent first; empty if nothing has to be done.
+If the data suggests a possible gas or petrol leak, the first action is safety: stop dispensing from that tank,
+keep people and fire away, call a specialist.
+
+Data (JSON):
+${JSON.stringify(context)}`,
+            },
+          ],
+        },
+        // Odam kutib turadi va funksiya 60 soniyada toʻxtaydi — qayta urinish sigʻmaydi
+        { maxRetries: 0 },
+      )
+      if (response.stop_reason === 'refusal' || !response.parsed_output) {
+        throw new Error('AI_REFUSED')
+      }
+      return response.parsed_output
     },
   }
 }
@@ -293,8 +388,8 @@ export async function fetchWeather(
 
 // ─── Asosiy ish ─────────────────────────────────────────────────────────────
 
-type Task = 'tick' | 'analyze' | 'weather' | 'ask'
-const TASKS: readonly Task[] = ['tick', 'analyze', 'weather', 'ask']
+type Task = 'tick' | 'analyze' | 'weather' | 'ask' | 'tanks'
+const TASKS: readonly Task[] = ['tick', 'analyze', 'weather', 'ask', 'tanks']
 /** Bir martada nechta shoxobchaga xulosa yoziladi (qolganlari keyingi safar) */
 const MAX_SUMMARIES = 5
 
@@ -318,7 +413,7 @@ export async function handleAi(request: Request, env: Env, deps: AiDeps): Promis
   } else {
     return fail('UNAUTHORIZED')
   }
-  // Baza faqat "tick" ni chaqiradi; odam — "analyze", "weather" yoki "ask"
+  // Baza faqat "tick" ni chaqiradi; odam — "analyze", "weather", "ask" yoki "tanks"
   if ((secret && task !== 'tick' && task !== 'weather') || (userToken && task === 'tick')) {
     return fail('TASK_INVALID')
   }
@@ -346,6 +441,8 @@ export async function handleAi(request: Request, env: Env, deps: AiDeps): Promis
     if (!upstream.ok) {
       if (/\bAI_ASK_LIMIT\b/.test(raw)) throw new RpcError('ASK_LIMIT')
       if (/\bAI_QUESTION_INVALID\b/.test(raw)) throw new RpcError('QUESTION_INVALID')
+      if (/\bAI_TANK_LIMIT\b/.test(raw)) throw new RpcError('AI_TANK_LIMIT')
+      if (/\bTANKS_EMPTY\b/.test(raw)) throw new RpcError('TANKS_EMPTY')
       if (
         /\b(FORBIDDEN|BRANCH_FORBIDDEN)\b/.test(raw) ||
         upstream.status === 401 ||
@@ -360,6 +457,7 @@ export async function handleAi(request: Request, env: Env, deps: AiDeps): Promis
 
   // AI'ga savol — havo va tekshiruvlarsiz, darhol javob
   if (task === 'ask') return ask(request, rpc, deps.writer)
+  if (task === 'tanks') return checkTanks(rpc, deps.writer)
 
   const result: Record<string, unknown> = {
     ok: true,
@@ -501,6 +599,66 @@ async function ask(request: Request, rpc: Rpc, writer: AiWriter | null): Promise
   }
 }
 
+const clip = (text: string, max: number) => text.trim().slice(0, max)
+const WORST: readonly TankStatus[] = ['critical', 'warn', 'ok']
+
+/**
+ * Claude javobidan bazaga yoziladigan hisobot. Umumiy holat — eng jiddiy topilmaniki.
+ * Uzunliklar cheklanadi: baza 40 000 baytdan katta hisobotni qabul qilmaydi.
+ */
+export function tankReport(answer: TankAnswer): TankReport {
+  const findings = answer.findings.slice(0, 8)
+  const actions = answer.actions.slice(0, 6)
+  const text = (lang: AskLang): TankReportText => ({
+    title: clip(answer.title[lang], 200),
+    summary: clip(answer.summary[lang], 1200),
+    findings: findings.map((item) => ({
+      status: item.status,
+      title: clip(item.title[lang], 160),
+      text: clip(item.text[lang], 800),
+    })),
+    actions: actions.map((item) => clip(item[lang], 300)).filter((item) => item !== ''),
+  })
+  return {
+    status: WORST.find((status) => findings.some((item) => item.status === status)) ?? 'ok',
+    uz: text('uz'),
+    ru: text('ru'),
+  }
+}
+
+/** Rezervuarlar tekshiruvi: holat bazadan (tekshiruvlar shu yerda yangilanadi), hisobot Claude'dan */
+async function checkTanks(rpc: Rpc, writer: AiWriter | null): Promise<Response> {
+  if (!writer) return fail('AI_NOT_CONFIGURED')
+  let context: unknown
+  try {
+    context = await rpc('tank_ai_context', {})
+  } catch (error) {
+    return fail(error instanceof RpcError ? error.code : 'UPSTREAM')
+  }
+  let report: TankReport
+  try {
+    report = tankReport(await writer.tanks(context))
+  } catch (error) {
+    const code = describe(error)
+    return json(502, { ok: false, error: isBusy(error) ? 'AI_BUSY' : code })
+  }
+  try {
+    const id = await rpc<string>('tank_ai_save', { p_content: report, p_model: writer.model })
+    return json(200, { ok: true, task: 'tanks', id, status: report.status, ai: writer.model })
+  } catch (error) {
+    return fail(error instanceof RpcError ? error.code : 'UPSTREAM')
+  }
+}
+
+/** Claude band yoki ulgurmadi — birozdan keyin qayta bosish kifoya */
+function isBusy(error: unknown): boolean {
+  return (
+    error instanceof Anthropic.RateLimitError ||
+    error instanceof Anthropic.APIConnectionTimeoutError ||
+    (error instanceof Anthropic.APIError && error.status === 529)
+  )
+}
+
 /** Xatoni sahifa tushunadigan qisqa kodga aylantiradi (kalit va matnlar chiqmaydi) */
 function describe(error: unknown): string {
   if (error instanceof RpcError) return error.code
@@ -516,7 +674,7 @@ const env = (): Env => (typeof process === 'undefined' ? {} : process.env)
 export function GET(): Response {
   return json(200, {
     ok: true,
-    endpoint: 'POST /api/ai?task=tick | analyze | weather | ask',
+    endpoint: 'POST /api/ai?task=tick | analyze | weather | ask | tanks',
     auth: 'X-AI-Secret (the database scheduler) or Authorization: Bearer <signed-in user token>',
   })
 }

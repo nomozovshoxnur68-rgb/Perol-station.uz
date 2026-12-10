@@ -784,6 +784,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     let summaries = 0
     const writer = {
       model: 'claude-opus-5-5',
+      tanks: async () => {
+        throw new Error('not used')
+      },
       explain: async (list: { id: string }[]) => {
         explained.push(...list.map((item) => item.id))
         return list.map((item) => ({ id: item.id, uz: 'Tushuntirish', ru: 'Объяснение' }))
@@ -837,6 +840,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     let summaries = 0
     const writer = {
       model: 'claude-opus-5-5',
+      tanks: async () => {
+        throw new Error('not used')
+      },
       explain: async () => [],
       summarize: async () => {
         summaries += 1
@@ -886,6 +892,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     const seen: { question: string; lang: string; context: { branch?: string } }[] = []
     const writer = {
       model: 'claude-opus-5-5',
+      tanks: async () => {
+        throw new Error('not used')
+      },
       explain: async () => [],
       summarize: async () => {
         throw new Error('not used')

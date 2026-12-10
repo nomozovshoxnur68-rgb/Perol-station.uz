@@ -7,6 +7,7 @@ import type {
   KassaDay,
   KassaFuel,
   Pump,
+  PumpMeter,
   TerminalDayRow,
   TerminalKind,
   TerminalPayment,
@@ -33,7 +34,7 @@ const FUELS: Omit<KassaFuel, 'quantity' | 'amount' | 'entries'>[] = [
     name: { uz: 'Metan', ru: 'Метан' },
     kind: 'methane',
     unit: 'm3',
-    colorSlot: 1,
+    colorSlot: 3, // ranglar reports/demo-data.ts dagi bilan bir xil
     price: 4500,
     isActive: true,
   },
@@ -42,7 +43,7 @@ const FUELS: Omit<KassaFuel, 'quantity' | 'amount' | 'entries'>[] = [
     name: { uz: 'Propan', ru: 'Пропан' },
     kind: 'propane',
     unit: 'l',
-    colorSlot: 2,
+    colorSlot: 1,
     price: 6500,
     isActive: true,
   },
@@ -51,7 +52,7 @@ const FUELS: Omit<KassaFuel, 'quantity' | 'amount' | 'entries'>[] = [
     name: { uz: 'AI-92', ru: 'АИ-92' },
     kind: 'petrol',
     unit: 'l',
-    colorSlot: 3,
+    colorSlot: 2,
     price: 12500,
     isActive: true,
   },
@@ -340,6 +341,20 @@ export function demoCorrections(now: Date): Correction[] {
       reason: 'Ikki marta kiritilgan',
       oldAmount: 150_000,
       newAmount: null,
+    },
+  ]
+}
+
+/** Birinchi kolonka qurilmaga ulangan: hisoblagichi bugungi oxirgi yozuvdan 214.6 oldinda */
+export function demoPumpMeters(now: Date): PumpMeter[] {
+  const pump = demoKassaDay(toDateKey(now), now).pumps[0]
+  return [
+    {
+      pumpId: pump.id,
+      meter: Math.round((pump.lastMeter + 214.6) * 10) / 10,
+      meterAt: new Date(now.getTime() - 3 * 60_000).toISOString(),
+      volume: 214.6,
+      volumeAt: new Date(now.getTime() - 3 * 60_000).toISOString(),
     },
   ]
 }

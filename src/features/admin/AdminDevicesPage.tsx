@@ -9,12 +9,13 @@ import { useCurrentProfile } from '@/features/auth/useAuth'
 import { PumpDevicesPanel } from '@/features/kolonka/KolonkalarPage'
 import { ConnectTab } from '@/features/panels/terminal/TerminalAuto'
 import '@/features/panels/panels.css'
+import { TankDevicesPanel } from '@/features/rezervuar/TankDevicesPanel'
 import { Tabs } from './kit'
 
-type DeviceTab = 'pumps' | 'cameras' | 'terminals'
+type DeviceTab = 'pumps' | 'tanks' | 'cameras' | 'terminals'
 
 /**
- * Admin → Qurilmalar: shoxobchadagi kolonkalar, kameralar va to'lov terminallarini ulash.
+ * Admin → Qurilmalar: shoxobchadagi kolonkalar, rezervuar sensorlari, kameralar va to'lov terminallarini ulash.
  * Har bir shoxobchaning qurilmalari alohida — yuqoridagi shoxobcha tugmasidan tanlanadi.
  * Natijalar (bosim, quyilgan, raqamlar, to'lovlar) saytning o'zida ko'rinadi.
  */
@@ -26,6 +27,7 @@ export function AdminDevicesPage() {
   const isAdmin = profile.role === 'admin'
   const allowed: DeviceTab[] = [
     ...(can(profile, 'kolonka', 'view') ? (['pumps'] as const) : []),
+    ...(can(profile, 'fuel', 'view') ? (['tanks'] as const) : []),
     ...(can(profile, 'cameras', 'view') ? (['cameras'] as const) : []),
     ...(isAdmin || can(profile, 'terminal', 'edit') ? (['terminals'] as const) : []),
   ]
@@ -79,6 +81,8 @@ export function AdminDevicesPage() {
           <div style={{ marginTop: 14 }}>
             {tab === 'pumps' ? (
               <PumpDevicesPanel />
+            ) : tab === 'tanks' ? (
+              <TankDevicesPanel />
             ) : tab === 'cameras' ? (
               <CameraDevicesPanel />
             ) : (

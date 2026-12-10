@@ -8,10 +8,10 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
-import { Suspense, useEffect, useState, type CSSProperties } from 'react'
+import { Fragment, Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { ADMIN_PATH, getNavItem, PANEL_KEYS, type PanelKey } from '@/app/navigation'
+import { ADMIN_PATH, getNavItem, PANEL_GROUPS, PANEL_KEYS, type PanelKey } from '@/app/navigation'
 import '@/features/admin/admin.css'
 import { ThemeSeg } from '@/features/admin/AdminLayout'
 import { Skel, ToastProvider } from '@/features/admin/kit'
@@ -49,19 +49,27 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
         </div>
       </Link>
       <nav className="adm-nav">
-        <div className="nav-label">{t('panels.groups.work')}</div>
-        {panels.map((key) => {
-          const item = getNavItem(key)
+        {PANEL_GROUPS.map((group) => {
+          const items = group.items.filter((key) => panels.includes(key))
+          if (items.length === 0) return null
           return (
-            <NavLink
-              key={key}
-              to={item.path}
-              onClick={onNavigate}
-              className={({ isActive }) => cn('nav-item', isActive && 'active')}
-            >
-              <item.icon aria-hidden="true" />
-              <span className="fill">{t(`nav.${key}`)}</span>
-            </NavLink>
+            <Fragment key={group.key}>
+              <div className="nav-label">{t(`panels.groups.${group.key}`)}</div>
+              {items.map((key) => {
+                const item = getNavItem(key)
+                return (
+                  <NavLink
+                    key={key}
+                    to={item.path}
+                    onClick={onNavigate}
+                    className={({ isActive }) => cn('nav-item', isActive && 'active')}
+                  >
+                    <item.icon aria-hidden="true" />
+                    <span className="fill">{t(`nav.${key}`)}</span>
+                  </NavLink>
+                )
+              })}
+            </Fragment>
           )
         })}
         <div className="nav-label">{t('panels.groups.other')}</div>

@@ -9,6 +9,7 @@ import {
   Save,
   Trash2,
   TriangleAlert,
+  Wand2,
 } from 'lucide-react'
 import { useId, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +19,8 @@ import { Skel } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { can, canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
+import { useTimeAgo } from '@/features/customer/hooks'
+import { TankStrip } from '@/features/rezervuar/TankStrip'
 import { useLanguage } from '@/i18n/useLanguage'
 import { addDays, dateFromKey, formatLongDate, formatTime, toDateKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
@@ -25,8 +28,8 @@ import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { decimalToInput, parseDecimal, roundTo, validateDecimal } from '@/lib/validation'
 import { KindBadge, Money, ReasonModal } from './components/shared'
-import { useCorrectSale, useDeleteSale, useKassaDay, useRecordSale } from './queries'
-import type { KassaDay, KassaEntry, KassaFuel, KassaPump } from './types'
+import { useCorrectSale, useDeleteSale, useKassaDay, usePumpMeters, useRecordSale } from './queries'
+import type { KassaDay, KassaEntry, KassaFuel, KassaPump, PumpMeter } from './types'
 
 /** Miqdor × narx (serverdagi hisob bilan bir xil yaxlitlash) */
 function amountOf(quantity: number, price: number): number {
@@ -37,12 +40,15 @@ function amountOf(quantity: number, price: number): number {
 function EntryRow({
   fuel,
   pump,
+  device,
   day,
   manager,
   disabled,
 }: {
   fuel: KassaFuel
   pump: KassaPump | null
+  /** Kolonka qurilmasi yuborgan qiymatlar (bo'lsa) — kassir bitta bosishda oladi */
+  device?: PumpMeter
   day: string | null
   manager: boolean
   disabled: boolean
@@ -70,6 +76,11 @@ function EntryRow({
   const meterError = meter && quantity !== null && quantity <= 0 ? 'meterNotIncreased' : null
   const error = valueError ?? meterError ?? priceError
   const amount = quantity !== null && quantity > 0 ? amountOf(quantity, usedPrice) : null
+  const ago = useTimeAgo()
+  // Qurilma ma'lumoti faqat yangi bo'lsa taklif qilinadi: hisoblagich oldingisidan katta yoki yangi hajm bor
+  const offered = !pump || !device ? null : meter ? device.meter : device.volume
+  const offer = offered !== null && pump && offered > (meter ? pump.lastMeter : 0) ? offered : null
+  const offerAt = meter ? device?.meterAt : device?.volumeAt
 
   function save() {
     setShown(true)
@@ -171,6 +182,20 @@ function EntryRow({
           {t('common.save')}
         </button>
       </div>
+      {offer !== null ? (
+        <button
+          type="button"
+          className="btn btn-sm entry-auto"
+          disabled={disabled || record.isPending}
+          onClick={() => setValue(decimalToInput(offer, 3))}
+        >
+          <Wand2 aria-hidden="true" />
+          {t('panels.kassa.fromDevice', {
+            value: formatNumber(offer, 3),
+            ago: ago(offerAt ?? null),
+          })}
+        </button>
+      ) : null}
       <div className="entry-preview" aria-live="polite">
         {shown && error ? (
           <span className="err">
@@ -200,12 +225,14 @@ function EntryRow({
 function FuelCard({
   fuel,
   pumps,
+  meters,
   day,
   manager,
   canCreate,
 }: {
   fuel: KassaFuel
   pumps: KassaPump[]
+  meters: readonly PumpMeter[]
   day: string | null
   manager: boolean
   canCreate: boolean
@@ -249,6 +276,7 @@ function FuelCard({
               key={pump.id}
               fuel={fuel}
               pump={pump}
+              device={meters.find((item) => item.pumpId === pump.id)}
               day={day}
               manager={manager}
               disabled={noPrice}
@@ -259,6 +287,7 @@ function FuelCard({
               key={pump.id}
               fuel={fuel}
               pump={pump}
+              device={meters.find((item) => item.pumpId === pump.id)}
               day={day}
               manager={manager}
               disabled={noPrice}
@@ -632,6 +661,8 @@ export function KassaPage() {
   const [day, setDay] = useState(todayKey)
   const isPast = day < todayKey
   const query = useKassaDay(day === todayKey ? null : day)
+  // Qurilma ko'rsatkichi — hozirgi holat, o'tgan kunga yozib bo'lmaydi
+  const meters = usePumpMeters(canCreate && !isPast)
   const data = query.data
 
   const stats = data
@@ -732,6 +763,8 @@ export function KassaPage() {
             ))}
           </div>
 
+          {isPast ? null : <TankStrip />}
+
           <div className="kassa-layout">
             <div className="kassa-fuels">
               <div className="section-head">
@@ -749,6 +782,7 @@ export function KassaPage() {
                       key={fuel.id}
                       fuel={fuel}
                       pumps={data.pumps.filter((pump) => pump.fuelId === fuel.id)}
+                      meters={isPast ? [] : (meters.data ?? [])}
                       day={isPast ? day : null}
                       manager={manager}
                       canCreate={canCreate && fuel.isActive}

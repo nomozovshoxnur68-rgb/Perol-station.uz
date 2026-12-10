@@ -9,14 +9,18 @@ import {
   CircleGauge,
   Cctv,
   ChartColumn,
+  Container,
   CreditCard,
   Crown,
+  Droplets,
   FileSpreadsheet,
   Fuel,
   LayoutDashboard,
   Receipt,
   Settings,
+  ShoppingCart,
   Sparkles,
+  Truck,
   Users,
   Wallet,
   type LucideIcon,
@@ -38,6 +42,10 @@ export type NavKey =
   | 'rahbar'
   | 'kolonka'
   | 'ai'
+  | 'rezervuar'
+  | 'sotuv'
+  | 'qabul'
+  | 'yoqilgi'
   | 'settings'
 
 export interface NavItem {
@@ -67,12 +75,33 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'kolonka', path: '/kolonkalar', icon: CircleGauge, stage: 12 },
   // AI nazorat — ogohlantirishlar, foyda, bosim, ob-havo, kamera tashriflari (ega va admin)
   { key: 'ai', path: '/ai', icon: Sparkles, stage: 13 },
+  // Savdo va yoqilg'i — kassir, ega va boshqa xodimlar uchun (tugmalar ruxsatga qarab)
+  { key: 'rezervuar', path: '/rezervuar', icon: Container, stage: 14 },
+  { key: 'sotuv', path: '/sotuvlar', icon: ShoppingCart, stage: 14 },
+  { key: 'qabul', path: '/yoqilgi-qabuli', icon: Truck, stage: 14 },
+  { key: 'yoqilgi', path: '/yoqilgi-turlari', icon: Droplets, stage: 14 },
   { key: 'settings', path: '/settings', icon: Settings, stage: 3 },
 ]
 
 /** Alohida panel ko'rinishida ochiladigan bo'limlar (asosiy sayt menyusidan havola) */
-export const PANEL_KEYS = ['kassa', 'terminal', 'rahbar', 'kolonka', 'ai'] as const
+export const PANEL_KEYS = [
+  'kassa',
+  'terminal',
+  'rahbar',
+  'kolonka',
+  'ai',
+  'rezervuar',
+  'sotuv',
+  'qabul',
+  'yoqilgi',
+] as const
 export type PanelKey = (typeof PANEL_KEYS)[number]
+
+/** Panel ichidagi chap menyu guruhlari */
+export const PANEL_GROUPS: readonly { key: 'work' | 'fuel'; items: readonly PanelKey[] }[] = [
+  { key: 'work', items: ['kassa', 'terminal', 'rahbar', 'kolonka', 'ai'] },
+  { key: 'fuel', items: ['rezervuar', 'sotuv', 'qabul', 'yoqilgi'] },
+]
 
 export function isPanelKey(key: NavKey): key is PanelKey {
   return (PANEL_KEYS as readonly string[]).includes(key)
@@ -83,7 +112,8 @@ export type NavGroupKey = 'main' | 'panels' | 'sales' | 'finance' | 'team' | 'to
 /** Menyu guruhlari (admin paneldagidek): chap menyu va telefondagi "Menyu" oynasi shu tartibda */
 export const NAV_GROUPS: readonly { key: NavGroupKey; items: readonly NavKey[] }[] = [
   { key: 'main', items: ['dashboard', 'reports'] },
-  { key: 'panels', items: ['kassa', 'terminal', 'rahbar', 'kolonka', 'ai'] },
+  // Sotuv, qabul va yoqilg'i turlari sayt menyusida ham bor (Mashinalar, Yoqilg'i) — takrorlanmaydi
+  { key: 'panels', items: ['kassa', 'terminal', 'rahbar', 'kolonka', 'rezervuar', 'ai'] },
   { key: 'sales', items: ['vehicles', 'fuel', 'cameras'] },
   { key: 'finance', items: ['finance', 'cash'] },
   { key: 'team', items: ['employees', 'shifts'] },

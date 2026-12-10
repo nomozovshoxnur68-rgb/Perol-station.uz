@@ -211,6 +211,15 @@ export interface Pump {
   isActive: boolean
 }
 
+/** Kolonka qurilmasidan kelgan oxirgi hisoblagich va oxirgi kiritishdan beri quyilgan hajm */
+export interface PumpMeter {
+  pumpId: string
+  meter: number | null
+  meterAt: string | null
+  volume: number | null
+  volumeAt: string | null
+}
+
 export interface PumpInput {
   name: string
   fuelId: string
