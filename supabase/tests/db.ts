@@ -56,6 +56,7 @@ const SUPABASE_STUBS = `
  */
 export async function createTestDatabase(
   include: (file: string) => boolean = () => true,
+  prepare: (sql: string) => string = (sql) => sql,
 ): Promise<PGlite> {
   const db = new PGlite()
   await db.exec(SUPABASE_STUBS)
@@ -63,7 +64,7 @@ export async function createTestDatabase(
     .filter((name) => name.endsWith('.sql') && include(name))
     .sort()
   for (const file of files) {
-    await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))
+    await db.exec(prepare(readFileSync(join(MIGRATIONS_DIR, file), 'utf8')))
   }
   return db
 }

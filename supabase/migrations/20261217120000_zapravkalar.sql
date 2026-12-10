@@ -864,7 +864,8 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_def text := pg_get_functiondef(p_signature::regprocedure);
+  -- Windows'dan joylangan funksiyalarda satr oxiri CRLF bo'ladi — chr(13) olib tashlanadi
+  v_def text := replace(pg_get_functiondef(p_signature::regprocedure), chr(13), '');
 begin
   if position(p_new in v_def) > 0 then
     return;
