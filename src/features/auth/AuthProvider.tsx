@@ -127,6 +127,10 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
       const mfa = mfaQuery.data
       if (mfa === undefined) return mfaQuery.isError ? { status: 'error' } : { status: 'loading' }
       if (mfa.kind !== 'ok') return { status: 'mfa-required', profile, mfa }
+    } else if (profile.station === null) {
+      return { status: 'no-station', profile }
+    } else if (profile.station?.needsTaxId && !profile.stationEntered) {
+      return { status: 'station-required', profile, station: profile.station }
     }
     return { status: 'signed-in', profile }
   }, [
@@ -149,9 +153,9 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
   const value = useMemo<AuthContextValue>(
     () => ({
       state,
-      async signIn(email, password, branchId) {
+      async signIn(email, password, taxId) {
         if (!gateway) return 'unknown'
-        const error = await gateway.signIn(email, password, branchId)
+        const error = await gateway.signIn(email, password, taxId)
         if (!error) {
           // Kirishlar tarixiga (kutmaymiz — kirish sekinlashmasin)
           void gateway.recordEvent('login')
@@ -169,9 +173,11 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
         if (!gateway) return 'unknown'
         return gateway.signInWithGoogle()
       },
-      async loginBranches() {
-        if (!gateway) return []
-        return gateway.loginBranches()
+      async enterStation(taxId) {
+        if (!gateway) return 'unknown'
+        const error = await gateway.enterStation(taxId)
+        if (!error) await refetchProfile()
+        return error
       },
       async switchBranch(branchId) {
         if (!gateway) return

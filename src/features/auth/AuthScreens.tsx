@@ -1,10 +1,12 @@
 import {
+  Building2,
   CircleUserRound,
   LoaderCircle,
   LogOut,
   RefreshCw,
   ShieldAlert,
   WifiOff,
+  type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { LogoMark } from '@/components/brand/Logo'
@@ -28,18 +30,27 @@ export function SplashScreen() {
   )
 }
 
-type ProblemKind = 'inactive' | 'no-profile' | 'error'
+type ProblemKind = 'inactive' | 'no-station' | 'no-profile' | 'error'
+
+const PROBLEM_ICONS: Record<ProblemKind, LucideIcon> = {
+  inactive: ShieldAlert,
+  'no-station': Building2,
+  'no-profile': CircleUserRound,
+  error: WifiOff,
+}
 
 /**
- * Akkaunt bilan muammo: admin hali yoqmagan, profil topilmadi yoki yuklab bo'lmadi.
+ * Akkaunt bilan muammo: admin hali yoqmagan yoki zapravkaga biriktirmagan, profil topilmadi
+ * yoki yuklab bo'lmadi.
  * Foydalanuvchi bu yerdan chiqib keta oladi yoki qayta urinadi.
  */
 export function AccountProblemScreen({ kind }: { kind: ProblemKind }) {
   const { t } = useTranslation()
   const { state, refreshProfile } = useAuth()
   const { signOut, pending, error } = useSignOut()
-  const email = state.status === 'inactive' ? state.profile.email : null
-  const Icon = kind === 'error' ? WifiOff : kind === 'inactive' ? ShieldAlert : CircleUserRound
+  const email =
+    state.status === 'inactive' || state.status === 'no-station' ? state.profile.email : null
+  const Icon = PROBLEM_ICONS[kind]
 
   return (
     <div className="flex min-h-dvh flex-col">

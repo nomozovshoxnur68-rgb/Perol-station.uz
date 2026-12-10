@@ -97,56 +97,137 @@ describe('kirish (login)', () => {
   })
 })
 
-describe('shoxobchalar', () => {
+describe('zapravkalar va shoxobchalar', () => {
+  const STIR_A = '301111111'
+  const STIR_B = '302222222'
+  const stations = [
+    { id: 's-a', name: 'Alfa Gaz', taxId: STIR_A },
+    { id: 's-b', name: 'Beta Metan', taxId: STIR_B },
+  ]
+  const branch = (
+    id: string,
+    name: string,
+    station: (typeof stations)[number],
+    isMain: boolean,
+  ) => ({
+    id,
+    nameUz: name,
+    nameRu: name,
+    isMain,
+    stationId: station.id,
+    stationName: station.name,
+  })
   const branches = [
-    { id: 'b-1', nameUz: 'Chilonzor', nameRu: 'Чиланзар', isMain: true },
-    { id: 'b-2', nameUz: 'Sergeli', nameRu: 'Сергели', isMain: false },
+    branch('a-1', 'Chilonzor', stations[0], true),
+    branch('a-2', 'Sergeli', stations[0], false),
+    branch('b-1', 'Beta Metan', stations[1], true),
   ]
 
-  it('kassir faqat oʻz shoxobchasiga kiradi; tanlangani yuqorida koʻrinadi', async () => {
+  /** 1-bosqichdan o'tib, STIR va parolni yozadi (STIR null — maydonga tegilmaydi) */
+  async function signIn(email: string, taxId: string | null) {
     const user = userEvent.setup()
-    const cashier = testProfile('cashier')
-    const gateway = createMemoryGateway({
-      profiles: [cashier],
-      passwords: { [cashier.email ?? '']: TEST_PASSWORD },
-      branches,
-      branchAccess: { [cashier.id]: ['b-2'] },
-    })
-    renderApp('/', { user: null, gateway })
     await screen.findByRole('heading', { name: 'Tizimga kirish' })
-    await user.type(screen.getByLabelText('Email'), 'cashier@example.com')
+    await user.type(screen.getByLabelText('Email'), email)
     await user.click(screen.getByRole('button', { name: 'Davom etish' }))
-
-    // Asosiy shoxobcha tanlanib turadi — kassir unga biriktirilmagan
-    const select = await screen.findByLabelText('Shoxobcha')
-    expect(select).toHaveProperty('value', 'b-1')
+    if (taxId !== null) await user.type(screen.getByLabelText('Zapravka STIRi'), taxId)
     await user.type(screen.getByLabelText('Parol'), TEST_PASSWORD)
     await user.click(screen.getByRole('button', { name: 'Kirish' }))
-    expect(await screen.findByText(/Siz bu shoxobchaga biriktirilmagansiz/)).toBeTruthy()
+    return user
+  }
 
-    // Parol saqlanib qoladi — faqat shoxobchani almashtirish kifoya
-    await user.selectOptions(select, 'b-2')
+  function staffGateway(stationOf: Record<string, string> = { 'user-cashier': 's-b' }) {
+    const cashier = testProfile('cashier')
+    return createMemoryGateway({
+      profiles: [cashier],
+      passwords: { [cashier.email ?? '']: TEST_PASSWORD },
+      stations,
+      stationOf,
+      branches,
+    })
+  }
+
+  it('kassir boshqa zapravkaning STIRi bilan kira olmaydi, oʻziniki bilan oʻz zapravkasiga kiradi', async () => {
+    renderApp('/', { user: null, gateway: staffGateway() })
+
+    // STIR to'liq emas — serverga yuborilmaydi
+    const user = await signIn('cashier@example.com', '30222')
+    expect(screen.getByText('STIR 9 ta raqamdan iborat boʻlishi kerak')).toBeTruthy()
+
+    const field = screen.getByLabelText('Zapravka STIRi')
+    await user.clear(field)
+    await user.type(field, STIR_A)
     await user.click(screen.getByRole('button', { name: 'Kirish' }))
-    // Ichkarida: yuqorida faqat o'z shoxobchasi (bitta — almashtirish tugmasisiz)
-    expect(await screen.findByTitle('Shoxobcha: Sergeli')).toBeTruthy()
-    // Keyingi safar shu shoxobcha o'zi tanlanadi
-    expect(localStorage.getItem('zapravka.lastBranch')).toBe('b-2')
-    // Ikki marta kirib, panelni yuklaydi — kompyuter band bo'lsa sekin
+    expect(await screen.findByText(/siz bu zapravkada ishlamaysiz/)).toBeTruthy()
+    expect(localStorage.getItem('zapravka.lastTaxId')).toBeNull()
+
+    // Parol saqlanib qoladi — faqat STIRni to'g'rilash kifoya
+    await user.clear(screen.getByLabelText('Zapravka STIRi'))
+    await user.type(screen.getByLabelText('Zapravka STIRi'), STIR_B)
+    await user.click(screen.getByRole('button', { name: 'Kirish' }))
+    // Yuqorida faqat o'z zapravkasining shoxobchasi (bitta — almashtirish tugmasisiz)
+    expect(await screen.findByTitle('Shoxobcha: Beta Metan')).toBeTruthy()
+    // Keyingi safar STIR o'zi yozilib turadi
+    expect(localStorage.getItem('zapravka.lastTaxId')).toBe(STIR_B)
+    // Bir necha marta kirib, panelni yuklaydi — kompyuter band bo'lsa sekin
   }, 180_000)
 
-  it('admin yuqoridagi tugmadan boshqa shoxobchaga oʻtadi', async () => {
+  it('STIRni boʻsh qoldirgan xodimdan u alohida ekranda soʻraladi', async () => {
+    renderApp('/', { user: null, gateway: staffGateway() })
+    const user = await signIn('cashier@example.com', null)
+
+    expect(await screen.findByRole('heading', { name: 'Zapravka STIRini kiriting' })).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    await user.type(screen.getByLabelText('Zapravka STIRi'), STIR_A)
+    await user.click(screen.getByRole('button', { name: 'Kirish' }))
+    expect(await screen.findByText(/siz bu zapravkada ishlamaysiz/)).toBeTruthy()
+
+    await user.clear(screen.getByLabelText('Zapravka STIRi'))
+    await user.type(screen.getByLabelText('Zapravka STIRi'), STIR_B)
+    await user.click(screen.getByRole('button', { name: 'Kirish' }))
+    expect(await screen.findByTitle('Shoxobcha: Beta Metan')).toBeTruthy()
+  }, 180_000)
+
+  it('zapravkaga biriktirilmagan xodim ichkariga kira olmaydi', async () => {
+    renderApp('/', { user: null, gateway: staffGateway({}) })
+    await signIn('cashier@example.com', STIR_A)
+    expect(
+      await screen.findByRole('heading', { name: 'Zapravkaga biriktirilmagansiz' }),
+    ).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
+  }, 180_000)
+
+  it('ega faqat oʻz zapravkasining shoxobchalari orasida almashadi', async () => {
     const user = userEvent.setup()
-    const admin = testProfile('owner')
+    const owner = testProfile('owner')
+    const gateway = createMemoryGateway({
+      profiles: [owner],
+      branches,
+      // STIRi hali kiritilmagan zapravka — STIR so'ralmaydi
+      stations: [{ ...stations[0], taxId: null }, stations[1]],
+      stationOf: { [owner.id]: 's-a' },
+      initialUserId: owner.id,
+    })
+    renderApp('/', { user: owner, gateway })
+    await user.click(await screen.findByRole('button', { name: /Shoxobcha: Chilonzor/ }))
+    expect(screen.queryByRole('button', { name: /Beta Metan/ })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Sergeli' }))
+    expect(await screen.findByRole('button', { name: /Shoxobcha: Sergeli/ })).toBeTruthy()
+  }, 180_000)
+
+  it('admin hamma zapravkani guruhlangan holda koʻradi va boshqasiga oʻtadi', async () => {
+    const user = userEvent.setup()
+    const admin = testProfile('admin')
     const gateway = createMemoryGateway({
       profiles: [admin],
+      stations,
       branches,
       initialUserId: admin.id,
     })
     renderApp('/', { user: admin, gateway })
-    const chip = await screen.findByRole('button', { name: /Shoxobcha: Chilonzor/ })
-    await user.click(chip)
-    await user.click(await screen.findByRole('button', { name: 'Sergeli' }))
-    expect(await screen.findByRole('button', { name: /Shoxobcha: Sergeli/ })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: /Shoxobcha: Alfa Gaz · Chilonzor/ }))
+    const beta = await screen.findByRole('list', { name: 'Beta Metan' })
+    await user.click(within(beta).getByRole('button'))
+    expect(await screen.findByRole('button', { name: /Shoxobcha: Beta Metan/ })).toBeTruthy()
   }, 180_000)
 })
 

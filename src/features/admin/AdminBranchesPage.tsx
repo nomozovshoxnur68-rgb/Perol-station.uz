@@ -20,7 +20,7 @@ import {
   useDeleteBranch,
   useDeleteBranchFuel,
   useBranches,
-  useInsertBranchFuels,
+  useImportBranchFuels,
   useQuickUpdateFuel,
   useSaveBranch,
   useSaveBranchFuel,
@@ -36,7 +36,6 @@ import {
   type Weekday,
 } from '@/features/customer/types'
 import type { FuelKind } from '@/features/dashboard/types'
-import { fetchFuelCategories } from '@/features/fuel/api'
 import { useLanguage } from '@/i18n/useLanguage'
 import { isDemoMode } from '@/lib/demo'
 import { toAppError } from '@/lib/errors'
@@ -49,10 +48,14 @@ import {
   validatePhone,
   validateRequired,
 } from '@/lib/validation'
+import { useCurrentBranch } from '@/components/layout/branch'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { BranchStaffSection } from './BranchStaffBoxes'
 import { ConfirmModal, Modal, Seg, Switch } from './kit'
+import { StationModal, StationSection, type StationAction } from './StationBoxes'
+import { useDeleteStation, useStations, type Station } from './stations'
+import { CreateUserModal } from './UserAccessBoxes'
 import { useToast } from './toast'
 import '@/features/customer/customer.css'
 import '@/features/panels/panels.css'
@@ -74,10 +77,13 @@ function useDemo(): boolean {
 
 function BranchModal({
   branch,
+  stationId,
   onClose,
 }: {
   /** null — yangi filial */
   branch: Branch | null
+  /** Qaysi zapravkaning shoxobchasi */
+  stationId: string | null
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -162,6 +168,7 @@ function BranchModal({
     setShown(true)
     if (hasError) return
     const input: BranchInput = {
+      stationId,
       nameUz,
       nameRu,
       addressUz: addressUz || null,
@@ -798,7 +805,10 @@ function QuickFuelModal({ fuel, onClose }: { fuel: BranchFuel; onClose: () => vo
 /* ───────────── Filial kartasi ───────────── */
 
 type Dialog =
-  | { kind: 'branch'; branch: Branch | null }
+  | { kind: 'station'; station: Station | null }
+  | { kind: 'deleteStation'; station: Station }
+  | { kind: 'staff'; stationId: string }
+  | { kind: 'branch'; branch: Branch | null; stationId: string | null }
   | { kind: 'fuel'; branchId: string; fuel: BranchFuel | null }
   | { kind: 'quick'; fuel: BranchFuel }
   | { kind: 'deleteBranch'; branch: Branch }
@@ -824,9 +834,8 @@ function BranchCard({
   const toast = useToast()
   const text = useBranchText()
   const ago = useTimeAgo()
-  const demo = useDemo()
   const setStatus = useSetBranchStatus()
-  const insertFuels = useInsertBranchFuels()
+  const importFuels = useImportBranchFuels()
 
   async function changeMode(mode: BranchStatusMode) {
     try {
@@ -837,29 +846,13 @@ function BranchCard({
     }
   }
 
-  /** Asosiy "Yoqilg'i turlari"dagi (kassa ishlatadigan) nom va narxlarni shu filialga ko'chiradi */
-  async function importFuels() {
-    if (demo) return toast(t('errors.demo'), true)
+  /** Shu shoxobchaning "Yoqilg'i turlari"dagi (kassa ishlatadigan) nom va narxlarni ko'chiradi */
+  async function copyFuels() {
     try {
-      const categories = await fetchFuelCategories()
-      const existing = new Set(branch.fuels.map((fuel) => fuel.name.uz.trim().toLowerCase()))
-      const inputs: BranchFuelInput[] = categories
-        .filter((category) => category.isActive)
-        .filter((category) => !existing.has(category.name.uz.trim().toLowerCase()))
-        .map((category, index) => ({
-          branchId: branch.id,
-          kind: category.kind,
-          nameUz: category.name.uz,
-          nameRu: category.name.ru,
-          unit: category.unit,
-          price: category.price,
-          pressure: null,
-          isAvailable: true,
-          sortOrder: branch.fuels.length + index,
-        }))
-      if (inputs.length === 0) return toast(t('admin.branches.importNothing'))
-      await insertFuels.mutateAsync(inputs)
-      toast(t('admin.branches.imported', { n: inputs.length }))
+      const added = await importFuels.mutateAsync(branch.id)
+      toast(
+        added > 0 ? t('admin.branches.imported', { n: added }) : t('admin.branches.importNothing'),
+      )
     } catch (error) {
       toast(t(`errors.${toAppError(error).code}`), true)
     }
@@ -906,7 +899,7 @@ function BranchCard({
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => open({ kind: 'branch', branch })}
+                onClick={() => open({ kind: 'branch', branch, stationId: branch.stationId })}
               >
                 <Pencil aria-hidden="true" />
                 {t('common.edit')}
@@ -932,7 +925,7 @@ function BranchCard({
             {branch.statusNote}
           </div>
         ) : null}
-        <BranchMeta branch={branch}>
+        <BranchMeta branch={branch} showStation={false}>
           {branch.latitude === null ? (
             <div className="muted">
               <MapPinned aria-hidden="true" />
@@ -942,7 +935,11 @@ function BranchCard({
         </BranchMeta>
       </div>
 
-      <BranchStaffSection branchId={branch.id} branchTitle={text.name(branch)} />
+      <BranchStaffSection
+        branchId={branch.id}
+        stationId={branch.stationId}
+        branchTitle={text.name(branch)}
+      />
 
       <div className="section-head" style={{ margin: '18px 0 10px' }}>
         <h3 className="section-title">{t('admin.branches.fuels')}</h3>
@@ -950,8 +947,8 @@ function BranchCard({
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => void importFuels()}
-            disabled={insertFuels.isPending}
+            onClick={() => void copyFuels()}
+            disabled={importFuels.isPending}
             title={t('admin.branches.importHint')}
           >
             <Download aria-hidden="true" />
@@ -993,7 +990,7 @@ function BranchCard({
                     </span>
                   </td>
                   <td className="right nowrap">
-                    <strong>{formatNumber(fuel.price)}</strong>{' '}
+                    <strong>{fuel.price > 0 ? formatNumber(fuel.price) : '—'}</strong>{' '}
                     <span className="muted sm">
                       {t('customer.perUnit', { unit: formatUnit(fuel.unit, language) })}
                     </span>
@@ -1064,18 +1061,24 @@ function BranchCard({
 /* ───────────── Sahifa ───────────── */
 
 /**
- * Admin → Filiallar va narxlar: yangi filial (manzil, xaritadagi joy, telefon),
- * ish vaqti, ochiq/yopiq holati, har bir yoqilg'ining narxi, bosimi va borligi.
- * Mijozlar buni /mijoz panelida ko'radi. O'zgartirish faqat admin uchun (bazada ham).
+ * Admin → Shoxobchalar.
+ * Yuqori bosqich — zapravka (alohida korxona: STIR, egasi, xodimlari; qo'shish faqat admin uchun).
+ * Uning ichida shoxobchalar: manzil, ish vaqti, ochiq/yopiq holati, har bir yoqilg'ining narxi,
+ * bosimi va borligi — mijozlar buni /mijoz panelida ko'radi.
+ * Admin hamma zapravkani, boshqa xodim faqat o'zinikini ko'radi (bazada ham shunday).
  */
 export function AdminBranchesPage() {
   const { t } = useTranslation()
   const toast = useToast()
   const demo = useDemo()
   const branches = useBranches()
+  const stations = useStations()
+  const removeStation = useDeleteStation()
   const removeBranch = useDeleteBranch()
   const removeFuel = useDeleteBranchFuel()
   const profile = useCurrentProfile()
+  const currentStation = useCurrentBranch()?.stationId
+  const isAdmin = profile.role === 'admin'
   const canCreate = can(profile, 'branches', 'create')
   const perms: BranchPerms = {
     edit: can(profile, 'branches', 'edit'),
@@ -1083,12 +1086,27 @@ export function AdminBranchesPage() {
   }
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const list = branches.data ?? []
+  const stationList = stations.data ?? []
   const close = () => setDialog(null)
+
+  function act(station: Station, action: StationAction) {
+    if (action === 'edit') setDialog({ kind: 'station', station })
+    else if (action === 'delete') setDialog({ kind: 'deleteStation', station })
+    else if (action === 'addStaff') setDialog({ kind: 'staff', stationId: station.id })
+    else setDialog({ kind: 'branch', branch: null, stationId: station.id })
+  }
+
+  const card = (branch: Branch) => (
+    <BranchCard key={branch.id} branch={branch} open={setDialog} perms={perms} />
+  )
 
   async function confirmDelete() {
     if (!dialog) return
     try {
-      if (dialog.kind === 'deleteBranch') {
+      if (dialog.kind === 'deleteStation') {
+        await removeStation.mutateAsync(dialog.station.id)
+        toast(t('admin.stations.deleted'))
+      } else if (dialog.kind === 'deleteBranch') {
         await removeBranch.mutateAsync(dialog.branch.id)
         toast(t('admin.branches.deleted'))
       } else if (dialog.kind === 'deleteFuel') {
@@ -1097,7 +1115,13 @@ export function AdminBranchesPage() {
       }
       close()
     } catch (error) {
-      toast(t(`errors.${toAppError(error).code}`), true)
+      const { code } = toAppError(error)
+      toast(
+        code === 'inUse' && dialog.kind === 'deleteStation'
+          ? t('admin.stations.inUse')
+          : t(`errors.${code}`),
+        true,
+      )
     }
   }
 
@@ -1119,14 +1143,14 @@ export function AdminBranchesPage() {
             <Eye aria-hidden="true" />
             {t('admin.branches.preview')}
           </Link>
-          {canCreate ? (
+          {isAdmin ? (
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => setDialog({ kind: 'branch', branch: null })}
+              onClick={() => setDialog({ kind: 'station', station: null })}
             >
               <Plus aria-hidden="true" />
-              {t('admin.branches.add')}
+              {t('admin.stations.add')}
             </button>
           ) : null}
         </div>
@@ -1136,50 +1160,78 @@ export function AdminBranchesPage() {
 
       {branches.isError ? (
         <div className="alert">{t(`errors.${toAppError(branches.error).code}`)}</div>
-      ) : branches.isPending ? (
+      ) : branches.isPending || stations.isPending ? (
         <div className="card skeleton" style={{ height: 320 }} />
-      ) : list.length === 0 ? (
+      ) : stations.isError ? (
+        // Baza hali yangilanmagan: zapravkalar yo'q, shoxobchalar avvalgidek ko'rinadi
+        <>
+          <div className="alert">{t(`errors.${toAppError(stations.error).code}`)}</div>
+          {list.map(card)}
+        </>
+      ) : stationList.length === 0 ? (
         <div className="card empty">
-          <p>{t('admin.branches.empty')}</p>
-          {canCreate ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setDialog({ kind: 'branch', branch: null })}
-            >
-              <Plus aria-hidden="true" />
-              {t('admin.branches.add')}
-            </button>
-          ) : null}
+          <p>{t('admin.stations.empty')}</p>
         </div>
       ) : (
-        list.map((branch) => (
-          <BranchCard key={branch.id} branch={branch} open={setDialog} perms={perms} />
-        ))
+        stationList.map((station) => {
+          const own = list.filter((branch) => branch.stationId === station.id)
+          return (
+            <StationSection
+              key={station.id}
+              station={station}
+              branches={own}
+              canAddBranch={canCreate}
+              defaultOpen={stationList.length === 1 || station.id === currentStation}
+              onAction={(action) => act(station, action)}
+            >
+              {own.length > 0 ? (
+                own.map(card)
+              ) : (
+                <div className="empty">{t('admin.branches.empty')}</div>
+              )}
+            </StationSection>
+          )
+        })
       )}
 
-      {dialog?.kind === 'branch' ? <BranchModal branch={dialog.branch} onClose={close} /> : null}
+      {dialog?.kind === 'station' ? (
+        <StationModal station={dialog.station} onClose={close} />
+      ) : null}
+      {dialog?.kind === 'staff' ? (
+        <CreateUserModal open stationId={dialog.stationId} onClose={close} onCreated={close} />
+      ) : null}
+      {dialog?.kind === 'branch' ? (
+        <BranchModal branch={dialog.branch} stationId={dialog.stationId} onClose={close} />
+      ) : null}
       {dialog?.kind === 'fuel' ? (
         <FuelModal branchId={dialog.branchId} fuel={dialog.fuel} onClose={close} />
       ) : null}
       {dialog?.kind === 'quick' ? <QuickFuelModal fuel={dialog.fuel} onClose={close} /> : null}
       <ConfirmModal
-        open={dialog?.kind === 'deleteBranch' || dialog?.kind === 'deleteFuel'}
+        open={
+          dialog?.kind === 'deleteStation' ||
+          dialog?.kind === 'deleteBranch' ||
+          dialog?.kind === 'deleteFuel'
+        }
         title={
-          dialog?.kind === 'deleteBranch'
-            ? t('admin.branches.deleteTitle', { name: dialog.branch.name.uz })
-            : dialog?.kind === 'deleteFuel'
-              ? t('admin.branches.fuelDeleteTitle', { name: dialog.fuel.name.uz })
-              : ''
+          dialog?.kind === 'deleteStation'
+            ? t('admin.stations.deleteTitle', { name: dialog.station.name })
+            : dialog?.kind === 'deleteBranch'
+              ? t('admin.branches.deleteTitle', { name: dialog.branch.name.uz })
+              : dialog?.kind === 'deleteFuel'
+                ? t('admin.branches.fuelDeleteTitle', { name: dialog.fuel.name.uz })
+                : ''
         }
         body={
-          dialog?.kind === 'deleteBranch'
-            ? t('admin.branches.deleteBody')
-            : t('admin.branches.fuelDeleteBody')
+          dialog?.kind === 'deleteStation'
+            ? t('admin.stations.deleteBody')
+            : dialog?.kind === 'deleteBranch'
+              ? t('admin.branches.deleteBody')
+              : t('admin.branches.fuelDeleteBody')
         }
         confirmLabel={t('common.delete')}
         danger
-        pending={removeBranch.isPending || removeFuel.isPending}
+        pending={removeStation.isPending || removeBranch.isPending || removeFuel.isPending}
         onConfirm={() => void confirmDelete()}
         onClose={close}
       />

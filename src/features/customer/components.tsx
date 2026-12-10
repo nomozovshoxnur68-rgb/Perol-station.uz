@@ -1,4 +1,4 @@
-import { CalendarOff, Clock3, Gauge, MapPin, Phone } from 'lucide-react'
+import { Building2, CalendarOff, Clock3, Gauge, MapPin, Phone } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '@/i18n/useLanguage'
@@ -73,13 +73,29 @@ export function HoursLine({ branch }: { branch: Branch }) {
   )
 }
 
-/** Manzil, ish vaqti, telefon */
-export function BranchMeta({ branch, children }: { branch: Branch; children?: ReactNode }) {
+/** Zapravka nomi, manzil, ish vaqti, telefon */
+export function BranchMeta({
+  branch,
+  showStation = true,
+  children,
+}: {
+  branch: Branch
+  /** Admin sahifasida zapravka nomi yuqorida turadi — takrorlanmaydi */
+  showStation?: boolean
+  children?: ReactNode
+}) {
   const { t } = useTranslation()
   const text = useBranchText()
   const address = text.address(branch)
+  const station = showStation ? text.station(branch) : null
   return (
     <div className="cu-meta">
+      {station ? (
+        <div>
+          <Building2 aria-hidden="true" />
+          <span>{station}</span>
+        </div>
+      ) : null}
       {address ? (
         <div>
           <MapPin aria-hidden="true" />
@@ -146,7 +162,8 @@ export function FuelList({ fuels, compact }: { fuels: BranchFuel[]; compact?: bo
               ) : null}
             </div>
             <div className="cu-price">
-              {formatNumber(fuel.price)}
+              {/* 0 — narxi hali kiritilmagan ("bepul" emas) */}
+              {fuel.price > 0 ? formatNumber(fuel.price) : '—'}
               <small>{t('customer.perUnit', { unit: formatUnit(fuel.unit, language) })}</small>
             </div>
             {!compact || fuel.pressure !== null ? (

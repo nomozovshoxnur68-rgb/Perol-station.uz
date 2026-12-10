@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isDemoMode } from '@/lib/demo'
+import { AppError } from '@/lib/errors'
 import {
   addMyPlate,
   customerToStaff,
@@ -9,7 +10,7 @@ import {
   fetchBranches,
   fetchCustomerStats,
   fetchMyPlates,
-  insertBranchFuels,
+  importBranchFuels,
   quickUpdateFuel,
   removePlate,
   saveBranch,
@@ -214,14 +215,14 @@ export function useDeleteBranchFuel() {
   })
 }
 
-export function useInsertBranchFuels() {
+export function useImportBranchFuels() {
   const demo = useDemo()
   const refresh = useRefresh()
   return useMutation({
-    mutationFn: (inputs: BranchFuelInput[]) =>
+    mutationFn: (branchId: string) =>
       import.meta.env.DEV && demo
-        ? demoModule().then((module) => module.demoInsertFuels(inputs))
-        : insertBranchFuels(inputs),
+        ? Promise.reject(new AppError('demo'))
+        : importBranchFuels(branchId),
     onSuccess: refresh,
   })
 }

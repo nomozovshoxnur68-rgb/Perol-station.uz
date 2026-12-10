@@ -1,6 +1,7 @@
 import { History } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useCurrentStationId } from '@/components/layout/branch'
 import { useLanguage } from '@/i18n/useLanguage'
 import { formatDateTime } from '@/lib/dates'
 import { isDemoMode } from '@/lib/demo'
@@ -77,7 +78,7 @@ export function AdminActivityPage() {
     pageSize: PAGE_SIZE,
   })
   const [opened, setOpened] = useState<AuditEntry | null>(null)
-  const query = useAuditLogs(filters)
+  const query = useAuditLogs({ ...filters, stationId: useCurrentStationId() })
   const users = useAdminUsers()
   const demo = import.meta.env.DEV && isDemoMode()
 

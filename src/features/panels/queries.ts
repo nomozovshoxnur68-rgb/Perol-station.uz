@@ -5,6 +5,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
+import { useCurrentBranch } from '@/components/layout/branch'
 import { fetchFuelCategories } from '@/features/fuel/api'
 import type { FuelCategory } from '@/features/fuel/types'
 import { AppError } from '@/lib/errors'
@@ -163,12 +164,14 @@ export function usePumps(enabled = true) {
 
 export function useCorrections(enabled = true) {
   const demo = useDemo()
+  const branch = useCurrentBranch()
+  const branchId = branch?.stationId ? branch.id : null
   return useQuery<Correction[]>({
-    queryKey: PANEL_KEYS.corrections(demo),
+    queryKey: [...PANEL_KEYS.corrections(demo), branchId],
     queryFn: () =>
       import.meta.env.DEV && demo
         ? demoModule().then((module) => module.demoCorrections(new Date()))
-        : fetchCorrections(),
+        : fetchCorrections(branchId),
     enabled,
   })
 }

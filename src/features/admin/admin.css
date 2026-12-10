@@ -2217,3 +2217,54 @@ textarea.field {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* ── zapravkalar (har biri o'z shoxobchalari bilan) ── */
+.st-station + .st-station {
+  margin-top: 22px;
+}
+.st-station > .card {
+  margin-bottom: 0;
+}
+.st-kv {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.st-kv .wide {
+  grid-column: 1 / -1;
+}
+.st-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.st-branches {
+  margin-top: 14px;
+  padding-left: 18px;
+  border-left: 2px solid var(--line);
+}
+.st-fuels {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.st-prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 900px) {
+  .st-kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .st-kv {
+    grid-template-columns: 1fr;
+  }
+  .st-branches {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

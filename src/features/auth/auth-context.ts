@@ -2,7 +2,6 @@ import { createContext } from 'react'
 import type { SupabaseConfigProblem } from '@/lib/supabase-config'
 import type {
   AuthSettings,
-  BranchRef,
   Customer,
   LoginEventKind,
   MfaGateway,
@@ -11,6 +10,7 @@ import type {
   SignInErrorCode,
   SignUpInput,
   SignUpResult,
+  StationRef,
 } from './types'
 
 /** Kirish holati */
@@ -23,15 +23,18 @@ export type AuthState =
   | { status: 'inactive'; profile: Profile } // admin hali yoqmagan yoki o'chirgan
   // admin: parol to'g'ri, endi 2FA kodi (yoki telefonni ulash) kerak
   | { status: 'mfa-required'; profile: Profile; mfa: Exclude<MfaStatus, { kind: 'ok' }> }
+  // xodim: parol to'g'ri, lekin zapravkasining STIRi hali kiritilmagan
+  | { status: 'station-required'; profile: Profile; station: StationRef }
+  | { status: 'no-station'; profile: Profile } // xodim hech qaysi zapravkaga biriktirilmagan
   | { status: 'no-profile' } // akkaunt bor, lekin profil ham, mijoz yozuvi ham topilmadi
   | { status: 'error' } // profilni yuklab bo'lmadi (masalan, internet yo'q)
 
 export interface AuthContextValue {
   state: AuthState
-  /** branchId — kirishda tanlangan shoxobcha (bo'lmasa — oxirgi tanlangani yoki birinchisi) */
-  signIn(email: string, password: string, branchId?: string | null): Promise<SignInErrorCode | null>
-  /** Kirish sahifasidagi shoxobchalar ro'yxati */
-  loginBranches(): Promise<BranchRef[]>
+  /** taxId — xodim ishlaydigan zapravkaning STIRi (mijoz va admin yozmasa ham bo'ladi) */
+  signIn(email: string, password: string, taxId?: string | null): Promise<SignInErrorCode | null>
+  /** STIRni keyin kiritish ("station-required" holatida) */
+  enterStation(taxId: string): Promise<SignInErrorCode | null>
   /** Boshqa shoxobchaga o'tish: keshdagi hamma ma'lumot tozalanib, yangisi yuklanadi */
   switchBranch(branchId: string): Promise<void>
   /** Saytda yangi (mijoz) akkaunt ochish */

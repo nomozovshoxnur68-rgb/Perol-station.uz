@@ -21,6 +21,7 @@ import {
   type AccessChange,
 } from './queries'
 import { useLookups } from './resources/lookups'
+import { useStations } from './stations'
 import type { AdminUser } from './types'
 import { CreateUserModal, UserAccountBox, UserPermissionsBox } from './UserAccessBoxes'
 import { UserBranchesBox } from './BranchStaffBoxes'
@@ -177,7 +178,7 @@ function UserDrawer({ user, onClose }: { user: AdminUser; onClose: () => void })
         <div className="hint">{t('admin.users.accessHint')}</div>
       </div>
 
-      <UserBranchesBox key={user.id} userId={user.id} role={user.role} />
+      <UserBranchesBox key={user.id} user={user} />
 
       <UserPermissionsBox user={user} />
 
@@ -285,6 +286,11 @@ export function AdminUsersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [role, setRole] = useState<AppRole | ''>('')
+  // '' — hamma zapravkalar, 'none' — hali biriktirilmaganlar
+  const [station, setStation] = useState('')
+  const stations = useStations()
+  const stationName = (user: AdminUser) =>
+    stations.data?.find((item) => item.id === user.stationId)?.name ?? null
   const [sort, setSort] = useState<Sort>('newest')
   const [page, setPage] = useState(0)
   const [creating, setCreating] = useState(false)
@@ -318,6 +324,13 @@ export function AdminUsersPage() {
     .filter((user) => !role || user.role === role)
     .filter(
       (user) =>
+        !station ||
+        (station === 'none'
+          ? user.stationId === null && user.role !== 'admin'
+          : user.stationId === station),
+    )
+    .filter(
+      (user) =>
         !needle ||
         [user.fullName, user.email ?? '', user.phone ?? ''].some((field) =>
           field.toLowerCase().includes(needle),
@@ -343,6 +356,7 @@ export function AdminUsersPage() {
         Email: user.email ?? '',
         [t('admin.users.columns.phone')]: user.phone ?? '',
         [t('admin.users.columns.role')]: t(`roles.${user.role}`),
+        [t('admin.staff.station')]: stationName(user) ?? '',
         [t('admin.users.columns.status')]: user.isActive
           ? t('settings.users.active')
           : t('settings.users.pending'),
@@ -437,6 +451,23 @@ export function AdminUsersPage() {
           </select>
           <select
             className="field"
+            aria-label={t('admin.users.stationFilter')}
+            value={station}
+            onChange={(event) => {
+              setPage(0)
+              setStation(event.target.value)
+            }}
+          >
+            <option value="">{t('admin.users.allStations')}</option>
+            {(stations.data ?? []).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+            <option value="none">{t('admin.users.noStation')}</option>
+          </select>
+          <select
+            className="field"
             aria-label={t('admin.users.sort')}
             value={sort}
             onChange={(event) => setSort(event.target.value as Sort)}
@@ -464,12 +495,13 @@ export function AdminUsersPage() {
         ) : (
           <>
             <div className="table-wrap">
-              <table className="tbl" style={{ minWidth: 760 }}>
+              <table className="tbl" style={{ minWidth: 880 }}>
                 <thead>
                   <tr>
                     <th scope="col">{t('admin.users.columns.name')}</th>
                     <th scope="col">{t('admin.users.columns.phone')}</th>
                     <th scope="col">{t('admin.users.columns.role')}</th>
+                    <th scope="col">{t('admin.staff.station')}</th>
                     <th scope="col">{t('admin.users.columns.status')}</th>
                     <th scope="col">{t('admin.users.columns.joined')}</th>
                     <th scope="col" className="right">
@@ -503,6 +535,18 @@ export function AdminUsersPage() {
                         <td className="nowrap num">{user.phone ?? '—'}</td>
                         <td>
                           <RoleBadge role={user.role} />
+                        </td>
+                        <td>
+                          {user.role === 'admin' ? (
+                            <span className="muted">{t('common.all')}</span>
+                          ) : (
+                            (stationName(user) ??
+                            (stations.data ? (
+                              <span className="badge badge-warn">{t('admin.users.noStation')}</span>
+                            ) : (
+                              '—'
+                            )))
+                          )}
                         </td>
                         <td>
                           <StatusBadge active={user.isActive} />

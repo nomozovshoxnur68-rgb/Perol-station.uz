@@ -27,7 +27,7 @@ const LIVE_MARKER = "to_regclass('public.branches')"
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
  * o'shaning obyektiga almashtiring.)
  */
-export const APPLIED_MARKER = "to_regclass('public.branch_staff')"
+export const APPLIED_MARKER = "to_regclass('public.stations')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

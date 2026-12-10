@@ -296,6 +296,7 @@ export function useCreateUser() {
           phone: user.phone,
           role: user.role,
           isActive: user.isActive,
+          stationId: null,
           createdAt: new Date().toISOString(),
         }
         queryClient.setQueryData<AdminUser[]>(ADMIN_KEYS.users(true), (users) => [

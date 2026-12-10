@@ -38,6 +38,11 @@ export type AppErrorCode =
   | 'tooManyPlates' // bitta akkauntga 5 tadan ko'p mashina qo'shib bo'lmaydi
   | 'branchForbidden' // bu shoxobchaga biriktirilmagan
   | 'branchMissing' // shoxobcha tanlanmagan yoki biriktirilmagan (ma'lumot yozib bo'lmaydi)
+  | 'taxIdTaken' // bu STIR bilan boshqa zapravka allaqachon bor
+  | 'taxIdRequired' // kiritilgan STIRni o'chirib bo'lmaydi (xodimlar u bilan kiradi)
+  | 'taxIdWrong' // STIR xodimning o'z zapravkasiniki emas
+  | 'stationNotAssigned' // xodim hech qaysi zapravkaga biriktirilmagan
+  | 'stationMismatch' // shoxobcha boshqa zapravkaniki
   | 'unknown'
 
 export class AppError extends Error {
@@ -97,8 +102,21 @@ export function toAppError(error: unknown): AppError {
   // Shoxobchalar (20261216120000_shoxobchalar.sql)
   if (message.includes('BRANCH_FORBIDDEN')) return new AppError('branchForbidden', message)
   if (message.includes('BRANCH_NOT_FOUND')) return new AppError('notFound', message)
-  // Ko'rinish (view) boshqa shoxobchaga yozishga yo'l qo'ymadi yoki shoxobcha umuman tanlanmagan
-  if (message.includes('check option') || /null value in column "branch_id"/.test(message)) {
+  // Zapravkalar (20261217120000_zapravkalar.sql)
+  if (message.includes('stations_tax_id_key')) return new AppError('taxIdTaken', message)
+  if (message.includes('STATION_TAX_ID_REQUIRED')) return new AppError('taxIdRequired', message)
+  if (message.includes('STATION_TAX_ID_WRONG')) return new AppError('taxIdWrong', message)
+  if (message.includes('STATION_NOT_ASSIGNED')) return new AppError('stationNotAssigned', message)
+  if (message.includes('STATION_NOT_FOUND')) return new AppError('notFound', message)
+  if (message.includes('BRANCH_OTHER_STATION') || message.includes('BRANCH_STATION_IMMUTABLE')) {
+    return new AppError('stationMismatch', message)
+  }
+  // Baza boshqa shoxobchaga yozishga yo'l qo'ymadi yoki shoxobcha umuman tanlanmagan
+  if (
+    message.includes('check option') ||
+    message.includes('_only_branch') ||
+    /null value in column "branch_id"/.test(message)
+  ) {
     return new AppError('branchMissing', message)
   }
   // PostgREST: funksiya (PGRST202) yoki jadval (PGRST205) topilmadi — migratsiya ishga tushirilmagan

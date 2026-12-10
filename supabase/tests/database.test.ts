@@ -159,7 +159,8 @@ describe('profillar va foydalanuvchilar', () => {
     // + ai_alerts, ai_summaries, weather_readings, cameras, terminal_sources, terminal_transactions (AI nazorat)
     // + branch_staff, ai_questions, fuel_stock (shoxobchalar; ish jadvallari endi data sxemasida,
     //   public'da — shu nomli ko'rinishlar)
-    expect(tables.size).toBe(40)
+    // + stations (zapravkalar; station_settings endi tanlangan zapravkaning ko'rinishi)
+    expect(tables.size).toBe(41)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -192,6 +193,8 @@ describe('profillar va foydalanuvchilar', () => {
     // Kolonkaga odam biriktiriladi yoki olib tashlanadi — o'zgartirilmaydi
     expect(privs('authenticated', 'pump_access')).toBe('select,insert,delete')
     expect(privs('authenticated', 'pump_readings')).toBe('select,insert,update,delete')
+    // Yangi zapravkani faqat admin_create_station() qo'shadi
+    expect(privs('authenticated', 'stations')).toBe('select,update,delete')
     // Xodimni shoxobchaga faqat admin_set_user_branches() biriktiradi
     expect(privs('authenticated', 'branch_staff')).toBe('select')
     // AI savol-javobini faqat ai_ask_save() yozadi; odam o'zinikini o'chira oladi
@@ -204,7 +207,8 @@ describe('profillar va foydalanuvchilar', () => {
               has_table_privilege('authenticated', c.oid, 'truncate') as truncate
          from pg_class c where c.relnamespace = 'data'::regnamespace and c.relkind = 'r'`,
     )
-    expect(hidden.rows.length).toBe(26)
+    // 26 ish jadvali + finance_categories (endi har zapravkada o'ziniki)
+    expect(hidden.rows.length).toBe(27)
     for (const row of hidden.rows) {
       expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
     }
@@ -552,7 +556,11 @@ describe('shoxobcha sozlamalari', () => {
       queryAs(db, users.admin, "update public.station_settings set tax_id = '12AB'"),
     ).rejects.toThrow(/check constraint/)
     await expect(
-      queryAs(db, users.admin, 'insert into public.station_settings (id) values (2)'),
+      queryAs(
+        db,
+        users.admin,
+        "insert into public.station_settings (station_name) values ('Ikkinchi')",
+      ),
     ).rejects.toThrow(/permission denied/)
   })
 })

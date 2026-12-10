@@ -111,23 +111,23 @@ describe('profil', () => {
   })
 })
 
-describe('shoxobcha maʼlumotlari', () => {
+describe('zapravka maʼlumotlari', () => {
   it('admin boʻlmagan foydalanuvchi faqat koʻradi', async () => {
     const user = userEvent.setup()
     renderApp('/settings', { user: 'manager' })
-    await user.click(await screen.findByRole('tab', { name: 'Shoxobcha' }))
+    await user.click(await screen.findByRole('tab', { name: 'Zapravka' }))
 
     expect(
       await screen.findByText('Bu maʼlumotlarni faqat administrator oʻzgartira oladi.'),
     ).toBeTruthy()
-    expect(screen.getByLabelText('Shoxobcha nomi')).toHaveProperty('disabled', true)
+    expect(screen.getByLabelText('Zapravka nomi')).toHaveProperty('disabled', true)
     expect(screen.queryByRole('button', { name: 'Saqlash' })).toBeNull()
   })
 
   it('admin oʻzgartiradi; STIR notoʻgʻri boʻlsa yubormaydi', async () => {
     const user = userEvent.setup()
     renderApp('/settings?tab=station')
-    const name = await screen.findByLabelText('Shoxobcha nomi')
+    const name = await screen.findByLabelText('Zapravka nomi')
 
     await user.type(screen.getByLabelText('STIR'), '12345')
     await user.click(screen.getByRole('button', { name: 'Saqlash' }))

@@ -33,6 +33,8 @@ export interface AdminOverview {
 
 export interface AdminUser extends Profile {
   createdAt: string
+  /** Ishlaydigan zapravkasi (admin va hali biriktirilmagan xodimda — null) */
+  stationId: string | null
 }
 
 export type AuditAction = 'insert' | 'update' | 'delete'
@@ -54,6 +56,8 @@ export interface AuditFilters {
   action: AuditAction | null
   /** Faqat shu foydalanuvchi qilgan o'zgarishlar */
   actorId?: string | null
+  /** Faqat shu zapravkaning (va umumiy sozlamalarning) o'zgarishlari; berilmasa — hammasi */
+  stationId?: string | null
   page: number
   pageSize: number
 }
@@ -66,7 +70,10 @@ export interface AuditPage {
 /** Audit jurnalidagi jadvallar (filtr uchun) */
 export const AUDIT_TABLES = [
   'profiles',
-  'station_settings',
+  'stations',
+  'branches',
+  'branch_fuels',
+  'branch_staff',
   'fuel_categories',
   'fuel_deliveries',
   'fuel_stock_counts',

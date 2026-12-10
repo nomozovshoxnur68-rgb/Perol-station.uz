@@ -19,12 +19,23 @@ export const APP_ROLES: readonly AppRole[] = [
  */
 export const ASSIGNABLE_ROLES: readonly AppRole[] = APP_ROLES.filter((role) => role !== 'admin')
 
-/** Shoxobcha (filial): kirishda tanlanadi, har birining ma'lumoti alohida */
+/** Shoxobcha (filial): har birining ma'lumoti va xodimlari alohida */
 export interface BranchRef {
   id: string
   nameUz: string
   nameRu: string
   isMain: boolean
+  /** Qaysi zapravkaniki (baza yangilanmagan bo'lsa — yo'q) */
+  stationId?: string
+  stationName?: string
+}
+
+/** Zapravka — alohida korxona (o'z STIRi, egasi, shoxobchalari). Xodim faqat bittasida ishlaydi. */
+export interface StationRef {
+  id: string
+  name: string
+  /** STIRi kiritilgan — kirishda so'raladi */
+  needsTaxId: boolean
 }
 
 /** Tizimga kirgan foydalanuvchi profili */
@@ -42,8 +53,15 @@ export interface Profile {
   permissions?: PermissionSet
   /** Hozir tanlangan shoxobcha (bazadagi my_branches); baza yangilanmagan bo'lsa — yo'q */
   branchId?: string | null
-  /** Kira oladigan shoxobchalari (admin va ega — hammasi) */
+  /** Kira oladigan shoxobchalari (admin — hammasi, ega — o'z zapravkasidagi hammasi) */
   branches?: BranchRef[]
+  /** Ishlaydigan zapravkasi: null — biriktirilmagan; undefined — admin yoki baza yangilanmagan */
+  station?: StationRef | null
+  /**
+   * Shu qurilmada zapravkaning STIRi kiritilganmi. Bu faqat ekran uchun belgi: begona
+   * zapravka ma'lumotini STIRdan qat'i nazar baza bermaydi (profiles.station_id va RLS).
+   */
+  stationEntered?: boolean
 }
 
 /**
@@ -92,12 +110,7 @@ export interface AuthSettings {
 
 /** Kirishda bo'lishi mumkin bo'lgan xatolar (matni: auth.errors.<kod>) */
 export type SignInErrorCode =
-  | 'invalidCredentials'
-  | 'emailNotConfirmed'
-  | 'rateLimited'
-  | 'network'
-  | 'branchForbidden'
-  | 'unknown'
+  'invalidCredentials' | 'emailNotConfirmed' | 'rateLimited' | 'network' | 'taxIdWrong' | 'unknown'
 
 /**
  * Ikki bosqichli tasdiq (2FA) holati — faqat admin uchun majburiy:
@@ -153,12 +166,13 @@ export interface AuthGateway {
   /** Sessiya o'zgarganda chaqiriladi (kirish, chiqish, muddati tugashi). Qaytgan funksiya obunani bekor qiladi. */
   subscribe(listener: (userId: string | null) => void): () => void
   /**
-   * Muvaffaqiyatli bo'lsa null, aks holda xato kodi. branchId berilsa — kirgandan keyin shu
-   * shoxobcha tanlanadi; xodim unga biriktirilmagan bo'lsa, sessiya yopiladi ('branchForbidden').
+   * Muvaffaqiyatli bo'lsa null, aks holda xato kodi. taxId (STIR) berilsa — paroldan keyin
+   * tekshiriladi: xodimning o'z zapravkasiniki bo'lmasa, sessiya yopiladi ('taxIdWrong').
+   * Admin STIR yozsa — o'sha zapravkaga o'tadi; mijozga STIR kerak emas.
    */
-  signIn(email: string, password: string, branchId?: string | null): Promise<SignInErrorCode | null>
-  /** Kirish sahifasidagi shoxobchalar ro'yxati (faqat nomlari; baza yangilanmagan bo'lsa — bo'sh) */
-  loginBranches(): Promise<BranchRef[]>
+  signIn(email: string, password: string, taxId?: string | null): Promise<SignInErrorCode | null>
+  /** STIRni keyin kiritish (Google orqali kirgan yoki STIRni bo'sh qoldirgan xodim uchun) */
+  enterStation(taxId: string): Promise<SignInErrorCode | null>
   /** Boshqa shoxobchaga o'tish (ruxsat bo'lmasa — xato) */
   selectBranch(branchId: string): Promise<void>
   signOut(): Promise<void>

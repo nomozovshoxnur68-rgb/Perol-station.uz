@@ -158,9 +158,7 @@ describe('admin: filiallar va mijozlar', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/admin/branches')
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Filiallar va narxlar' }),
-    ).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Shoxobchalar' })).toBeTruthy()
 
     await user.click(screen.getByRole('link', { name: /^Mijozlar/ }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Mijozlar' })).toBeTruthy()

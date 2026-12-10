@@ -262,7 +262,7 @@
   "auth": {
     "loading": "Yuklanmoqda…",
     "title": "Tizimga kirish",
-    "subtitle": "Email va parolingizni kiriting",
+    "subtitle": "Email va parolingizni kiriting. Xodimlar zapravka STIRini ham yozadi",
     "heroTitle": "Shoxobchangiz — bir qarashda",
     "email": "Email",
     "password": "Parol",
@@ -277,7 +277,7 @@
       "rateLimited": "Juda koʻp urinish boʻldi. Bir necha daqiqadan keyin qayta urinib koʻring.",
       "network": "Serverga ulanib boʻlmadi. Internet aloqasini tekshiring.",
       "unknown": "Kirib boʻlmadi. Birozdan keyin qayta urinib koʻring.",
-      "branchForbidden": "Siz bu shoxobchaga biriktirilmagansiz. Oʻz shoxobchangizni tanlang yoki administrator bilan bogʻlaning."
+      "taxIdWrong": "STIR notoʻgʻri yoki siz bu zapravkada ishlamaysiz. Oʻz zapravkangizning STIRini yozing yoki administrator bilan bogʻlaning."
     },
     "config": {
       "missing": "Maʼlumotlar bazasi (Supabase) hali ulanmagan.",
@@ -300,6 +300,10 @@
       "error": {
         "title": "Profilni yuklab boʻlmadi",
         "text": "Server bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring."
+      },
+      "no-station": {
+        "title": "Zapravkaga biriktirilmagansiz",
+        "text": "Administrator sizni ishlaydigan zapravkangizga biriktirishi kerak. Biriktirgach, “Qayta tekshirish” tugmasini bosing."
       }
     },
     "mfa": {
@@ -364,8 +368,12 @@
     },
     "next": "Davom etish",
     "changeEmail": "Oʻzgartirish",
-    "branch": "Shoxobcha",
-    "branchHint": "Qaysi shoxobchaga kirasiz (mijozlar uchun ahamiyati yoʻq)"
+    "taxId": "Zapravka STIRi",
+    "taxIdHint": "Xodimlar uchun: ishlaydigan zapravkangizning 9 xonali STIRi. Mijozlar boʻsh qoldiradi.",
+    "station": {
+      "title": "Zapravka STIRini kiriting",
+      "text": "Siz “{{name}}” zapravkasiga biriktirilgansiz. Davom etish uchun uning 9 xonali STIRini yozing."
+    }
   },
   "roles": {
     "admin": "Administrator",
@@ -432,7 +440,12 @@
     "plateTaken": "Bu raqam boshqa akkauntga qoʻshilgan. Mashina sizniki boʻlsa, shoxobcha administratoriga murojaat qiling.",
     "tooManyPlates": "Eng koʻpi bilan 5 ta mashina raqami qoʻshish mumkin.",
     "branchForbidden": "Siz bu shoxobchaga biriktirilmagansiz.",
-    "branchMissing": "Shoxobcha tanlanmagan yoki sizga biriktirilmagan. Yuqoridagi shoxobcha tugmasidan tanlang yoki administrator bilan bogʻlaning."
+    "branchMissing": "Shoxobcha tanlanmagan yoki sizga biriktirilmagan. Yuqoridagi shoxobcha tugmasidan tanlang yoki administrator bilan bogʻlaning.",
+    "taxIdTaken": "Bu STIR bilan boshqa zapravka allaqachon bor.",
+    "taxIdRequired": "STIRni oʻchirib boʻlmaydi — xodimlar saytga shu STIR bilan kiradi.",
+    "taxIdWrong": "STIR notoʻgʻri.",
+    "stationNotAssigned": "Bu xodim hech qaysi zapravkaga biriktirilmagan.",
+    "stationMismatch": "Bu shoxobcha boshqa zapravkaniki. Har bir zapravkaning shoxobchalari alohida."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -442,7 +455,7 @@
     "saved": "Saqlandi",
     "tabs": {
       "profile": "Profil",
-      "station": "Shoxobcha",
+      "station": "Zapravka",
       "users": "Foydalanuvchilar"
     },
     "profile": {
@@ -461,12 +474,12 @@
       "changed": "Parol oʻzgartirildi"
     },
     "station": {
-      "title": "Shoxobcha maʼlumotlari",
-      "name": "Shoxobcha nomi",
+      "title": "Zapravka maʼlumotlari",
+      "name": "Zapravka nomi",
       "address": "Manzil",
       "phone": "Telefon",
       "taxId": "STIR",
-      "taxIdHint": "Soliq toʻlovchining identifikatsiya raqami (9 ta raqam)",
+      "taxIdHint": "9 ta raqam. Xodimlar saytga shu STIR bilan kiradi.",
       "currency": "Valyuta",
       "currencyName": "Oʻzbek soʻmi",
       "adminOnly": "Bu maʼlumotlarni faqat administrator oʻzgartira oladi."
@@ -891,11 +904,11 @@
       "cash": "Kassa",
       "categories": "Moliya toifalari",
       "settings": "Sozlamalar",
-      "station": "Shoxobcha",
+      "station": "Zapravka",
       "daily": "Kunlik hisob",
       "excel": "Excel",
       "security": "Xavfsizlik",
-      "branches": "Filiallar va narxlar",
+      "branches": "Shoxobchalar",
       "customers": "Mijozlar",
       "devices": "Qurilmalar"
     },
@@ -960,7 +973,10 @@
       "noEmployee": "Xodim bogʻlanmagan",
       "manageEmployees": "Xodimlar boʻlimi",
       "recent": "Soʻnggi oʻzgarishlari",
-      "noRecent": "Bu foydalanuvchi hali hech narsa oʻzgartirmagan"
+      "noRecent": "Bu foydalanuvchi hali hech narsa oʻzgartirmagan",
+      "stationFilter": "Zapravka boʻyicha",
+      "allStations": "Barcha zapravkalar",
+      "noStation": "Biriktirilmagan"
     },
     "roles": {
       "note": "Bu jadval ilova menyusini koʻrsatadi. Haqiqiy himoya maʼlumotlar bazasida (RLS): ruxsati yoʻq odam brauzer orqali ham maʼlumotni ololmaydi.",
@@ -1029,7 +1045,11 @@
       "role_permissions": "Rol ruxsatlari",
       "user_permissions": "Shaxsiy ruxsatlar",
       "daily_closings": "Yopilgan kunlar",
-      "security_settings": "Xavfsizlik sozlamalari"
+      "security_settings": "Xavfsizlik sozlamalari",
+      "stations": "Zapravkalar",
+      "branches": "Shoxobchalar",
+      "branch_fuels": "Shoxobcha narxlari",
+      "branch_staff": "Xodimlarni biriktirish"
     },
     "system": {
       "title": "Tizim holati",
@@ -1468,7 +1488,9 @@
       "createSub": "Akkaunt shu yerning oʻzida yaratiladi — Supabase saytiga kirish shart emas.",
       "create": "Yaratish",
       "created": "“{{name}}” akkaunti yaratildi",
-      "activeNow": "Darhol faol"
+      "activeNow": "Darhol faol",
+      "loginWith": "Xodim saytga shu email, STIR {{taxId}} va parol bilan kiradi.",
+      "notAssigned": "“{{name}}” akkaunti yaratildi, lekin zapravkaga biriktirilmadi: {{reason}}"
     },
     "daily": {
       "sub": "Har kunning kirim-chiqimi avtomatik hisoblanadi va kun yopiladi",
@@ -1625,10 +1647,10 @@
       }
     },
     "branches": {
-      "sub": "Manzil, ish vaqti, yoqilgʻi narxi va bosimi — mijozlar shu yerda kiritilganini koʻradi",
+      "sub": "Har bir zapravka alohida: oʻz shoxobchalari, xodimlari va maʼlumotlari bilan",
       "preview": "Mijoz koʻrinishi",
-      "add": "Filial qoʻshish",
-      "edit": "Filialni oʻzgartirish",
+      "add": "Shoxobcha qoʻshish",
+      "edit": "Shoxobchani oʻzgartirish",
       "formSub": "Mijozlar filial nomi, manzili, ish vaqti va holatini koʻradi.",
       "nameUz": "Nomi (oʻzbekcha)",
       "nameRu": "Nomi (ruscha, ixtiyoriy)",
@@ -1667,17 +1689,17 @@
       },
       "note": "Mijozlarga izoh (ixtiyoriy)",
       "notePlaceholder": "Masalan: Taʼmirlash ishlari, 15:00 da ochiladi",
-      "isMain": "Asosiy filial",
-      "isMainHint": "Mijoz bosh sahifasida birinchi boʻlib koʻrinadi",
+      "isMain": "Asosiy shoxobcha",
+      "isMainHint": "Har zapravkada bitta boʻladi, mijozlarga birinchi koʻrinadi",
       "isActive": "Mijozlarga koʻrinadi",
       "isActiveHint": "Oʻchirilsa, filial faqat admin panelda qoladi",
-      "saved": "Filial saqlandi",
-      "created": "Filial qoʻshildi",
-      "duplicate": "Bunday nomli filial allaqachon bor.",
+      "saved": "Shoxobcha saqlandi",
+      "created": "Shoxobcha qoʻshildi",
+      "duplicate": "Bu zapravkada shunday nomli shoxobcha allaqachon bor.",
       "deleteTitle": "“{{name}}” filialini oʻchirasizmi?",
       "deleteBody": "Filial va undagi barcha narxlar oʻchiriladi. Bu amalni qaytarib boʻlmaydi.",
       "deleted": "Filial oʻchirildi",
-      "empty": "Hali filial qoʻshilmagan. Birinchi filialni qoʻshing — mijozlar uning manzili, ish vaqti va narxlarini koʻradi.",
+      "empty": "Bu zapravkada hali shoxobcha yoʻq. “Shoxobcha qoʻshish” ni bosing.",
       "hidden": "Yashirin",
       "noLocation": "Xaritadagi joylashuv kiritilmagan — mijozlar yoʻl koʻrsatkichini koʻrmaydi",
       "fuels": "Yoqilgʻi narxlari va bosimi",
@@ -1690,7 +1712,7 @@
       "fuelDeleted": "Yoqilgʻi oʻchirildi",
       "noFuels": "Hali yoqilgʻi qoʻshilmagan",
       "import": "Yoqilgʻi turlaridan olish",
-      "importHint": "“Yoqilgʻi turlari” boʻlimidagi nom va narxlarni shu filialga koʻchiradi",
+      "importHint": "Shu shoxobchaning “Yoqilgʻi turlari” boʻlimidagi nom va narxlarini mijozlar roʻyxatiga qoʻshadi",
       "imported": "{{n}} ta yoqilgʻi qoʻshildi",
       "importNothing": "Qoʻshadigan yangi yoqilgʻi yoʻq — hammasi allaqachon bor",
       "price": "Narx (soʻm / {{unit}})",
@@ -1737,22 +1759,27 @@
       "who": "{{role}} · berilgan boʻlimlar"
     },
     "staff": {
-      "title": "Qaysi shoxobchada ishlaydi",
+      "title": "Qayerda ishlaydi",
       "section": "Xodimlar ({{n}})",
       "manage": "Xodimlarni biriktirish",
       "empty": "Bu shoxobchaga hali xodim biriktirilmagan — ular bu yerga kira olmaydi.",
-      "allBranches": "Administrator va ega hamma shoxobchaga kiradi — biriktirish shart emas.",
+      "allBranches": "Administrator hamma zapravkaga kiradi — biriktirish shart emas.",
       "customerNote": "Mijoz shoxobchaga biriktirilmaydi.",
       "onlyAdmin": "Shoxobchaga faqat administrator yoki ega biriktiradi.",
-      "none": "Hech qaysi shoxobcha belgilanmagan — bu xodim tizimga kira olmaydi.",
-      "hint": "Xodim kirishda faqat shu shoxobchalarni tanlay oladi.",
-      "saved": "Shoxobchalar saqlandi",
+      "none": "Shoxobcha belgilanmagan — bu xodim hech qanday maʼlumot koʻrmaydi.",
+      "hint": "Xodim faqat shu zapravkaning belgilangan shoxobchalarini koʻradi.",
+      "saved": "Saqlandi",
       "pickOne": "Kamida bitta shoxobchani belgilang",
       "modalTitle": "{{name}} — xodimlar",
       "modalSub": "Belgilangan xodimlar shu shoxobchaga kira oladi va uning maʼlumotlarini koʻradi.",
       "search": "Ism yoki email boʻyicha qidirish",
-      "noPeople": "Xodim yoʻq. Avval “Foydalanuvchilar” boʻlimida akkaunt yarating.",
-      "elsewhere": "yana {{n}} ta shoxobchada"
+      "noPeople": "Bu zapravkada xodim yoʻq. Avval “Xodim qoʻshish” tugmasi bilan akkaunt yarating.",
+      "elsewhere": "yana {{n}} ta shoxobchada",
+      "station": "Zapravka",
+      "chooseStation": "Zapravkani tanlang",
+      "stationOption": "{{name}} — STIR {{taxId}}",
+      "noStation": "Zapravka belgilanmagan — bu xodim tizimga kira olmaydi.",
+      "ownerHint": "Ega shu zapravkaning hamma shoxobchalarini koʻradi."
     },
     "devices": {
       "sub": "Kolonka, kamera va toʻlov terminallarini ulash va sozlash. Natijalari saytning oʻzida koʻrinadi.",
@@ -1767,6 +1794,42 @@
       "connect": "Ulash",
       "manage": "Kolonkalarni sozlash",
       "manageHint": "Kameralarni ulash va sozlash — admin panelda"
+    },
+    "stations": {
+      "add": "Yangi zapravka",
+      "addSub": "Saqlangach, zapravkaning maʼlumotlari boshqa zapravkalardan butunlay alohida boʻladi. Birinchi shoxobchasi oʻzi yaratiladi.",
+      "edit": "Zapravkani oʻzgartirish",
+      "name": "Zapravka nomi",
+      "namePlaceholder": "Masalan: Chilonzor Gaz",
+      "taxId": "STIR",
+      "taxIdHint": "9 ta raqam. Xodimlar saytga shu STIR bilan kiradi.",
+      "address": "Manzil",
+      "addressPlaceholder": "Viloyat, tuman, koʻcha, uy",
+      "owner": "Egasi",
+      "ownerFirstName": "Egasining ismi",
+      "ownerLastName": "Egasining familiyasi",
+      "ownerPhone": "Egasining telefoni",
+      "ownerPhoneHint": "Mijozlarga koʻrsatilmaydi",
+      "staffCount": "Ishchilar soni",
+      "accounts": "· saytda {{n}} ta akkaunt",
+      "fuels": "Qanday yoqilgʻi sotiladi",
+      "fuelsRequired": "Kamida bitta yoqilgʻini belgilang",
+      "fuelPrice": "{{name}} narxi (soʻm / {{unit}})",
+      "fuelsHint": "Narxni hozir yozish shart emas — keyin kiritsa ham boʻladi. Narxi yoʻq yoqilgʻi mijozlarga “Hozir yoʻq” deb koʻrinadi.",
+      "created": "“{{name}}” qoʻshildi. Endi unga xodim qoʻshing.",
+      "saved": "Zapravka saqlandi",
+      "deleted": "Zapravka oʻchirildi",
+      "deleteTitle": "“{{name}}” zapravkasini oʻchirasizmi?",
+      "deleteBody": "Zapravka shoxobchalari va narxlari bilan oʻchiriladi. Bu amalni qaytarib boʻlmaydi. Xodimi yoki yozuvlari bor zapravka oʻchmaydi.",
+      "inUse": "Bu zapravkada xodim yoki yozuvlar (sotuv, kirim-chiqim) bor — shuning uchun oʻchirib boʻlmaydi.",
+      "current": "Hozir tanlangan",
+      "enter": "Shu zapravkaga oʻtish",
+      "enterHint": "Hamma sahifalar shu zapravkaning maʼlumotini koʻrsatadi",
+      "entered": "“{{name}}” zapravkasiga oʻtdingiz",
+      "addStaff": "Xodim qoʻshish",
+      "branches": "Shoxobchalari ({{n}})",
+      "noTaxId": "STIR kiritilmagan: xodimlar hozircha faqat email va parol bilan kiradi. “Oʻzgartirish” ni bosib, STIRni yozing.",
+      "empty": "Hali zapravka yoʻq. “Yangi zapravka” tugmasini bosing."
     }
   },
   "finance": {

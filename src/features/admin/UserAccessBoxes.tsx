@@ -32,10 +32,13 @@ import {
   useSaveUserOverride,
   useUserOverrides,
 } from './access'
+import { useCurrentBranch } from '@/components/layout/branch'
 import { useBranches } from '@/features/customer/queries'
-import { BranchPicker } from './BranchStaffBoxes'
-import { needsBranch, useCanAssignBranches, useSetUserBranches } from './branchStaff'
+import { BranchPicker, StationSelect } from './BranchStaffBoxes'
+import { defaultBranches, needsBranch, useSetUserStation } from './branchStaff'
+import { focusFirstError } from './focusError'
 import { ConfirmModal, Modal, Skel, Switch } from './kit'
+import { useStations } from './stations'
 import { useToast } from './toast'
 import type { AdminUser } from './types'
 
@@ -372,16 +375,24 @@ interface CreateErrors {
   email?: string
   password?: string
   phone?: string
+  station?: string
   branch?: string
   form?: string
 }
 
+/**
+ * Yangi xodim akkaunti: email, parol, rol va ishlaydigan zapravkasi (shoxobchalari bilan).
+ * Xodim keyin saytga shu email, zapravkaning STIRi va parol bilan kiradi.
+ */
 export function CreateUserModal({
   open,
+  stationId: initialStation,
   onClose,
   onCreated,
 }: {
   open: boolean
+  /** Zapravka kartasidan ochilganda — o'sha zapravka tanlanib turadi */
+  stationId?: string
   onClose: () => void
   onCreated: (userId: string | null) => void
 }) {
@@ -396,17 +407,23 @@ export function CreateUserModal({
   const [isActive, setIsActive] = useState(true)
   const [errors, setErrors] = useState<CreateErrors>({})
   const [serverMissing, setServerMissing] = useState(false)
-  // Qaysi shoxobcha(lar)da ishlaydi — bitta bo'lsa o'zi tanlanadi
-  const canAssign = useCanAssignBranches()
+  // Qaysi zapravkada (boshida — hozir tanlangani) va uning qaysi shoxobcha(lar)ida ishlaydi
+  const currentStation = useCurrentBranch()?.stationId
+  const stations = useStations(open)
   const branches = useBranches()
-  const setBranches = useSetUserBranches()
-  const branchList = branches.data ?? []
+  const assign = useSetUserStation()
+  const [pickedStation, setPickedStation] = useState<string | null>(null)
   const [branchIds, setBranchIds] = useState<string[] | null>(null)
-  const chosenBranches =
-    branchIds ?? (branchList.length === 1 && branchList[0] ? [branchList[0].id] : [])
-  const showBranches = canAssign && needsBranch(role) && branchList.length > 0
+  const station = (stations.data ?? []).find(
+    (item) => item.id === (pickedStation ?? initialStation ?? currentStation),
+  )
+  const branchList = (branches.data ?? []).filter((branch) => branch.stationId === station?.id)
+  const chosenBranches = branchIds ?? (station ? defaultBranches(branchList, station.id) : [])
+  const showBranches = needsBranch(role) && branchList.length > 0
+  const pending = create.isPending || assign.isPending
 
   function reset() {
+    setPickedStation(null)
     setBranchIds(null)
     setFullName('')
     setEmail('')
@@ -423,8 +440,32 @@ export function CreateUserModal({
     onClose()
   }
 
-  function submit(event: FormEvent) {
+  /** Akkaunt yaratilgach — zapravkaga biriktiradi (biriktirilmagan xodim hech narsa ko'rmaydi) */
+  async function finish(userId: string | null) {
+    const name = fullName.trim()
+    try {
+      if (userId && station) {
+        await assign.mutateAsync({
+          userId,
+          stationId: station.id,
+          branchIds: showBranches ? chosenBranches : [],
+        })
+      }
+      toast(t('admin.accounts.created', { name }))
+    } catch (error) {
+      // Akkaunt bor, lekin biriktirilmadi: foydalanuvchi oynasida qayta biriktirsa bo'ladi
+      toast(
+        t('admin.accounts.notAssigned', { name, reason: t(`errors.${toAppError(error).code}`) }),
+        true,
+      )
+    }
+    reset()
+    onCreated(userId)
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
     const nameError = validateRequired(fullName, 120)
     const emailError = validateEmail(email)
     const passwordCode = validatePassword(password)
@@ -437,12 +478,14 @@ export function CreateUserModal({
       email: emailError ? t(`validation.${emailError}`) : undefined,
       password: passwordMessage,
       phone: phoneError ? t(`validation.${phoneError}`) : undefined,
+      station: station ? undefined : t('admin.staff.chooseStation'),
+      branch: showBranches && chosenBranches.length === 0 ? t('admin.staff.pickOne') : undefined,
     }
     setErrors(next)
-    const branchError =
-      showBranches && chosenBranches.length === 0 ? t('admin.staff.pickOne') : undefined
-    if (branchError) setErrors((current) => ({ ...current, branch: branchError }))
-    if (nameError || emailError || passwordMessage || phoneError || branchError) return
+    if (Object.values(next).some(Boolean)) {
+      focusFirstError(event.currentTarget)
+      return
+    }
     setServerMissing(false)
     create.mutate(
       {
@@ -454,17 +497,7 @@ export function CreateUserModal({
         isActive,
       },
       {
-        onSuccess: (userId) => {
-          toast(t('admin.accounts.created', { name: fullName.trim() }))
-          if (userId && showBranches) {
-            setBranches.mutate(
-              { userId, branchIds: chosenBranches },
-              { onError: (error) => toast(t(`errors.${toAppError(error).code}`), true) },
-            )
-          }
-          reset()
-          onCreated(userId)
-        },
+        onSuccess: (userId) => void finish(userId),
         onError: (failure) => {
           const code = toAppError(failure).code
           if (code === 'serverMissing') setServerMissing(true)
@@ -588,6 +621,28 @@ export function CreateUserModal({
               <span>{isActive ? t('admin.users.canSignIn') : t('admin.users.cannotSignIn')}</span>
             </div>
           </div>
+          <div className="span2">
+            <label className="lbl" htmlFor="new-station">
+              {t('admin.staff.station')}
+              <span className="req">*</span>
+            </label>
+            {stations.isError ? (
+              <div className="alert">{t(`errors.${toAppError(stations.error).code}`)}</div>
+            ) : (
+              <StationSelect
+                id="new-station"
+                stations={stations.data ?? []}
+                value={station?.id ?? ''}
+                invalid={Boolean(errors.station)}
+                onChange={(next) => {
+                  setPickedStation(next)
+                  setBranchIds(null)
+                }}
+              />
+            )}
+            {errors.station ? <div className="err">{errors.station}</div> : null}
+            {needsBranch(role) ? null : <div className="hint">{t('admin.staff.ownerHint')}</div>}
+          </div>
           {showBranches ? (
             <div className="span2">
               <span className="lbl">
@@ -605,14 +660,19 @@ export function CreateUserModal({
           ) : null}
         </div>
         <div className="alert info" style={{ margin: '16px 0 0' }}>
+          {station?.taxId ? (
+            <strong style={{ display: 'block', marginBottom: 4 }}>
+              {t('admin.accounts.loginWith', { taxId: station.taxId })}
+            </strong>
+          ) : null}
           {t('admin.accounts.passwordShare')}
         </div>
         <div className="modal-actions">
           <button type="button" className="btn" onClick={close}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={create.isPending}>
-            {create.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {pending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
             {t('admin.accounts.create')}
           </button>
         </div>

@@ -7,11 +7,13 @@ import { requireClient } from '@/lib/api-client'
 import { isDemoMode } from '@/lib/demo'
 import { toAppError } from '@/lib/errors'
 import { ADMIN_KEYS } from './queries'
+import type { AdminUser } from './types'
 
 /**
- * Xodimlarni shoxobchalarga biriktirish.
- * Admin va ega hamma shoxobchaga kiradi — ularni biriktirish shart emas.
- * Mijozlar shoxobchaga bog'lanmaydi. Qolgan xodim faqat biriktirilgan shoxobchasiga kiradi.
+ * Xodimlarni zapravkaga va uning shoxobchalariga biriktirish.
+ * Admin hammasiga kiradi. Boshqa har bir xodim bitta zapravkada ishlaydi: ega — uning hamma
+ * shoxobchasiga, qolganlar — faqat biriktirilgan shoxobchasiga kiradi. Zapravkani faqat admin
+ * belgilaydi; ega o'z zapravkasi ichida shoxobchalarni belgilaydi. Mijozlar bog'lanmaydi.
  */
 
 /** user_id → shoxobcha id'lari */
@@ -23,7 +25,7 @@ function useDemo(): boolean {
   return import.meta.env.DEV && isDemoMode()
 }
 
-/** Bu rol shoxobchaga biriktiriladimi (admin va ega — yo'q, ular hammasiga kiradi) */
+/** Bu rol shoxobchaga biriktiriladimi (admin va ega — yo'q, ular zapravkadagi hammasiga kiradi) */
 export function needsBranch(role: AppRole): boolean {
   return role !== 'admin' && role !== 'owner'
 }
@@ -42,7 +44,7 @@ async function fetchStaffBranches(): Promise<StaffBranches> {
   return result
 }
 
-/** Namuna: xodimlar uchta shoxobchaga bo'lingan (8-xodim hali biriktirilmagan) */
+/** Namuna: xodimlar uchta shoxobchaga bo'lingan (zapravkasi: demo-data.ts; 8-xodimda hali yo'q) */
 function demoStaffBranches(): StaffBranches {
   return {
     'demo-1': ['demo-branch-1', 'demo-branch-2'],
@@ -91,6 +93,50 @@ export function useSetUserBranches() {
       void queryClient.invalidateQueries({ queryKey: PROFILE_QUERY_KEY })
     },
   })
+}
+
+/** Admin: xodim qaysi zapravkada va uning qaysi shoxobchalarida ishlaydi */
+export function useSetUserStation() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      stationId,
+      branchIds,
+    }: {
+      userId: string
+      stationId: string
+      branchIds: string[]
+    }) => {
+      if (import.meta.env.DEV && demo) {
+        queryClient.setQueryData<StaffBranches>(STAFF_KEY(true), (current) => ({
+          ...(current ?? demoStaffBranches()),
+          [userId]: branchIds,
+        }))
+        queryClient.setQueryData<AdminUser[]>(ADMIN_KEYS.users(true), (users) =>
+          users?.map((user) => (user.id === userId ? { ...user, stationId } : user)),
+        )
+        return
+      }
+      const { error } = await requireClient().rpc('admin_set_user_station', {
+        p_user: userId,
+        p_station: stationId,
+        p_branches: branchIds,
+      })
+      if (error) throw toAppError(error)
+    },
+    onSettled: () => {
+      if (demo) return
+      void queryClient.invalidateQueries({ queryKey: ADMIN_KEYS.all })
+    },
+  })
+}
+
+/** Zapravkada bitta shoxobcha bo'lsa — o'zi belgilanadi */
+export function defaultBranches(branches: Branch[], stationId: string): string[] {
+  const own = branches.filter((branch) => branch.stationId === stationId)
+  return own.length === 1 && own[0] ? [own[0].id] : []
 }
 
 export function branchName(branch: Pick<Branch, 'name'>, language: 'uz' | 'ru'): string {

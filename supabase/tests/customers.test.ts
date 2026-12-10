@@ -322,9 +322,13 @@ describe('mijozning mashinalari va tashriflari', () => {
     const ali = list.find((row) => row.email === 'mijoz@example.com')
     expect(Number(ali?.visits)).toBe(3)
     expect(ali?.plates).toHaveLength(1)
-    expect(await one(users.owner, 'select jsonb_array_length(public.admin_customers()) as v')).toBe(
-      3,
+    expect(list).toHaveLength(3)
+    // Ega faqat o'z zapravkasiga kelgan mijozni ko'radi (qolgan ikkitasi hali kelmagan)
+    const byOwner = await one<{ email: string }[]>(
+      users.owner,
+      'select public.admin_customers() as v',
     )
+    expect(byOwner.map((row) => row.email)).toEqual(['mijoz@example.com'])
     await expect(rows(users.operator, 'select public.admin_customers()')).rejects.toThrow(
       /ONLY_ADMIN/,
     )

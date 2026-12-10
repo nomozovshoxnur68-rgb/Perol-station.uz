@@ -16,7 +16,7 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { PasswordField, SelectField, TextField } from '@/components/ui/Field'
+import { PasswordField, TextField } from '@/components/ui/Field'
 import { StationIllustration } from '@/features/dashboard/components/StationIllustration'
 import { cn } from '@/lib/cn'
 import type { SupabaseConfigProblem } from '@/lib/supabase-config'
@@ -25,32 +25,15 @@ import {
   validateEmail,
   validateNewPassword,
   validateRequired,
+  validateTaxId,
   type ValidationCode,
 } from '@/lib/validation'
 import { SplashScreen } from './AuthScreens'
 import { clearIdleLogoutFlag, readIdleLogoutFlag } from './idle'
 import { safeRedirectPath } from './redirect'
-import type { AuthSettings, BranchRef, SignInErrorCode, SignUpErrorCode } from './types'
+import { cleanTaxId, readLastTaxId, saveLastTaxId } from './stationEntry'
+import type { AuthSettings, SignInErrorCode, SignUpErrorCode } from './types'
 import { useAuth } from './useAuth'
-
-/** Oxirgi marta tanlangan shoxobcha (keyingi kirishda o'zi tanlanib turadi) */
-const LAST_BRANCH_KEY = 'zapravka.lastBranch'
-
-function readLastBranch(): string {
-  try {
-    return localStorage.getItem(LAST_BRANCH_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-function saveLastBranch(id: string) {
-  try {
-    localStorage.setItem(LAST_BRANCH_KEY, id)
-  } catch {
-    // Brauzer saqlashga ruxsat bermasa — muhim emas
-  }
-}
 
 /** Supabase sozlanmagan bo'lsa — nima qilish kerakligini aytadi */
 function ConfigProblem({ problem }: { problem: SupabaseConfigProblem }) {
@@ -162,8 +145,8 @@ function GoogleButton({
 
 /** Tizimga kirish va ro'yxatdan o'tish sahifasi (email + parol yoki Google) */
 export function LoginPage() {
-  const { t, i18n } = useTranslation()
-  const { state, signIn, signUp, authSettings, loginBranches } = useAuth()
+  const { t } = useTranslation()
+  const { state, signIn, signUp, authSettings } = useAuth()
   const [searchParams] = useSearchParams()
   const next = safeRedirectPath(searchParams.get('next'))
 
@@ -183,10 +166,11 @@ export function LoginPage() {
   const [signUpError, setSignUpError] = useState<SignUpErrorCode | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  // Kirish ikki bosqichda: 1) email; 2) shoxobcha va parol
+  // Kirish ikki bosqichda: 1) email; 2) zapravka STIRi (xodimlar uchun) va parol
   const [step, setStep] = useState<'email' | 'password'>('email')
-  const [branches, setBranches] = useState<BranchRef[] | null>(null)
-  const [branchId, setBranchId] = useState(readLastBranch)
+  const [taxId, setTaxId] = useState(readLastTaxId)
+  const [taxIdError, setTaxIdError] = useState<ValidationCode | null>(null)
+  const taxIdRef = useRef<HTMLInputElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
@@ -205,22 +189,16 @@ export function LoginPage() {
     void authSettings().then((value) => {
       if (active) setSettings(value)
     })
-    void loginBranches().then((list) => {
-      if (!active) return
-      setBranches(list)
-      // Oxirgi tanlangani ro'yxatda bo'lmasa — asosiy shoxobcha
-      setBranchId((current) =>
-        list.some((branch) => branch.id === current) ? current : (list[0]?.id ?? ''),
-      )
-    })
     return () => {
       active = false
     }
-  }, [configured, authSettings, loginBranches])
+  }, [configured, authSettings])
 
-  // Ikkinchi bosqichga o'tilganda — parolga
+  // Ikkinchi bosqichga o'tilganda — birinchi bo'sh maydonga (STIR oldin yozilgan bo'lsa — parolga)
   useEffect(() => {
-    if (step === 'password') passwordRef.current?.focus()
+    if (step !== 'password') return
+    if (taxIdRef.current?.value) passwordRef.current?.focus()
+    else taxIdRef.current?.focus()
   }, [step])
 
   if (state.status === 'loading') return <SplashScreen />
@@ -255,23 +233,26 @@ export function LoginPage() {
     setStep('email')
     setPassword('')
     setPasswordError(null)
+    setTaxIdError(null)
     setFormError(null)
     window.setTimeout(() => emailRef.current?.focus(), 0)
   }
 
-  // 2-bosqich: shoxobcha va parol
+  // 2-bosqich: STIR (mijoz va admin bo'sh qoldirishi mumkin) va parol
   async function handleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const nextTaxIdError = validateTaxId(taxId)
     const nextPasswordError = password ? null : 'required'
+    setTaxIdError(nextTaxIdError)
     setPasswordError(nextPasswordError)
+    if (nextTaxIdError) return taxIdRef.current?.focus()
     if (nextPasswordError) return passwordRef.current?.focus()
 
-    const chosen = branches && branches.length > 0 ? branchId || branches[0]?.id || null : null
     setSubmitting(true)
     setFormError(null)
-    const error = await signIn(email.trim(), password, chosen)
+    const error = await signIn(email.trim(), password, taxId || null)
     setSubmitting(false)
-    if (!error && chosen) saveLastBranch(chosen)
+    if (!error && taxId) saveLastTaxId(taxId)
     if (error) {
       setFormError(error)
       if (error === 'invalidCredentials') {
@@ -280,9 +261,6 @@ export function LoginPage() {
       }
     }
   }
-
-  const branchName = (branch: BranchRef) =>
-    i18n.language.startsWith('ru') ? branch.nameRu || branch.nameUz : branch.nameUz
 
   async function handleSignUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -473,21 +451,20 @@ export function LoginPage() {
                           {t('auth.changeEmail')}
                         </button>
                       </div>
-                      {/* Bir nechta shoxobcha bo'lsa — qaysi biriga kirilishini tanlaydi */}
-                      {branches && branches.length > 1 && (
-                        <SelectField
-                          label={t('auth.branch')}
-                          hint={t('auth.branchHint')}
-                          name="branch"
-                          value={branchId}
-                          onChange={(event) => setBranchId(event.target.value)}
-                          options={branches.map((branch) => ({
-                            value: branch.id,
-                            label: branchName(branch),
-                          }))}
-                          disabled={submitting}
-                        />
-                      )}
+                      {/* Xodim ishlaydigan zapravkasiga STIR bilan kiradi */}
+                      <TextField
+                        label={t('auth.taxId')}
+                        hint={t('auth.taxIdHint')}
+                        name="tax-id"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="123456789"
+                        inputRef={taxIdRef}
+                        value={taxId}
+                        onChange={(event) => setTaxId(cleanTaxId(event.target.value))}
+                        error={fieldError(taxIdError)}
+                        disabled={submitting}
+                      />
                       <PasswordField
                         label={t('auth.password')}
                         name="password"

@@ -16,6 +16,7 @@ import {
 import { useId, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useCurrentStationId } from '@/components/layout/branch'
 import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
 import { ConfirmModal, Modal, Seg, Skel, Tabs } from '@/features/admin/kit'
 import { useAdminUsers } from '@/features/admin/queries'
@@ -712,9 +713,12 @@ function AddEditor({ pump }: { pump: PumpOverview }) {
   const selectId = useId()
   const [userId, setUserId] = useState('')
   const taken = new Set(pump.editors.map((editor) => editor.id))
+  const stationId = useCurrentStationId()
+  // Faqat kolonka turgan (hozir tanlangan) zapravkaning xodimlari
   const candidates = (users.data ?? []).filter(
     (user) =>
       user.isActive &&
+      (stationId === null || user.stationId === stationId) &&
       (user.role === 'owner' || user.role === 'cashier' || user.role === 'operator') &&
       !taken.has(user.id),
   )
