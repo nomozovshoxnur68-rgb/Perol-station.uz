@@ -178,6 +178,8 @@ create table if not exists private.tank_device_keys (
   last_seen_at timestamptz
 );
 revoke all on private.tank_device_keys from public, anon, authenticated;
+-- Qoidasiz RLS: jadvalni faqat security definer funksiyalar (egasi nomidan) o'qiydi
+alter table private.tank_device_keys enable row level security;
 
 -- Yangi turdagi ogohlantirishlar
 alter table data.ai_alerts drop constraint if exists ai_alerts_kind_check;
