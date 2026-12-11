@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Banknote,
+  EyeOff,
   CreditCard,
   Gauge,
   LoaderCircle,
@@ -615,12 +616,23 @@ function CashCard({ data, showTerminalLink }: { data: KassaDay; showTerminalLink
           <Money value={data.terminalNet} strong />
         </div>
         <span aria-hidden="true">=</span>
-        <div className="accent-box">
-          <small>{t('panels.kassa.cashExpected')}</small>
-          <Money value={data.cashExpected} strong />
-        </div>
+        {data.cashExpected === null ? (
+          <div className="accent-box blind-box">
+            <small>{t('panels.kassa.cashExpected')}</small>
+            <strong>
+              <EyeOff aria-hidden="true" /> {t('panels.kassa.blindTitle')}
+            </strong>
+          </div>
+        ) : (
+          <div className="accent-box">
+            <small>{t('panels.kassa.cashExpected')}</small>
+            <Money value={data.cashExpected} strong />
+          </div>
+        )}
       </div>
-      {data.cashExpected < 0 ? (
+      {data.cashExpected === null ? (
+        <div className="alert info">{t('panels.kassa.blindHint')}</div>
+      ) : data.cashExpected < 0 ? (
         <div className="alert">
           <TriangleAlert aria-hidden="true" /> {t('panels.kassa.negativeCash')}
         </div>
@@ -681,12 +693,19 @@ export function KassaPage() {
           icon: CreditCard,
           tone: 'var(--c2)',
         },
-        {
-          label: t('panels.kassa.cashExpected'),
-          value: `${data.cashExpected < 0 ? '−' : ''}${formatNumber(Math.abs(data.cashExpected))}`,
-          icon: Banknote,
-          tone: data.cashExpected < 0 ? 'var(--bad)' : 'var(--ok)',
-        },
+        data.cashExpected === null
+          ? {
+              label: t('panels.kassa.cashExpected'),
+              value: t('panels.kassa.blindShort'),
+              icon: EyeOff,
+              tone: 'var(--muted)',
+            }
+          : {
+              label: t('panels.kassa.cashExpected'),
+              value: `${data.cashExpected < 0 ? '−' : ''}${formatNumber(Math.abs(data.cashExpected))}`,
+              icon: Banknote,
+              tone: data.cashExpected < 0 ? 'var(--bad)' : 'var(--ok)',
+            },
         {
           label: t('panels.kassa.entriesCount'),
           value: formatNumber(data.entries.length),

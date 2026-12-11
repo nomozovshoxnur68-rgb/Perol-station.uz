@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ensureAffected, requireClient, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
+import { isVoidTable, voidRecord } from '@/lib/void'
 import type { ResourceApi } from './types'
 
 /**
@@ -51,7 +52,13 @@ export function tableApi<R>(table: string, options: TableOptions): Required<Reso
       if (error) throw toAppError(error)
       ensureAffected(data)
     },
-    async remove(id: string) {
+    // Pul, sotuv va o'lchov yozuvlari o'chirilmaydi — sabab bilan bekor qilinadi
+    voids: isVoidTable(table),
+    async remove(id: string, _row: R, reason = '') {
+      if (isVoidTable(table)) {
+        await voidRecord(table, id, reason)
+        return
+      }
       const { data, error } = await client().from(table).delete().eq('id', id).select('id')
       if (error) throw toAppError(error)
       ensureAffected(data)

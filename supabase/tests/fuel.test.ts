@@ -320,7 +320,7 @@ describe('mashina va sotuvni saqlash (save_vehicle_sale)', () => {
     await expect(saveSale('anon')).rejects.toThrow(/permission denied/)
   })
 
-  it('operator oʻzgartira olmaydi; menejer oʻzgartiradi, narx sotuv paytidagidek qoladi', async () => {
+  it('operator oʻzgartira olmaydi; admin oʻzgartiradi, narx sotuv paytidagidek qoladi', async () => {
     await expect(
       saveSale(users.operator, { vehicleId: firstSaleId, quantity: 1, amount: 6500 }),
     ).rejects.toThrow('NOT_ALLOWED')
@@ -334,7 +334,7 @@ describe('mashina va sotuvni saqlash (save_vehicle_sale)', () => {
     )
 
     const yesterday = minutesFromNow(-24 * 60)
-    await saveSale(users.manager, {
+    await saveSale(users.admin, {
       vehicleId: firstSaleId,
       recordedAt: yesterday,
       plate: null,
@@ -366,14 +366,14 @@ describe('mashina va sotuvni saqlash (save_vehicle_sale)', () => {
     ])
 
     // Boshqa yoqilg'iga o'tkazilsa — o'sha yoqilg'ining joriy narxi
-    await saveSale(users.manager, {
+    await saveSale(users.admin, {
       vehicleId: firstSaleId,
       recordedAt: yesterday,
       fuelCategoryId: methaneId,
       quantity: 25,
       amount: 112_500,
     })
-    await saveSale(users.manager, {
+    await saveSale(users.admin, {
       vehicleId: firstSaleId,
       recordedAt: yesterday,
       fuelCategoryId: propaneId,
@@ -387,14 +387,14 @@ describe('mashina va sotuvni saqlash (save_vehicle_sale)', () => {
     expect(price.rows).toEqual([{ unit_price: 7000 }])
 
     await expect(
-      saveSale(users.manager, {
+      saveSale(users.admin, {
         vehicleId: firstSaleId,
         recordedAt: yesterday,
         fuelCategoryId: dieselId,
       }),
     ).rejects.toThrow('FUEL_CATEGORY_INACTIVE')
     await expect(
-      saveSale(users.manager, { vehicleId: '00000000-0000-0000-0000-000000000000' }),
+      saveSale(users.admin, { vehicleId: '00000000-0000-0000-0000-000000000000' }),
     ).rejects.toThrow('NOT_ALLOWED')
   })
 
@@ -409,8 +409,9 @@ describe('mashina va sotuvni saqlash (save_vehicle_sale)', () => {
               ($1, $3, 5, 6500, 32500, now() - interval '3 days')`,
       [id, methaneId, propaneId],
     )
-    await expect(saveSale(users.manager, { vehicleId: id })).rejects.toThrow('MULTI_LINE_SALE')
-    await db.query('delete from public.vehicles where id = $1', [id])
+    await expect(saveSale(users.admin, { vehicleId: id })).rejects.toThrow('MULTI_LINE_SALE')
+    // Yozuv o'chirilmaydi — sabab bilan bekor qilinadi (M bosqich)
+    await db.query("select public.void_record('vehicles', $1, 'Sinov yozuvi')", [id])
   })
 })
 

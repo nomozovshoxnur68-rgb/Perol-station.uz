@@ -63,7 +63,10 @@ export interface ResourceApi<R> {
   list: () => Promise<R[]>
   create?: (payload: Record<string, unknown>) => Promise<void>
   update?: (id: string, payload: Record<string, unknown>, row: R) => Promise<void>
-  remove?: (id: string, row: R) => Promise<void>
+  /** reason — bekor qilish sababi (voids bo'lsa so'raladi) */
+  remove?: (id: string, row: R, reason: string) => Promise<void>
+  /** Yozuv o'chirilmaydi, sabab bilan bekor qilinadi (pul, sotuv, o'lchov) */
+  voids?: boolean
 }
 
 /** Bo'limning o'z formasi: qiymatlar umumiy (values), tekshiruv va saqlash — ResourcePage'da */

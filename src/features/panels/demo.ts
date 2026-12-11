@@ -99,9 +99,17 @@ export function demoPayments(from: string, to: string): TerminalPayment[] {
       const minutes = 7 * 60 + Math.floor(rand() * 14 * 60)
       const at = new Date(dateFromKey(key).getTime() - 12 * 3_600_000 + minutes * 60_000)
       const refund = rand() < 0.06
+      const kind = KINDS[Math.floor(rand() * KINDS.length)] ?? 'uzcard'
       const payment: TerminalPayment = {
         id: `demo-pay-${key}-${index}`,
-        kind: KINDS[Math.floor(rand() * KINDS.length)] ?? 'uzcard',
+        kind,
+        // Namuna banklari: terminal/demo.ts (karta — 1- yoki 2-bank, QR — 3-bank)
+        bankId:
+          kind === 'click' || kind === 'payme'
+            ? 'demo-bank-3'
+            : rand() < 0.6
+              ? 'demo-bank-1'
+              : 'demo-bank-2',
         amount: Math.round((40_000 + rand() * 360_000) / 1000) * 1000,
         isRefund: refund,
         paidAt: at.toISOString(),
@@ -367,7 +375,7 @@ export function demoRahbarDays(from: string, to: string, now: Date): RahbarDay[]
     out.push({
       day: key,
       sales: day.salesTotal,
-      cash: day.cashExpected,
+      cash: day.cashExpected ?? 0,
       terminal: day.terminalNet,
       transfer: 0,
       otherIncome: Math.round(rand() * 400) * 1000,

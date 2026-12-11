@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal } from '@/features/admin/kit'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { KIND_COLOR } from '../kindColors'
 import type { TerminalKind } from '../types'
 
 /** Pul: "1 250 000"; null — "—" */
@@ -21,14 +22,6 @@ export function Diff({ value }: { value: number | null }) {
       {value === 0 ? '0' : `${value < 0 ? '−' : '+'}${formatNumber(Math.abs(value))}`}
     </strong>
   )
-}
-
-const KIND_COLOR: Record<TerminalKind, string> = {
-  uzcard: 'var(--c1)',
-  humo: 'var(--c2)',
-  click: 'var(--c3)',
-  payme: 'var(--c4)',
-  other: 'var(--c5)',
 }
 
 /** Terminal turi belgisi (Uzcard, Humo, Click, Payme) */

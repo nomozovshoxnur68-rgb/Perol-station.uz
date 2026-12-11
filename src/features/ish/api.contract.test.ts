@@ -175,7 +175,11 @@ describe('ish sahifalari ↔ baza', () => {
     })
     panel = await fetchCreditPanel()
     expect(panel.clients[0]).toMatchObject({ taken: 200_000, paid: 50_000, balance: 150_000 })
-    expect(panel.givenToday).toBe(200_000)
+    // Kassir kunlik jamini ko'rmaydi (faqat o'z yozuvlari) — rahbar ko'radi
+    expect(panel.givenToday).toBeNull()
+    session.actor = users.owner
+    expect((await fetchCreditPanel()).givenToday).toBe(200_000)
+    session.actor = users.cashier
 
     const history = await fetchCreditHistory(client?.id ?? '')
     expect(history.map((entry) => entry.type).sort()).toEqual(['payment', 'sale'])

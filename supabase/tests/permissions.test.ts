@@ -84,12 +84,14 @@ describe('rollar va ruxsatlar', () => {
 
   it('my_permissions: kassir moliyaga kiritadi, lekin oʻzgartira olmaydi; admin — hammasi', async () => {
     const cashier = await permissionsOf(users.cashier)
+    // all: false — kassir faqat o'zi kiritgan kirim-xarajatni ko'radi (M bosqich)
     expect(cashier.finance).toEqual({
       view: true,
       create: true,
       edit: false,
       delete: false,
       admin: false,
+      all: false,
     })
     expect(cashier.cameras).toEqual({
       view: false,
@@ -97,6 +99,7 @@ describe('rollar va ruxsatlar', () => {
       edit: false,
       delete: false,
       admin: false,
+      all: false,
     })
     const admin = await permissionsOf(users.admin)
     expect(Object.keys(admin)).toHaveLength(22)
@@ -160,18 +163,19 @@ describe('rollar va ruxsatlar', () => {
     await queryAs(
       db,
       users.admin,
-      "insert into public.user_permissions (user_id, module, can_view) values ($1, 'finance', true)",
+      "insert into public.user_permissions (user_id, module, can_view, can_all) values ($1, 'finance', true, true)",
       [users.operator],
     )
     const during = await queryAs(db, users.operator, 'select id from public.income')
     expect(during.rows.length).toBeGreaterThan(0)
-    // Ko'rish bor, qo'shish — rol bo'yicha (operatorda yo'q)
+    // Ko'rish va hammasini ko'rish bor, qo'shish — rol bo'yicha (operatorda yo'q)
     expect((await permissionsOf(users.operator)).finance).toEqual({
       view: true,
       create: false,
       edit: false,
       delete: false,
       admin: false,
+      all: true,
     })
     // Odam o'z istisnosini ko'radi, lekin o'zgartira olmaydi
     const own = await queryAs(db, users.operator, 'select module from public.user_permissions')
@@ -340,7 +344,7 @@ describe('kunlik kirim-chiqim', () => {
     // Kassada bo'lishi kerak: 500 000 + 90 000 + 30 000 − 25 000 − 100 000 = 495 000 → 5 000 kam
   })
 
-  it('operator moliyani koʻrmaydi: savdo boʻladi, kirim-chiqim — nol', async () => {
+  it('operator moliyani koʻrmaydi va boshqalar kiritgan savdoni ham koʻrmaydi: hammasi nol', async () => {
     const result = await queryAs<{ data: { days: Record<string, unknown>[] } }>(
       db,
       users.operator,
@@ -348,7 +352,7 @@ describe('kunlik kirim-chiqim', () => {
       [DAY],
     )
     expect(result.rows[0]?.data.days[0]).toMatchObject({
-      fuel_total: 135000,
+      fuel_total: 0,
       income_total: 0,
       expense_total: 0,
       opening: null,

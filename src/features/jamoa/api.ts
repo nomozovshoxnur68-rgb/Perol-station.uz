@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { runAiTask, type AiTaskResult } from '@/lib/ai-task'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
+import { voidRecord } from '@/lib/void'
 import {
   ACTIVITIES,
   DOC_TYPES,
@@ -256,8 +257,11 @@ export async function paySalary(input: {
   if (error) throw toAppError(error)
 }
 
-/** Noto'g'ri yozilgan to'lov — xarajatlar ro'yxatidan ham o'chadi */
-export const deletePayment = (id: string) => removeRow('expenses', id)
+/**
+ * Noto'g'ri yozilgan to'lov sabab bilan bekor qilinadi (o'chirilmaydi): xarajatlar
+ * ro'yxatida "bekor qilingan" bo'lib qoladi va hisobga kirmaydi
+ */
+export const deletePayment = (id: string, reason: string) => voidRecord('expenses', id, reason)
 
 export async function addPayItem(input: {
   employeeId: string

@@ -96,7 +96,8 @@ export const useSaveTank = () =>
   useTankMutation<{ id: string | null; input: TankInput }>(({ id, input }) => saveTank(id, input))
 export const useDeleteTank = () => useTankMutation<string>(deleteTank)
 export const useAddTankReading = () => useTankMutation<TankReadingInput>(addTankReading)
-export const useDeleteTankReading = () => useTankMutation<string>(deleteTankReading)
+export const useDeleteTankReading = () =>
+  useTankMutation<{ id: string; reason: string }>(({ id, reason }) => deleteTankReading(id, reason))
 export const useDismissRefill = () => useTankMutation<string>(dismissRefill)
 export const useIssueTankKey = () => useTankMutation<string, string>(issueTankKey)
 export const useRevokeTankKey = () => useTankMutation<string>(revokeTankKey)

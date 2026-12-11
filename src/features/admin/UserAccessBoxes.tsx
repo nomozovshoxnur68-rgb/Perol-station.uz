@@ -103,7 +103,14 @@ export function UserPermissionsBox({ user }: { user: AdminUser }) {
   }
 
   function resetAll() {
-    const empty: PermOverride = { view: null, create: null, edit: null, delete: null, admin: null }
+    const empty: PermOverride = {
+      view: null,
+      create: null,
+      edit: null,
+      delete: null,
+      admin: null,
+      all: null,
+    }
     for (const module of changed) {
       save.mutate({ userId: user.id, module, override: empty }, { onError })
     }

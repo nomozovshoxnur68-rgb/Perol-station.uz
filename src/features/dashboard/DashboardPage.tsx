@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { StatCard } from '@/components/ui/StatCard'
+import { canSeeAll } from '@/features/auth/permissions'
+import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useReport } from '@/features/reports/useReport'
 import { useLanguage } from '@/i18n/useLanguage'
 import { addDays, dateFromKey, toDateKey } from '@/lib/dates'
@@ -69,6 +71,9 @@ export function DashboardPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation()
   const language = useLanguage()
   const now = useNow()
+  const profile = useCurrentProfile()
+  // Har kim faqat o'zi kiritganini ko'radi (M bosqich) — raqamlar ham shunga yarasha
+  const ownOnly = !canSeeAll(profile, 'finance')
   const { data, isPending, isError, error, refetch } = useDashboard()
   const today = useTodaySales(6)
 
@@ -115,6 +120,9 @@ export function DashboardPage({ embedded = false }: { embedded?: boolean }) {
         <StatusBanner tone="demo">{t('dashboard.demoBanner')}</StatusBanner>
       )}
       {notConnected && <StatusBanner tone="info">{t('dashboard.notConnected')}</StatusBanner>}
+      {ownOnly && !notConnected ? (
+        <StatusBanner tone="info">{t('dashboard.ownOnly')}</StatusBanner>
+      ) : null}
 
       {embedded ? null : <WelcomeBanner />}
 

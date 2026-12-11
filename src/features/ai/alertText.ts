@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '@/i18n/useLanguage'
-import { dateFromKey, formatDayMonth } from '@/lib/dates'
+import { dateFromKey, formatDayMonth, formatTime } from '@/lib/dates'
 import { formatNumber, formatUnit, type FuelUnit } from '@/lib/format'
 import type { AiAlert } from './types'
 
@@ -19,6 +19,8 @@ function textKey(alert: Pick<AiAlert, 'kind' | 'params'>): string {
   if (kind === 'tank_loss') return (num(params.diff) ?? 0) > 0 ? 'tank_surplus' : kind
   if (kind === 'tank_inspection') return (num(params.days) ?? 0) < 0 ? 'tank_inspection_late' : kind
   if (kind === 'doc_expiring') return (num(params.days) ?? 0) < 0 ? 'doc_expired' : kind
+  // Chek raqamisiz: bir xil summa bir daqiqa ichida ikki marta
+  if (kind === 'terminal_duplicate' && !params.receipt) return 'terminal_duplicate_fast'
   return kind
 }
 
@@ -102,6 +104,19 @@ export function useAlertText() {
         typeof p.equipment === 'string'
           ? t(`faults.equipment.${p.equipment}`, { defaultValue: p.equipment })
           : '',
+      // Banklar va nazorat
+      bank: typeof p.bank === 'string' && p.bank !== '' ? p.bank : t('banks.noBank'),
+      arrived: money(p.arrived),
+      gap: formatNumber(Math.abs(num(p.diff) ?? 0)),
+      rate: formatNumber(num(p.rate) ?? 0, 2),
+      refunded: money(p.refunded),
+      paid: money(p.paid),
+      receipt: String(p.receipt ?? ''),
+      who: String(p.who ?? ''),
+      time: typeof p.at === 'string' && p.at !== '' ? formatTime(new Date(p.at)) : '',
+      changed: formatNumber(num(p.changed) ?? 0),
+      missing: formatNumber(num(p.missing) ?? 0),
+      gone: formatNumber(num(p.gone) ?? 0),
     }
     const key = textKey(alert)
     return {

@@ -1,5 +1,6 @@
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
+import { voidRecord } from '@/lib/void'
 import type { FuelCategoryRow } from '@/types/database'
 import type {
   DeliveriesPage,
@@ -209,14 +210,9 @@ export async function updateDelivery(id: string, input: FuelDeliveryInput): Prom
   ensureAffected(data)
 }
 
-export async function deleteDelivery(id: string): Promise<void> {
-  const { data, error } = await requireClient()
-    .from('fuel_deliveries')
-    .delete()
-    .eq('id', id)
-    .select('id')
-  if (error) throw toAppError(error)
-  ensureAffected(data)
+/** Qabul o'chirilmaydi — sabab bilan bekor qilinadi (izi qoladi) */
+export async function deleteDelivery(id: string, reason: string): Promise<void> {
+  await voidRecord('fuel_deliveries', id, reason)
 }
 
 /** So'nggi o'lchovlar (eng yangisi birinchi) */

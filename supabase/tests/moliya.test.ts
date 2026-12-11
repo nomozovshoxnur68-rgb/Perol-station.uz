@@ -54,6 +54,18 @@ async function makeStaff(email: string, role: string): Promise<string> {
   )
   return id
 }
+/** Sinov ma'lumotini tozalash: yozuv o'chirilmaydi, sabab bilan bekor qilinadi (M bosqich) */
+async function purge(sql: string, params: unknown[] = []) {
+  await db.exec('begin')
+  try {
+    await db.query("select set_config('app.void_reason', 'Sinov tozalash', true)")
+    await db.query(sql, params)
+    await db.exec('commit')
+  } catch (error) {
+    await db.exec('rollback')
+    throw error
+  }
+}
 const report = (actor: Actor, day = yesterday) =>
   one<Report>(actor, 'select public.day_report($1) as v', [day])
 const panel = (actor: Actor) =>
@@ -144,7 +156,7 @@ describe('Xizmat tugmalari', () => {
     expect(
       await raw('select to_jsonb(i) as v from public.income i where id = $1', [id]),
     ).toMatchObject({ source: 'manual', service_id: null, quantity: null })
-    await db.query('delete from public.income')
+    await purge('delete from public.income')
   })
 })
 
@@ -177,13 +189,20 @@ describe('Takrorlanadigan yozuvlar', () => {
       'update data.money_rules set last_day = last_day - 10, is_active = false where id = $1',
       [id],
     )
-    await db.query('delete from public.expenses where rule_id = $1', [id])
+    await purge('delete from public.expenses where rule_id = $1', [id])
     await rows(users.owner, 'update public.money_rules set is_active = true where id = $1', [id])
     await panel(users.owner)
+    // Bekor qilingan kunlar (kecha va bugun) qayta yozilmaydi — yozuv joyida, bekor belgisi bilan
     expect(
       await raw('select count(*)::int as v from public.expenses where rule_id = $1', [id]),
-    ).toBe(1)
-    await db.query('delete from public.expenses')
+    ).toBe(0)
+    expect(
+      await raw(
+        'select count(*)::int as v from data.expenses where rule_id = $1 and voided_at is not null',
+        [id],
+      ),
+    ).toBe(2)
+    await purge('delete from public.expenses')
     await rows(users.owner, 'delete from public.money_rules where id = $1 returning id', [id])
   })
 
@@ -230,7 +249,7 @@ describe('Takrorlanadigan yozuvlar', () => {
       rule_day: yesterday,
     })
     expect((await panel(users.owner)).drafts).toHaveLength(0)
-    await db.query('delete from public.expenses')
+    await purge('delete from public.expenses')
   })
 })
 
@@ -283,8 +302,8 @@ describe('Terminaldan avtomatik kirim', () => {
     )
     expect(reconcile).toContain('300000')
     expect(reconcile).not.toContain('50000')
-    await db.query('delete from public.expenses')
-    await db.query('delete from public.income')
+    await purge('delete from public.expenses')
+    await purge('delete from public.income')
   })
 })
 
@@ -316,7 +335,7 @@ describe('Kunlik hisobot', () => {
     )
   })
 
-  it("rahbar to'liq, kassir cheklangan hisobotni ko'radi", async () => {
+  it("rahbar to'liq hisobotni ko'radi, kassirga kun hisoboti yopiq", async () => {
     const full = await report(users.owner)
     expect(full.limited).toBe(false)
     expect(Number(full.data.expense_total)).toBe(5_200_000)
@@ -324,18 +343,11 @@ describe('Kunlik hisobot', () => {
     expect(full.profit).not.toBeNull()
     expect(full.can_close).toBe(true)
 
-    const limited = await report(users.cashier)
-    expect(limited.limited).toBe(true)
-    expect(limited.can_close).toBe(false)
-    expect(limited.expenses).toBeNull()
-    expect(limited.profit).toBeNull()
-    expect(Number(limited.data.expense_total)).toBe(200_000)
-    expect(JSON.stringify(limited)).not.toContain('5000000')
-    expect(JSON.stringify(limited)).not.toContain('5200000')
-    // Kassada bo'lishi kerak bo'lgan naqd ikkalasida bir xil
-    expect(limited.cash).toEqual(full.cash)
     expect(Number(full.cash.expected)).toBe(900_000)
 
+    // Butun kun hisobi (kutilgan naqd ham) — faqat "hammasini ko'radi"ganlarga (M bosqich):
+    // kassir kassani ko'r sanaydi
+    await expect(report(users.cashier)).rejects.toThrow(/FORBIDDEN/)
     await expect(report(users.operator)).rejects.toThrow(/FORBIDDEN/)
     await expect(
       one(users.owner, 'select public.day_report($1::date + 2) as v', [today]),
@@ -397,8 +409,8 @@ describe('Kunlik hisobot', () => {
     })
     await one(users.owner, 'select public.close_day($1::date) as v', [yesterday])
     expect((await report(users.owner)).closing).toMatchObject({ note: 'Hammasi joyida' })
-    // Kassir yopilgan kunning ichki raqamlarini (foyda, oylik) olmaydi
-    expect((await report(users.cashier)).closing?.data).toBeNull()
+    // Kassir yopilgan kunning raqamlarini umuman olmaydi
+    await expect(report(users.cashier)).rejects.toThrow(/FORBIDDEN/)
   })
 })
 

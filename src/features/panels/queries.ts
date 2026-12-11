@@ -8,6 +8,8 @@ import {
 import { useCurrentBranch } from '@/components/layout/branch'
 import { fetchFuelCategories } from '@/features/fuel/api'
 import type { FuelCategory } from '@/features/fuel/types'
+import { canSeeAll } from '@/features/auth/permissions'
+import { useCurrentProfile } from '@/features/auth/useAuth'
 import { AppError } from '@/lib/errors'
 import { isDemoMode } from '@/lib/demo'
 import {
@@ -95,11 +97,17 @@ const demoModule = () => import('./demo')
 
 export function useKassaDay(day: string | null) {
   const demo = useDemo()
+  const profile = useCurrentProfile()
+  // Namuna rejimida ham ko'r sanoq: kutilgan naqdni faqat "hammasini ko'radi"gan ko'radi
+  const blind = !canSeeAll(profile, 'kassa')
   return useQuery<KassaDay>({
-    queryKey: PANEL_KEYS.kassa(day, demo),
+    queryKey: [...PANEL_KEYS.kassa(day, demo), blind ? 'blind' : 'full'],
     queryFn: () =>
       import.meta.env.DEV && demo
-        ? demoModule().then((module) => module.demoKassaDay(day, new Date()))
+        ? demoModule().then((module) => {
+            const data = module.demoKassaDay(day, new Date())
+            return blind ? { ...data, cashExpected: null } : data
+          })
         : fetchKassaDay(day),
     placeholderData: keepPreviousData,
   })
@@ -268,7 +276,10 @@ export const useSaveBankArrival = () =>
   usePanelMutation<{ id: string | null; input: BankArrivalInput }>(({ id, input }) =>
     saveBankArrival(id, input),
   )
-export const useDeleteBankArrival = () => usePanelMutation<string>(deleteBankArrival)
+export const useDeleteBankArrival = () =>
+  usePanelMutation<{ id: string; reason: string }>(({ id, reason }) =>
+    deleteBankArrival(id, reason),
+  )
 
 export const useSavePump = () =>
   usePanelMutation<{ id: string | null; input: PumpInput; existing: readonly Pump[] }>(

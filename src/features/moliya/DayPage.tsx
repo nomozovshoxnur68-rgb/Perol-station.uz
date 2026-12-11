@@ -21,7 +21,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { getNavItem, type NavKey } from '@/app/navigation'
 import { ChartTooltipBox } from '@/components/charts/ChartTooltip'
 import { AdminDailyPage } from '@/features/admin/AdminDailyPage'
-import { ConfirmModal, Modal, SectionHead, Skel, Tabs } from '@/features/admin/kit'
+import { Modal, SectionHead, Skel, Tabs } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { can, canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
@@ -30,6 +30,7 @@ import { closingState } from '@/features/finance/calc'
 import { ShiftLine } from '@/features/jamoa/ShiftLine'
 import '@/features/jamoa/jamoa.css'
 import { Field } from '@/features/panels/components/Field'
+import { ReasonModal } from '@/features/panels/components/shared'
 import '@/features/rezervuar/rezervuar.css'
 import { useLanguage } from '@/i18n/useLanguage'
 import { CHART_CHROME, FLOW_COLORS, seriesColor } from '@/lib/chart-colors'
@@ -429,30 +430,33 @@ function CashList({ records, canDelete }: { records: readonly CashEntry[]; canDe
           </li>
         ))}
       </ul>
-      <ConfirmModal
+      <ReasonModal
         open={deleting !== null}
-        title={t('admin.crud.deleteTitle')}
-        body={t('admin.crud.deleteBody', {
+        title={t('void.title')}
+        sub={t('void.body', {
           name: deleting
             ? `${t(`money.cash.type.${deleting.type}`)}, ${formatNumber(deleting.amount)}`
             : '',
         })}
-        confirmLabel={t('common.delete')}
+        confirmLabel={t('void.confirm')}
         danger
         pending={remove.isPending}
         onClose={() => setDeleting(null)}
-        onConfirm={() =>
+        onConfirm={(reason) =>
           deleting &&
-          remove.mutate(deleting.id, {
-            onSuccess: () => {
-              setDeleting(null)
-              toast(t('admin.crud.deleted'))
+          remove.mutate(
+            { id: deleting.id, reason },
+            {
+              onSuccess: () => {
+                setDeleting(null)
+                toast(t('void.done'))
+              },
+              onError: (error) => {
+                setDeleting(null)
+                toast(t(`errors.${toAppError(error).code}`), true)
+              },
             },
-            onError: (error) => {
-              setDeleting(null)
-              toast(t(`errors.${toAppError(error).code}`), true)
-            },
-          })
+          )
         }
       />
     </>

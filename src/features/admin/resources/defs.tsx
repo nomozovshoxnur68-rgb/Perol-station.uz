@@ -619,9 +619,10 @@ export function salesDef(ctx: ResourceCtx): ResourceDef<SaleRow> {
       update: async (_id, payload, row) => {
         await saveVehicleSale(salePayload(row.vehicleId, payload))
       },
-      remove: async (_id, row) => {
-        await deleteVehicle(row.vehicleId)
+      remove: async (_id, row, reason) => {
+        await deleteVehicle(row.vehicleId, reason)
       },
+      voids: true,
     },
     demo: () => import('./demo').then((module) => module.demoSales()),
     csv: (row) => ({
@@ -1131,6 +1132,7 @@ export function stockDef(ctx: ResourceCtx): ResourceDef<StockCountRow> {
     api: {
       list: stockTable.list,
       remove: stockTable.remove,
+      voids: stockTable.voids,
       create: async (payload) => {
         await recordStockCount({
           categoryId: String(payload.fuel_category_id),

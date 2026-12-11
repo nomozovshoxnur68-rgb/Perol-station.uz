@@ -264,6 +264,20 @@
   color: inherit;
   opacity: 0.85;
 }
+/* Ko'r sanoq: kassir kutilgan naqdni ko'rmaydi */
+.adm .accent-box.blind-box {
+  background: var(--chip);
+  color: var(--ink-2);
+}
+.adm .accent-box.blind-box strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm .accent-box.blind-box svg {
+  width: 16px;
+  height: 16px;
+}
 .adm .kind-lines {
   display: grid;
   gap: 8px;

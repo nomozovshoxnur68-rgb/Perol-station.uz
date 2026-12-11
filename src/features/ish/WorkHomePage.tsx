@@ -19,7 +19,7 @@ import { getNavItem, type NavKey } from '@/app/navigation'
 import { useCurrentBranch } from '@/components/layout/branch'
 import { Skel } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
-import { can, canAccess } from '@/features/auth/permissions'
+import { can, canAccess, canSeeAll } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useQuickActions } from '@/features/dashboard/quick-actions'
 import { FinishModal } from '@/features/jamoa/MyShift'
@@ -59,8 +59,8 @@ export function WorkHomePage() {
   const live = useStationLive()
   const navigate = useNavigate()
   const firstName = profile.fullName.trim().split(/\s+/)[0] ?? ''
-  const seesNumbers =
-    profile.role !== 'cashier' && profile.role !== 'operator' && can(profile, 'finance', 'view')
+  // Butun shoxobchaning pul raqamlari — faqat "hammasini ko'radi"ganlarga (ega, buxgalter, admin)
+  const seesNumbers = canSeeAll(profile, 'finance')
   const branchName = branch ? (language === 'ru' ? branch.nameRu : branch.nameUz) : ''
 
   return (

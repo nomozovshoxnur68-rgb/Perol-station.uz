@@ -82,7 +82,8 @@
     "nasiya": "Nasiya",
     "nosozlik": "Nosozliklar",
     "vazifa": "Vazifalar",
-    "avto": "Avtomatika"
+    "avto": "Avtomatika",
+    "nazorat": "Nazorat"
   },
   "navShort": {
     "dashboard": "Ishim",
@@ -111,7 +112,8 @@
     "nasiya": "Nasiya",
     "nosozlik": "Nosozlik",
     "vazifa": "Vazifa",
-    "avto": "Avto"
+    "avto": "Avto",
+    "nazorat": "Nazorat"
   },
   "header": {
     "search": "Qidiruv",
@@ -136,6 +138,7 @@
     "greeting": "Assalomu alaykum!",
     "subtitle": "Bugungi moliyaviy holatingiz",
     "notConnected": "Baza ulanmagan. Raqamlar sotuv, yoqilgʻi va pul yozuvlari kiritilgach shu yerda koʻrinadi.",
+    "ownOnly": "Bu yerda faqat siz kiritgan yozuvlar hisoblangan. Butun zapravka raqamlarini rahbar koʻradi.",
     "demoBanner": "NAMUNA MAʼLUMOT — raqamlar haqiqiy emas, faqat dizaynni koʻrish uchun (ishlab chiqish rejimi).",
     "kpi": {
       "revenue": "Bugungi kirim",
@@ -478,7 +481,10 @@
     "draftDone": "Bu yozuv allaqachon tasdiqlangan yoki oʻtkazib yuborilgan.",
     "creditLimit": "Nasiya limiti yetmaydi. Kamroq bering yoki rahbar limitni oshirsin.",
     "creditClientOff": "Bu mijozga nasiya toʻxtatilgan.",
-    "taskPerson": "Vazifa bu zapravkaning faol xodimiga berilishi kerak."
+    "taskPerson": "Vazifa bu zapravkaning faol xodimiga berilishi kerak.",
+    "creditLinked": "Bu toʻlov nasiyaga bogʻlangan — uni Nasiya boʻlimida bekor qiling.",
+    "bankKind": "Tanlangan bank bu karta turini qabul qilmaydi. Bankni yoki karta turini almashtiring.",
+    "hasHistory": "Buning pul yoki oʻlchov tarixi bor — oʻchirib boʻlmaydi. Oʻrniga faolsizlantiring."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -903,7 +909,56 @@
     },
     "hint": "Formulalar: =SUM(B2:B31), =AVERAGE(C2:C31), =MIN, =MAX, =COUNT, + − * /. Oʻzgarishlar faqat shu oynada turadi — saqlab qolish uchun Excel faylga eksport qiling.",
     "fullscreen": "Toʻliq ekran",
-    "exitFullscreen": "Toʻliq ekrandan chiqish (Esc)"
+    "exitFullscreen": "Toʻliq ekrandan chiqish (Esc)",
+    "ms": {
+      "mode": "Jadval turi",
+      "modeSite": "Saytdagi jadval",
+      "modeMicrosoft": "Microsoft Excel",
+      "checking": "Microsoft akkaunti tekshirilmoqda…",
+      "signInTitle": "Microsoft Excel bilan ishlash",
+      "signInBody": "Microsoft akkauntingiz bilan kiring: saytdagi hisobotlar OneDrive’ingizga Excel fayl boʻlib saqlanadi, haqiqiy Excel’da ochiladi va shu yerning oʻzida koʻrinadi.",
+      "signIn": "Microsoft bilan kirish",
+      "signOut": "Chiqish",
+      "privacy": "Sayt faqat ismingizni va OneDrive’dagi “Zapravka” papkasiga yozishga ruxsat soʻraydi. Kirish kaliti faqat shu brauzer oynasida saqlanadi.",
+      "upload": "Jadvalni OneDrive’ga saqlash",
+      "uploadHint": "Saytdagi jadval (hamma varaqlari) “{{name}}” nomi bilan yoziladi. Shu nomli fayl boʻlsa, eskisi oʻchmaydi — yangisiga raqam qoʻshiladi.",
+      "refresh": "Yangilash",
+      "saved": "“{{name}}” OneDrive’dagi “{{folder}}” papkasiga saqlandi.",
+      "files": "OneDrive / {{folder}} papkasidagi fayllar",
+      "loading": "Fayllar yuklanmoqda…",
+      "emptyTitle": "Hali fayl yoʻq",
+      "emptyBody": "“Jadvalni OneDrive’ga saqlash” tugmasini bosing — birinchi fayl shu yerda paydo boʻladi.",
+      "view": "Koʻrish",
+      "openExcel": "Excel’da ochish",
+      "openHere": "Saytda ochish",
+      "viewerTitle": "{{name}} — Excel koʻrinishi",
+      "viewerHint": "Tahrirlash uchun “Excel’da ochish”ni bosing: oʻzgarishlar OneDrive’dagi faylga avtomatik saqlanadi.",
+      "copy": "Nusxa olish",
+      "copied": "Nusxalandi",
+      "setupTitle": "Microsoft Excel hali ulanmagan",
+      "setupBody": "Saytni Microsoft Excel’ga ulash uchun Microsoft’da bir marta ilova ochiladi (bepul). Buni sayt egasi yoki administrator qiladi:",
+      "demo": "Namuna rejimida Microsoft’ga ulanilmaydi — haqiqiy saytda sinab koʻring.",
+      "steps": {
+        "register": "portal.azure.com → Microsoft Entra ID → App registrations → New registration. Nomi: Zapravka.",
+        "accounts": "“Supported account types”: istalgan tashkilot va shaxsiy Microsoft akkauntlari (Any Entra ID tenant + personal Microsoft accounts).",
+        "redirect": "“Redirect URI”: platforma — Single-page application (SPA), manzil:",
+        "permissions": "API permissions → Microsoft Graph → Delegated: User.Read va Files.ReadWrite (boshqa ruxsat kerak emas).",
+        "env": "“Application (client) ID”ni nusxalang → Vercel → Settings → Environment Variables → VITE_MS_CLIENT_ID → saqlab, saytni qayta joylang (Redeploy)."
+      },
+      "setupNote": "Application (client) ID maxfiy emas. Hech qanday parol (client secret) yaratmang va saytga yozmang.",
+      "errors": {
+        "notConfigured": "Microsoft Excel sozlanmagan (VITE_MS_CLIENT_ID yoʻq).",
+        "cancelled": "Kirish bekor qilindi.",
+        "popupBlocked": "Brauzer Microsoft oynasini ochishga ruxsat bermadi. Manzil satridagi belgidan bu saytga qalqib chiquvchi oynalarni yoqing.",
+        "busy": "Microsoft oynasi allaqachon ochiq — oʻsha oynada davom eting.",
+        "signedOut": "Microsoft’dan chiqilgan yoki muddati tugagan. Qayta kiring.",
+        "forbidden": "Bu faylga ruxsat yoʻq.",
+        "quota": "OneDrive’da joy qolmagan.",
+        "network": "Microsoft’ga ulanib boʻlmadi. Internetni tekshiring.",
+        "failed": "Microsoft bilan ishlashda xato. Birozdan keyin qayta urinib koʻring."
+      },
+      "noPreview": "Bu akkaunt turida faylni saytning ichida koʻrsatib boʻlmaydi. “Excel’da ochish”ni bosing — fayl Excel Online’da ochiladi."
+    }
   },
   "admin": {
     "title": "Admin panel",
@@ -1464,8 +1519,10 @@
         "create": "Qoʻshish",
         "edit": "Oʻzgartirish",
         "delete": "Oʻchirish",
-        "admin": "Admin panelda"
+        "admin": "Admin panelda",
+        "all": "Hammasini koʻradi"
       },
+      "allHint": "Boshqa xodimlar kiritgan yozuvlar va jami summalar. Yoʻq boʻlsa — faqat oʻzi kiritganini koʻradi",
       "modules": {
         "dashboard": "Bosh sahifa",
         "vehicles": "Mashinalar va sotuv",
@@ -2012,8 +2069,12 @@
     "kinds": {
       "uzcard": "Uzcard",
       "humo": "Humo",
+      "visa": "Visa",
+      "mastercard": "Mastercard",
+      "unionpay": "UnionPay",
       "click": "Click",
       "payme": "Payme",
+      "uzum": "Uzum",
       "other": "Boshqa"
     },
     "kassa": {
@@ -2038,6 +2099,9 @@
       "salesTotal": "Kunlik sotuv",
       "terminalNet": "Terminal (karta, QR)",
       "cashExpected": "Kassada boʻlishi kerak",
+      "blindTitle": "Koʻr sanoq",
+      "blindShort": "Yopiq",
+      "blindHint": "Kassadagi naqd pulni sanang va “Kassani sanash”ga yozing. Kassada qancha boʻlishi kerakligini rahbar koʻradi va oʻzi solishtiradi — shunda sanoq halol boʻladi.",
       "negativeCash": "Terminal summasi sotuvdan koʻp. Kiritilgan raqamlarni tekshiring.",
       "noTerminal": "Bu kunga terminal orqali toʻlov kiritilmagan.",
       "zMissing": "{{n}} ta terminal turi uchun Z-hisobot kiritilmagan.",
@@ -2068,6 +2132,7 @@
     "terminal": {
       "sub": "Karta terminali va QR orqali kelgan har bir toʻlov — sana va vaqti bilan",
       "tabs": {
+        "banks": "Banklar",
         "payments": "Toʻlovlar",
         "zreport": "Z-hisobot",
         "days": "Kunlar va bank",
@@ -2844,6 +2909,50 @@
       "fault_old": {
         "title": "{{equipment}} {{name}}: nosozlik {{days}} kundan beri ochiq",
         "body": "Tuzatilmagan nosozlikni hal qiling yoki holatini yangilang."
+      },
+      "bank_z_gap": {
+        "title": "{{date}}: {{bank}}, {{kind}} — Z-hisobotda {{diff}} soʻm farq",
+        "body": "Z-hisobot {{z}}, kiritilgan toʻlovlar {{manual}} soʻm. Kiritilmay qolgan yoki ortiqcha yozilgan toʻlovni toping."
+      },
+      "bank_z_missing": {
+        "title": "{{date}}: {{bank}}, {{kind}} — Z-hisobot kiritilmagan",
+        "body": "Kiritilgan toʻlovlar {{manual}} soʻm, lekin terminalning kun oxiridagi Z-hisoboti yoʻq. Uni Terminal → Banklar boʻlimida kiriting."
+      },
+      "bank_auto_gap": {
+        "title": "{{date}}: {{bank}}, {{kind}} — bank yuborgani bilan {{diff}} soʻm farq",
+        "body": "Bank (qurilma) {{auto}}, kassir kiritgani {{manual}} soʻm. Qaysi toʻlov kiritilmagan yoki ortiqcha ekanini tekshiring."
+      },
+      "bank_short": {
+        "title": "{{date}}: {{bank}}, {{kind}} — bankdan {{gap}} soʻm kam tushdi",
+        "body": "Kutilgan {{expected}} soʻm (komissiya {{rate}}% bilan), tushgani {{arrived}} soʻm. Bank koʻchirmasini tekshiring."
+      },
+      "bank_late": {
+        "title": "{{date}}: {{bank}}, {{kind}} — puli hali tushmadi",
+        "body": "{{expected}} soʻm {{days}} kundan beri kutilmoqda. Bank koʻchirmasini tekshiring; tushgan boʻlsa, Terminal → Banklar boʻlimida belgilang."
+      },
+      "terminal_duplicate": {
+        "title": "{{bank}}, {{kind}}: {{amount}} soʻmlik toʻlov {{count}} marta kiritilgan",
+        "body": "Chek №{{receipt}} bir necha marta yozilgan ({{time}}). Ortiqchasini sabab bilan bekor qiling."
+      },
+      "terminal_duplicate_fast": {
+        "title": "{{bank}}, {{kind}}: bir xil {{amount}} soʻm bir daqiqada ikki marta",
+        "body": "{{who}} soat {{time}} da bir xil summani chek raqamisiz ketma-ket kiritgan. Ikki marta yozilmaganini tekshiring."
+      },
+      "refund_spike": {
+        "title": "{{date}}: qaytarishlar koʻp — {{count}} ta",
+        "body": "{{bank}}: {{refunded}} soʻm qaytarilgan, sotuv {{paid}} soʻm. Har bir qaytarishning sababini soʻrang."
+      },
+      "void_spike": {
+        "title": "{{date}}: {{who}} {{count}} ta yozuvni bekor qilgan",
+        "body": "Jami {{amount}} soʻm. Nazorat boʻlimida sabablarini koʻrib chiqing."
+      },
+      "seal_broken": {
+        "title": "Yozuvlar muhri buzilgan",
+        "body": "Bazada qoʻlda oʻzgartirilgan: {{changed}} ta, muhrsiz: {{missing}} ta, yoʻqolgan: {{gone}} ta yozuv. Nazorat boʻlimini oching."
+      },
+      "seal_direct": {
+        "title": "Bazaga toʻgʻridan-toʻgʻri kirilgan",
+        "body": "Soʻnggi 30 kunda {{count}} ta oʻzgarish dastur orqali emas, bazaning oʻzida qilingan. Kim kirganini aniqlang."
       }
     },
     "profit": {
@@ -3847,7 +3956,6 @@
       "noPayments": "Bu oy uchun hali pul berilmagan.",
       "deleteTitle": "Yozuvni oʻchirish",
       "deleteBody": "“{{name}}” oʻchiriladi va oylik qayta hisoblanadi.",
-      "deletePaymentBody": "“{{name}}” toʻlovi oʻchiriladi. Xarajatlar roʻyxatidan ham yoʻqoladi.",
       "mine": "Mening oyligim",
       "mineSub": "Faqat oʻzingiz va rahbariyat koʻradi",
       "mineEmpty": "Bu oy uchun hisob yoʻq."
@@ -4433,5 +4541,189 @@
       "rules": "Takrorlanadigan kirim-xarajat qoidalari: {{total}} ta, {{auto}} tasi oʻzi yoziladi",
       "notify": "Kam qolgan yoqilgʻi, nosozlik va qarzlar haqida xabar oʻzi chiqadi (qoʻngʻiroqcha)."
     }
+  },
+  "void": {
+    "title": "Yozuvni bekor qilish",
+    "body": "{{name}} bekor qilinadi. Yozuv oʻchirilmaydi: kim, qachon va nega bekor qilgani saqlanadi, hisob-kitobga esa kirmaydi.",
+    "confirm": "Bekor qilish",
+    "done": "Yozuv bekor qilindi"
+  },
+  "nazorat": {
+    "title": "Nazorat",
+    "sub": "Yozuvlar muhri va bekor qilingan yozuvlar: hech bir raqam izsiz oʻzgarmaydi.",
+    "seal": {
+      "title": "Yozuvlar muhri",
+      "sub": "Har bir sotuv, kirim-chiqim, toʻlov va oʻlchov yozilishi bilan muhrlanadi. Kimdir dasturni chetlab, bazaning oʻzida oʻzgartirsa — shu yerda koʻrinadi.",
+      "ok": "Hammasi joyida: {{n}} ta muhr butun",
+      "bad": "Diqqat: baʼzi yozuvlar qoʻlda oʻzgartirilgan",
+      "checkedAt": "Tekshirildi: {{time}}",
+      "recheck": "Qayta tekshirish",
+      "chainBroken": "Muhrlar zanjiri №{{n}} dan uzilgan — muhrlar jurnalining oʻziga tegilgan.",
+      "more": "yana {{n}} ta",
+      "groups": {
+        "changed": "Qiymati oʻzgargan",
+        "changedHint": "Muhrlangandan keyin bazada qoʻlda oʻzgartirilgan yozuvlar",
+        "missing": "Muhrsiz yozuvlar",
+        "missingHint": "Muhr qoʻyilmasdan bazaga qoʻshilgan yozuvlar",
+        "gone": "Yoʻqolgan yozuvlar",
+        "goneHint": "Muhri bor, lekin bazadan oʻchirib yuborilgan yozuvlar",
+        "direct": "Bazaga toʻgʻridan-toʻgʻri kirish",
+        "directHint": "Soʻnggi 30 kunda dastur orqali emas, bazaning oʻzida qilingan oʻzgarishlar"
+      },
+      "ops": {
+        "insert": "qoʻshilgan",
+        "update": "oʻzgartirilgan",
+        "delete": "oʻchirilgan",
+        "init": "boshlangʻich"
+      }
+    },
+    "voided": {
+      "title": "Bekor qilingan yozuvlar",
+      "sub": "Hech narsa oʻchirilmaydi: kim kiritgani, kim bekor qilgani va sababi saqlanadi.",
+      "empty": "Bu davrda bekor qilingan yozuv yoʻq.",
+      "total": "Bekor qilingan",
+      "amount": "Jami summa",
+      "byPerson": "Kim bekor qilgan",
+      "count": "{{n}} ta",
+      "cols": {
+        "when": "Qachon",
+        "what": "Yozuv",
+        "amount": "Summa / miqdor",
+        "createdBy": "Kiritgan",
+        "voidedBy": "Bekor qilgan",
+        "reason": "Sabab"
+      }
+    },
+    "ranges": {
+      "d7": "7 kun",
+      "d30": "30 kun",
+      "d90": "90 kun"
+    },
+    "tables": {
+      "fuel_transactions": "Yoqilgʻi sotuvi",
+      "cash_records": "Kassa yozuvi",
+      "income": "Kirim",
+      "expenses": "Chiqim",
+      "terminal_payments": "Terminal toʻlovi",
+      "terminal_transactions": "Terminal (qurilmadan)",
+      "terminal_zreports": "Z-hisobot",
+      "terminal_bank_arrivals": "Bank tushumi",
+      "fuel_deliveries": "Yoqilgʻi qabuli",
+      "fuel_stock_counts": "Qoldiq oʻlchovi",
+      "tank_readings": "Rezervuar oʻlchovi",
+      "pump_readings": "Kolonka koʻrsatkichi",
+      "vehicles": "Mashina yozuvi",
+      "credit_entries": "Nasiya yozuvi",
+      "pay_items": "Oylik yozuvi",
+      "fuel_categories": "Yoqilgʻi turi",
+      "banks": "Bank",
+      "other": "Boshqa ({{name}})"
+    }
+  },
+  "banks": {
+    "title": "Banklar boʻyicha",
+    "sub": "Har bir bank va karta turi alohida: kiritilgan, komissiya, bankdan kutilgan va tushgan pul.",
+    "ownOnly": "Bu yerda faqat siz kiritgan toʻlovlar. Butun zapravka hisobini rahbar koʻradi.",
+    "manage": "Banklarni sozlash",
+    "manageSub": "Qaysi bank terminali qaysi kartalarni qabul qiladi, komissiyasi va puli necha kunda tushadi.",
+    "add": "Bank qoʻshish",
+    "edit": "{{name}} — oʻzgartirish",
+    "inactive": "Faol emas",
+    "noBank": "Bank tanlanmagan",
+    "noBankHint": "Bank koʻrsatilmagan toʻlovlar",
+    "noPayments": "Bu davrda toʻlov yoʻq.",
+    "emptyTitle": "Hali bank qoʻshilmagan",
+    "emptyBody": "Zapravkadagi har bir bank terminalini qoʻshing: qaysi kartalarni (Uzcard, Humo, Visa…) qabul qiladi, komissiyasi va puli necha kunda tushadi. Shunda har bir bank hisobi alohida yuritiladi va AI bankdan kam yoki kech tushgan pulni topadi.",
+    "arrivalDays": "Puli {{count}} kunda tushadi",
+    "ranges": {
+      "today": "Bugun",
+      "week": "7 kun",
+      "month": "30 kun"
+    },
+    "sum": {
+      "net": "Kiritilgan (sof)",
+      "commission": "Komissiya",
+      "expected": "Bankdan kutilgan",
+      "arrived": "Tushgan",
+      "late": "Kechikkan"
+    },
+    "cols": {
+      "day": "Kun",
+      "bank": "Bank",
+      "kind": "Karta",
+      "net": "Sof",
+      "z": "Z-hisobot",
+      "commission": "Komissiya",
+      "expected": "Kutilgan",
+      "arrived": "Tushgan",
+      "state": "Holati"
+    },
+    "flags": {
+      "ok": "Hammasi mos",
+      "late": "Kechikdi: {{amount}}",
+      "waiting": "Kutilmoqda: {{amount}}",
+      "zGap": "Z farqi: {{amount}}",
+      "deviceGap": "Bank yuborgani bilan farq: {{amount}}"
+    },
+    "state": {
+      "arrived": "Tushdi",
+      "short": "Kam: {{amount}}",
+      "late": "Kechikdi",
+      "waiting": "Kutilmoqda"
+    },
+    "lines": {
+      "title": "Kunma-kun",
+      "sub": "Har kun, bank va karta turi: Z-hisobot va bankdan tushgan pulni shu yerdan kiriting.",
+      "addZ": "Z kiritish",
+      "addArrival": "Tushdi",
+      "device": "Bankdan: {{amount}}"
+    },
+    "z": {
+      "title": "Z-hisobot",
+      "sub": "{{bank}}, {{kind}} — {{day}}",
+      "total": "Z-hisobotdagi jami summa",
+      "count": "Cheklar soni",
+      "hint": "Terminal kun oxirida chiqargan chekdagi summa",
+      "saved": "Z-hisobot saqlandi"
+    },
+    "arrival": {
+      "title": "Bankdan tushgan pul",
+      "sub": "{{bank}}, {{kind}} — {{day}} savdosi. Kutilgan: {{expected}}",
+      "amount": "Tushgan summa",
+      "on": "Tushgan kun",
+      "onError": "Savdo kunidan oldin yoki kelajakdagi kun boʻlmasin",
+      "gap": "Kutilgandan farq: {{amount}}",
+      "saved": "Bank tushumi saqlandi"
+    },
+    "form": {
+      "name": "Bank nomi",
+      "nameError": "Kamida 2 ta harf",
+      "short": "Qisqa nomi",
+      "shortHint": "Belgida koʻrinadi, masalan KB",
+      "color": "Rangi",
+      "kinds": "Qabul qiladigan kartalar va komissiya",
+      "kindsError": "Kamida bitta karta turini tanlang",
+      "rateFor": "{{kind}} komissiyasi, %",
+      "rateHint": "Komissiya foizi (0–10). Bank undan shuncha ushlab qoladi.",
+      "rateError": "Komissiya 0 dan 10 gacha boʻlsin",
+      "days": "Puli necha kunda tushadi",
+      "daysHint": "0 — shu kuni, 1 — ertasiga (0–10)",
+      "daysError": "0 dan 10 gacha butun son",
+      "active": "Faol",
+      "saved": "Bank saqlandi",
+      "deleted": "Bank oʻchirildi",
+      "inUse": "Bu bankda toʻlovlar bor — oʻchirib boʻlmaydi. Oʻrniga “Faol”ni oʻchiring."
+    },
+    "colors": {
+      "blue": "Koʻk",
+      "green": "Yashil",
+      "red": "Qizil",
+      "orange": "Toʻq sariq",
+      "purple": "Binafsha",
+      "teal": "Feruza",
+      "navy": "Toʻq koʻk",
+      "gray": "Kulrang"
+    },
+    "pickBank": "Bank terminali"
   }
 }

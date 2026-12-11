@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { canSeeAll } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { isDemoMode } from '@/lib/demo'
 import { AppError } from '@/lib/errors'
@@ -18,6 +19,13 @@ import {
   type TerminalTransaction,
 } from './api'
 import type { StatementItem } from './bankStatement'
+import {
+  deleteBank,
+  fetchTerminalBanks,
+  saveBank,
+  type BankInput,
+  type TerminalBanks,
+} from './banks'
 
 function useDemo(): boolean {
   return import.meta.env.DEV && isDemoMode()
@@ -105,3 +113,31 @@ export const useSaveTerminalSource = () =>
 export const useDeleteTerminalSource = () => useAutoMutation<string>(deleteTerminalSource)
 export const useIssueTerminalKey = () => useAutoMutation<string, string>(issueTerminalKey)
 export const useRevokeTerminalKey = () => useAutoMutation<string>(revokeTerminalKey)
+
+// ── Banklar (M bosqich) ─────────────────────────────────────────────────────
+
+export function useTerminalBanks(span: Span) {
+  const demo = useDemo()
+  const profile = useCurrentProfile()
+  // Namuna rejimida ham: "hammasini ko'radi"ganlar butun shoxobchani, boshqalar — o'zinikini
+  const all = canSeeAll(profile, 'terminal')
+  return useQuery<TerminalBanks>({
+    queryKey: [
+      ...PANEL_KEYS.all,
+      'terminal-banks',
+      span.from,
+      span.to,
+      all ? 'all' : 'own',
+      mode(demo),
+    ],
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoBanks(span.from, span.to, new Date(), all))
+        : fetchTerminalBanks(span.from, span.to),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export const useSaveBank = () =>
+  useAutoMutation<{ id: string | null; input: BankInput }>(({ id, input }) => saveBank(id, input))
+export const useDeleteBank = () => useAutoMutation<string>(deleteBank)

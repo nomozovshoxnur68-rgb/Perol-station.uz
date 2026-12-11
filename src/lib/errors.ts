@@ -58,6 +58,9 @@ export type AppErrorCode =
   | 'creditLimit' // nasiya limiti yetmaydi (rahbar limitni oshirishi yoki ruxsat berishi kerak)
   | 'creditClientOff' // mijozga nasiya to'xtatilgan
   | 'taskPerson' // vazifa shu shoxobchada ishlamaydigan odamga berildi
+  | 'creditLinked' // nasiyaga bog'langan terminal to'lovi — nasiyani bekor qilish kerak
+  | 'bankKind' // tanlangan bank bu karta turini qabul qilmaydi
+  | 'hasHistory' // pul yoki o'lchov tarixi bor narsani o'chirib bo'lmaydi — faolsizlantirish kerak
   | 'unknown'
 
 export class AppError extends Error {
@@ -150,6 +153,10 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('CREDIT_LIMIT')) return new AppError('creditLimit', message)
   if (message.includes('CREDIT_CLIENT_OFF')) return new AppError('creditClientOff', message)
   if (message.includes('TASK_PERSON_WRONG')) return new AppError('taskPerson', message)
+  // Nazorat: bekor qilish, banklar (20261221120000_nazorat.sql)
+  if (message.includes('CREDIT_LINKED')) return new AppError('creditLinked', message)
+  if (message.includes('BANK_KIND')) return new AppError('bankKind', message)
+  if (message.includes('HAS_HISTORY')) return new AppError('hasHistory', message)
   // Baza boshqa shoxobchaga yozishga yo'l qo'ymadi yoki shoxobcha umuman tanlanmagan
   if (
     message.includes('check option') ||

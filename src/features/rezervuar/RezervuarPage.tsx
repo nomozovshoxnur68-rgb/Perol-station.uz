@@ -21,6 +21,7 @@ import { Link, useLocation } from 'react-router'
 import { getNavItem } from '@/app/navigation'
 import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
 import { ConfirmModal, Seg, SectionHead, Skel, Tabs } from '@/features/admin/kit'
+import { ReasonModal } from '@/features/panels/components/shared'
 import { useToast } from '@/features/admin/toast'
 import '@/features/ai/ai.css'
 import { useAlertText } from '@/features/ai/alertText'
@@ -491,23 +492,26 @@ function Readings({ tank, fuel }: { tank: Tank; fuel: TankFuel | undefined }) {
           {t('tank.readings.more', { n: rows.length - limit })}
         </button>
       ) : null}
-      <ConfirmModal
+      <ReasonModal
         open={deleting !== null}
         title={t('tank.readings.deleteTitle')}
-        body={t('tank.readings.deleteBody')}
-        confirmLabel={t('common.delete')}
+        sub={t('tank.readings.deleteBody')}
+        confirmLabel={t('void.confirm')}
         danger
         pending={remove.isPending}
         onClose={() => setDeleting(null)}
-        onConfirm={() =>
+        onConfirm={(reason) =>
           deleting &&
-          remove.mutate(deleting.id, {
-            onSuccess: () => {
-              setDeleting(null)
-              toast(t('admin.crud.deleted'))
+          remove.mutate(
+            { id: deleting.id, reason },
+            {
+              onSuccess: () => {
+                setDeleting(null)
+                toast(t('void.done'))
+              },
+              onError: (error) => toast(t(`errors.${toAppError(error).code}`), true),
             },
-            onError: (error) => toast(t(`errors.${toAppError(error).code}`), true),
-          })
+          )
         }
       />
     </section>

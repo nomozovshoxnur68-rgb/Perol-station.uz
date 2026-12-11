@@ -138,7 +138,7 @@ export function useDeleteRecord() {
   const queryClient = useQueryClient()
   const refresh = useRefreshAfterChange()
   return useMutation({
-    mutationFn: async (record: MoneyRecord) => {
+    mutationFn: async ({ record, reason }: { record: MoneyRecord; reason: string }) => {
       if (import.meta.env.DEV && demo) {
         queryClient.setQueriesData<MoneyRecord[]>(
           { queryKey: ['finance', 'records', record.kind] },
@@ -146,7 +146,7 @@ export function useDeleteRecord() {
         )
         return
       }
-      await deleteRecord(record.kind, record.id)
+      await deleteRecord(record.kind, record.id, reason)
     },
     onSuccess: () => {
       if (!demo) void refresh()

@@ -15,7 +15,8 @@ import {
 } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConfirmModal, SectionHead, Seg, Skel } from '@/features/admin/kit'
+import { SectionHead, Seg, Skel } from '@/features/admin/kit'
+import { ReasonModal } from '@/features/panels/components/shared'
 import { useToast } from '@/features/admin/toast'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
@@ -591,30 +592,33 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
           onClose={() => setSetup(null)}
         />
       ) : null}
-      <ConfirmModal
+      <ReasonModal
         open={deleting !== null}
-        title={t('admin.crud.deleteTitle')}
-        body={t('admin.crud.deleteBody', {
+        title={t('void.title')}
+        sub={t('void.body', {
           name: deleting
             ? `${categoryName(deleting.categoryId)}, ${formatNumber(deleting.amount)}`
             : '',
         })}
-        confirmLabel={t('common.delete')}
+        confirmLabel={t('void.confirm')}
         danger
         pending={remove.isPending}
         onClose={() => setDeleting(null)}
-        onConfirm={() =>
+        onConfirm={(reason) =>
           deleting &&
-          remove.mutate(deleting.id, {
-            onSuccess: () => {
-              setDeleting(null)
-              toast(t('admin.crud.deleted'))
+          remove.mutate(
+            { id: deleting.id, reason },
+            {
+              onSuccess: () => {
+                setDeleting(null)
+                toast(t('void.done'))
+              },
+              onError: (error) => {
+                setDeleting(null)
+                toast(t(`errors.${toAppError(error).code}`), true)
+              },
             },
-            onError: (error) => {
-              setDeleting(null)
-              toast(t(`errors.${toAppError(error).code}`), true)
-            },
-          })
+          )
         }
       />
     </div>

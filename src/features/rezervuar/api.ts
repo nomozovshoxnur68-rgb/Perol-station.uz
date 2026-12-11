@@ -3,6 +3,7 @@ import type { AlertKind, AlertSeverity } from '@/features/ai/types'
 import type { FuelKind } from '@/features/dashboard/types'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { AppError, toAppError } from '@/lib/errors'
+import { voidRecord } from '@/lib/void'
 import type { FuelUnit } from '@/lib/format'
 import {
   CHECK_CODES,
@@ -312,10 +313,9 @@ export async function addTankReading(input: TankReadingInput): Promise<void> {
   if (error) throw toAppError(error)
 }
 
-export async function deleteTankReading(id: string): Promise<void> {
-  const { data, error } = await untyped().from('tank_readings').delete().eq('id', id).select('id')
-  if (error) throw toAppError(error)
-  ensureAffected(data)
+/** O'lchov o'chirilmaydi — sabab bilan bekor qilinadi (izi qoladi) */
+export async function deleteTankReading(id: string, reason: string): Promise<void> {
+  await voidRecord('tank_readings', id, reason)
 }
 
 /** "Bu qabul emas" */

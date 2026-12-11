@@ -57,6 +57,18 @@ async function one<T>(actor: Actor, sql: string, params: unknown[] = []): Promis
   return result.rows[0]?.v as T
 }
 
+/** Sinov ma'lumotini tozalash: yozuv o'chirilmaydi, sabab bilan bekor qilinadi (M bosqich) */
+async function purge(sql: string, params: unknown[] = []) {
+  await db.exec('begin')
+  try {
+    await db.query("select set_config('app.void_reason', 'Sinov tozalash', true)")
+    await db.query(sql, params)
+    await db.exec('commit')
+  } catch (error) {
+    await db.exec('rollback')
+    throw error
+  }
+}
 async function raw<T>(sql: string, params: unknown[] = []): Promise<T> {
   return (await db.query<{ v: T }>(sql, params)).rows[0]?.v as T
 }
@@ -256,11 +268,17 @@ describe("O'lchovlar", () => {
     await expect(
       rows(users.owner, 'update public.tank_readings set volume = 1 where tank_id = $1', [tankId]),
     ).rejects.toThrow(/permission denied/)
-    // Kassir o'zi hozir kiritganini o'chiradi, operator birovnikini — yo'q
-    const remove =
-      'delete from public.tank_readings where tank_id = $1 and volume = 12000 returning id'
-    expect(await rows(users.operator, remove, [tankId])).toHaveLength(0)
-    expect(await rows(users.cashier, remove, [tankId])).toHaveLength(1)
+    // Kassir o'zi hozir kiritganini sabab bilan bekor qiladi, operator birovnikini — yo'q
+    const target = await raw<string>(
+      'select id as v from public.tank_readings where tank_id = $1 and volume = 12000',
+      [tankId],
+    )
+    const remove = "select public.void_record('tank_readings', $1, 'Xato oʻlchov')"
+    await expect(rows(users.operator, remove, [target])).rejects.toThrow(/NOT_FOUND/)
+    await rows(users.cashier, remove, [target])
+    expect(
+      await raw('select count(*)::int as v from public.tank_readings where id = $1', [target]),
+    ).toBe(0)
   })
 })
 
@@ -291,7 +309,7 @@ describe('Sensor', () => {
   })
 
   it('yoqilgʻi quyilganini oʻzi topadi; xodim tasdiqlaydi', async () => {
-    await db.query('delete from data.tank_readings where tank_id = $1', [tankId])
+    await purge('delete from data.tank_readings where tank_id = $1', [tankId])
     // 2 soat oldin: 6000 l, 20 daqiqada 14 000 l gacha to'ldi, keyin sekin kamaydi
     const result = await ingest([
       { time: ago(130), volume: 6050, temperature: 12, id: 'a1' },
@@ -321,8 +339,12 @@ describe('Sensor', () => {
     await expect(rows(users.cashier, accept, [petrolId, refill?.id])).rejects.toThrow(
       /REFILL_NOT_PENDING/,
     )
-    // Qabul o'chirilsa — yana tasdiq kutadi; "bu qabul emas" deb yopish mumkin
-    await rows(users.owner, 'delete from public.fuel_deliveries where refill_id = $1', [refill?.id])
+    // Qabul bekor qilinsa — yana tasdiq kutadi; "bu qabul emas" deb yopish mumkin
+    await rows(
+      users.owner,
+      "select public.void_record('fuel_deliveries', d.id, 'Xato qabul') from public.fuel_deliveries d where d.refill_id = $1",
+      [refill?.id],
+    )
     expect((await overview()).refills).toMatchObject([{ status: 'pending' }])
     const dismiss = 'select public.tank_refill_dismiss($1)'
     await expect(rows(users.accountant, dismiss, [refill?.id])).rejects.toThrow(/FORBIDDEN/)
@@ -512,8 +534,8 @@ describe('Tekshiruvlar va AI nazorat', () => {
     )
     const at = (hours: number) =>
       new Date(new Date(dayStart).getTime() + hours * 3_600_000).toISOString()
-    await db.query('delete from data.tank_readings where tank_id = $1', [propaneTankId])
-    await db.query('delete from data.fuel_deliveries where fuel_category_id = $1', [propaneId])
+    await purge('delete from data.tank_readings where tank_id = $1', [propaneTankId])
+    await purge('delete from data.fuel_deliveries where fuel_category_id = $1', [propaneId])
     await reading(propaneTankId, { volume: 5000, recorded_at: at(-24) })
     await reading(propaneTankId, { volume: 5500, recorded_at: at(-0.01) })
     await db.query(

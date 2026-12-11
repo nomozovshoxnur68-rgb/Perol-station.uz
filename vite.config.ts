@@ -14,7 +14,7 @@ import { isSecretKey } from './src/lib/supabase-config.ts'
  * index.html dagi kichik ichki skript (mavzu) — SHA-256 xeshi bilan ruxsat etiladi.
  * Ishlab chiqishda (npm run dev) qo'yilmaydi: Vite'ning o'zi ichki skriptlar ishlatadi.
  */
-function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
+function contentSecurityPolicy(supabaseUrl: string | undefined, microsoft: boolean): Plugin {
   let origin: string | null = null
   try {
     origin = supabaseUrl ? new URL(supabaseUrl).origin : null
@@ -24,6 +24,13 @@ function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
   const connect = origin
     ? `${origin} ${origin.replace(/^https:/, 'wss:')}`
     : 'https://*.supabase.co wss://*.supabase.co'
+  // Microsoft Excel (OneDrive) ulangan bo'lsa: kirish, Graph API, fayl yuklash va Excel ko'rinishi
+  const msConnect = microsoft
+    ? ' https://login.microsoftonline.com https://login.live.com https://graph.microsoft.com https://*.1drv.com https://*.sharepoint.com'
+    : ''
+  const msFrame = microsoft
+    ? ' https://login.microsoftonline.com https://login.live.com https://onedrive.live.com https://1drv.ms https://*.sharepoint.com https://*.officeapps.live.com'
+    : ''
 
   return {
     name: 'zapravka-csp',
@@ -43,11 +50,11 @@ function contentSecurityPolicy(supabaseUrl: string | undefined): Plugin {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob:",
           "font-src 'self' data:",
-          `connect-src 'self' ${connect}`,
+          `connect-src 'self' ${connect}${msConnect}`,
           "media-src 'self' blob:",
           "worker-src 'self' blob:",
           // Mijoz "Manzillar" sahifasidagi xarita (OpenStreetMap, kalitsiz)
-          'frame-src https://www.openstreetmap.org',
+          `frame-src https://www.openstreetmap.org${msFrame}`,
           "manifest-src 'self'",
           "object-src 'none'",
           "base-uri 'self'",
@@ -83,7 +90,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(), // React (JSX) qo'llab-quvvatlash
       tailwindcss(), // Tailwind CSS
-      contentSecurityPolicy(env.VITE_SUPABASE_URL), // xavfsizlik qoidasi (faqat build)
+      // xavfsizlik qoidasi (faqat build)
+      contentSecurityPolicy(env.VITE_SUPABASE_URL, Boolean(env.VITE_MS_CLIENT_ID?.trim())),
     ],
     resolve: {
       alias: {
@@ -93,6 +101,15 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
+    },
+    build: {
+      rolldownOptions: {
+        // Ikkinchi sahifa: Microsoft kirish oynasi qaytadigan joy (Excel Online)
+        input: {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          authRedirect: fileURLToPath(new URL('./auth-redirect.html', import.meta.url)),
+        },
+      },
     },
     // Vitest (avtomatik testlar) sozlamalari
     test: {

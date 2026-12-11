@@ -85,7 +85,9 @@ export const useSaveMoney = (kind: MoneyKind) =>
     api.saveMoney(kind, id, input),
   )
 export const useDeleteMoney = (kind: MoneyKind) =>
-  useMoneyMutation((id: string) => api.deleteMoney(kind, id))
+  useMoneyMutation(({ id, reason }: { id: string; reason: string }) =>
+    api.deleteMoney(kind, id, reason),
+  )
 export const useReadReceipt = (kind: MoneyKind) =>
   useMoneyMutation((image: string) => api.readReceipt(kind, image), false)
 
@@ -104,6 +106,7 @@ export const useResolveDraft = () => useMoneyMutation(api.resolveDraft)
 export const useSaveSourceCategory = () => useMoneyMutation(api.saveSourceCategory)
 
 export const useAddCash = () => useMoneyMutation(api.addCash)
-export const useDeleteCash = () => useMoneyMutation(api.deleteCash)
+export const useDeleteCash = () =>
+  useMoneyMutation(({ id, reason }: { id: string; reason: string }) => api.deleteCash(id, reason))
 export const useCloseReport = () =>
   useMoneyMutation(({ day, note }: { day: string; note: string }) => closeDay(day, note))

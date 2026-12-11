@@ -332,8 +332,10 @@ export async function fetchCreditPanel(): Promise<CreditPanel> {
   const raw = obj(await rpc('credit_panel'))
   return {
     today: str(raw.today),
-    givenToday: toNumber(raw.given_today),
-    backToday: toNumber(raw.back_today),
+    givenToday:
+      raw.given_today === null || raw.given_today === undefined ? null : toNumber(raw.given_today),
+    backToday:
+      raw.back_today === null || raw.back_today === undefined ? null : toNumber(raw.back_today),
     clients: list(raw.clients).map(mapClient),
     fuels: list(raw.fuels).map(mapFuel),
   }

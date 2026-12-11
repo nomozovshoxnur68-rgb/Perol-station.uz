@@ -15,6 +15,7 @@ import type { Language } from '@/lib/language'
 import { cn } from '@/lib/cn'
 import { adminPageFromPath } from '../admin-nav'
 import { downloadCsv } from '../csv'
+import { ReasonModal } from '@/features/panels/components/shared'
 import { ConfirmModal, Modal, Skel, Tabs } from '../kit'
 import { useToast } from '../toast'
 import { FieldInput } from './FieldInput'
@@ -160,14 +161,14 @@ export function ResourcePage<R extends { id: string }>({
   })
 
   const remove = useMutation({
-    mutationFn: async (row: R) => {
+    mutationFn: async ({ row, reason }: { row: R; reason: string }) => {
       if (demo) {
         queryClient.setQueryData<R[]>(queryKey, (old = []) =>
           old.filter((item) => item.id !== row.id),
         )
         return
       }
-      await def.api.remove?.(row.id, row)
+      await def.api.remove?.(row.id, row, reason)
     },
     onSuccess: () => {
       setToDelete(null)
@@ -477,16 +478,29 @@ export function ResourcePage<R extends { id: string }>({
         </form>
       </Modal>
 
-      <ConfirmModal
-        open={toDelete !== null}
-        title={t('admin.crud.deleteTitle')}
-        body={toDelete ? t('admin.crud.deleteBody', { name: def.rowName(toDelete) }) : ''}
-        confirmLabel={t('common.delete')}
-        danger
-        pending={remove.isPending}
-        onConfirm={() => toDelete && remove.mutate(toDelete)}
-        onClose={() => setToDelete(null)}
-      />
+      {def.api.voids ? (
+        <ReasonModal
+          open={toDelete !== null}
+          title={t('void.title')}
+          sub={toDelete ? t('void.body', { name: def.rowName(toDelete) }) : null}
+          confirmLabel={t('void.confirm')}
+          danger
+          pending={remove.isPending}
+          onConfirm={(reason) => toDelete && remove.mutate({ row: toDelete, reason })}
+          onClose={() => setToDelete(null)}
+        />
+      ) : (
+        <ConfirmModal
+          open={toDelete !== null}
+          title={t('admin.crud.deleteTitle')}
+          body={toDelete ? t('admin.crud.deleteBody', { name: def.rowName(toDelete) }) : ''}
+          confirmLabel={t('common.delete')}
+          danger
+          pending={remove.isPending}
+          onConfirm={() => toDelete && remove.mutate({ row: toDelete, reason: '' })}
+          onClose={() => setToDelete(null)}
+        />
+      )}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
+import { voidRecord } from '@/lib/void'
 import type { AppRole } from '@/features/auth/types'
 import type { PumpOverview, PumpReading, PumpReadingInput, PumpSale, ReadingSource } from './types'
 
@@ -173,10 +174,9 @@ export async function saveReading(id: string | null, input: PumpReadingInput): P
   ensureAffected(data)
 }
 
-export async function deleteReading(id: string): Promise<void> {
-  const { data, error } = await untyped().from('pump_readings').delete().eq('id', id).select('id')
-  if (error) throw toAppError(error)
-  ensureAffected(data)
+/** Ko'rsatkich o'chirilmaydi — sabab bilan bekor qilinadi (izi qoladi) */
+export async function deleteReading(id: string, reason: string): Promise<void> {
+  await voidRecord('pump_readings', id, reason)
 }
 
 /** Kolonkaga odam biriktirish (faqat admin) */

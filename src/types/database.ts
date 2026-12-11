@@ -300,6 +300,8 @@ export type RolePermissionRow = {
   can_delete: boolean
   /** Bo'lim admin panelda ko'rinadimi (admin boshqa xodimga beradi) */
   can_admin: boolean
+  /** Hammasini ko'radi: boshqalar kiritgan yozuvlar va jami summalar */
+  can_all: boolean
   updated_at: string
 }
 
@@ -313,6 +315,7 @@ export type UserPermissionRow = {
   can_edit: boolean | null
   can_delete: boolean | null
   can_admin: boolean | null
+  can_all: boolean | null
   updated_at: string
 }
 
@@ -486,7 +489,7 @@ export type Database = {
         Update: Partial<
           Pick<
             RolePermissionRow,
-            'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_admin'
+            'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_admin' | 'can_all'
           >
         >
         Relationships: []
@@ -497,7 +500,7 @@ export type Database = {
         Update: Partial<
           Pick<
             UserPermissionRow,
-            'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_admin'
+            'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_admin' | 'can_all'
           >
         >
         Relationships: []
