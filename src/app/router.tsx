@@ -4,26 +4,27 @@
  *
  *   /login          — kirish sahifasi (hamma uchun ochiq)
  *   /admin/...     — admin panel (faqat administrator, AdminRoute)
- *   /kassa, /terminal, /rahbar, /kolonkalar, /rezervuar, /sotuvlar ... — xodim panellari (PanelRoute, admin panel uslubida)
  *   /mijoz/...     — oddiy foydalanuvchi (mijoz) paneli: 3 ta bo'lim (CustomerRoute)
- *   /  va boshqalar — faqat tizimga kirgan faol foydalanuvchilar uchun (RequireAuth);
- *                     har bir bo'lim foydalanuvchi roliga qarab ochiladi (RequireModule)
+ *   /  va boshqalar — xodimlar sayti, bitta ko'rinish (AppLayout: menyu, sarlavha, pastki menyu):
+ *       /                — "Mening ishim" (har kim o'z ishini ko'radi)
+ *       /kassa, /kolonkalar, /sotuvlar, /nasiya ... — ish sahifalari (PanelRoute, RequirePanel)
+ *       /reports, /excel, /cameras, /settings      — RequireModule
+ *     Eski manzillar (/vehicles, /fuel, /finance) yangi sahifalarga yo'naltiriladi.
  */
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireModule } from '@/features/auth/RequireModule'
-import { ComingSoonPage, type ModuleKey } from '@/features/modules/ComingSoonPage'
 import { RequirePanel } from '@/features/panels/RequirePanel'
 import { AdminRoute } from './AdminRoute'
 import { CustomerRoute } from './CustomerRoute'
+import { LegacyRedirect } from './LegacyRedirect'
 import {
   AdminActivityPage,
   AdminBranchesPage,
   AdminCustomersPage,
   AdminDevicesPage,
-  AdminDailyPage,
   AdminDashboardPage,
   AdminResourcePage,
   AdminRolesPage,
@@ -33,54 +34,38 @@ import {
   AdminSystemPage,
   AdminUsersPage,
   AiPage,
+  AutomationPage,
   CamerasPage,
+  CreditPage,
   CustomerHomePage,
   CustomerLocationsPage,
   CustomerPricesPage,
-  DashboardPage,
+  DayPage,
+  EmployeesPage,
   ExcelPage,
-  FinancePage,
-  FuelPage,
+  FaultsPage,
   KassaPage,
   KolonkalarPage,
+  MoneyPage,
   RahbarPage,
   ReportsPage,
   RezervuarSection,
   SettingsPage,
+  ShiftsPage,
+  TasksPage,
   TerminalPage,
-  VehiclesPage,
+  WorkHomePage,
 } from './lazyPages'
-import { ADMIN_PATH, CUSTOMER_PATH, isPanelKey, NAV_ITEMS } from './navigation'
+import { ADMIN_PATH, CUSTOMER_PATH } from './navigation'
 import { NotFoundPage } from './NotFoundPage'
 import { PanelRoute } from './PanelRoute'
 import { RouteErrorPage } from './RouteErrorPage'
 
-/** Tayyor bo'limlar */
+/** Sayt bo'limlari (Tailwind ko'rinishidagi sahifalar) */
 const readyRoutes: RouteObject[] = [
-  {
-    path: 'vehicles',
-    element: (
-      <RequireModule module="vehicles">
-        <VehiclesPage />
-      </RequireModule>
-    ),
-  },
-  {
-    path: 'fuel',
-    element: (
-      <RequireModule module="fuel">
-        <FuelPage />
-      </RequireModule>
-    ),
-  },
-  {
-    path: 'finance',
-    element: (
-      <RequireModule module="finance">
-        <FinancePage />
-      </RequireModule>
-    ),
-  },
+  { path: 'vehicles', element: <LegacyRedirect to="vehicles" /> },
+  { path: 'fuel', element: <LegacyRedirect to="fuel" /> },
+  { path: 'finance', element: <LegacyRedirect to="finance" /> },
   {
     path: 'reports',
     element: (
@@ -121,18 +106,18 @@ const adminRoutes: RouteObject[] = [
   { path: 'users', element: <AdminUsersPage /> },
   { path: 'roles', element: <AdminRolesPage /> },
   { path: 'activity', element: <AdminActivityPage /> },
-  { path: 'employees', element: <AdminResourcePage resource="employees" /> },
-  { path: 'shifts', element: <AdminResourcePage resource="shifts" /> },
+  { path: 'employees', element: <EmployeesPage admin /> },
+  { path: 'shifts', element: <ShiftsPage admin /> },
   { path: 'sales', element: <AdminResourcePage resource="sales" /> },
   { path: 'fuel', element: <AdminResourcePage resource="fuelTypes" /> },
   { path: 'deliveries', element: <AdminResourcePage resource="deliveries" /> },
   { path: 'stock', element: <RezervuarSection admin /> },
   { path: 'cameras', element: <AdminResourcePage resource="cameras" /> },
-  { path: 'income', element: <AdminResourcePage resource="income" /> },
-  { path: 'expenses', element: <AdminResourcePage resource="expenses" /> },
+  { path: 'income', element: <MoneyPage key="income" kind="income" admin /> },
+  { path: 'expenses', element: <MoneyPage key="expense" kind="expense" admin /> },
   { path: 'cash', element: <AdminResourcePage resource="cash" /> },
   { path: 'categories', element: <AdminResourcePage resource="categories" /> },
-  { path: 'daily', element: <AdminDailyPage /> },
+  { path: 'daily', element: <DayPage admin /> },
   // Saytdagi Excel bilan bir xil (to'liq ekran tugmasi bilan)
   { path: 'excel', element: <ExcelPage /> },
   { path: 'settings', element: <AdminSettingsPage /> },
@@ -145,10 +130,41 @@ const adminRoutes: RouteObject[] = [
   { path: '*', element: <NotFoundPage /> },
 ]
 
-const READY_PATHS = new Set(readyRoutes.map((route) => route.path))
-
-/** Kassa / Terminal / Rahbar — o'z ko'rinishi (PanelLayout) bilan */
+/** Ish sahifalari — admin panel uslubida (PanelLayout: .adm ramka), sayt menyusi ichida */
 const panelRoutes: RouteObject[] = [
+  { index: true, element: <WorkHomePage /> },
+  {
+    path: '/nasiya',
+    element: (
+      <RequirePanel panel="nasiya">
+        <CreditPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/nosozliklar',
+    element: (
+      <RequirePanel panel="nosozlik">
+        <FaultsPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/vazifalar',
+    element: (
+      <RequirePanel panel="vazifa">
+        <TasksPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/avtomatika',
+    element: (
+      <RequirePanel panel="avto">
+        <AutomationPage />
+      </RequirePanel>
+    ),
+  },
   {
     path: '/kassa',
     element: (
@@ -221,6 +237,54 @@ const panelRoutes: RouteObject[] = [
       </RequirePanel>
     ),
   },
+  {
+    path: '/kunlik-hisobot',
+    element: (
+      <RequirePanel panel="kunlik">
+        <DayPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/kirimlar',
+    element: (
+      <RequirePanel panel="kirim">
+        <MoneyPage key="income" kind="income" />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/xarajatlar',
+    element: (
+      <RequirePanel panel="chiqim">
+        <MoneyPage key="expense" kind="expense" />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/cash',
+    element: (
+      <RequirePanel panel="cash">
+        <AdminResourcePage resource="cash" module="cash" />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/employees',
+    element: (
+      <RequirePanel panel="employees">
+        <EmployeesPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/shifts',
+    element: (
+      <RequirePanel panel="shifts">
+        <ShiftsPage />
+      </RequirePanel>
+    ),
+  },
 ]
 
 /** Mijoz paneli (/mijoz/...) — faqat shu 3 ta sahifa, boshqa manzillar bosh sahifaga qaytadi */
@@ -231,19 +295,6 @@ const customerRoutes: RouteObject[] = [
   { path: '*', element: <Navigate to={CUSTOMER_PATH} replace /> },
 ]
 
-/** Hali qurilmagan bo'limlar — keyingi bosqichlarda haqiqiy sahifalar bilan almashadi */
-const comingSoonRoutes: RouteObject[] = NAV_ITEMS.filter(
-  (item) =>
-    item.key !== 'dashboard' && !isPanelKey(item.key) && !READY_PATHS.has(item.path.slice(1)),
-).map((item) => ({
-  path: item.path.slice(1),
-  element: (
-    <RequireModule module={item.key}>
-      <ComingSoonPage moduleKey={item.key as ModuleKey} />
-    </RequireModule>
-  ),
-}))
-
 /** Marshrutlar ro'yxati (testlarda ham shu ro'yxat ishlatiladi) */
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage />, errorElement: <RouteErrorPage /> },
@@ -252,15 +303,13 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { path: ADMIN_PATH, element: <AdminRoute />, children: adminRoutes },
-      { element: <PanelRoute />, children: panelRoutes },
       { path: CUSTOMER_PATH, element: <CustomerRoute />, children: customerRoutes },
       {
         path: '/',
         element: <AppLayout />,
         children: [
-          { index: true, element: <DashboardPage /> },
+          { element: <PanelRoute />, children: panelRoutes },
           ...readyRoutes,
-          ...comingSoonRoutes,
           { path: '*', element: <NotFoundPage /> },
         ],
       },

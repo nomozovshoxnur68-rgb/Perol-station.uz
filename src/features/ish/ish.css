@@ -1,0 +1,345 @@
+/* Ish tartibi: "Mening ishim", vazifalar, nasiya, nosozliklar, avtomatika (.adm ichida) */
+
+.adm .ish-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+@media (max-width: 1000px) {
+  .adm .ish-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.adm .ish-col {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+.adm .ish-col > .card {
+  margin: 0;
+}
+.adm .section-title svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  color: var(--accent-text);
+}
+.adm .ish-h2 {
+  margin: 8px 0 12px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* Bajarilish chizig'i */
+.adm .ish-progress {
+  display: block;
+  width: 120px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.adm .ish-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--c3);
+  transition: width 0.3s ease;
+}
+
+/* Smena */
+.adm .ish-shift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-left: 4px solid var(--line-2);
+}
+.adm .ish-shift.on {
+  border-left-color: var(--c3);
+}
+
+/* Bugungi ishlar */
+.adm .ish-phase + .ish-phase {
+  margin-top: 10px;
+}
+.adm .ish-phase .nav-label {
+  padding: 4px 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nav-label);
+}
+.adm .ish-phase ul,
+.adm .ish-task-list,
+.adm .ish-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .ish-duty {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.adm .ish-duty:first-child {
+  border-top: 0;
+}
+.adm .ish-duty .ico {
+  width: 20px;
+  height: 20px;
+  color: var(--faint);
+}
+.adm .ish-duty.done .ico {
+  color: var(--c3);
+}
+.adm .ish-duty.todo .ico {
+  color: var(--c4);
+}
+.adm .ish-duty.auto .ico {
+  color: var(--accent-text);
+}
+.adm .ish-duty .txt {
+  display: grid;
+  gap: 1px;
+}
+.adm .ish-duty.done strong {
+  color: var(--muted);
+  font-weight: 500;
+}
+.adm .ish-duty small {
+  font-size: 12px;
+}
+
+/* Vazifalar */
+.adm .ish-task-list li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.adm .ish-task-list li:first-child {
+  border-top: 0;
+}
+.adm .ish-task-list label {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  cursor: pointer;
+}
+.adm .ish-task-list input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.adm .ish-task-list span {
+  display: grid;
+  gap: 2px;
+}
+.adm .ish-task-list strong svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--bad);
+}
+.adm .ish-task-list li.done strong {
+  color: var(--muted);
+  text-decoration: line-through;
+  font-weight: 500;
+}
+.adm .ish-task-list small {
+  font-size: 12px;
+}
+
+/* Tezkor amallar */
+.adm .ish-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.adm .ish-quick-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.adm .ish-quick-item:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.adm .ish-quick-item svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--accent-text);
+}
+.adm .ish-modes p {
+  margin: 6px 0 10px;
+}
+
+/* Ishga tushirish */
+.adm .ish-setup {
+  border-color: var(--accent-line);
+  background: linear-gradient(180deg, var(--accent-soft), var(--card) 60%);
+}
+.adm .ish-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 18px;
+}
+.adm .ish-steps li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.adm .ish-steps svg {
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+.adm .ish-steps li.done svg {
+  color: var(--c3);
+}
+.adm .ish-steps li.done span {
+  color: var(--muted);
+}
+
+/* Umumiy jadval qatorlari (nasiya, nosozliklar, vazifalar) */
+.adm .ish-row-main {
+  display: grid;
+  gap: 2px;
+}
+.adm .ish-row-main small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .ish-money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm .ish-money.bad {
+  color: var(--bad);
+  font-weight: 650;
+}
+.adm .ish-money.ok {
+  color: var(--ok);
+}
+.adm .ish-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.adm .ish-cards > .card {
+  margin: 0;
+}
+.adm .ish-fault {
+  display: grid;
+  gap: 8px;
+  border-left: 4px solid var(--line-2);
+}
+.adm .ish-fault.stop {
+  border-left-color: var(--bad);
+}
+.adm .ish-fault.normal {
+  border-left-color: var(--c4);
+}
+.adm .ish-fault.done {
+  opacity: 0.85;
+  border-left-color: var(--c3);
+}
+.adm .ish-fault-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adm .ish-fault-head strong {
+  font-size: 14px;
+}
+.adm .ish-area {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+}
+.adm .ish-area .res-ico {
+  width: 40px;
+  height: 40px;
+}
+.adm .ish-area h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.adm .ish-area ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .ish-area .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.adm .ish-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+.adm .ish-roles > .card {
+  margin: 0;
+}
+.adm .ish-roles ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  display: grid;
+  gap: 3px;
+}
+
+/* Jadvaldagi amal tugmalari bir qatorda */
+.adm .ish-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  .adm .ish-area {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .adm .ish-area > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+.adm .ish-row-main strong svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--bad);
+}
+.adm .ish-roles li svg {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  color: var(--accent-text);
+}

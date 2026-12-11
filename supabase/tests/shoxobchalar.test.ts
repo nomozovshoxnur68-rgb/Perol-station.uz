@@ -295,7 +295,8 @@ describe('har bir shoxobchaning maʼlumoti alohida', () => {
     ).rejects.toThrow(/FORBIDDEN/)
     const list = await one<{ id: string; vehicles: number; expense_total: number }[]>(
       users.owner,
-      'select public.branches_overview(current_date - 7, current_date) as v',
+      // current_date — UTC bo'yicha; Toshkentda yangi kun 5 soat oldin boshlanadi
+      'select public.branches_overview(private.tashkent_date(now()) - 7, private.tashkent_date(now())) as v',
     )
     expect(list.map((item) => item.id)).toEqual([mainId, otherId])
     expect(list.map((item) => Number(item.expense_total))).toEqual([1000, 2000])

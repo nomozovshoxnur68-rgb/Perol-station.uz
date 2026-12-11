@@ -3,13 +3,16 @@ import {
   FilePlus2,
   FileSpreadsheet,
   FileText,
+  HandCoins,
   Receipt,
   Truck,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { getNavItem, type NavKey } from '@/app/navigation'
 import {
+  can,
   canAccess,
   canReceiveFuel,
   canRecordSales,
@@ -17,11 +20,12 @@ import {
 } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 
-export type QuickActionKey = 'sale' | 'report' | 'excel' | 'camera' | 'delivery' | 'expense'
+export type QuickActionKey =
+  'sale' | 'credit' | 'delivery' | 'expense' | 'fault' | 'report' | 'excel' | 'camera'
 
 export interface QuickAction {
   key: QuickActionKey
-  /** Qaysi sahifaga olib boradi (manzil + qo'shimcha buyruq) */
+  /** Qaysi sahifaga olib boradi (manzil + "?new=1" — forma ochiq holda) */
   to: string
   target: NavKey
   icon: LucideIcon
@@ -29,12 +33,41 @@ export interface QuickAction {
   tint: string
 }
 
-const ACTIONS: readonly Omit<QuickAction, 'to'>[] = [
+const ACTIONS: readonly (Omit<QuickAction, 'to'> & { opensForm?: boolean })[] = [
   {
     key: 'sale',
-    target: 'vehicles',
+    target: 'sotuv',
     icon: FilePlus2,
+    opensForm: true,
     tint: 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+  },
+  {
+    key: 'credit',
+    target: 'nasiya',
+    icon: HandCoins,
+    opensForm: true,
+    tint: 'bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+  },
+  {
+    key: 'delivery',
+    target: 'qabul',
+    icon: Truck,
+    opensForm: true,
+    tint: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
+  },
+  {
+    key: 'expense',
+    target: 'chiqim',
+    icon: Receipt,
+    opensForm: true,
+    tint: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+  },
+  {
+    key: 'fault',
+    target: 'nosozlik',
+    icon: Wrench,
+    opensForm: true,
+    tint: 'bg-slate-500/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300',
   },
   {
     key: 'report',
@@ -54,37 +87,18 @@ const ACTIONS: readonly Omit<QuickAction, 'to'>[] = [
     icon: Cctv,
     tint: 'bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
   },
-  {
-    key: 'delivery',
-    target: 'fuel',
-    icon: Truck,
-    tint: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
-  },
-  {
-    key: 'expense',
-    target: 'finance',
-    icon: Receipt,
-    tint: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
-  },
 ]
 
-/** Sahifaga qo'shimcha buyruq: masalan, yangi yozuv oynasini darhol ochish */
-const SEARCH: Partial<Record<QuickActionKey, string>> = {
-  sale: '?new=1',
-  delivery: '?new=delivery',
-  expense: '?new=expense',
-}
-
+/** Yozish ruxsati kerak bo'lgan amallar (ko'rish ruxsati sahifaning o'zida tekshiriladi) */
 const ACTION_ALLOWED: Partial<Record<QuickActionKey, (subject: PermissionSubject) => boolean>> = {
   sale: canRecordSales,
   delivery: canReceiveFuel,
+  credit: (subject) => can(subject, 'credit', 'create'),
+  expense: (subject) => can(subject, 'finance', 'create'),
+  fault: (subject) => can(subject, 'faults', 'create'),
 }
 
-/**
- * Foydalanuvchi bajara oladigan tezkor amallar. Ochib bo'lmaydigan bo'limga yoki
- * bajarib bo'lmaydigan amalga olib boradigan tugma ko'rsatilmaydi
- * (masalan, buxgalter mashinalarni ko'radi, lekin sotuv kiritmaydi).
- */
+/** Joriy foydalanuvchiga ruxsat berilgan tezkor amallar ("+" tugmasi va bosh sahifa) */
 export function useQuickActions(): QuickAction[] {
   const profile = useCurrentProfile()
   return useMemo(
@@ -92,9 +106,9 @@ export function useQuickActions(): QuickAction[] {
       ACTIONS.filter(
         (action) =>
           canAccess(profile, action.target) && (ACTION_ALLOWED[action.key]?.(profile) ?? true),
-      ).map((action) => ({
+      ).map(({ opensForm, ...action }) => ({
         ...action,
-        to: `${getNavItem(action.target).path}${SEARCH[action.key] ?? ''}`,
+        to: `${getNavItem(action.target).path}${opensForm ? '?new=1' : ''}`,
       })),
     [profile],
   )

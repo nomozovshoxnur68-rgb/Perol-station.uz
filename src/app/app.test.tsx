@@ -20,7 +20,7 @@ describe('Bosh sahifa (yozuvlar hali yoʻq)', () => {
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
-    expect(screen.getByText(/Bosh sahifa hali yozuvlarga ulanmagan/)).toBeTruthy()
+    expect(await screen.findByText(/Baza ulanmagan/)).toBeTruthy()
 
     for (const title of [
       'Mashinalar soni',
@@ -51,7 +51,7 @@ describe('Til almashtirish', () => {
     await user.click(screen.getByRole('button', { name: 'Русский' }))
 
     expect(await screen.findByRole('heading', { name: 'Здравствуйте, Test!' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Доход за сегодня' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Доход за сегодня' })).toBeTruthy()
     expect(localStorage.getItem('zapravka.language')).toBe('ru')
     expect(document.documentElement.lang).toBe('ru')
   })
@@ -67,7 +67,7 @@ describe('Navigatsiya', () => {
     const dialog = screen.getByRole('dialog', { name: 'Menyu' })
     await user.click(within(dialog).getByRole('link', { name: 'Xodimlar' }))
 
-    expect(await screen.findByText('Bu boʻlim 5-bosqichda ishga tushadi')).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Xodimlar' })).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -93,17 +93,16 @@ describe('Navigatsiya', () => {
     expect(within(dialog).getByRole('link', { name: 'Hisobot olish' })).toBeTruthy()
   })
 
-  it('qidiruv: "yoqilg\'i" yozib Enter bossa — Yoqilgʻi boʻlimiga oʻtadi', async () => {
+  it('qidiruv: "nasiya" yozib Enter bossa — Nasiya boʻlimiga oʻtadi', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await screen.findByRole('heading', { name: GREETING })
 
-    await user.type(screen.getByRole('combobox', { name: 'Qidiruv' }), "yoqilg'i")
-    expect(screen.getByRole('option', { name: 'Yoqilgʻi' })).toBeTruthy()
+    await user.type(screen.getByRole('combobox', { name: 'Qidiruv' }), 'nasiya')
+    expect(screen.getByRole('option', { name: 'Nasiya' })).toBeTruthy()
     await user.keyboard('{Enter}')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Yoqilgʻi' })).toBeTruthy()
-    expect(screen.queryByText('Bu boʻlim 4-bosqichda ishga tushadi')).toBeNull()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nasiya' })).toBeTruthy()
   })
 
   it('hisobotlar sahifasi ochiladi (baza ulanmagan — halol xabar)', async () => {

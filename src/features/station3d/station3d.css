@@ -1,0 +1,206 @@
+/* Jonli zapravka (3D) — admin uslubidagi (.adm) sahifalar ichida, ularning ranglari bilan */
+
+.adm .st3d {
+  --busy: #2563eb;
+  --ready: #16a34a;
+  --silent: #d97706;
+  --fault: #dc2626;
+  --manual: #94a3b8;
+  --off: #64748b;
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--line);
+  /* Osmon: tepada och, pastda karta rangi */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #bfdbfe 55%, var(--card)) 0%,
+    var(--card-2) 62%,
+    var(--chip) 100%
+  );
+}
+.adm[data-theme='dark'] .st3d {
+  --busy: #60a5fa;
+  --ready: #4ade80;
+  --silent: #fbbf24;
+  --fault: #f87171;
+  background: linear-gradient(180deg, #0f172a 0%, var(--card-2) 70%, var(--chip) 100%);
+}
+.adm .st3d:fullscreen {
+  height: 100% !important;
+  border-radius: 0;
+}
+.adm .st3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.adm .st3d canvas:active {
+  cursor: grabbing;
+}
+.adm .st3d canvas:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -3px;
+}
+
+/* Kolonka va rezervuar yorliqlari modelga ergashadi */
+.adm .st3d-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.adm .st3d.loading .st3d-tag {
+  visibility: hidden;
+}
+.adm .st3d-tag {
+  --tone: var(--manual);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  column-gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.adm .st3d-tag svg {
+  width: 13px;
+  height: 13px;
+  color: var(--tone);
+}
+.adm .st3d-tag span {
+  font-weight: 600;
+}
+.adm .st3d-tag small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.adm .st3d-tag small::before {
+  content: '· ';
+}
+.adm .st3d-tag.tank small {
+  font-variant-numeric: tabular-nums;
+}
+.adm .st3d-tag.on {
+  outline: 2px solid var(--accent-text);
+}
+.adm .st3d-tag.busy,
+.adm .st3d-flat-pump.busy {
+  --tone: var(--busy);
+}
+.adm .st3d-tag.ready,
+.adm .st3d-flat-pump.ready {
+  --tone: var(--ready);
+}
+.adm .st3d-tag.silent,
+.adm .st3d-flat-pump.silent {
+  --tone: var(--silent);
+}
+.adm .st3d-tag.fault,
+.adm .st3d-tag.low,
+.adm .st3d-flat-pump.fault {
+  --tone: var(--fault);
+}
+.adm .st3d-tag.off,
+.adm .st3d-flat-pump.off {
+  --tone: var(--off);
+}
+
+.adm .st3d-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 6px;
+}
+.adm .st3d-tools button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  color: var(--ink-2);
+}
+.adm .st3d-tools button:hover {
+  background: var(--hover);
+}
+.adm .st3d-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.adm .st3d-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  pointer-events: none;
+}
+
+/* 3D ishlamasa — oddiy sxema */
+.adm .st3d-flat {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  overflow: auto;
+}
+.adm .st3d-flat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm .st3d-flat-pump,
+.adm .st3d-flat-tank {
+  --tone: var(--manual);
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 118px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--tone) 50%, var(--line));
+  border-radius: 10px;
+  background: var(--card);
+  text-align: left;
+  font-size: 12px;
+}
+.adm .st3d-flat-pump svg {
+  width: 16px;
+  height: 16px;
+  color: var(--tone);
+}
+.adm .st3d-flat-pump small,
+.adm .st3d-flat-tank small {
+  color: var(--muted);
+}
+.adm .st3d-flat-tank .bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.adm .st3d-flat-tank .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-text);
+}

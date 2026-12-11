@@ -39,9 +39,14 @@ const PAGE_SIZE = 25
  * Boshqa sahifadan tayyor qiymatlar bilan ochish: <Link to=... state={{ prefill }}>
  * (masalan, sensor topgan qabul → qabul formasi to'ldirilgan holda ochiladi)
  */
-function prefillOf(state: unknown): FormValues | null {
+/**
+ * Forma ochiq holda kelish: boshqa sahifadan state.prefill bilan yoki tezkor amaldan "?new=1"
+ * (masalan, telefondagi "+" → "Sotuv qo'shish").
+ */
+function prefillOf(state: unknown, search: string): FormValues | null {
   const prefill = (state as { prefill?: unknown } | null)?.prefill
-  return prefill && typeof prefill === 'object' ? (prefill as FormValues) : null
+  if (prefill && typeof prefill === 'object') return prefill as FormValues
+  return new URLSearchParams(search).get('new') ? {} : null
 }
 
 type FormState<R> = { row: R | null } | null
@@ -105,7 +110,7 @@ export function ResourcePage<R extends { id: string }>({
   const [tab, setTab] = useState(def.tabs?.[0]?.value ?? '')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
-  const [prefill] = useState(() => (canCreate ? prefillOf(location.state) : null))
+  const [prefill] = useState(() => (canCreate ? prefillOf(location.state, location.search) : null))
   const [form, setForm] = useState<FormState<R>>(prefill ? { row: null } : null)
   const [values, setValues] = useState<FormValues>(() =>
     prefill ? { ...def.toForm(null), ...prefill } : {},
@@ -185,7 +190,8 @@ export function ResourcePage<R extends { id: string }>({
   function closeForm() {
     setForm(null)
     // Sahifa yangilanganda tayyor forma qayta ochilmasin
-    if (prefillOf(location.state)) void navigate(location.pathname, { replace: true, state: null })
+    if (prefillOf(location.state, location.search))
+      void navigate(location.pathname, { replace: true, state: null })
   }
 
   function submit(event: FormEvent) {

@@ -13,8 +13,12 @@
  *        Content-Type: image/jpeg   (tanada rasmning oʻzi)
  *      yoki JSON: { "image": "<base64>", "media_type": "image/jpeg", "time": "...", "id": "..." }
  *
+ *   3) Kamera ish joyiga biriktirilgan boʻlsa (Smenalar → Ish jurnali), oʻsha rasmning oʻzidan Claude
+ *      xodim nima ish qilayotganini ham yozadi. Necha daqiqada bir marta — kamera sozlamasida; navbatda
+ *      odam boʻlmasa soʻralmaydi. Yuz tanilmaydi: kim ekanini baza smena jadvalidan oladi.
+ *
  * Rasmni oʻqish uchun Vercel sozlamasida ANTHROPIC_API_KEY boʻlishi kerak (VITE_ siz —
- * brauzerga chiqmaydi). Rasm bazada saqlanmaydi: faqat raqam, vaqt va ishonch darajasi.
+ * brauzerga chiqmaydi). Rasm bazada saqlanmaydi: faqat raqam yoki ish turi, vaqt va ishonch darajasi.
  * Kalit Claude'ga uzatishdan OLDIN tekshiriladi — begona odam pullik soʻrov yubora olmaydi.
  */
 
@@ -42,6 +46,34 @@ export interface PlateResult {
   model: string
 }
 export type PlateReader = (image: { data: string; mediaType: ImageType }) => Promise<PlateResult>
+
+/** Kamera qaraydigan ish joyi (data.cameras.watch_post) */
+export type Post = 'cashbox' | 'pumps' | 'yard' | 'gate' | 'office' | 'other'
+/** Bazadagi work_logs.activity bilan bir xil */
+export const ACTIVITIES = [
+  'serving',
+  'cash',
+  'cleaning',
+  'unloading',
+  'repair',
+  'waiting',
+  'phone',
+  'absent',
+  'other',
+] as const
+export interface WorkResult {
+  activity: (typeof ACTIVITIES)[number]
+  /** Rasmdagi xodimlar soni (mijozlar emas) */
+  people: number
+  confidence: number
+  noteUz: string
+  noteRu: string
+  model: string
+}
+export type WorkReader = (
+  image: { data: string; mediaType: ImageType },
+  post: Post,
+) => Promise<WorkResult>
 
 export type CameraErrorCode =
   | 'NOT_CONFIGURED'
@@ -238,6 +270,76 @@ export function claudePlateReader(apiKey: string): PlateReader {
   }
 }
 
+const WorkSchema = z.object({
+  activity: z.enum(ACTIVITIES),
+  people: z.number(),
+  confidence: z.number(),
+  note_uz: z.string(),
+  note_ru: z.string(),
+})
+
+const POSTS: Record<Post, string> = {
+  cashbox: 'the cash desk',
+  pumps: 'the fuel pumps',
+  yard: 'the yard of the station',
+  gate: 'the entrance gate',
+  office: 'the office',
+  other: 'a workplace of the station',
+}
+
+const WORK_PROMPT = `You keep a work journal at a fuel station in Uzbekistan from camera snapshots of a workplace.
+Record only the work that is visibly going on. Count station workers only (behind the counter, in work clothes,
+operating equipment), not customers.
+
+activity:
+- serving: refuelling a car or helping a customer
+- cash: working at the till, terminal or with papers
+- cleaning: sweeping, washing, tidying
+- unloading: accepting fuel or goods
+- repair: repairing or checking equipment
+- waiting: a worker is at the workplace, no customer, ready to work (this is normal)
+- phone: the only worker is clearly using a phone for something other than work
+- absent: the workplace is clearly visible and no worker is there
+- other: something else; say what in the note
+
+people: how many workers are visible.
+confidence: 0–100, your certainty about the activity. If the picture is dark, blurred, blocked or shows another
+place, give a confidence below 40. When two activities fit, choose the one that speaks for the worker.
+note_uz (Uzbek, Latin script) and note_ru (Russian): one short sentence with the facts of the work.
+Never identify a person, never describe face, age, gender, nationality, clothes, body, health or mood,
+never read licence plates, documents or screens, and never judge or suggest a punishment.`
+
+/** Claude bilan ish joyini kuzatadigan funksiya (ANTHROPIC_API_KEY boʻlsa) */
+export function claudeWorkReader(apiKey: string): WorkReader {
+  const client = new Anthropic({ apiKey, timeout: 25_000, maxRetries: 1 })
+  return async ({ data, mediaType }, post) => {
+    const response = await client.messages.parse({
+      model: PLATE_MODEL,
+      max_tokens: 2048,
+      system: WORK_PROMPT,
+      output_config: { effort: 'low', format: zodOutputFormat(WorkSchema) },
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
+            { type: 'text', text: `This camera watches ${POSTS[post]}. What work is going on?` },
+          ],
+        },
+      ],
+    })
+    const output = response.stop_reason === 'refusal' ? null : response.parsed_output
+    return {
+      activity: output?.activity ?? 'other',
+      people: output ? Math.max(0, Math.min(100, Math.round(output.people))) : 0,
+      confidence: output ? Math.max(0, Math.min(100, Math.round(output.confidence))) : 0,
+      noteUz: (output?.note_uz ?? '').trim().slice(0, 300),
+      noteRu: (output?.note_ru ?? '').trim().slice(0, 300),
+      model: response.model,
+    }
+  }
+}
+
 interface ImageInput {
   data: string
   mediaType: ImageType
@@ -286,6 +388,13 @@ export interface CameraDeps {
   fetch: Fetch
   /** null — ANTHROPIC_API_KEY yoʻq */
   readPlate: PlateReader | null
+  readWork: WorkReader | null
+}
+
+/** Baza javobi: bu rasmdan nima soʻralsin (camera_image_plan) */
+interface ImagePlan {
+  plates: boolean
+  work: { post: Post } | null
 }
 
 export async function handleCamera(
@@ -335,28 +444,66 @@ export async function handleCamera(
     }
   }
 
-  let events: unknown[]
-  if ('image' in parsed) {
-    if (!deps.readPlate) return fail('AI_NOT_CONFIGURED')
-    // Avval kalit — keyin pullik oʻqish
-    const check = await rpc('camera_key_check', { p_key: key })
-    if (!check.ok) return check
-    let result: PlateResult
+  /** Ish joyini kuzatadi va jurnalga yozadi. Xato boʻlsa — null: mashina raqami baribir yoziladi */
+  async function watchWork(image: ImageInput, post: Post): Promise<Record<string, unknown> | null> {
     try {
-      result = await deps.readPlate({ data: parsed.image.data, mediaType: parsed.image.mediaType })
+      const work = await deps.readWork!({ data: image.data, mediaType: image.mediaType }, post)
+      const saved = await rpc('camera_work_save', {
+        p_key: key,
+        p_data: {
+          activity: work.activity,
+          people: work.people,
+          confidence: work.confidence,
+          note_uz: work.noteUz,
+          note_ru: work.noteRu,
+          model: work.model,
+          time: image.time ?? null,
+        },
+      })
+      return saved.ok ? { ...((await saved.json()) as object), activity: work.activity } : null
     } catch {
-      return fail('AI_ERROR')
+      return null
+    }
+  }
+
+  let events: unknown[]
+  let work: { work?: unknown } = {}
+  if ('image' in parsed) {
+    const image = parsed.image
+    if (!deps.readPlate || !deps.readWork) return fail('AI_NOT_CONFIGURED')
+    // Avval kalit va nima kerakligi — keyin pullik oʻqish
+    const check = await rpc('camera_image_plan', { p_key: key })
+    if (!check.ok) return check
+    const plan = (await check.json()) as ImagePlan
+    const [result, seen] = await Promise.all([
+      plan.plates
+        ? deps
+            .readPlate({ data: image.data, mediaType: image.mediaType })
+            .catch(() => 'error' as const)
+        : null,
+      plan.work ? watchWork(image, plan.work.post) : null,
+    ])
+    if (plan.work) work = { work: seen }
+    if (result === 'error' || (!plan.plates && plan.work && !seen)) return fail('AI_ERROR', work)
+    if (!result) {
+      return json(200, {
+        ok: true,
+        saved: 0,
+        plate: null,
+        reason: plan.work ? 'WORK_ONLY' : 'NOT_DUE',
+        ...work,
+      })
     }
     if (!result.plate) {
-      return json(200, { ok: true, saved: 0, plate: null, reason: 'NO_PLATE' })
+      return json(200, { ok: true, saved: 0, plate: null, reason: 'NO_PLATE', ...work })
     }
     events = [
       {
         plate: result.plate,
         confidence: result.confidence,
         vehicle_type: result.vehicleType,
-        time: parsed.image.time,
-        id: parsed.image.id,
+        time: image.time,
+        id: image.id,
         ai: { model: result.model },
       },
     ]
@@ -370,7 +517,7 @@ export async function handleCamera(
   if (!response.ok || !('image' in parsed)) return response
   const body = (await response.json()) as Record<string, unknown>
   const first = events[0] as { plate: string; confidence: number }
-  return json(200, { ...body, plate: first.plate, confidence: first.confidence })
+  return json(200, { ...body, plate: first.plate, confidence: first.confidence, ...work })
 }
 
 const USAGE = {
@@ -381,6 +528,7 @@ const USAGE = {
     `JSON with the plate text: one event, an array or { "events": [...] } — up to ${MAX_EVENTS}`,
     'or an image (Content-Type: image/jpeg | image/png | image/webp) — the plate is read by AI',
     'or JSON { "image": "<base64>", "time": "...", "id": "..." }',
+    'a camera that watches a workplace: send a snapshot every few minutes — AI writes the work journal',
   ],
   fields: {
     plate: 'plate text, e.g. 01A123BC (spaces are removed)',
@@ -403,5 +551,6 @@ export function POST(request: Request): Promise<Response> {
   return handleCamera(request, values, {
     fetch: (input, init) => fetch(input, init),
     readPlate: apiKey ? claudePlateReader(apiKey) : null,
+    readWork: apiKey ? claudeWorkReader(apiKey) : null,
   })
 }

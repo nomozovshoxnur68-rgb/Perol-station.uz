@@ -4,7 +4,7 @@ import type { NavKey } from '@/app/navigation'
 import { useNavItems } from '@/app/useNavItems'
 import { cn } from '@/lib/cn'
 
-const PREFERRED: readonly NavKey[] = ['vehicles', 'fuel', 'reports', 'cameras', 'finance', 'cash']
+const PREFERRED: readonly NavKey[] = ['sotuv', 'rezervuar', 'reports', 'cameras', 'kunlik', 'cash']
 
 const TINTS = [
   'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',

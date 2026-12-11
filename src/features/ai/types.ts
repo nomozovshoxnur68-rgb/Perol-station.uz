@@ -24,6 +24,18 @@ export const ALERT_KINDS = [
   'tank_inspection',
   'refill_pending',
   'delivery_short',
+  'post_empty',
+  'shift_late',
+  'shift_long',
+  'cash_gap',
+  'cash_uncounted',
+  'doc_expiring',
+  'salary_due',
+  'money_pending',
+  'credit_overdue',
+  'credit_limit',
+  'fault_stop',
+  'fault_old',
 ] as const
 export type AlertKind = (typeof ALERT_KINDS)[number]
 export type AlertSeverity = 'info' | 'warn' | 'critical'

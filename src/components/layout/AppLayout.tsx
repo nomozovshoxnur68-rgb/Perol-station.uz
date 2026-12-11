@@ -1,7 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Suspense, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { PANEL_KEYS as QUERY_KEYS } from '@/features/panels/queries'
 import { usePersistentBoolean } from '@/lib/usePersistentBoolean'
 import { BottomNav } from './BottomNav'
 import { Header } from './Header'
@@ -31,6 +33,19 @@ export function AppLayout() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = usePersistentBoolean('zapravka.sidebarCollapsed', false)
+  const queryClient = useQueryClient()
+
+  // Raqamlar har daqiqada yangilanadi (kassir, operator va ega bir vaqtda ishlaganda ham bir xil
+  // ko'rsin). Oyna yopiq yoki forma ochiq bo'lsa — kutadi.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      if (document.querySelector('.modal-backdrop, .drawer-backdrop, [role="dialog"]')) return
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.all })
+      void queryClient.invalidateQueries({ queryKey: ['ish'] })
+    }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [queryClient])
 
   // Boshqa sahifaga o'tilganda tepadan boshlansin
   useEffect(() => {

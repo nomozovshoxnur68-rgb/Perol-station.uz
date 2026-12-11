@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Seg, Skel, Switch, Tabs } from '@/features/admin/kit'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
+import { TeamStrip } from '@/features/jamoa/TeamStrip'
 import { TankStrip } from '@/features/rezervuar/TankStrip'
 import type { FuelCategory } from '@/features/fuel/types'
 import { useLanguage } from '@/i18n/useLanguage'
@@ -278,6 +279,7 @@ function OverviewTab() {
         />
       </div>
 
+      <TeamStrip />
       <TankStrip />
 
       <div className="dash-row r-main">

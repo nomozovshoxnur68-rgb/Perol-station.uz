@@ -23,6 +23,7 @@ import './admin.css'
 import {
   ADMIN_ITEMS,
   ADMIN_NAV,
+  ADMIN_TWINS,
   adminItemsFor,
   adminPageFromPath,
   adminPath,
@@ -97,7 +98,11 @@ function Sidebar({
     ...group,
     items: group.items.filter((item) => allowed.includes(item)),
   })).filter((group) => group.items.length > 0)
-  const panels = PANEL_KEYS.filter((key) => canAccess(profile, key))
+  // Admin panelda o'z sahifasi bor bo'limlar pastda ikkinchi marta chiqmaydi
+  const panels = PANEL_KEYS.filter((key) => {
+    const twin = ADMIN_TWINS[key]
+    return canAccess(profile, key) && !allowed.some((item) => item.key === twin)
+  })
 
   return (
     <aside className={cn('adm-side', open && 'open')} aria-label={t('admin.navLabel')}>
@@ -128,11 +133,7 @@ function Sidebar({
               >
                 <item.icon aria-hidden="true" />
                 <span className="fill">{t(`admin.pages.${item.key}`)}</span>
-                {item.key === 'users' ? (
-                  <PendingUsersPill />
-                ) : item.isNew ? (
-                  <span className="nav-new">{t('admin.new')}</span>
-                ) : null}
+                {item.key === 'users' ? <PendingUsersPill /> : null}
               </NavLink>
             ))}
           </div>
@@ -144,7 +145,6 @@ function Sidebar({
             <Link key={key} className="nav-item" to={item.path} onClick={onNavigate}>
               <item.icon aria-hidden="true" />
               <span className="fill">{t(`nav.${key}`)}</span>
-              <span className="nav-new">{t('admin.new')}</span>
             </Link>
           )
         })}

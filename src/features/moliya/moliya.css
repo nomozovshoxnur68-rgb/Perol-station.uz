@@ -1,0 +1,575 @@
+/* Kirimlar, xarajatlar va kunlik hisobot — admin panel uslubida (.adm ichida) */
+
+.adm .ml-toolbar {
+  align-items: center;
+}
+.adm .ml-toolbar > .field {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.adm .ml-search {
+  position: relative;
+  flex: 1 1 200px;
+}
+.adm .ml-search svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.adm .ml-search .field {
+  width: 100%;
+  padding-left: 33px;
+}
+
+/* Xizmat tugmalari */
+.adm .ml-services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 9px;
+}
+.adm .ml-services button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 76px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .ml-services button:hover {
+  border-color: var(--line-2);
+  background: var(--hover);
+}
+.adm .ml-services strong {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.adm .ml-services .num {
+  font-size: 15px;
+  font-weight: 700;
+}
+.adm .ml-sell {
+  display: grid;
+  gap: 14px;
+}
+.adm .ml-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.adm .ml-stepper .btn {
+  padding: 11px;
+}
+.adm .ml-stepper output {
+  min-width: 54px;
+  font-size: 30px;
+  font-weight: 750;
+  text-align: center;
+}
+.adm .ml-sell-total {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+.adm .ml-sell-total small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.adm .ml-pay {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.adm .ml-pay .btn {
+  padding: 13px 6px;
+  font-size: 14px;
+}
+
+/* Avtomatlashtirish */
+.adm .ml-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.adm .ml-auto .card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 13px 15px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .ml-auto .card:hover {
+  border-color: var(--line-2);
+}
+.adm .ml-auto svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+}
+.adm .ml-auto span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+}
+.adm .ml-auto b {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sozlash oynalaridagi va tasdiq kutayotgan qatorlar */
+.adm .ml-rows {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.adm .ml-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .ml-rows > li:last-child {
+  border-bottom: 0;
+}
+.adm .ml-rows > li.off {
+  opacity: 0.6;
+}
+.adm .ml-rows > li > span:first-child {
+  flex: 1 1 190px;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.adm .ml-rows select,
+.adm .ml-rows input {
+  width: auto;
+  max-width: 200px;
+}
+.adm .ml-drafts {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+}
+.adm .ml-drafts input {
+  width: 140px;
+  text-align: right;
+}
+.adm .ml-edit {
+  margin: 12px 0 0;
+}
+.adm .ml-edit .btn-row {
+  margin-top: 14px;
+}
+.adm .ml-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.adm .ml-switch > span {
+  display: grid;
+  gap: 2px;
+}
+.adm .ml-switch .st-switch {
+  flex: none;
+}
+
+/* Yozish oynasi */
+.adm .ml-scan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+  background: var(--card-2);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .ml-scan:hover {
+  background: var(--hover);
+}
+.adm .ml-scan:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.adm .ml-scan svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+.adm .ml-scan > span {
+  display: grid;
+}
+.adm .ml-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.adm .ml-chips button {
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.adm .ml-chips button:hover {
+  background: var(--hover);
+}
+.adm .ml-chips button.on {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+  color: var(--ink);
+}
+.adm .ml-grid {
+  margin-top: 12px;
+}
+.adm .ml-amount {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm .ml-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Ro'yxat va toifalar */
+.adm .ml-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.adm .ml-main > .card,
+.adm .ml-day > .card,
+.adm .ml-thirds > .card {
+  margin: 0;
+  min-width: 0;
+}
+.adm .ml-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .ml-entries > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .ml-entries > li:last-child {
+  border-bottom: 0;
+}
+.adm .ml-entries > li > span:first-child {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm .ml-sum {
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+}
+.adm .ml-sum b {
+  font-size: 14.5px;
+}
+.adm .ml-more {
+  margin-top: 10px;
+}
+.adm .ml-groups {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .ml-groups button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .ml-groups button:hover,
+.adm .ml-groups button[aria-pressed='true'] {
+  background: var(--hover);
+}
+.adm .ml-groups i {
+  grid-column: 1 / -1;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--chip);
+}
+.adm .ml-groups em {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--k);
+}
+.adm .ml-groups small {
+  grid-column: 1 / -1;
+}
+
+/* Kunlik hisobot */
+.adm .ml-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.adm .ml-thirds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+}
+.adm .ml-daybar strong {
+  min-width: 168px;
+  text-align: center;
+}
+.adm .ml-stale {
+  opacity: 0.55;
+}
+.adm .ml-h {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.adm .ml-fix {
+  justify-self: start;
+  font-size: 12.5px;
+}
+
+/* Kassa sxemasi: har bir ustun oldingisi tugagan joydan boshlanadi */
+.adm .ml-scheme {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .ml-scheme li {
+  --tone: var(--faint);
+  display: grid;
+  grid-template-columns: minmax(118px, 0.9fr) minmax(0, 2fr) minmax(96px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.adm .ml-scheme .in {
+  --tone: var(--c1);
+}
+.adm .ml-scheme .out {
+  --tone: var(--c5);
+}
+.adm .ml-scheme .counted {
+  --tone: var(--c3);
+}
+.adm .ml-scheme i {
+  position: relative;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--card-2);
+}
+.adm .ml-scheme i b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--tone);
+}
+.adm .ml-scheme strong {
+  text-align: right;
+  white-space: nowrap;
+}
+.adm .ml-scheme .base,
+.adm .ml-scheme .counted {
+  font-weight: 650;
+}
+.adm .ml-scheme .gap {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+}
+.adm .ml-scheme .gap i {
+  background: none;
+}
+.adm .ml-scheme .gap.ok,
+.adm .ml-count .ok {
+  color: var(--ok);
+}
+.adm .ml-scheme .gap.warn,
+.adm .ml-count .warn {
+  color: var(--warn);
+}
+.adm .ml-scheme .gap.bad,
+.adm .ml-count .bad {
+  color: var(--bad);
+}
+.adm .ml-split > div {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.adm .ml-split > div i {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 3px;
+}
+.adm .ml-split ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.adm .ml-split b {
+  margin: 0 5px 0 7px;
+}
+.adm .ml-hours {
+  height: 224px;
+  margin-top: 8px;
+}
+
+/* Kassani sanash */
+.adm .ml-notes {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+}
+.adm .ml-notes label {
+  display: grid;
+  grid-template-columns: 96px 14px minmax(70px, 110px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.adm .ml-notes label > span:first-child {
+  font-weight: 600;
+}
+.adm .ml-notes input {
+  text-align: right;
+}
+.adm .ml-notes b {
+  text-align: right;
+}
+.adm .ml-one {
+  margin: 14px 0;
+}
+.adm .ml-yesterday {
+  margin: 0 8px 10px 0;
+  white-space: normal;
+}
+/* Natija har doim ko'rinib turadi: pastdagi kupyurani yozayotganda ham */
+.adm .ml-count {
+  position: sticky;
+  /* oynaning ichki chetigacha (22px) tushadi — ostidan yozuv ko'rinib qolmaydi */
+  bottom: -22px;
+  z-index: 1;
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.adm .ml-count > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.adm .ml-count strong {
+  font-size: 16px;
+}
+
+@media (max-width: 980px) {
+  .adm .ml-main,
+  .adm .ml-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .adm .ml-entries > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  .adm .ml-entries > li > .ml-sum {
+    grid-area: 1 / 2;
+    align-self: start;
+  }
+  .adm .ml-entries > li > .badge {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+  .adm .ml-entries > li > .actions {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+  .adm .ml-scheme li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .adm .ml-scheme i {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 10px;
+  }
+  .adm .ml-scheme .gap i {
+    display: none;
+  }
+}
+
+/* Chop etish: faqat hisobotning o'zi qoladi */
+@media print {
+  .adm .ml-noprint {
+    display: none;
+  }
+}

@@ -20,6 +20,8 @@ import { useToast } from '@/features/admin/toast'
 import { can, canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useTimeAgo } from '@/features/customer/hooks'
+import { TeamStrip } from '@/features/jamoa/TeamStrip'
+import { QuickIncome } from '@/features/moliya/QuickIncome'
 import { TankStrip } from '@/features/rezervuar/TankStrip'
 import { useLanguage } from '@/i18n/useLanguage'
 import { addDays, dateFromKey, formatLongDate, formatTime, toDateKey } from '@/lib/dates'
@@ -763,7 +765,13 @@ export function KassaPage() {
             ))}
           </div>
 
-          {isPast ? null : <TankStrip />}
+          {isPast ? null : (
+            <>
+              <TeamStrip />
+              <QuickIncome />
+              <TankStrip />
+            </>
+          )}
 
           <div className="kassa-layout">
             <div className="kassa-fuels">

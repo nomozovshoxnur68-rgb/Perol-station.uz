@@ -46,6 +46,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** Ochiq oynalar: panel ustida oyna ochilsa, Escape va Tab faqat eng ustidagisiga tegishli */
+const dialogs: symbol[] = []
+
 function useDialog(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
@@ -60,7 +63,10 @@ function useDialog(open: boolean, onClose: () => void) {
     const panel = ref.current
     const first = panel?.querySelector<HTMLElement>('[data-autofocus]')
     ;(first ?? panel)?.focus()
+    const self = Symbol('dialog')
+    dialogs.push(self)
     const onKey = (event: KeyboardEvent) => {
+      if (dialogs[dialogs.length - 1] !== self) return
       if (event.key === 'Escape') {
         event.stopPropagation()
         onCloseRef.current()
@@ -82,6 +88,7 @@ function useDialog(open: boolean, onClose: () => void) {
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
+      dialogs.splice(dialogs.indexOf(self), 1)
       document.body.style.overflow = overflow
       previous?.focus?.()
     }

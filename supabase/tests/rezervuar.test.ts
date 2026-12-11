@@ -576,6 +576,12 @@ describe('Tekshiruvlar va AI nazorat', () => {
         seen.push(context)
         return answer
       },
+      shift: async () => {
+        throw new Error('not used')
+      },
+      receipt: async () => {
+        throw new Error('not used')
+      },
     }
     const tokens: Record<string, Actor> = {
       'token-cashier-xxxxxxxxxxxxxx': users.cashier,

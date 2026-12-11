@@ -161,7 +161,9 @@ describe('profillar va foydalanuvchilar', () => {
     //   public'da — shu nomli ko'rinishlar)
     // + stations (zapravkalar; station_settings endi tanlangan zapravkaning ko'rinishi)
     // + fuel_tanks, tank_readings, tank_refills, ai_tank_reports (rezervuarlar)
-    expect(tables.size).toBe(45)
+    // + employee_private, employee_photos, pay_rates, pay_items, shift_templates, work_logs,
+    //   shift_reports, services, money_rules, money_drafts (jamoa va moliya)
+    expect(tables.size).toBe(61)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -209,8 +211,8 @@ describe('profillar va foydalanuvchilar', () => {
          from pg_class c where c.relnamespace = 'data'::regnamespace and c.relkind = 'r'`,
     )
     // 26 ish jadvali + finance_categories (endi har zapravkada o'ziniki)
-    // + 4 ta rezervuar jadvali
-    expect(hidden.rows.length).toBe(31)
+    // + 4 ta rezervuar jadvali + 10 ta jamoa va moliya jadvali
+    expect(hidden.rows.length).toBe(47)
     for (const row of hidden.rows) {
       expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
     }

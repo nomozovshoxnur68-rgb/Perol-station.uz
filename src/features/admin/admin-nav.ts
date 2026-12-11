@@ -25,7 +25,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { ADMIN_PATH } from '@/app/navigation'
+import { ADMIN_PATH, type PanelKey } from '@/app/navigation'
 import { can, type PermissionSubject, type PermModule } from '@/features/auth/permissions'
 
 export type AdminPageKey =
@@ -59,8 +59,6 @@ export interface AdminNavItem {
   /** /admin ichidagi yo'l ('' — bosh sahifa) */
   segment: string
   icon: LucideIcon
-  /** Menyuda "YANGI" belgisi */
-  isNew?: boolean
   /**
    * Shu sahifa qaysi ruxsat bo'limiga tayanadi. Bo'lsa — admin uni boshqa xodimga
    * "Admin panelda" belgisi bilan bera oladi. Yo'q bo'lsa — faqat admin uchun.
@@ -82,23 +80,23 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       { key: 'overview', segment: '', icon: LayoutDashboard },
       { key: 'system', segment: 'system', icon: ShieldCheck },
-      { key: 'security', segment: 'security', icon: LockKeyhole, isNew: true },
+      { key: 'security', segment: 'security', icon: LockKeyhole },
     ],
   },
   {
     // Mijozlar ko'radigan narsalar: filiallar (manzil, ish vaqti, narx, bosim) va mijozlar ro'yxati
     key: 'clients',
     items: [
-      { key: 'branches', segment: 'branches', icon: MapPinned, isNew: true, module: 'branches' },
-      { key: 'customers', segment: 'customers', icon: UserRound, isNew: true, module: 'customers' },
+      { key: 'branches', segment: 'branches', icon: MapPinned, module: 'branches' },
+      { key: 'customers', segment: 'customers', icon: UserRound, module: 'customers' },
     ],
   },
   {
     key: 'people',
     items: [
       { key: 'users', segment: 'users', icon: Users },
-      { key: 'employees', segment: 'employees', icon: Contact, isNew: true, module: 'employees' },
-      { key: 'shifts', segment: 'shifts', icon: CalendarClock, isNew: true, module: 'shifts' },
+      { key: 'employees', segment: 'employees', icon: Contact, module: 'employees' },
+      { key: 'shifts', segment: 'shifts', icon: CalendarClock, module: 'shifts' },
       { key: 'roles', segment: 'roles', icon: KeyRound },
       { key: 'activity', segment: 'activity', icon: History, module: 'audit' },
     ],
@@ -106,34 +104,48 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   {
     key: 'sales',
     items: [
-      { key: 'sales', segment: 'sales', icon: Car, isNew: true, module: 'vehicles' },
+      { key: 'sales', segment: 'sales', icon: Car, module: 'vehicles' },
       { key: 'fuelTypes', segment: 'fuel', icon: Fuel, module: 'fuel' },
       { key: 'deliveries', segment: 'deliveries', icon: Truck, module: 'fuel' },
       { key: 'stock', segment: 'stock', icon: Gauge, module: 'fuel' },
-      { key: 'cameras', segment: 'cameras', icon: Cctv, isNew: true, module: 'cameras' },
+      { key: 'cameras', segment: 'cameras', icon: Cctv, module: 'cameras' },
       // Kolonka, kamera va terminal qurilmalarini ulash (kalitlar) va sozlash
-      { key: 'devices', segment: 'devices', icon: Cpu, isNew: true, module: 'kolonka' },
+      { key: 'devices', segment: 'devices', icon: Cpu, module: 'kolonka' },
     ],
   },
   {
     key: 'finance',
     items: [
-      { key: 'daily', segment: 'daily', icon: CalendarCheck, isNew: true, module: 'finance' },
-      { key: 'income', segment: 'income', icon: ArrowDownLeft, isNew: true, module: 'finance' },
-      { key: 'expenses', segment: 'expenses', icon: ArrowUpRight, isNew: true, module: 'finance' },
-      { key: 'cash', segment: 'cash', icon: Wallet, isNew: true, module: 'cash' },
-      { key: 'categories', segment: 'categories', icon: Tags, isNew: true, module: 'finance' },
-      { key: 'excel', segment: 'excel', icon: FileSpreadsheet, isNew: true, module: 'excel' },
+      { key: 'daily', segment: 'daily', icon: CalendarCheck, module: 'finance' },
+      { key: 'income', segment: 'income', icon: ArrowDownLeft, module: 'finance' },
+      { key: 'expenses', segment: 'expenses', icon: ArrowUpRight, module: 'finance' },
+      { key: 'cash', segment: 'cash', icon: Wallet, module: 'cash' },
+      { key: 'categories', segment: 'categories', icon: Tags, module: 'finance' },
+      { key: 'excel', segment: 'excel', icon: FileSpreadsheet, module: 'excel' },
     ],
   },
   {
     key: 'settings',
     items: [
-      { key: 'settings', segment: 'settings', icon: Settings, isNew: true },
+      { key: 'settings', segment: 'settings', icon: Settings },
       { key: 'station', segment: 'station', icon: Building2 },
     ],
   },
 ]
+
+/** Panel sahifasi → admin paneldagi xuddi shunday sahifa */
+export const ADMIN_TWINS: Partial<Record<PanelKey, AdminPageKey>> = {
+  rezervuar: 'stock',
+  sotuv: 'sales',
+  qabul: 'deliveries',
+  yoqilgi: 'fuelTypes',
+  kunlik: 'daily',
+  kirim: 'income',
+  chiqim: 'expenses',
+  cash: 'cash',
+  employees: 'employees',
+  shifts: 'shifts',
+}
 
 export const ADMIN_ITEMS: readonly AdminNavItem[] = ADMIN_NAV.flatMap((group) => group.items)
 

@@ -4,27 +4,35 @@
  */
 import { lazy } from 'react'
 
-export const DashboardPage = lazy(() =>
-  import('@/features/dashboard/DashboardPage').then((module) => ({
-    default: module.DashboardPage,
+/** Bosh sahifa — "Mening ishim" (har kim o'z ishini ko'radi) */
+export const WorkHomePage = lazy(() =>
+  import('@/features/ish/WorkHomePage').then((module) => ({
+    default: module.WorkHomePage,
+  })),
+)
+
+// Vazifalar, nasiya, nosozliklar, avtomatika
+export const TasksPage = lazy(() =>
+  import('@/features/ish/TasksPage').then((module) => ({ default: module.TasksPage })),
+)
+
+export const CreditPage = lazy(() =>
+  import('@/features/ish/CreditPage').then((module) => ({ default: module.CreditPage })),
+)
+
+export const FaultsPage = lazy(() =>
+  import('@/features/ish/FaultsPage').then((module) => ({ default: module.FaultsPage })),
+)
+
+export const AutomationPage = lazy(() =>
+  import('@/features/ish/AutomationPage').then((module) => ({
+    default: module.AutomationPage,
   })),
 )
 
 export const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((module) => ({
     default: module.SettingsPage,
-  })),
-)
-
-export const VehiclesPage = lazy(() =>
-  import('@/features/vehicles/VehiclesPage').then((module) => ({
-    default: module.VehiclesPage,
-  })),
-)
-
-export const FuelPage = lazy(() =>
-  import('@/features/fuel/FuelPage').then((module) => ({
-    default: module.FuelPage,
   })),
 )
 
@@ -46,12 +54,6 @@ export const ExcelPage = lazy(() =>
   })),
 )
 
-export const FinancePage = lazy(() =>
-  import('@/features/finance/FinancePage').then((module) => ({
-    default: module.FinancePage,
-  })),
-)
-
 // Admin panel — alohida ko'rinish va sahifalar (faqat administrator uchun)
 export const AdminLayout = lazy(() =>
   import('@/features/admin/AdminLayout').then((module) => ({ default: module.AdminLayout })),
@@ -61,10 +63,6 @@ export const AdminDashboardPage = lazy(() =>
   import('@/features/admin/AdminDashboardPage').then((module) => ({
     default: module.AdminDashboardPage,
   })),
-)
-
-export const AdminDailyPage = lazy(() =>
-  import('@/features/admin/AdminDailyPage').then((module) => ({ default: module.AdminDailyPage })),
 )
 
 export const AdminUsersPage = lazy(() =>
@@ -144,6 +142,23 @@ export const RezervuarSection = lazy(() =>
   import('@/features/rezervuar/RezervuarSection').then((module) => ({
     default: module.RezervuarSection,
   })),
+)
+
+// Xodimlar, smenalar, kirim-xarajat va kunlik hisobot — panelda va admin panelda bitta sahifa
+export const EmployeesPage = lazy(() =>
+  import('@/features/jamoa/EmployeesPage').then((module) => ({ default: module.EmployeesPage })),
+)
+
+export const ShiftsPage = lazy(() =>
+  import('@/features/jamoa/ShiftsPage').then((module) => ({ default: module.ShiftsPage })),
+)
+
+export const MoneyPage = lazy(() =>
+  import('@/features/moliya/MoneyPage').then((module) => ({ default: module.MoneyPage })),
+)
+
+export const DayPage = lazy(() =>
+  import('@/features/moliya/DayPage').then((module) => ({ default: module.DayPage })),
 )
 
 // Admin → Shoxobchalar (zapravkalar), Mijozlar

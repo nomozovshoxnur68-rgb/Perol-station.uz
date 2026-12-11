@@ -540,3 +540,13 @@
   color: var(--ink-2);
   font-size: 13.5px;
 }
+
+/* ── umumiy ko'rinish (AppLayout) ichida: o'z foni va balandligi yo'q, sayt bilan bir xil ── */
+.adm.in-app {
+  min-height: 0;
+  background: transparent;
+}
+.adm.in-app .view > .page-head:first-child,
+.adm.in-app > div > .view:first-child {
+  margin-top: 0;
+}

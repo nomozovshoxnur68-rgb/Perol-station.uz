@@ -28,6 +28,7 @@ describe('toAppError', () => {
     expect(toAppError({ message: 'violates foreign key constraint', code: '23503' }).code).toBe(
       'inUse',
     )
+    expect(toAppError({ message: 'violates RESTRICT setting', code: '23001' }).code).toBe('inUse')
     expect(toAppError({ message: 'duplicate key value', code: '23505' }).code).toBe('duplicate')
   })
 

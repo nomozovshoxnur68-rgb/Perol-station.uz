@@ -19,15 +19,15 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-10 da qo'shildi: "Success"). */
-export const LIVE_MIGRATION = '20261217120000_zapravkalar.sql'
+export const LIVE_MIGRATION = '20261218120000_rezervuar.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
-const LIVE_MARKER = "to_regclass('public.stations')"
+const LIVE_MARKER = "to_regclass('public.fuel_tanks')"
 /**
  * Fayldagi oxirgi migratsiya yaratadigan obyekt: bazada bor bo'lsa — fayl allaqachon qo'shilgan,
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
  * o'shaning obyektiga almashtiring.)
  */
-export const APPLIED_MARKER = "to_regclass('public.fuel_tanks')"
+export const APPLIED_MARKER = "to_regclass('public.credit_entries')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

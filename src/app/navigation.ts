@@ -1,36 +1,41 @@
 /**
  * Menyu bo'limlari — sidebar, telefon menyusi, qidiruv va sahifalar ro'yxati
  * hammasi shu bitta ro'yxatdan olinadi. Yangi bo'lim qo'shish uchun shu yerga yozing.
+ *
+ * Menyu rolga qarab tuziladi: birinchi guruh — "Mening ishim" (shu rol kun davomida
+ * ishlatadigan sahifalar, ish tartibida), qolganlari mavzu bo'yicha, takrorlanmasdan.
  */
 import {
-  ArrowLeftRight,
+  Bot,
+  CalendarCheck,
   CalendarClock,
-  Car,
-  CircleGauge,
   Cctv,
   ChartColumn,
+  CircleGauge,
+  ClipboardCheck,
   Container,
   CreditCard,
   Crown,
   Droplets,
   FileSpreadsheet,
-  Fuel,
-  LayoutDashboard,
+  HandCoins,
+  House,
   Receipt,
   Settings,
   ShoppingCart,
   Sparkles,
+  TrendingDown,
+  TrendingUp,
   Truck,
   Users,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react'
+import type { AppRole } from '@/types/database'
 
 export type NavKey =
   | 'dashboard'
-  | 'vehicles'
-  | 'fuel'
-  | 'finance'
   | 'cash'
   | 'employees'
   | 'shifts'
@@ -46,44 +51,53 @@ export type NavKey =
   | 'sotuv'
   | 'qabul'
   | 'yoqilgi'
+  | 'kunlik'
+  | 'kirim'
+  | 'chiqim'
+  | 'nasiya'
+  | 'nosozlik'
+  | 'vazifa'
+  | 'avto'
   | 'settings'
 
 export interface NavItem {
   key: NavKey
   path: string
   icon: LucideIcon
-  /** Qaysi bosqichda to'liq ishlaydigan bo'ladi */
-  stage: number
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { key: 'dashboard', path: '/', icon: LayoutDashboard, stage: 2 },
-  { key: 'vehicles', path: '/vehicles', icon: Car, stage: 4 },
-  { key: 'fuel', path: '/fuel', icon: Fuel, stage: 4 },
-  { key: 'finance', path: '/finance', icon: ArrowLeftRight, stage: 5 },
-  { key: 'cash', path: '/cash', icon: Wallet, stage: 5 },
-  { key: 'employees', path: '/employees', icon: Users, stage: 5 },
-  { key: 'shifts', path: '/shifts', icon: CalendarClock, stage: 5 },
-  { key: 'reports', path: '/reports', icon: ChartColumn, stage: 6 },
-  { key: 'excel', path: '/excel', icon: FileSpreadsheet, stage: 7 },
-  { key: 'cameras', path: '/cameras', icon: Cctv, stage: 8 },
-  // Panellar — alohida ko'rinishda ochiladi (PanelLayout), faqat kassir, ega va admin uchun
-  { key: 'kassa', path: '/kassa', icon: Receipt, stage: 11 },
-  { key: 'terminal', path: '/terminal', icon: CreditCard, stage: 11 },
-  { key: 'rahbar', path: '/rahbar', icon: Crown, stage: 11 },
-  // Kolonkalar — kassir, ega va operator (ma'lumot kiritish — admin biriktirgan odamlarga)
-  { key: 'kolonka', path: '/kolonkalar', icon: CircleGauge, stage: 12 },
-  // AI nazorat — ogohlantirishlar, foyda, bosim, ob-havo, kamera tashriflari (ega va admin)
-  { key: 'ai', path: '/ai', icon: Sparkles, stage: 13 },
-  // Savdo va yoqilg'i — kassir, ega va boshqa xodimlar uchun (tugmalar ruxsatga qarab)
-  { key: 'rezervuar', path: '/rezervuar', icon: Container, stage: 14 },
-  { key: 'sotuv', path: '/sotuvlar', icon: ShoppingCart, stage: 14 },
-  { key: 'qabul', path: '/yoqilgi-qabuli', icon: Truck, stage: 14 },
-  { key: 'yoqilgi', path: '/yoqilgi-turlari', icon: Droplets, stage: 14 },
-  { key: 'settings', path: '/settings', icon: Settings, stage: 3 },
+  // Bosh sahifa — "Mening ishim": smena, bugungi ishlar, vazifalar, jonli zapravka
+  { key: 'dashboard', path: '/', icon: House },
+  { key: 'kassa', path: '/kassa', icon: Receipt },
+  { key: 'kolonka', path: '/kolonkalar', icon: CircleGauge },
+  { key: 'sotuv', path: '/sotuvlar', icon: ShoppingCart },
+  { key: 'nasiya', path: '/nasiya', icon: HandCoins },
+  { key: 'terminal', path: '/terminal', icon: CreditCard },
+  { key: 'rezervuar', path: '/rezervuar', icon: Container },
+  { key: 'qabul', path: '/yoqilgi-qabuli', icon: Truck },
+  { key: 'yoqilgi', path: '/yoqilgi-turlari', icon: Droplets },
+  { key: 'rahbar', path: '/rahbar', icon: Crown },
+  { key: 'kunlik', path: '/kunlik-hisobot', icon: CalendarCheck },
+  { key: 'kirim', path: '/kirimlar', icon: TrendingUp },
+  { key: 'chiqim', path: '/xarajatlar', icon: TrendingDown },
+  { key: 'cash', path: '/cash', icon: Wallet },
+  { key: 'reports', path: '/reports', icon: ChartColumn },
+  { key: 'employees', path: '/employees', icon: Users },
+  { key: 'shifts', path: '/shifts', icon: CalendarClock },
+  { key: 'vazifa', path: '/vazifalar', icon: ClipboardCheck },
+  { key: 'ai', path: '/ai', icon: Sparkles },
+  { key: 'nosozlik', path: '/nosozliklar', icon: Wrench },
+  { key: 'cameras', path: '/cameras', icon: Cctv },
+  { key: 'avto', path: '/avtomatika', icon: Bot },
+  { key: 'excel', path: '/excel', icon: FileSpreadsheet },
+  { key: 'settings', path: '/settings', icon: Settings },
 ]
 
-/** Alohida panel ko'rinishida ochiladigan bo'limlar (asosiy sayt menyusidan havola) */
+/**
+ * Admin panel uslubidagi (.adm) sahifalar — umumiy ko'rinish ichida PanelFrame bilan chiziladi.
+ * Bosh sahifa, hisobotlar, Excel, kameralar va sozlamalar o'z uslubida.
+ */
 export const PANEL_KEYS = [
   'kassa',
   'terminal',
@@ -94,31 +108,53 @@ export const PANEL_KEYS = [
   'sotuv',
   'qabul',
   'yoqilgi',
+  'kunlik',
+  'kirim',
+  'chiqim',
+  'cash',
+  'employees',
+  'shifts',
+  'nasiya',
+  'nosozlik',
+  'vazifa',
+  'avto',
 ] as const
 export type PanelKey = (typeof PANEL_KEYS)[number]
 
-/** Panel ichidagi chap menyu guruhlari */
-export const PANEL_GROUPS: readonly { key: 'work' | 'fuel'; items: readonly PanelKey[] }[] = [
-  { key: 'work', items: ['kassa', 'terminal', 'rahbar', 'kolonka', 'ai'] },
-  { key: 'fuel', items: ['rezervuar', 'sotuv', 'qabul', 'yoqilgi'] },
-]
+export type NavGroupKey = 'work' | 'sales' | 'fuel' | 'money' | 'team' | 'control' | 'tools'
 
-export function isPanelKey(key: NavKey): key is PanelKey {
-  return (PANEL_KEYS as readonly string[]).includes(key)
-}
-
-export type NavGroupKey = 'main' | 'panels' | 'sales' | 'finance' | 'team' | 'tools'
-
-/** Menyu guruhlari (admin paneldagidek): chap menyu va telefondagi "Menyu" oynasi shu tartibda */
-export const NAV_GROUPS: readonly { key: NavGroupKey; items: readonly NavKey[] }[] = [
-  { key: 'main', items: ['dashboard', 'reports'] },
-  // Sotuv, qabul va yoqilg'i turlari sayt menyusida ham bor (Mashinalar, Yoqilg'i) — takrorlanmaydi
-  { key: 'panels', items: ['kassa', 'terminal', 'rahbar', 'kolonka', 'rezervuar', 'ai'] },
-  { key: 'sales', items: ['vehicles', 'fuel', 'cameras'] },
-  { key: 'finance', items: ['finance', 'cash'] },
-  { key: 'team', items: ['employees', 'shifts'] },
+/** Mavzu bo'yicha guruhlar ("Mening ishim"da bor bo'lim bu yerda takrorlanmaydi) */
+export const NAV_GROUPS: readonly {
+  key: Exclude<NavGroupKey, 'work'>
+  items: readonly NavKey[]
+}[] = [
+  { key: 'sales', items: ['kassa', 'kolonka', 'sotuv', 'nasiya', 'terminal'] },
+  { key: 'fuel', items: ['rezervuar', 'qabul', 'yoqilgi'] },
+  { key: 'money', items: ['rahbar', 'kunlik', 'kirim', 'chiqim', 'cash', 'reports'] },
+  { key: 'team', items: ['employees', 'shifts', 'vazifa'] },
+  { key: 'control', items: ['ai', 'nosozlik', 'cameras', 'avto'] },
   { key: 'tools', items: ['excel', 'settings'] },
 ]
+
+/**
+ * Har bir rolning ish joyi — kun davomida shu tartibda ishlatadigan sahifalari.
+ * Menyuning birinchi guruhi va telefonning pastki menyusi shundan olinadi.
+ * Ruxsati bo'lmagan sahifa (admin olib qo'ygan bo'lsa) avtomatik tushib qoladi.
+ */
+export const ROLE_WORK: Record<AppRole, readonly NavKey[]> = {
+  // Kassir: kassa → kolonka hisoblagichlari → sotuvlar → nasiya → terminal → kun oxiri
+  cashier: ['dashboard', 'kassa', 'kolonka', 'sotuv', 'nasiya', 'terminal', 'kunlik'],
+  // Operator (quyuvchi): kolonkalar, rezervuar o'lchovi, yoqilg'i qabuli, nosozlik, smena
+  operator: ['dashboard', 'kolonka', 'rezervuar', 'qabul', 'nosozlik', 'shifts'],
+  // Ega: rahbar paneli, kunlik hisobot, AI nazorat, vazifalar
+  owner: ['dashboard', 'rahbar', 'kunlik', 'ai', 'vazifa', 'nasiya'],
+  // Boshqaruvchi: savdo, rezervuar, smenalar, vazifalar, nosozliklar
+  manager: ['dashboard', 'sotuv', 'rezervuar', 'shifts', 'vazifa', 'nosozlik'],
+  // Buxgalter: kunlik hisobot, kirim, xarajat, nasiya, hisobotlar
+  accountant: ['dashboard', 'kunlik', 'kirim', 'chiqim', 'nasiya', 'reports'],
+  // Admin: tizim holati — AI, avtomatika, rahbar paneli
+  admin: ['dashboard', 'rahbar', 'ai', 'avto', 'vazifa'],
+}
 
 /** Admin panel manzili (faqat administratorlar uchun, alohida ko'rinish) */
 export const ADMIN_PATH = '/admin'
@@ -131,32 +167,50 @@ export function isCustomerPath(pathname: string): boolean {
   return pathname === CUSTOMER_PATH || pathname.startsWith(`${CUSTOMER_PATH}/`)
 }
 
-/**
- * Telefonning pastki menyusi: o'rtada "+" tugmasi, chetlarda 3 ta bo'lim va "Menyu".
- * Bo'limlar shu tartibda tanlanadi — foydalanuvchi roliga ruxsat berilganlaridan birinchi 3 tasi
- * (masalan, kassir hisobot va kamerani ko'rmaydi — unga mashinalar va kirim-chiqim chiqadi).
- */
-export const MOBILE_PRIORITY: readonly NavKey[] = [
-  'dashboard',
-  'reports',
-  'cameras',
-  'kassa',
-  'vehicles',
-  'fuel',
-  'finance',
-  'cash',
-]
+/** Telefonning pastki menyusi: o'rtada "+" tugmasi, chetlarda 3 ta bo'lim va "Menyu" */
 export const MOBILE_SLOTS = 3
 
-/** Ruxsat berilgan bo'limlardan pastki menyuga chiqadiganlari */
-export function pickMobilePrimary(items: readonly NavItem[]): NavItem[] {
-  return MOBILE_PRIORITY.map((key) => items.find((item) => item.key === key))
+/** Ruxsat berilgan bo'limlardan pastki menyuga chiqadiganlari — rolning ish tartibida */
+export function pickMobilePrimary(role: AppRole, items: readonly NavItem[]): NavItem[] {
+  return ROLE_WORK[role]
+    .map((key) => items.find((item) => item.key === key))
     .filter((item): item is NavItem => item !== undefined)
     .slice(0, MOBILE_SLOTS)
+}
+
+export interface NavGroup {
+  key: NavGroupKey
+  items: NavItem[]
+}
+
+/** Rol uchun menyu guruhlari: avval "Mening ishim", keyin mavzular (bo'sh guruh ko'rinmaydi) */
+export function menuGroups(role: AppRole, items: readonly NavItem[]): NavGroup[] {
+  const find = (key: NavKey) => items.find((item) => item.key === key)
+  const work = ROLE_WORK[role].map(find).filter((item): item is NavItem => item !== undefined)
+  const used = new Set(work.map((item) => item.key))
+  const topics = NAV_GROUPS.map((group) => ({
+    key: group.key,
+    items: group.items
+      .filter((key) => !used.has(key))
+      .map(find)
+      .filter((item): item is NavItem => item !== undefined),
+  }))
+  return [{ key: 'work' as const, items: work }, ...topics].filter(
+    (group) => group.items.length > 0,
+  )
 }
 
 export function getNavItem(key: NavKey): NavItem {
   const item = NAV_ITEMS.find((candidate) => candidate.key === key)
   if (!item) throw new Error(`Menyu bo'limi topilmadi: ${key}`)
   return item
+}
+
+/** Ochiq sahifaning menyudagi bandi (eng uzun mos manzil) */
+export function navItemFromPath(pathname: string): NavItem | undefined {
+  return NAV_ITEMS.filter((item) =>
+    item.path === '/'
+      ? pathname === '/'
+      : pathname === item.path || pathname.startsWith(`${item.path}/`),
+  ).sort((a, b) => b.path.length - a.path.length)[0]
 }
