@@ -41,7 +41,7 @@
   },
   "nav": {
     "label": "Asosiy menyu",
-    "dashboard": "Bosh sahifa",
+    "dashboard": "Mening ishim",
     "vehicles": "Mashinalar",
     "fuel": "Yoqilgʻi",
     "finance": "Kirim-chiqim",
@@ -57,11 +57,15 @@
     "sections": "Boʻlimlar",
     "groups": {
       "main": "Asosiy",
-      "sales": "Savdo va yoqilgʻi",
+      "sales": "Savdo",
       "finance": "Moliya",
       "team": "Jamoa",
       "tools": "Vositalar",
-      "panels": "Panellar"
+      "panels": "Ish sahifalari",
+      "work": "Mening ishim",
+      "fuel": "Yoqilgʻi",
+      "money": "Pul va hisobot",
+      "control": "Nazorat"
     },
     "kassa": "Kassir paneli",
     "terminal": "Terminal",
@@ -71,10 +75,17 @@
     "rezervuar": "Rezervuar",
     "sotuv": "Sotuvlar",
     "qabul": "Yoqilgʻi qabuli",
-    "yoqilgi": "Yoqilgʻi turlari"
+    "yoqilgi": "Yoqilgʻi turlari",
+    "kunlik": "Kunlik hisobot",
+    "kirim": "Kirimlar",
+    "chiqim": "Xarajatlar",
+    "nasiya": "Nasiya",
+    "nosozlik": "Nosozliklar",
+    "vazifa": "Vazifalar",
+    "avto": "Avtomatika"
   },
   "navShort": {
-    "dashboard": "Asosiy",
+    "dashboard": "Ishim",
     "vehicles": "Mashinalar",
     "fuel": "Yoqilgʻi",
     "finance": "Moliya",
@@ -93,7 +104,14 @@
     "rezervuar": "Rezervuar",
     "sotuv": "Sotuvlar",
     "qabul": "Qabul",
-    "yoqilgi": "Turlar"
+    "yoqilgi": "Turlar",
+    "kunlik": "Kun",
+    "kirim": "Kirim",
+    "chiqim": "Xarajat",
+    "nasiya": "Nasiya",
+    "nosozlik": "Nosozlik",
+    "vazifa": "Vazifa",
+    "avto": "Avto"
   },
   "header": {
     "search": "Qidiruv",
@@ -106,12 +124,18 @@
     "lowStock": "{{name}} kam qoldi",
     "criticalStock": "{{name}} tugayapti!",
     "stockLeft": "Qoldiq: {{amount}}",
-    "back": "Orqaga"
+    "back": "Orqaga",
+    "faultsStop": "{{count}} ta uskuna ishlamayapti",
+    "faultsOpen": "Ochiq nosozliklar bor",
+    "faultsCount": "Jami ochiq: {{count}}",
+    "creditOverdue": "{{count}} ta mijozning nasiyasi muddatidan oʻtgan",
+    "aiAlerts": "AI nazorat: {{count}} ta ogohlantirish",
+    "aiAlertsSub": "Koʻrib chiqing va belgilang"
   },
   "dashboard": {
     "greeting": "Assalomu alaykum!",
     "subtitle": "Bugungi moliyaviy holatingiz",
-    "notConnected": "Bosh sahifa hali yozuvlarga ulanmagan. Haqiqiy raqamlar mashina, yoqilgʻi va moliya yozuvlari kiritila boshlagach (4–5-bosqichlar) shu yerda paydo boʻladi.",
+    "notConnected": "Baza ulanmagan. Raqamlar sotuv, yoqilgʻi va pul yozuvlari kiritilgach shu yerda koʻrinadi.",
     "demoBanner": "NAMUNA MAʼLUMOT — raqamlar haqiqiy emas, faqat dizaynni koʻrish uchun (ishlab chiqish rejimi).",
     "kpi": {
       "revenue": "Bugungi kirim",
@@ -168,7 +192,9 @@
       "delivery": "Yoqilgʻi qabul qilish",
       "report": "Hisobot olish",
       "camera": "Kamera",
-      "excel": "Excel jadval"
+      "excel": "Excel jadval",
+      "credit": "Nasiyaga berish",
+      "fault": "Nosozlik yozish"
     },
     "cash": {
       "title": "Bugungi kassa",
@@ -241,22 +267,6 @@
       "total": "Jami",
       "profitUnknown": "Foyda “—”: baʼzi yoqilgʻining kelish narxi kiritilmagan (Yoqilgʻi → Kelgan yoqilgʻi)."
     }
-  },
-  "modules": {
-    "vehicles": "Mashinalar kelishi, davlat raqami, yoqilgʻi turi va miqdori, toʻlov usuli, xodim va smena boʻyicha yozuvlar.",
-    "fuel": "Metan, propan, benzin va dizel: qabul qilish, sotuv, qoldiq va tafovut hisobotlari.",
-    "finance": "Kirimlar, naqd, karta va oʻtkazma toʻlovlari, foyda-zarar va kunlik kassa solishtiruvi.",
-    "employees": "Xodimlar roʻyxati, lavozimlar, ish haqi va ishlagan vaqt.",
-    "reports": "Kunlik, haftalik, oylik va yillik hisobotlar — sana, xodim va yoqilgʻi turi boʻyicha filtrlar bilan.",
-    "excel": "XLSX/CSV import, jadvalni tahrirlash, SUM va AVERAGE formulalari, XLSX va PDF eksport.",
-    "cameras": "IP kamera va NVR/DVR integratsiyasi, mashina aniqlash hodisalari va qoʻlda tasdiqlash.",
-    "settings": "Foydalanuvchilar va rollar, shoxobcha maʼlumotlari, til, valyuta va zaxira nusxa.",
-    "cash": "Kunlik kassa: naqd, karta va oʻtkazma tushumlari, kassani topshirish va solishtirish.",
-    "shifts": "Smena jadvali, smenani ochish va yopish, smena hisobotlari."
-  },
-  "comingSoon": {
-    "stage": "Bu boʻlim {{stage}}-bosqichda ishga tushadi",
-    "back": "Bosh sahifaga qaytish"
   },
   "notFound": {
     "title": "Sahifa topilmadi",
@@ -457,7 +467,18 @@
     "tankUnavailable": "Rezervuar topilmadi yoki u boshqa yoqilgʻi uchun. Sahifani yangilab, qayta tanlang.",
     "tankLevel": "Kiritilgan qiymat rezervuar balandligi yoki sigʻimidan katta.",
     "deliveryLevels": "Quyishdan keyingi oʻlchov oldingisidan katta boʻlishi kerak.",
-    "refillDone": "Sensor topgan bu qabul allaqachon yozilgan yoki yopilgan."
+    "refillDone": "Sensor topgan bu qabul allaqachon yozilgan yoki yopilgan.",
+    "imageInvalid": "Rasm oʻqilmadi. JPG yoki PNG rasm tanlang.",
+    "employeeNotFound": "Xodim topilmadi yoki ishdan boʻshagan.",
+    "employeeNotLinked": "Akkauntingiz xodim kartasiga bogʻlanmagan. Rahbar “Xodimlar” boʻlimida bogʻlab beradi.",
+    "shiftAlreadyOpen": "Bu xodimning smenasi allaqachon boshlangan.",
+    "shiftNotOpen": "Smena boshlanmagan yoki allaqachon tugagan.",
+    "shiftOverlap": "Xodimning shu vaqtda boshqa smenasi bor.",
+    "serviceUnavailable": "Bu xizmat topilmadi yoki oʻchirilgan. Sahifani yangilang.",
+    "draftDone": "Bu yozuv allaqachon tasdiqlangan yoki oʻtkazib yuborilgan.",
+    "creditLimit": "Nasiya limiti yetmaydi. Kamroq bering yoki rahbar limitni oshirsin.",
+    "creditClientOff": "Bu mijozga nasiya toʻxtatilgan.",
+    "taskPerson": "Vazifa bu zapravkaning faol xodimiga berilishi kerak."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -823,7 +844,7 @@
     "feed": "Kamera tasviri",
     "feedLabel": "Kameradan jonli tasvir (namuna)",
     "notConnected": "Kamera hali ulanmagan",
-    "notConnectedHint": "IP kamera yoki NVR/DVR ulanishi 8-bosqichda qoʻshiladi. Hozircha pastda mashina yozuvlari koʻrinadi.",
+    "notConnectedHint": "Kamerani Admin panel → Kameralar boʻlimida qoʻshing (IP manzil yoki NVR/DVR). Hozircha pastda mashina yozuvlari koʻrinadi.",
     "offlineTitle": "Kamera bilan aloqa yoʻq",
     "offlineHint": "Kamera oʻchirilgan yoki tarmoqqa ulanmagan.",
     "detected": "Aniqlandi",
@@ -846,7 +867,7 @@
       "hours": "soat",
       "watch": "Koʻrish",
       "empty": "Arxiv hali yoʻq",
-      "emptyHint": "Kameralar ulangach (8-bosqich), videolar shu yerda saqlanadi."
+      "emptyHint": "Kamera ulangach, yozuvlar shu yerda saqlanadi."
     }
   },
   "excel": {
@@ -917,7 +938,7 @@
       "categories": "Moliya toifalari",
       "settings": "Sozlamalar",
       "station": "Zapravka",
-      "daily": "Kunlik hisob",
+      "daily": "Kunlik hisobot",
       "excel": "Excel",
       "security": "Xavfsizlik",
       "branches": "Shoxobchalar",
@@ -1061,7 +1082,14 @@
       "stations": "Zapravkalar",
       "branches": "Shoxobchalar",
       "branch_fuels": "Shoxobcha narxlari",
-      "branch_staff": "Xodimlarni biriktirish"
+      "branch_staff": "Xodimlarni biriktirish",
+      "employee_private": "Xodim hujjatlari",
+      "pay_rates": "Ish haqi",
+      "pay_items": "Mukofot va jarimalar",
+      "shift_templates": "Smena turlari",
+      "work_logs": "Ish jurnali",
+      "services": "Xizmatlar narxi",
+      "money_rules": "Takrorlanadigan yozuvlar"
     },
     "system": {
       "title": "Tizim holati",
@@ -1456,7 +1484,11 @@
         "branches": "Filiallar",
         "customers": "Mijozlar",
         "kolonka": "Kolonkalar",
-        "ai": "AI nazorat"
+        "ai": "AI nazorat",
+        "payroll": "Oylik va mukofotlar",
+        "tasks": "Vazifalar",
+        "credit": "Nasiya (qarzga yoqilgʻi)",
+        "faults": "Nosozliklar"
       },
       "hints": {
         "dashboard": "Bugungi koʻrsatkichlar",
@@ -1476,7 +1508,11 @@
         "branches": "Filiallar, manzillar, yoqilgʻi narxi va bosimi",
         "customers": "Mijozlar roʻyxati va ularning mashina raqamlari",
         "kolonka": "Kolonkalar va ularning maʼlumotlari — faqat kassir, ega va operator. Maʼlumot kiritish uchun kolonkaga biriktirilishi ham kerak",
-        "ai": "Ogohlantirishlar, foyda, bosim, mashina raqamlari"
+        "ai": "Ogohlantirishlar, foyda, bosim, mashina raqamlari",
+        "payroll": "Ish haqi, mukofot, jarima va pul berish. Xodim oʻz oyligini ruxsatsiz ham koʻradi",
+        "tasks": "Xodimlarga vazifa berish va bajarilishini koʻrish",
+        "credit": "Nasiya mijozlari, qarzga berish va toʻlov; tuzatish — limit qoʻyish va bekor qilish",
+        "faults": "Uskuna nosozliklarini yozish va tuzatish; tuzatish — ishga olish va yopish"
       },
       "panelLocked": "Bu rol uchun yopiq — Kassa: kassir va ega; Terminal: kassir, ega, buxgalter; Rahbar: ega; Kolonkalar: kassir, ega, operator",
       "adminOpens": "Admin panelda ochiladi: {{pages}}",
@@ -1953,7 +1989,9 @@
     "groups": {
       "work": "Panellar",
       "other": "Boshqa",
-      "fuel": "Savdo va yoqilgʻi"
+      "fuel": "Savdo va yoqilgʻi",
+      "money": "Pul",
+      "team": "Jamoa"
     },
     "adminPanel": "Admin panel",
     "secureNote": "Himoyalangan boʻlim: har kim faqat ruxsati bor sahifani koʻradi. Har bir oʻzgarish jurnalga yoziladi.",
@@ -2754,6 +2792,58 @@
       "delivery_short": {
         "title": "{{fuel}}: yuk xatidan {{diff}} {{unit}} kam keldi",
         "body": "Yuk xatida {{document}} {{unit}}, qabul qilingani {{accepted}} {{unit}} ({{percent}}% kam). Yetkazib beruvchi bilan aniqlashtiring."
+      },
+      "post_empty": {
+        "title": "{{post}}: {{duration}} davomida hech kim koʻrinmadi",
+        "body": "“{{camera}}” kamerasi ish joyida odam koʻrmayapti, smena esa ochiq. Qoʻngʻiroq qilib koʻring."
+      },
+      "shift_late": {
+        "title": "{{employee}} smenaga {{duration}} kechikyapti",
+        "body": "Ish joyi: {{post}}. Qoʻngʻiroq qiling yoki oʻrniga boshqa odam qoʻying."
+      },
+      "shift_long": {
+        "title": "{{employee}}: smena {{duration}}dan beri ochiq",
+        "body": "Balki smenani tugatish esdan chiqqandir. Tekshirib, toʻgʻri vaqt bilan yoping."
+      },
+      "cash_gap": {
+        "title": "{{date}}: kassada {{diff}} soʻm farq",
+        "body": "Hisob boʻyicha {{expected}}, sanalgani {{counted}} soʻm. Kunlik hisobotni ochib, sababini toping."
+      },
+      "cash_uncounted": {
+        "title": "{{date}}: kassa sanalmagan",
+        "body": "Kun oxiridagi pul yozilmagan, shuning uchun farqni bilib boʻlmaydi."
+      },
+      "doc_expiring": {
+        "title": "{{employee}}: hujjat muddati {{days}} kundan keyin tugaydi",
+        "body": "Amal qilish muddati: {{due}}. Yangilashni eslating."
+      },
+      "doc_expired": {
+        "title": "{{employee}}: hujjat muddati tugagan",
+        "body": "Muddati {{due}} kuni tugagan. Yangi hujjatni kartaga yozing."
+      },
+      "salary_due": {
+        "title": "{{count}} xodimga oʻtgan oy oyligi toʻliq berilmagan",
+        "body": "Xodimlar → Oylik boʻlimida kimga qancha qolganini koʻring."
+      },
+      "money_pending": {
+        "title": "{{count}} ta takrorlanadigan yozuv tasdiq kutmoqda",
+        "body": "Kirimlar va Xarajatlar sahifasida summasini tekshirib, tasdiqlang."
+      },
+      "credit_overdue": {
+        "title": "{{count}} ta mijozning nasiyasi muddatidan oʻtgan",
+        "body": "Jami {{amount}} soʻm, eng eskisi {{days}} kun. Nasiya sahifasida kimdan undirish kerakligini koʻring."
+      },
+      "credit_limit": {
+        "title": "{{count}} ta mijoz nasiya limitiga yaqin",
+        "body": "Qarz limitning 90 foizidan oshgan. Toʻlov soʻrang yoki limitni koʻrib chiqing."
+      },
+      "fault_stop": {
+        "title": "{{equipment}} {{name}} ishlamayapti",
+        "body": "{{hours}} soatdan beri toʻxtagan. Nosozliklar sahifasida masʼul tayinlang."
+      },
+      "fault_old": {
+        "title": "{{equipment}} {{name}}: nosozlik {{days}} kundan beri ochiq",
+        "body": "Tuzatilmagan nosozlikni hal qiling yoki holatini yangilang."
       }
     },
     "profit": {
@@ -3202,6 +3292,1146 @@
       "colorTaken": "Bu rang boshqa yoqilgʻida ishlatilgan",
       "fromTanks": "Rezervuarlar yigʻindisi: {{names}}",
       "count": "{{n}} ta rezervuar"
+    }
+  },
+  "money": {
+    "income": {
+      "title": "Kirimlar",
+      "sub": "Yoqilgʻidan tashqari pul: moyka, doʻkon, xizmatlar, ijara",
+      "newTitle": "Kirim yozish",
+      "editTitle": "Kirimni oʻzgartirish",
+      "saved": "Kirim yozildi: {{amount}} soʻm",
+      "placeholder": "Masalan: doʻkon savdosi",
+      "total": "Jami kirim",
+      "rulesSub": "Ijara kabi doimiy kirimlar vaqti kelganda oʻzi yoziladi",
+      "rulePlaceholder": "Masalan: doʻkon ijarasi"
+    },
+    "expense": {
+      "title": "Xarajatlar",
+      "sub": "Elektr, taʼmir, oylik va boshqa chiqimlar",
+      "newTitle": "Xarajat yozish",
+      "editTitle": "Xarajatni oʻzgartirish",
+      "saved": "Xarajat yozildi: {{amount}} soʻm",
+      "placeholder": "Masalan: 2-kolonka shlangi",
+      "total": "Jami xarajat",
+      "rulesSub": "Elektr, internet, ijara — har oy oʻzi yoziladi yoki tasdiq soʻraydi",
+      "rulePlaceholder": "Masalan: internet"
+    },
+    "form": {
+      "category": "Toifa",
+      "chooseCategory": "Toifani tanlang",
+      "amount": "Summa, soʻm",
+      "method": "Toʻlov turi",
+      "description": "Izoh",
+      "time": "Vaqti",
+      "now": "Boʻsh qolsa — hozirgi vaqt",
+      "saveMore": "Saqlab, yana qoʻshish",
+      "autoEdit": "Bu yozuvni tizim oʻzi qoʻshgan",
+      "salaryNote": "Oylikni shu yerdan bering — kimga qancha qolgani oʻzi hisoblanadi:",
+      "fuelNote": "Yoqilgʻi kelgan boʻlsa, uni qabul boʻlimida yozing — rezervuar ham toʻladi:"
+    },
+    "receipt": {
+      "title": "Chekni suratga oling — AI oʻqiydi",
+      "hint": "Summa, toifa va sana oʻzi toʻladi. Rasm saqlanmaydi.",
+      "reading": "Claude chekni oʻqiyapti…",
+      "filled": "Chekdan toʻldirildi. Saqlashdan oldin summani tekshiring.",
+      "unsure": "Chek xira — AI ishonchi past. Summani chek bilan solishtiring.",
+      "notFound": "Rasmda summa topilmadi. Oʻzingiz yozing yoki yaqinroqdan suratga oling."
+    },
+    "sell": {
+      "sub": "Toʻlov turini bossangiz, darrov yoziladi",
+      "quantity": "Soni",
+      "less": "Kamaytirish",
+      "more": "Koʻpaytirish",
+      "note": "Izoh (ixtiyoriy)",
+      "done": "{{name}}: {{amount}} soʻm yozildi"
+    },
+    "services": {
+      "quick": "Tez kirim",
+      "quickSub": "Xizmatni bosing — narxi tayyor",
+      "title": "Xizmatlar va narxlar",
+      "sub": "Narxni bir marta yozasiz, kassir faqat tugmani bosadi",
+      "empty": "Hali xizmat yoʻq. “Xizmatlar va narxlar” tugmasi orqali qoʻshing: moyka, balon, suv…",
+      "add": "Xizmat qoʻshish",
+      "name": "Nomi",
+      "placeholder": "Masalan: Yengil mashina yuvish",
+      "price": "Narxi, soʻm",
+      "active": "Sotuvda",
+      "sold": "Bugun: {{n}} ta"
+    },
+    "rules": {
+      "title": "Takrorlanadigan yozuvlar",
+      "empty": "Hali qoida yoʻq.",
+      "add": "Qoida qoʻshish",
+      "name": "Nomi",
+      "every": "Qanchada bir",
+      "period": {
+        "day": "Har kuni",
+        "week": "Har hafta",
+        "month": "Har oy"
+      },
+      "when": "Qaysi kuni",
+      "text": {
+        "day": "har kuni",
+        "week": "har hafta: {{day}}",
+        "month": "har oyning {{n}}-kuni",
+        "monthEnd": "har oyning oxirgi kuni"
+      },
+      "next": "keyingisi: {{day}}",
+      "stopped": "toʻxtatilgan",
+      "startsOn": "Boshlanish sanasi",
+      "endsOn": "Tugash sanasi",
+      "endsHint": "Boʻsh qolsa — doimiy",
+      "endError": "Tugash sanasi boshlanishidan oldin boʻlmasin",
+      "auto": "Oʻzi yoziladi",
+      "confirm": "Tasdiq bilan",
+      "autoTitle": "Tasdiqsiz yozilsin",
+      "autoHint": "Vaqti kelganda shu summa bilan oʻzi yoziladi (summa oʻzgarmaydigan toʻlovlar uchun).",
+      "confirmHint": "Vaqti kelganda sahifada chiqadi, siz summasini tekshirib tasdiqlaysiz (masalan, elektr).",
+      "active": "Ishlaydi"
+    },
+    "drafts": {
+      "title": "Tasdiq kutmoqda",
+      "sub": "Vaqti kelgan takrorlanadigan yozuvlar. Summasini tekshirib, tasdiqlang",
+      "save": "Tasdiqlash",
+      "skip": "Oʻtkazib yuborish",
+      "saved": "Yozuv qoʻshildi",
+      "skipped": "Bu safar oʻtkazib yuborildi"
+    },
+    "sources": {
+      "title": "Terminaldan avtomatik kirim",
+      "short": "Moyka yoki doʻkon terminaliga tushgan pul oʻzi yoziladi",
+      "sub": "Terminalga toifa tanlasangiz, unga tushgan har bir toʻlov kirim boʻlib yoziladi",
+      "empty": "Terminal yoʻq. Admin paneldagi “Qurilmalar” boʻlimida qoʻshing.",
+      "on": "Toʻlovlar kirimga oʻzi yoziladi",
+      "off": "Yoqilgʻi toʻlovlari uchun",
+      "fuel": "Yoqilgʻi (kirimga yozilmasin)",
+      "note": "Yoqilgʻi toʻlovi olinadigan terminalga toifa tanlamang: yoqilgʻi savdosi kassada allaqachon hisoblangan, ikki marta yozilib qoladi."
+    },
+    "source": {
+      "manual": "Qoʻlda yozilgan",
+      "service": "Tez kirim",
+      "rule": "Takrorlanadigan",
+      "terminal": "Terminaldan",
+      "payroll": "Oylik"
+    },
+    "col": {
+      "source": "Qayerdan",
+      "author": "Kim yozgan"
+    },
+    "range": {
+      "label": "Davr",
+      "today": "Bugun",
+      "week": "Shu hafta",
+      "month": "Shu oy",
+      "previous": "Oʻtgan oy",
+      "custom": "Boshqa",
+      "from": "Boshlanishi",
+      "to": "Tugashi"
+    },
+    "stat": {
+      "average": "Kuniga oʻrtacha",
+      "cash": "Naqd",
+      "other": "Karta va oʻtkazma: {{amount}}",
+      "auto": "Oʻzi yozilgan",
+      "autoHint": "Tez kirim, qoida, terminal, oylik"
+    },
+    "list": {
+      "title": "Yozuvlar",
+      "sum": "{{n}} ta, jami {{amount}} soʻm",
+      "search": "Izoh, toifa yoki summa…",
+      "allCategories": "Barcha toifalar",
+      "allMethods": "Barcha toʻlovlar",
+      "allSources": "Hamma yozuvlar",
+      "auto": "Tizim yozgan",
+      "empty": "Hozircha yozuv yoʻq.",
+      "noMatch": "Bu filtrga mos yozuv topilmadi.",
+      "more": "Yana koʻrsatish (qoldi: {{n}})"
+    },
+    "groups": {
+      "title": "Toifalar boʻyicha",
+      "sub": "Bossangiz, roʻyxat shu toifa boʻyicha saralanadi",
+      "line": "{{percent}}% · {{n}} ta yozuv"
+    },
+    "day": {
+      "title": "Kunlik hisobot",
+      "sub": "Kunning hamma puli bitta sahifada: savdo, kirim, xarajat va kassa",
+      "tabDay": "Kun",
+      "tabPeriod": "Davr",
+      "open": "Shu kun hisobotini ochish",
+      "prev": "Oldingi kun",
+      "next": "Keyingi kun",
+      "choose": "Kunni tanlash",
+      "print": "Chop etish",
+      "fuel": "Yoqilgʻi savdosi",
+      "income": "Boshqa kirim",
+      "expense": "Xarajatlar",
+      "expenseCash": "Kassadan xarajat",
+      "profit": "Taxminiy foyda",
+      "profitHint": "Yoqilgʻi tannarxi va xarajat ayirilgan",
+      "profitUnknown": "Yoqilgʻi tannarxi nomaʼlum",
+      "average": "Oʻrtacha chek",
+      "averageHint": "Bitta mashinaga",
+      "vehicles": "Mashinalar: {{n}}",
+      "fuels": "Yoqilgʻi turlari",
+      "entries": "{{n}} ta yozuv",
+      "auto": "{{n}} tasi oʻzi yozilgan",
+      "more": "Kechagidan {{n}}% koʻp",
+      "less": "Kechagidan {{n}}% kam",
+      "same": "Kechagidek",
+      "yesterday": "Kecha kun boʻyi: {{amount}}",
+      "noYesterday": "Oldingi kunda boʻlmagan",
+      "stateOpen": "Ochiq",
+      "stateClosed": "Yopilgan",
+      "stateChanged": "Yopilgandan keyin oʻzgargan",
+      "close": "Kunni yopish",
+      "reclose": "Qayta yopish",
+      "closeTitle": "Kunni yopish",
+      "closed": "Kun yopildi",
+      "closedNote": "{{time}} da yopilgan ({{by}}).",
+      "changedNote": "{{time}} da yopilgan ({{by}}), lekin keyin raqamlar oʻzgargan. Tekshirib, qayta yoping.",
+      "bySystem": "tizim oʻzi",
+      "problems": "{{n}} ta tekshiruv joyida emas. Yopsa boʻladi, lekin avval koʻrib chiqing.",
+      "allGood": "Hamma tekshiruv joyida.",
+      "note": "Izoh",
+      "noteHint": "Masalan: 50 000 soʻm farq — mayda qaytim"
+    },
+    "scheme": {
+      "title": "Kassa sxemasi",
+      "sub": "Naqd pul qayerdan keldi va qayerga ketdi",
+      "opening": "Kun boshida",
+      "fuel": "Yoqilgʻi (naqd)",
+      "income": "Boshqa kirim (naqd)",
+      "cashIn": "Kassaga solindi",
+      "expense": "Xarajat (naqd)",
+      "cashOut": "Kassadan olindi",
+      "expected": "Boʻlishi kerak",
+      "counted": "Sanalgani",
+      "notCounted": "sanalmagan",
+      "methods": "Tushum qanday toʻlandi"
+    },
+    "check": {
+      "title": "Kun tekshiruvi",
+      "sub": "Tizim oʻzi tekshiradi",
+      "count": "Hozir sanash",
+      "sales": "Yoqilgʻi savdosi",
+      "salesOk": "{{amount}} soʻm kiritilgan",
+      "salesNo": "Bu kunga savdo kiritilmagan",
+      "opening": "Kun boshidagi pul",
+      "openingOk": "{{amount}} soʻm",
+      "openingNo": "Yozilmagan — kassa farqini hisoblab boʻlmaydi",
+      "closing": "Kun oxiridagi sanoq",
+      "closingOk": "{{amount}} soʻm sanalgan",
+      "closingNo": "Kassa hali sanalmagan",
+      "cash": "Kassa farqi",
+      "cashOk": "Pul hisobga mos",
+      "cashShort": "{{amount}} soʻm kam",
+      "cashOver": "{{amount}} soʻm ortiq",
+      "cashUnknown": "Ikkala sanoq yozilgach hisoblanadi",
+      "terminal": "Terminal (Z-hisobot)",
+      "terminalOk": "Z-hisobotga mos",
+      "terminalMissing": "Z-hisobot hali kiritilmagan",
+      "terminalGap": "Z-hisobotdan {{amount}} soʻm farq",
+      "shifts": "Smenalar",
+      "shiftsOk": "Hamma smena yopilgan",
+      "shiftsOpen": "{{n}} ta smena hali ochiq",
+      "shiftsAbsent": "{{n}} kishi kelmagan",
+      "refills": "Yoqilgʻi qabuli",
+      "drafts": "Takrorlanadigan yozuvlar",
+      "refillsWait": "Sensor topgan {{n}} ta qabul hali yozilmagan",
+      "draftsWait": "{{n}} ta yozuv tasdiq kutmoqda"
+    },
+    "hours": {
+      "title": "Savdo soatlar boʻyicha",
+      "best": "Eng koʻp savdo: {{hour}} — {{amount}} soʻm",
+      "amount": "Savdo",
+      "count": "{{n}} ta sotuv",
+      "empty": "Bu kunda savdo yoʻq."
+    },
+    "cash": {
+      "list": "Kassa harakati",
+      "listSub": "Sanoqlar, kassaga solingan va olingan pul",
+      "empty": "Bu kunda kassa yozuvi yoʻq.",
+      "saved": "Kassa yozuvi saqlandi",
+      "count": "Kassani sanash",
+      "type": {
+        "opening": "Kun boshi",
+        "closing": "Kun oxiri",
+        "cash_in": "Pul solish",
+        "cash_out": "Pul olish"
+      },
+      "title": {
+        "opening": "Kun boshida kassada qancha bor",
+        "closing": "Kun oxirida kassani sanash",
+        "cash_in": "Kassaga pul solish",
+        "cash_out": "Kassadan pul olish"
+      },
+      "sub": {
+        "opening": "Kassadagi naqd pulni sanab yozing",
+        "closing": "Kupyuralar sonini yozing — farq oʻzi chiqadi",
+        "cash_in": "Masalan, qaytim uchun mayda pul. Bu kirim emas",
+        "cash_out": "Inkassa yoki bankka topshirish. Bu xarajat emas"
+      },
+      "note": {
+        "opening": "Ixtiyoriy",
+        "closing": "Farq boʻlsa, sababini yozing",
+        "cash_in": "Masalan: mayda pul",
+        "cash_out": "Masalan: bankka topshirildi"
+      },
+      "how": "Sanash usuli",
+      "byNotes": "Kupyura boʻyicha",
+      "bySum": "Tayyor summa",
+      "coins": "Mayda pul",
+      "yesterday": "Kechagi sanoqni olish: {{amount}}",
+      "counted": "Sanalgani",
+      "expected": "Boʻlishi kerak",
+      "equal": "Mos keldi",
+      "short": "Kamomad",
+      "over": "Ortiqcha"
+    }
+  },
+  "team": {
+    "sub": "Har bir xodimning kartasi: hujjati, lavozimi, ish vaqti va oyligi",
+    "shiftsSub": "Kim qaysi smenada va qachongacha ishlaydi, kim keldi va nima ish qildi",
+    "add": "Xodim qoʻshish",
+    "age": "{{n}} yosh",
+    "worksShort": "{{span}} ishlaydi",
+    "onDuty": "Ishda · {{post}}",
+    "offDuty": "Dam olmoqda",
+    "left": "Ishdan boʻshagan",
+    "working": "Ishlayotganlar",
+    "call": "Qoʻngʻiroq qilish",
+    "search": "Ism, telefon yoki lavozim…",
+    "allPositions": "Barcha lavozimlar",
+    "notFound": "Bunday xodim topilmadi.",
+    "noticeNo": "Ogohlantirilmagan",
+    "accountNote": "Xodim kartasi — ish hujjati. Saytga kirish uchun akkauntni admin “Foydalanuvchilar” boʻlimida yaratadi va shu kartaga bogʻlaydi.",
+    "deleteTitle": "Xodimni oʻchirish",
+    "deleteBody": "“{{name}}” kartasi butunlay oʻchiriladi. Smenasi yoki oyligi boʻlsa, oʻchirib boʻlmaydi — uning oʻrniga “Ishlayapti” belgisini olib qoʻying.",
+    "deleteInUse": "Bu xodimning smenasi, savdosi yoki oyligi bor — shuning uchun oʻchirib boʻlmaydi. Oʻrniga kartasidan “Ishlayapti” belgisini olib qoʻying.",
+    "position": {
+      "cashier": "Kassir",
+      "operator": "Operator",
+      "manager": "Menejer",
+      "accountant": "Buxgalter",
+      "security": "Qorovul",
+      "cleaner": "Farrosh",
+      "technician": "Texnik",
+      "driver": "Haydovchi",
+      "other": "Boshqa"
+    },
+    "post": {
+      "cashbox": "Kassa",
+      "pumps": "Kolonkalar",
+      "yard": "Hovli",
+      "gate": "Darvoza",
+      "office": "Ofis",
+      "other": "Boshqa joy"
+    },
+    "activity": {
+      "serving": "Mijozga xizmat",
+      "cash": "Kassada ish",
+      "cleaning": "Tozalash",
+      "unloading": "Yoqilgʻi qabuli",
+      "repair": "Taʼmirlash",
+      "waiting": "Mijoz kutmoqda",
+      "phone": "Telefonda",
+      "absent": "Joyida yoʻq",
+      "other": "Boshqa ish"
+    },
+    "doc": {
+      "id_card": "ID karta",
+      "passport": "Pasport",
+      "other": "Boshqa hujjat"
+    },
+    "span": {
+      "new": "yangi (1 oydan kam)",
+      "years": "{{n}} yil",
+      "months": "{{n}} oy"
+    },
+    "time": {
+      "minutes": "{{n}} daqiqa",
+      "hours": "{{n}} soat",
+      "both": "{{hours}} soat {{minutes}} daqiqa"
+    },
+    "state": {
+      "planned": "Rejada",
+      "late": "Kechikyapti",
+      "now": "Ishda",
+      "done": "Tugagan",
+      "absent": "Kelmadi",
+      "cancelled": "Bekor qilingan"
+    },
+    "warning": {
+      "docMissing": "Hujjat raqami yozilmagan",
+      "phoneMissing": "Telefon raqami yoʻq",
+      "docExpired": "Hujjat muddati {{n}} kun oldin tugagan",
+      "docExpiring": "Hujjat muddati {{n}} kundan keyin tugaydi",
+      "birthday": "{{n}} kundan keyin tugʻilgan kuni",
+      "birthdayToday": "Bugun tugʻilgan kuni!"
+    },
+    "col": {
+      "employee": "Xodim",
+      "shifts": "Smena",
+      "hours": "Soat",
+      "worked": "Ishladi"
+    },
+    "stat": {
+      "active": "Xodimlar",
+      "onDuty": "Hozir ishda",
+      "newcomers": "Yangi (3 oygacha)",
+      "docs": "Hujjati eʼtibor talab qiladi",
+      "waiting": "Kutilmoqda",
+      "late": "Kechikdi yoki kelmadi",
+      "done": "Tugatdi"
+    },
+    "tabs": {
+      "people": "Xodimlar",
+      "pay": "Oylik",
+      "now": "Bugun",
+      "plan": "Jadval",
+      "journal": "AI kamera jurnali"
+    },
+    "empty": {
+      "title": "Hali xodim qoʻshilmagan",
+      "text": "Birinchi xodimni qoʻshing — smena jadvali va oylik hisobi shundan keyin ishlaydi."
+    },
+    "drawer": {
+      "info": "Maʼlumotlar",
+      "pay": "Oylik",
+      "shifts": "Smenalar",
+      "noShifts": "Bu davrda smenasi yoʻq."
+    },
+    "form": {
+      "newTitle": "Yangi xodim",
+      "editTitle": "Xodim kartasini oʻzgartirish",
+      "sub": "Faqat ism majburiy. Qolganini keyin ham toʻldirsa boʻladi.",
+      "added": "Xodim qoʻshildi",
+      "updated": "Karta saqlandi",
+      "check": "Qizil bilan belgilangan joylarni tekshiring",
+      "photoAdd": "Rasm qoʻshish",
+      "photoChange": "Rasmni almashtirish",
+      "photoRemove": "Rasmni olib tashlash",
+      "photoHint": "Telefonda suratga olsa ham boʻladi. Rasm avtomatik kichraytiriladi.",
+      "main": "Asosiy",
+      "fullName": "Familiya, ism, sharif",
+      "fullNamePlaceholder": "Masalan: Karimov Anvar Baxtiyorovich",
+      "phone": "Telefon raqami",
+      "position": "Lavozimi",
+      "jobTitle": "Lavozimning aniq nomi",
+      "jobTitlePlaceholder": "Masalan: Katta kassir",
+      "hiredOn": "Ishga kirgan sana",
+      "works": "Ishlayotganiga: {{span}}",
+      "documents": "Hujjatlar va shaxsiy maʼlumotlar",
+      "documentsSub": "Buni faqat xodimlarni tahrirlashga ruxsati borlar koʻradi",
+      "docType": "Hujjat turi",
+      "docNumber": "Seriya va raqam",
+      "pinfl": "JSHSHIR",
+      "pinflHint": "14 ta raqam. Tugʻilgan sana shundan oʻzi toʻladi.",
+      "birthDate": "Tugʻilgan sana",
+      "docIssuedBy": "Kim bergan",
+      "docIssuedOn": "Berilgan sana",
+      "docExpiresOn": "Amal qilish muddati",
+      "docExpiresHint": "Muddat tugashiga 30 kun qolganda eslatamiz",
+      "address": "Yashash manzili",
+      "emergencyName": "Yaqin odami",
+      "emergencyPlaceholder": "Masalan: akasi Sardor",
+      "emergencyPhone": "Yaqin odamining telefoni",
+      "salary": "Ish haqi",
+      "salarySub": "Keyin oʻzgartirsa boʻladi — eski oylar hisobi oʻzgarmaydi",
+      "work": "Ish tartibi",
+      "account": "Saytdagi akkaunti",
+      "accountHint": "Bogʻlansa, xodim smenasini oʻzi boshlaydi va oyligini koʻradi",
+      "accountNone": "Bogʻlanmagan",
+      "accountLinked": "Bogʻlangan",
+      "notice": "AI kamera haqida ogohlantirilgan",
+      "noticeHint": "Xodimga ish joyida kamera borligini ayting. Belgi qoʻyilmasa, kamera yozuvlari uning nomiga bogʻlanmaydi.",
+      "noticeOn": "Qachon ogohlantirilgan",
+      "active": "Ishlayapti",
+      "activeHint": "Ishdan boʻshasa, belgini oling — tarixi saqlanib qoladi",
+      "leftOn": "Ishdan boʻshagan sana",
+      "notes": "Izoh",
+      "errors": {
+        "pinflInvalid": "JSHSHIR 14 ta raqamdan iborat",
+        "docInvalid": "Faqat harf va raqam, 4–20 ta belgi",
+        "tooYoung": "Sana notoʻgʻri: 14 yoshdan kichik chiqyapti",
+        "dateOrder": "Bu sana oldingisidan keyin boʻlishi kerak"
+      }
+    },
+    "rate": {
+      "title": "Ish haqi",
+      "month": "Oylik",
+      "shift": "Smenaga",
+      "hour": "Soatbay",
+      "amount": {
+        "month": "Bir oyga, soʻm",
+        "shift": "Bir smenaga, soʻm",
+        "hour": "Bir soatga, soʻm"
+      },
+      "text": {
+        "month": "{{amount}} / oy",
+        "shift": "{{amount}} / smena",
+        "hour": "{{amount}} / soat",
+        "percent": "savdodan {{n}}%"
+      },
+      "percent": "Savdodan foiz, %",
+      "percentHint": "Oʻz smenasida sotilgan summadan qoʻshiladi. Kerak boʻlmasa, boʻsh qoldiring.",
+      "none": "Belgilanmagan",
+      "change": "Oʻzgartirish",
+      "from": "{{date}} dan",
+      "newTitle": "Yangi ish haqi",
+      "newSub": "Eski oylar eski ish haqi bilan qoladi",
+      "startsOn": "Qachondan",
+      "startsOnHint": "Shu kundan boshlab yangi ish haqi hisoblanadi",
+      "added": "Yangi ish haqi saqlandi"
+    },
+    "pay": {
+      "title": "{{month}}: oyliklar",
+      "sub": "Smena, soat va savdo boʻyicha oʻzi hisoblanadi. “Berish” bosilsa, xarajat ham oʻzi yoziladi.",
+      "empty": "Bu oyda ishlagan xodim yoʻq.",
+      "month": "Oy",
+      "prevMonth": "Oldingi oy",
+      "nextMonth": "Keyingi oy",
+      "fund": "Oylik fondi",
+      "fundHint": "Oy oxirigacha kutilyapti",
+      "paid": "Berildi",
+      "left": "Qoldi",
+      "leftHint": "Bugungacha ishlagani boʻyicha",
+      "base": "Asosiy",
+      "baseFull": "Oy oxirida: {{amount}}",
+      "percent": "Savdodan foiz",
+      "percentOf": "Savdosi: {{amount}}",
+      "bonusFine": "Mukofot / jarima",
+      "total": "Jami hisoblandi",
+      "totalNow": "Bugungacha hisoblandi",
+      "monthEnd": "oy oxirida {{amount}}",
+      "worked": "{{shifts}} ta smena, {{hours}} soat ishladi, {{late}} marta kechikdi",
+      "workedShort": "{{shifts}} smena · {{hours}} soat",
+      "lateShort": "{{n}} marta kechikdi",
+      "noRate": "Ish haqi belgilanmagan — oylik hisoblanmaydi.",
+      "pay": "Berish",
+      "payTitle": "{{name}}: pul berish",
+      "paySub": "{{month}} uchun. Xarajatlar roʻyxatiga oʻzi yoziladi.",
+      "amount": "Summa, soʻm",
+      "method": "Qanday beriladi",
+      "note": "Izoh",
+      "noteAdvance": "Masalan: avans",
+      "noteSalary": "Masalan: oylik",
+      "offerNow": "Ishlagani: {{amount}}",
+      "offerLeft": "Qolgani: {{amount}}",
+      "offerFull": "Toʻliq oy: {{amount}}",
+      "over": "Bu summa hisoblanganidan koʻp. Avans boʻlsa, davom eting.",
+      "paidToast": "{{name}}: {{amount}} soʻm berildi",
+      "addItem": "Mukofot yoki jarima",
+      "itemTitle": "{{name}}: mukofot yoki jarima",
+      "itemKind": "Turi",
+      "itemAdded": "Yozildi",
+      "items": "Mukofot, qoʻshimcha va jarimalar",
+      "reason": "Sababi",
+      "kind": {
+        "bonus": "Mukofot",
+        "allowance": "Qoʻshimcha toʻlov",
+        "fine": "Jarima"
+      },
+      "kindHint": {
+        "bonus": "Yaxshi ish uchun — oylikka qoʻshiladi",
+        "allowance": "Ovqat, yoʻl, bayram kuni uchun — oylikka qoʻshiladi",
+        "fine": "Oylikdan ayiriladi. Jarimani faqat odam yozadi, AI oʻzi yozmaydi."
+      },
+      "reasonPlaceholder": {
+        "bonus": "Masalan: oy boʻyicha eng koʻp savdo",
+        "allowance": "Masalan: bayram kuni ishladi",
+        "fine": "Masalan: kassada kamomad"
+      },
+      "payments": "Berilgan pullar",
+      "noPayments": "Bu oy uchun hali pul berilmagan.",
+      "deleteTitle": "Yozuvni oʻchirish",
+      "deleteBody": "“{{name}}” oʻchiriladi va oylik qayta hisoblanadi.",
+      "deletePaymentBody": "“{{name}}” toʻlovi oʻchiriladi. Xarajatlar roʻyxatidan ham yoʻqoladi.",
+      "mine": "Mening oyligim",
+      "mineSub": "Faqat oʻzingiz va rahbariyat koʻradi",
+      "mineEmpty": "Bu oy uchun hisob yoʻq."
+    },
+    "shift": {
+      "start": "Boshlash",
+      "startTitle": "Smena boshlash",
+      "startSub": "Xodim keldi — vaqti hozirgi vaqt bilan yoziladi",
+      "started": "Smena boshlandi",
+      "finish": "Tugatish",
+      "finishTitle": "Smenani tugatish",
+      "finishSub": "{{name}}. Vaqti hozirgi vaqt bilan yoziladi.",
+      "finishNote": "Keyingi smenaga aytadigan gap",
+      "finishNoteHint": "Masalan: 2-kolonka sekin ishlayapti",
+      "finished": "Smena tugatildi",
+      "allBusy": "Hamma xodimning smenasi ochiq yoki xodim yoʻq.",
+      "post": "Ish joyi",
+      "postAuto": "Lavozimiga qarab",
+      "plan": "Jadval boʻyicha",
+      "actual": "Amalda",
+      "noPlan": "Jadvalda yoʻq",
+      "worked": "Ishladi",
+      "sales": "Yoqilgʻi savdosi",
+      "salesCount": "{{n}} ta sotuv",
+      "income": "Boshqa kirim",
+      "hoursShort": "{{n}} soat",
+      "until": "{{time}} gacha",
+      "lateBy": "{{time}} kechikdi",
+      "earlyBy": "{{time}} erta ketdi",
+      "sold": "savdo {{amount}}",
+      "editTitle": "Smenani tuzatish",
+      "planStart": "Jadvalda boshlanishi",
+      "planEnd": "Jadvalda tugashi",
+      "opened": "Keldi",
+      "closed": "Ketdi",
+      "endBeforeStart": "Tugash vaqti boshlanishidan keyin boʻlishi kerak",
+      "cancel": "Smenani bekor qilish",
+      "cancelTitle": "Smenani bekor qilish",
+      "cancelBody": "{{name}}, {{hours}}. Smena jadvalda “Bekor qilingan” boʻlib qoladi.",
+      "cancelled": "Smena bekor qilindi",
+      "deleteTitle": "Smenani oʻchirish",
+      "deleteBody": "{{name}}, {{hours}}. Smena butunlay oʻchiriladi va oylik hisobidan chiqadi."
+    },
+    "me": {
+      "working": "Siz ishdasiz",
+      "notWorking": "Sizning smenangiz",
+      "since": "{{time}} dan beri · {{post}}",
+      "next": "Jadvalda: {{hours}} · {{post}}",
+      "noPlan": "Bugun jadvalda smenangiz yoʻq",
+      "start": "Ishni boshladim",
+      "finish": "Ishni tugatdim"
+    },
+    "strip": {
+      "title": "Hozir ishda",
+      "sub": "Bugungi smenalar",
+      "waiting": "Bugun yana {{n}} ta smena kutilmoqda",
+      "since": "{{time}} dan beri",
+      "nobody": "Hozir hech kim smenada emas."
+    },
+    "day": {
+      "title": "Bugungi smenalar",
+      "sub": "Och rang — jadval, toʻq rang — amalda ishlagan vaqti",
+      "empty": "Bugun smena yoʻq. “Jadval” boʻlimida tuzing.",
+      "rest": "Qolgan smenalar"
+    },
+    "plan": {
+      "title": "Jadval tuzish",
+      "sub": "Odamlarni, smenani va kunlarni tanlang — hammasi birdan yoziladi",
+      "week": "{{from}} — {{to}}",
+      "gridHint": "Boʻsh katakdagi “+” — smena qoʻshish. Smenani bossangiz, tafsiloti ochiladi.",
+      "prevWeek": "Oldingi hafta",
+      "nextWeek": "Keyingi hafta",
+      "thisWeek": "Shu hafta",
+      "copy": "Oldingi haftadan nusxa",
+      "copyEmpty": "Oldingi haftada smena yoʻq",
+      "noPeople": "Avval “Xodimlar” boʻlimida xodim qoʻshing.",
+      "add": "Qoʻshish",
+      "addFor": "{{name}}, {{day}}: smena qoʻshish",
+      "added": "{{added}} ta smena qoʻshildi",
+      "addedSkipped": "{{added}} ta smena qoʻshildi, {{skipped}} tasi band kunlar uchun oʻtkazildi",
+      "quickTitle": "{{name}}: smena qoʻshish",
+      "template": "Qaysi smena",
+      "ownTime": "Boshqa vaqt",
+      "startsAt": "Boshlanishi",
+      "endsAt": "Tugashi",
+      "nextDay": "ertasi kuni",
+      "postHint": "Kamera jurnali shu joy boʻyicha yuritiladi",
+      "who": "Kimlar",
+      "from": "Qaysi kundan",
+      "to": "Qaysi kungacha",
+      "pattern": "Qaysi kunlari",
+      "weekdays": "Hafta kunlari",
+      "rotation": "Navbatma-navbat",
+      "rotationOption": "{{on}} kun ish, {{off}} kun dam",
+      "stagger": "Odamlar birin-ketin boshlasin (bittasi dam olsa, boshqasi ishlaydi)",
+      "preview": "Shunday boʻladi",
+      "works": "ishlaydi",
+      "rests": "dam oladi",
+      "rangeOrder": "Oxirgi kun birinchisidan keyin boʻlishi kerak",
+      "rangeLong": "Bir martada koʻpi bilan 62 kun",
+      "tooMany": "Bir martada koʻpi bilan 400 ta smena",
+      "create": "{{n}} ta smena yaratish"
+    },
+    "templates": {
+      "title": "Smena turlari",
+      "sub": "Kunduzgi, tungi, sutkalik — vaqtini bir marta yozib qoʻying",
+      "add": "Yangi smena turi",
+      "name": "Nomi",
+      "placeholder": "Masalan: Kunduzgi",
+      "color": "Rangi",
+      "colorN": "{{n}}-rang",
+      "active": "Ishlatiladi"
+    },
+    "watch": {
+      "title": "Kameralarni sozlash",
+      "sub": "Kamera qaysi ish joyiga qaraydi va AI necha daqiqada bir tekshiradi",
+      "empty": "Kamera yoʻq. Admin paneldagi “Kameralar” boʻlimida qoʻshing.",
+      "on": "AI kuzatmoqda",
+      "off": "AI kuzatmaydi",
+      "none": "Kuzatilmasin",
+      "post": "Ish joyi",
+      "every": "Necha daqiqada bir",
+      "everyN": "har {{n}} daqiqada",
+      "notConnected": "Kamera ulanmagan",
+      "last": "Oxirgi yozuv: {{ago}}",
+      "waiting": "Birinchi rasm kutilmoqda",
+      "rulesTitle": "Qoidalar",
+      "rule1": "Yuz tanilmaydi: kim ishlayotgani smena jadvalidan olinadi.",
+      "rule2": "Rasm saqlanmaydi — faqat “nima ish qilinayotgani” yoziladi va 90 kundan keyin oʻchadi.",
+      "rule3": "Xodim kamera haqida ogohlantirilgan boʻlishi kerak, aks holda yozuv uning nomiga bogʻlanmaydi.",
+      "rule4": "AI xato qilishi mumkin: notoʻgʻri yozuvni oʻchiring, jarimani faqat odam yozadi."
+    },
+    "journal": {
+      "title": "AI kamera kuzatuvi",
+      "sub": "Kamera ish joyida nima qilinayotganini koʻradi va jurnalga yozib boradi",
+      "noCameras": "Hali bironta kamera ish joyiga biriktirilmagan. “Kameralarni sozlash” tugmasini bosing.",
+      "prevDay": "Oldingi kun",
+      "nextDay": "Keyingi kun",
+      "everyone": "Hamma xodimlar",
+      "empty": "Bu kunda yozuv yoʻq.",
+      "unknown": "Xodim aniqlanmagan"
+    },
+    "log": {
+      "title": "Ish jurnali",
+      "summary": "Vaqt nimaga ketdi",
+      "summarySub": "Kamera yozuvlari boʻyicha",
+      "empty": "Hali yozuv yoʻq.",
+      "camera": "Kamera",
+      "manual": "Qoʻlda yozilgan",
+      "people": "{{n}} kishi",
+      "confidence": "ishonch {{n}}%",
+      "remove": "{{time}} dagi yozuvni oʻchirish",
+      "wrong": "AI xato yozgan — oʻchirish",
+      "add": "Yozish",
+      "added": "Jurnalga yozildi",
+      "kind": "Ish turi",
+      "text": "Nima qilindi",
+      "placeholder": "Masalan: 3-kolonka filtrini tozaladim"
+    },
+    "report": {
+      "title": "AI xulosasi",
+      "write": "Xulosa yozish",
+      "again": "Qayta yozish",
+      "writing": "Claude yozmoqda…",
+      "ready": "Xulosa tayyor",
+      "empty": "Claude smenadagi savdo, vaqt va ish jurnalini qisqa xulosa qilib beradi.",
+      "done": "Qilingan ishlar",
+      "attention": "Eʼtibor bering",
+      "at": "Yozilgan vaqti: {{time}}. AI xato qilishi mumkin — tekshiring.",
+      "list": "Smena xulosalari",
+      "listSub": "Ochib koʻrish uchun smenani bosing",
+      "has": "Xulosa bor",
+      "hasNot": "Xulosa yoʻq"
+    }
+  },
+  "aiTask": {
+    "AI_NOT_CONFIGURED": "Claude hali ulanmagan: Vercel sozlamalariga ANTHROPIC_API_KEY qoʻshilishi kerak.",
+    "AI_KEY_INVALID": "Claude kaliti notoʻgʻri yoki muddati tugagan.",
+    "AI_TASK_LIMIT": "Bugungi AI limiti tugadi. Ertaga davom eting yoki oʻzingiz yozing.",
+    "AI_BUSY": "Claude hozir band. Bir daqiqadan keyin qayta urinib koʻring.",
+    "AI_REFUSED": "Claude bu soʻrovga javob bermadi.",
+    "SHIFT_NOT_OPEN": "Smena hali boshlanmagan — xulosa uchun maʼlumot yoʻq.",
+    "IMAGE_INVALID": "Rasm oʻqilmadi. Boshqa rasm tanlang.",
+    "AI_FAILED": "Claude javob bermadi. Qayta urinib koʻring."
+  },
+  "work": {
+    "open": "Ochish",
+    "numbers": "Bugungi raqamlar",
+    "phase": {
+      "start": "Kun boshida",
+      "day": "Kun davomida",
+      "end": "Kun oxirida"
+    },
+    "status": {
+      "done": "Bajarildi",
+      "todo": "Qilish kerak",
+      "auto": "Avtomatik",
+      "info": "Eslatma",
+      "autoHint": "Avtomatik rejimda — tizim oʻzi bajaradi"
+    },
+    "repeat": {
+      "once": "Bir marta",
+      "day": "Har kuni",
+      "week": "Har hafta"
+    },
+    "fact": {
+      "count": "{{count}} ta",
+      "of": "{{count}} / {{total}}",
+      "team": "Ishda {{count}} kishi, kechikkan {{late}}"
+    },
+    "shift": {
+      "since": "{{time}} dan beri ishdasiz · {{post}}",
+      "next": "Reja: {{from}}–{{to}} · {{post}}",
+      "until": "Smena tugashi: {{time}}"
+    },
+    "duties": {
+      "title": "Bugungi ishlarim",
+      "sub": "{{done}} / {{total}} bajarildi"
+    },
+    "duty": {
+      "shiftStart": "Smenani boshlash",
+      "opening": "Kassani ochish (kun boshidagi pul)",
+      "pumps": "Kolonka hisoblagichlarini yozish",
+      "sales": "Sotuvlarni kiritish",
+      "credit": "Nasiyaga berilganini yozish",
+      "terminal": "Terminal toʻlovlarini kiritish",
+      "zreport": "Terminal Z-hisobotini yopish",
+      "closing": "Kassani yopish (pulni sanash)",
+      "shiftEnd": "Smenani tugatish",
+      "pumpsCheck": "Kolonkalarni koʻzdan kechirish va hisoblagichlar",
+      "tanks": "Rezervuar oʻlchovini yozish",
+      "refills": "Kelgan yoqilgʻini qabul qilish",
+      "faultsReport": "Nosozlik boʻlsa — darhol yozish",
+      "yard": "Hudud tozaligi va xavfsizlik (oʻt oʻchirgich, yerga ulash)",
+      "alerts": "AI ogohlantirishlarini koʻrish",
+      "dayClosed": "Kechagi kun yopilganini tekshirish",
+      "team": "Kim ishga keldi — smenalar",
+      "drafts": "Tasdiqlanmagan yozuvlarni tasdiqlash",
+      "creditOverdue": "Muddati oʻtgan nasiyani undirish",
+      "faultsFix": "Ochiq nosozliklarni hal qilish",
+      "plan": "Ertangi smenalar rejasi",
+      "salary": "Oylik va avanslar",
+      "salesWatch": "Savdoni kuzatish",
+      "cashCheck": "Kassa farqlarini tekshirish"
+    },
+    "tasks": {
+      "title": "Vazifalar",
+      "none": "Bugun sizga vazifa berilmagan.",
+      "sub": "{{open}} ta qoldi, jami {{total}}",
+      "manage": "Boshqarish",
+      "urgent": "Shoshilinch",
+      "doneAt": "{{time}} da bajardi: {{name}}"
+    },
+    "modes": {
+      "title": "Avtomatika",
+      "allManual": "Hamma ish qoʻlda kiritiladi.",
+      "auto": "Oʻzi bajariladi: {{list}}."
+    },
+    "setup": {
+      "title": "Zapravkani ishga tushirish",
+      "sub": "{{done}} / {{total}} qadam tayyor. Qolganini toʻldiring — shunda hisobotlar toʻgʻri chiqadi.",
+      "left": "{{count}} ta qoldi",
+      "taxId": "Zapravka STIR raqami",
+      "address": "Shoxobcha manzili",
+      "fuels": "Yoqilgʻi turlari va narxlari",
+      "pumps": "Kolonkalar",
+      "tanks": "Rezervuarlar",
+      "employees": "Xodimlar (akkauntga bogʻlangan)",
+      "accounts": "Xodimlar akkauntlari",
+      "delivery": "Birinchi yoqilgʻi qabuli",
+      "sale": "Birinchi sotuv",
+      "byAdmin": "Admin kiritadi"
+    },
+    "live": {
+      "title": "Zapravka hozir",
+      "sub": "Kolonkalar va rezervuarlar jonli holati (har 30 soniyada yangilanadi)",
+      "empty": "Hali kolonka yoki rezervuar qoʻshilmagan.",
+      "hint": "Aylantirish uchun suring, kolonkani bosing",
+      "summary": "Zapravka 3D koʻrinishi: {{pumps}} ta kolonka, {{busy}} tasi quymoqda, {{fault}} tasi nosoz; {{tanks}} ta rezervuar",
+      "noLevel": "oʻlchanmagan",
+      "low": "kam",
+      "state": {
+        "busy": "Quymoqda",
+        "ready": "Tayyor",
+        "manual": "Qoʻlda",
+        "silent": "Signal yoʻq",
+        "fault": "Nosoz",
+        "off": "Oʻchiq"
+      }
+    }
+  },
+  "credit": {
+    "title": "Nasiya",
+    "sub": "Qarzga yoqilgʻi: korxonalar va doimiy mijozlar, limit va qaytarish muddati",
+    "addClient": "Mijoz qoʻshish",
+    "sell": "Nasiyaga berish",
+    "give": "Berish",
+    "pay": "Toʻlov",
+    "search": "Ism, telefon, STIR yoki avtomobil raqami",
+    "filter": "Saralash",
+    "filters": {
+      "all": "Hammasi",
+      "debt": "Qarzi bor",
+      "overdue": "Muddati oʻtgan"
+    },
+    "empty": "Hali nasiya mijozi yoʻq. “Mijoz qoʻshish” tugmasini bosing.",
+    "noMatch": "Hech narsa topilmadi.",
+    "off": "toʻxtatilgan",
+    "taxId": "STIR {{value}}",
+    "noLimit": "Limitsiz",
+    "prepaid": "Oldindan {{amount}}",
+    "onTime": "Muddatida",
+    "since": "{{date}} dan",
+    "history": "{{name}}: tarix",
+    "noHistory": "Hali yozuv yoʻq.",
+    "cashNote": "Kassadagi naqd hisobi nasiyani oʻzi hisobga oladi: qarzga berilgani kassada yoʻq, naqd qaytarilgani — bor.",
+    "kind": {
+      "person": "Jismoniy shaxs",
+      "company": "Korxona"
+    },
+    "col": {
+      "client": "Mijoz",
+      "limit": "Limit",
+      "balance": "Qarzi",
+      "overdue": "Muddati oʻtgan",
+      "actions": "Amallar"
+    },
+    "stats": {
+      "debt": "Jami qarz",
+      "overdue": "Muddati oʻtgan",
+      "clients": "{{count}} ta mijoz",
+      "givenToday": "Bugun berildi",
+      "backToday": "Bugun qaytdi"
+    },
+    "form": {
+      "newTitle": "Yangi nasiya mijozi",
+      "editTitle": "Mijozni oʻzgartirish",
+      "name": "Ism yoki korxona nomi",
+      "nameRequired": "Kamida 2 ta harf yozing",
+      "kind": "Turi",
+      "phone": "Telefon",
+      "taxId": "STIR",
+      "taxIdInvalid": "STIR 9 ta raqamdan iborat",
+      "plates": "Avtomobil raqamlari",
+      "platesHint": "Bir nechta boʻlsa — vergul bilan",
+      "limit": "Nasiya limiti (soʻm)",
+      "limitHint": "Boʻsh — limitsiz. Limitdan oshsa, kassir bera olmaydi.",
+      "limitByBoss": "Limitni rahbar qoʻyadi",
+      "dueDays": "Qaytarish muddati (kun)",
+      "dueInvalid": "1 dan 365 gacha kun",
+      "note": "Izoh",
+      "active": "Nasiya berish mumkin",
+      "saved": "Mijoz saqlandi",
+      "deleteTitle": "Mijozni oʻchirish",
+      "deleteText": "“{{name}}” oʻchiriladi. Yozuvlari bor mijozni oʻchirib boʻlmaydi — uni toʻxtating.",
+      "deleted": "Mijoz oʻchirildi"
+    },
+    "sellTitle": "Nasiyaga yoqilgʻi berish",
+    "sellSub": "Narx bazadagi joriy narxdan olinadi",
+    "fuel": "Yoqilgʻi",
+    "by": "Nima boʻyicha",
+    "quantity": "Miqdori",
+    "amount": "Summa (soʻm)",
+    "plate": "Avtomobil raqami",
+    "balanceNow": "Hozirgi qarz: {{amount}}",
+    "room": "limitdan qolgan: {{amount}}",
+    "dueIn": "qaytarish: {{days}} kunda",
+    "overLimit": "Bu summa mijoz limitidan oshadi.",
+    "force": "Baribir berish (rahbar ruxsati)",
+    "sold": "Nasiya yozildi",
+    "payTitle": "{{name}}: toʻlov qabul qilish",
+    "method": "Qanday toʻladi",
+    "methods": {
+      "cash": "Naqd",
+      "terminal": "Terminal (karta)",
+      "transfer": "Bank oʻtkazmasi"
+    },
+    "terminalKind": "Karta turi",
+    "terminalNote": "Terminal qoʻlda rejimda boʻlsa, toʻlov terminal roʻyxatiga ham oʻzi yoziladi.",
+    "paid": "Toʻlov yozildi",
+    "entry": {
+      "sale": "Nasiya: {{fuel}}",
+      "payment": "Toʻlov: {{method}}"
+    },
+    "dueOn": "muddati {{date}}",
+    "cancel": "Bekor qilish",
+    "cancelled": "Bekor qilingan: {{reason}}",
+    "cancelDone": "Yozuv bekor qilindi"
+  },
+  "faults": {
+    "title": "Nosozliklar",
+    "sub": "Uskuna buzilsa — yozing; masʼul tuzatadi, narxi xarajatga oʻzi tushadi",
+    "add": "Nosozlik yozish",
+    "stopNote": "{{count}} ta uskuna ishlamayapti — birinchi navbatda shularni hal qiling.",
+    "tabs": {
+      "active": "Ochiq",
+      "done": "Tuzatilgan"
+    },
+    "emptyActive": "Ochiq nosozlik yoʻq. Hammasi ishlayapti.",
+    "emptyDone": "Hali tuzatilgan nosozlik yoʻq.",
+    "equipment": {
+      "pump": "Kolonka",
+      "tank": "Rezervuar",
+      "compressor": "Kompressor",
+      "terminal": "Terminal",
+      "camera": "Kamera",
+      "electric": "Elektr",
+      "building": "Bino va hudud",
+      "other": "Boshqa"
+    },
+    "priority": {
+      "stop": "Ishlamayapti",
+      "normal": "Oddiy",
+      "low": "Shoshilmas"
+    },
+    "priorityHint": {
+      "stop": "uskuna toʻxtagan",
+      "normal": "ishlaydi, lekin tuzatish kerak",
+      "low": "vaqt boʻlganda"
+    },
+    "status": {
+      "open": "Ochiq",
+      "work": "Tuzatilmoqda",
+      "done": "Tuzatildi"
+    },
+    "created": "{{time}} · {{name}}",
+    "started": "ishga olindi {{time}}",
+    "fixed": "Tuzatildi {{time}} · {{name}}",
+    "inExpenses": "xarajatga yozildi",
+    "toWork": "Ishga olish",
+    "toDone": "Tuzatildi",
+    "reopen": "Qayta ochish",
+    "form": {
+      "newTitle": "Nosozlik yozish",
+      "editTitle": "Nosozlikni oʻzgartirish",
+      "sub": "“Ishlamayapti” belgisi qoʻyilgan kolonka sotuvga yopiladi va 3D koʻrinishda qizil boʻladi.",
+      "equipment": "Uskuna",
+      "pump": "Qaysi kolonka",
+      "tank": "Qaysi rezervuar",
+      "notChosen": "Tanlanmagan",
+      "title": "Nima boʻldi",
+      "titlePlaceholder": "Masalan: 2-kolonka toʻpponchasi oqyapti",
+      "titleRequired": "Qisqacha yozing (kamida 3 ta harf)",
+      "note": "Batafsil",
+      "priority": "Qanchalik jiddiy",
+      "saved": "Nosozlik saqlandi",
+      "deleteTitle": "Nosozlikni oʻchirish",
+      "deleteText": "“{{title}}” oʻchiriladi.",
+      "deleted": "Nosozlik oʻchirildi"
+    },
+    "doneTitle": "Nosozlik tuzatildi",
+    "result": "Nima qilindi",
+    "resultPlaceholder": "Masalan: shlang almashtirildi",
+    "cost": "Tuzatish narxi (soʻm)",
+    "costHint": "Yozilsa, “Taʼmirlash” xarajati boʻlib oʻzi tushadi",
+    "costNoExpense": "Xarajatga buxgalter yoki rahbar yozadi",
+    "method": "Qanday toʻlandi",
+    "methods": {
+      "cash": "Naqd",
+      "card": "Karta",
+      "transfer": "Bank oʻtkazmasi"
+    },
+    "doneSaved": "Nosozlik yopildi"
+  },
+  "tasks": {
+    "title": "Vazifalar",
+    "sub": "Xodimga yoki lavozimga ish bering; xodim uni bosh sahifada belgilaydi",
+    "add": "Vazifa berish",
+    "tabs": {
+      "tasks": "Berilgan vazifalar",
+      "roles": "Kim nima qiladi"
+    },
+    "empty": "Hali vazifa berilmagan. Masalan: “Har kuni ertalab oʻt oʻchirgichni tekshirish”.",
+    "everyone": "Hamma xodimlar",
+    "everyWeekDay": "Har {{day}}",
+    "paused": "toʻxtatilgan",
+    "you": "siz",
+    "pages": "Asosiy sahifalari",
+    "canBeAuto": "Avtomatik rejimda oʻzi bajariladi",
+    "weekDays": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
+    "col": {
+      "task": "Vazifa",
+      "who": "Kimga",
+      "when": "Qachon",
+      "today": "Bugun",
+      "week": "Hafta davomida"
+    },
+    "form": {
+      "newTitle": "Yangi vazifa",
+      "editTitle": "Vazifani oʻzgartirish",
+      "title": "Vazifa",
+      "titlePlaceholder": "Masalan: Kolonkalar atrofini yuvish",
+      "titleRequired": "Kamida 3 ta harf yozing",
+      "note": "Izoh",
+      "who": "Kimga",
+      "byRole": "Lavozim boʻyicha",
+      "byPerson": "Xodimga",
+      "allOf": "Barcha: {{role}}",
+      "repeat": "Takrorlanishi",
+      "weekDay": "Hafta kuni",
+      "dueOn": "Qaysi kuni",
+      "from": "Qaysi kundan",
+      "urgent": "Shoshilinch (roʻyxatda birinchi chiqadi)",
+      "active": "Faol (oʻchirsangiz, vaqtincha toʻxtaydi)",
+      "saved": "Vazifa saqlandi",
+      "deleteTitle": "Vazifani oʻchirish",
+      "deleteText": "“{{title}}” va uning belgilari oʻchiriladi.",
+      "deleted": "Vazifa oʻchirildi"
+    },
+    "roleAbout": {
+      "cashier": "Pul va savdo: kassani ochadi-yopadi, sotuv, nasiya va terminal toʻlovlarini kiritadi.",
+      "operator": "Quyuvchi: kolonkalar, rezervuar oʻlchovi, yoqilgʻi qabuli va nosozliklar.",
+      "manager": "Kundalik boshqaruv: smenalar, savdo nazorati, yoqilgʻi zaxirasi, nosozliklar.",
+      "accountant": "Hisob: kunlik hisobot, kirim-xarajat, nasiya va oylik.",
+      "owner": "Ega: natija, AI ogohlantirishlar, vazifalar va qarzlar nazorati.",
+      "admin": "Tizim: foydalanuvchilar, ruxsatlar, qurilmalar va avtomatika."
+    }
+  },
+  "auto": {
+    "title": "Avtomatika",
+    "sub": "Har bir ishni tanlang: tizim oʻzi bajaradimi yoki xodim qoʻlda kiritadimi",
+    "readOnly": "Rejimni faqat ega yoki administrator oʻzgartiradi.",
+    "mode": {
+      "auto": "Avtomatik",
+      "manual": "Qoʻlda"
+    },
+    "mixed": "{{auto}} / {{total}} tasi avtomatik",
+    "since": "{{time}} dan",
+    "lastRun": "Oxirgi: {{time}} · {{count}} ta yozuv",
+    "noDevice": "Qurilma ulanmagan",
+    "noDeviceWarn": "Diqqat: qurilma hali ulanmagan — ulanmaguncha yozuv yaratilmaydi.",
+    "confirmAuto": "“{{area}}” avtomatik boʻlsinmi?",
+    "confirmManual": "“{{area}}” qoʻlda boʻlsinmi?",
+    "turnOn": "Avtomatik qilish",
+    "turnOff": "Qoʻlda qilish",
+    "turnedAuto": "“{{area}}” endi avtomatik",
+    "turnedManual": "“{{area}}” endi qoʻlda",
+    "devices": {
+      "pumps": "Kolonkalar",
+      "tanks": "Rezervuar datchiklari",
+      "terminals": "Terminallar",
+      "cameras": "Kameralar",
+      "none": "Qoʻshilmagan",
+      "notLinked": "Qurilma ulanmagan",
+      "state": "{{linked}} tasi ulangan, {{live}} tasi hozir aloqada"
+    },
+    "area": {
+      "pump_sales": {
+        "title": "Kolonka savdosi",
+        "about": "Kolonkadan sotilgan yoqilgʻi savdo yozuviga aylanadi",
+        "auto": "Kolonka hisoblagichi oʻsgani har soatda va kun oxirida savdo boʻlib oʻzi yoziladi.",
+        "manual": "Kassir kun yakunida yoqilgʻi va kolonka boʻyicha jami sotuvni kiritadi."
+      },
+      "terminal": {
+        "title": "Terminal toʻlovlari",
+        "about": "Karta orqali tushgan pul",
+        "auto": "Terminal qurilmasidan kelgan har bir toʻlov roʻyxatga oʻzi tushadi.",
+        "manual": "Kassir terminal toʻlovlarini va Z-hisobotni qoʻlda kiritadi."
+      },
+      "refills": {
+        "title": "Yoqilgʻi qabuli",
+        "about": "Rezervuarga yoqilgʻi quyilishi",
+        "auto": "Datchik rezervuar toʻlganini sezsa, qabul yozuvi oʻzi yaratiladi (tasdiqlash kerak).",
+        "manual": "Operator yoki menejer kelgan yoqilgʻini hujjat boʻyicha kiritadi."
+      },
+      "shift_close": {
+        "title": "Smenani yopish",
+        "about": "Tugatilmay qolgan smenalar",
+        "auto": "Reja vaqtidan 30 daqiqa oʻtib, ochiq smena reja vaqti bilan oʻzi yopiladi.",
+        "manual": "Xodim smenasini oʻzi tugatadi; unutsa, rahbar yopadi."
+      },
+      "day_close": {
+        "title": "Kunni yopish",
+        "about": "Kunlik hisobotni yakunlash",
+        "auto": "Har kecha 00:05 da kechagi kun oʻzi yopiladi va hisobot tayyorlanadi.",
+        "manual": "Buxgalter yoki rahbar kunlik hisobotni tekshirib, oʻzi yopadi."
+      }
+    },
+    "always": {
+      "title": "Doim ishlaydi",
+      "ai": "AI nazorat har 10 daqiqada hammasini tekshiradi · ochiq ogohlantirish: {{count}}",
+      "aiLast": "oxirgi xulosa {{time}}",
+      "rules": "Takrorlanadigan kirim-xarajat qoidalari: {{total}} ta, {{auto}} tasi oʻzi yoziladi",
+      "notify": "Kam qolgan yoqilgʻi, nosozlik va qarzlar haqida xabar oʻzi chiqadi (qoʻngʻiroqcha)."
     }
   }
 }

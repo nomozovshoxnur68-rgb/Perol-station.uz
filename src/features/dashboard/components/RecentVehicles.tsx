@@ -55,7 +55,7 @@ export function RecentVehicles({
         title={t('dashboard.vehicles.title')}
         action={
           <Link
-            to={getNavItem('vehicles').path}
+            to={getNavItem('sotuv').path}
             className="text-sm font-medium text-accent hover:underline"
           >
             {t('common.viewAll')} →

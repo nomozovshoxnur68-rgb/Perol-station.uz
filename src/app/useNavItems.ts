@@ -2,36 +2,22 @@ import { useMemo } from 'react'
 import { canOpenAdmin } from '@/features/admin/admin-nav'
 import { canAccess } from '@/features/auth/permissions'
 import { useAuth } from '@/features/auth/useAuth'
-import {
-  NAV_GROUPS,
-  NAV_ITEMS,
-  pickMobilePrimary,
-  type NavGroupKey,
-  type NavItem,
-} from './navigation'
+import { menuGroups, NAV_ITEMS, pickMobilePrimary, type NavGroup } from './navigation'
 
-export interface NavGroup {
-  key: NavGroupKey
-  items: NavItem[]
-}
+export type { NavGroup } from './navigation'
 
 /**
  * Joriy foydalanuvchiga (rol + alohida ruxsatlar) ochiq menyu bo'limlari.
  * Sidebar, pastki menyu va qidiruv shu ro'yxatdan foydalanadi.
+ * Guruhlar rolga qarab: avval "Mening ishim", keyin mavzular.
  */
 export function useNavItems() {
   const { state } = useAuth()
   const profile = state.status === 'signed-in' ? state.profile : null
   return useMemo(() => {
     const items = profile ? NAV_ITEMS.filter((item) => canAccess(profile, item.key)) : []
-    const primary = pickMobilePrimary(items)
-    // Guruhlar: bo'sh qolgan guruh (masalan, kassirda "Jamoa") ko'rsatilmaydi
-    const groups: NavGroup[] = NAV_GROUPS.map((group) => ({
-      key: group.key,
-      items: group.items
-        .map((key) => items.find((item) => item.key === key))
-        .filter((item): item is NavItem => item !== undefined),
-    })).filter((group) => group.items.length > 0)
+    const primary = profile ? pickMobilePrimary(profile.role, items) : []
+    const groups: NavGroup[] = profile ? menuGroups(profile.role, items) : []
     return {
       items,
       groups,

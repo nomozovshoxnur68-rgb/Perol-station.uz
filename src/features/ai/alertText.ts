@@ -18,6 +18,7 @@ function textKey(alert: Pick<AiAlert, 'kind' | 'params'>): string {
   if (kind === 'tank_silent') return params.mode === 'manual' ? 'tank_silent_manual' : kind
   if (kind === 'tank_loss') return (num(params.diff) ?? 0) > 0 ? 'tank_surplus' : kind
   if (kind === 'tank_inspection') return (num(params.days) ?? 0) < 0 ? 'tank_inspection_late' : kind
+  if (kind === 'doc_expiring') return (num(params.days) ?? 0) < 0 ? 'doc_expired' : kind
   return kind
 }
 
@@ -91,6 +92,16 @@ export function useAlertText() {
       document: money(p.document),
       accepted: money(p.accepted),
       count: formatNumber(num(p.count) ?? 0),
+      counted: money(p.counted),
+      employee: String(p.employee ?? ''),
+      post: typeof p.post === 'string' ? t(`team.post.${p.post}`, { defaultValue: p.post }) : '',
+      amount: money(p.amount),
+      name: String(p.name ?? ''),
+      hours: formatNumber(num(p.hours) ?? 0),
+      equipment:
+        typeof p.equipment === 'string'
+          ? t(`faults.equipment.${p.equipment}`, { defaultValue: p.equipment })
+          : '',
     }
     const key = textKey(alert)
     return {

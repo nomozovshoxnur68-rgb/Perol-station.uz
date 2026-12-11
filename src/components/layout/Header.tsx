@@ -1,9 +1,12 @@
-import { ChevronLeft, PanelLeft } from 'lucide-react'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft, PanelLeft, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { NAV_ITEMS } from '@/app/navigation'
+import { navItemFromPath } from '@/app/navigation'
 import { Logo } from '@/components/brand/Logo'
 import { UserMenu } from '@/features/auth/UserMenu'
+import { refreshPanelData } from '@/features/panels/queries'
+import { cn } from '@/lib/cn'
 import { BranchSwitcher } from './BranchSwitcher'
 import { GlobalSearch } from './GlobalSearch'
 import { LanguageSwitcher } from './LanguageSwitcher'
@@ -15,11 +18,36 @@ interface HeaderProps {
   onToggleSidebar: () => void
 }
 
-/** Ochiq sahifaning menyudagi bandi ("/vehicles/..." → Avtomobillar) */
+/** Ochiq sahifaning menyudagi bandi ("/kassa/..." → Kassir paneli); bosh sahifada — yo'q */
 function useCurrentSection() {
   const { pathname } = useLocation()
   if (pathname === '/') return null
-  return NAV_ITEMS.find((item) => item.path !== '/' && pathname.startsWith(item.path)) ?? null
+  return navItemFromPath(pathname) ?? null
+}
+
+/** Hamma raqamlarni qayta o'qish (sahifalar har daqiqada o'zi ham yangilanadi) */
+function RefreshButton() {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const fetching = useIsFetching() > 0
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        void Promise.all([
+          refreshPanelData(queryClient),
+          queryClient.invalidateQueries({ queryKey: ['ish'] }),
+          queryClient.invalidateQueries({ queryKey: ['report'] }),
+        ])
+      }
+      disabled={fetching}
+      aria-label={t('admin.refresh')}
+      title={t('admin.refreshHint')}
+      className="hidden size-9 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-panel-3 hover:text-ink disabled:opacity-60 sm:grid"
+    >
+      <RefreshCw className={cn('size-[18px]', fetching && 'animate-spin')} aria-hidden="true" />
+    </button>
+  )
 }
 
 /**
@@ -75,6 +103,7 @@ export function Header({ sidebarCollapsed, onToggleSidebar }: HeaderProps) {
         <div className="ml-auto flex items-center gap-2 md:flex-1 md:justify-end">
           <BranchSwitcher className="shrink-0" />
           <GlobalSearch />
+          <RefreshButton />
           <ThemeToggle className="hidden sm:inline-flex" />
           <div className="hidden sm:block">
             <LanguageSwitcher />

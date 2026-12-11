@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
@@ -259,19 +259,27 @@ describe('rollar boʻyicha ruxsatlar', () => {
     renderApp('/', { user: 'operator' })
     await screen.findByRole('heading', { name: 'Assalomu alaykum, Test!' })
 
-    expect(screen.queryAllByRole('link', { name: 'Kirim-chiqim' })).toHaveLength(0)
-    expect(screen.queryAllByRole('link', { name: 'Moliya' })).toHaveLength(0)
+    expect(screen.queryAllByRole('link', { name: 'Xarajatlar' })).toHaveLength(0)
+    expect(screen.queryAllByRole('link', { name: 'Kirimlar' })).toHaveLength(0)
     expect(screen.queryAllByRole('link', { name: 'Hisobotlar' })).toHaveLength(0)
-    expect(screen.getAllByRole('link', { name: 'Mashinalar' }).length).toBeGreaterThan(0)
+    // Operatorning o'z ishi: kolonkalar, rezervuar, nosozliklar
+    expect(screen.getAllByRole('link', { name: 'Kolonkalar' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'Nosozliklar' }).length).toBeGreaterThan(0)
     // Tezkor amallar ham faqat ruxsat berilganlari
     expect(screen.queryByRole('link', { name: 'Xarajat qoʻshish' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Sotuv qoʻshish' })).toBeTruthy()
   })
 
   it('operator manzilni qoʻlda yozsa ham — "ruxsat yoʻq"', async () => {
-    renderApp('/finance', { user: 'operator' })
+    renderApp('/xarajatlar', { user: 'operator' })
     expect(await screen.findByRole('heading', { name: 'Bu boʻlimga ruxsat yoʻq' })).toBeTruthy()
-    expect(screen.getByText(/Sizning rolingiz: Operator/)).toBeTruthy()
+    expect(screen.getByText(/sizning rolingiz \(Operator\)/)).toBeTruthy()
+  })
+
+  it('eski manzil yangi sahifaga olib boradi', async () => {
+    const { router } = renderApp('/finance?new=expense', { user: 'accountant' })
+    await waitFor(() => expect(router.state.location.pathname).toBe('/xarajatlar'))
+    expect(router.state.location.search).toBe('?new=1')
   })
 
   it('sidebar foydalanuvchi ismi va rolini koʻrsatadi', async () => {

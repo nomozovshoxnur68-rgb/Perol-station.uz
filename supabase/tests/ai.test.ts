@@ -394,10 +394,12 @@ describe('Terminal: avtomatik kirim-chiqim', () => {
       users.owner,
       `select public.terminal_reconcile(private.tashkent_date(now()) - 1, private.tashkent_date(now())) as v`,
     )
-    const uzcard = days.find((row) => row.kind === 'uzcard')
-    expect(Number(uzcard?.manual_in)).toBe(100000)
-    expect(Number(uzcard?.auto_in)).toBe(150000)
-    expect(Number(uzcard?.auto_out)).toBe(20000)
+    // Ikki kun qo'shiladi: yarim tundan keyin bir necha daqiqa oldingi to'lov kechaga tushadi
+    const uzcard = (key: 'manual_in' | 'auto_in' | 'auto_out') =>
+      days.filter((row) => row.kind === 'uzcard').reduce((sum, row) => sum + Number(row[key]), 0)
+    expect(uzcard('manual_in')).toBe(100000)
+    expect(uzcard('auto_in')).toBe(150000)
+    expect(uzcard('auto_out')).toBe(20000)
     expect(
       await one<unknown[]>(
         users.cashier,
@@ -734,7 +736,12 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
           body,
         }),
         env,
-        { fetch: fakeFetch, readPlate: withAi ? readPlate : null },
+        {
+          fetch: fakeFetch,
+          readPlate: withAi ? readPlate : null,
+          // Bu kamera ish joyiga biriktirilmagan — xodimlar kuzatilmaydi
+          readWork: withAi ? async () => Promise.reject(new Error('not used')) : null,
+        },
       )
 
     const text = await post(
@@ -785,6 +792,12 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     const writer = {
       model: 'claude-opus-5-5',
       tanks: async () => {
+        throw new Error('not used')
+      },
+      shift: async () => {
+        throw new Error('not used')
+      },
+      receipt: async () => {
         throw new Error('not used')
       },
       explain: async (list: { id: string }[]) => {
@@ -843,6 +856,12 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
       tanks: async () => {
         throw new Error('not used')
       },
+      shift: async () => {
+        throw new Error('not used')
+      },
+      receipt: async () => {
+        throw new Error('not used')
+      },
       explain: async () => [],
       summarize: async () => {
         summaries += 1
@@ -893,6 +912,12 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     const writer = {
       model: 'claude-opus-5-5',
       tanks: async () => {
+        throw new Error('not used')
+      },
+      shift: async () => {
+        throw new Error('not used')
+      },
+      receipt: async () => {
         throw new Error('not used')
       },
       explain: async () => [],

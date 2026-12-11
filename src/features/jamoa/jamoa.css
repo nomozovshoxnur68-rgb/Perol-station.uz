@@ -1,0 +1,999 @@
+/* Xodimlar va smenalar — admin panel uslubida (.adm ichida), uning ranglari va o'lchamlari bilan */
+
+.adm .jm-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 650;
+}
+.adm .jm-avatar.sm {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+.adm .jm-avatar.lg {
+  width: 58px;
+  height: 58px;
+  font-size: 21px;
+}
+.adm .jm-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Ism + lavozim (jadval va ro'yxatlarda) */
+.adm .jm-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.adm .jm-person > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.adm button.jm-person {
+  cursor: pointer;
+}
+.adm button.jm-person:hover strong {
+  text-decoration: underline;
+}
+
+/* Xodim kartalari */
+.adm .jm-toolbar {
+  align-items: center;
+}
+.adm .jm-search {
+  position: relative;
+  flex: 1 1 240px;
+}
+.adm .jm-search svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.adm .jm-search .field {
+  width: 100%;
+  padding-left: 33px;
+}
+.adm .jm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+  gap: 12px;
+}
+.adm .jm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+}
+.adm .jm-card.off {
+  opacity: 0.65;
+}
+.adm .jm-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .jm-card-main > span:last-child {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.adm .jm-card-main strong {
+  font-size: 14.5px;
+}
+.adm .jm-card-main:hover strong {
+  text-decoration: underline;
+}
+.adm .jm-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+}
+.adm .jm-warnings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.adm .jm-warnings:empty {
+  display: none;
+}
+.adm .jm-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0;
+}
+.adm .jm-note svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* Xodim formasi */
+.adm .jm-form-photo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.adm .jm-form-photo > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.adm .jm-form-photo p {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+}
+.adm .jm-photo {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px dashed var(--line-2);
+  border-radius: 18px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 30px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.adm .jm-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.adm .jm-photo i {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink-2);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.adm .jm-photo i svg {
+  width: 14px;
+  height: 14px;
+}
+.adm .jm-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.adm .jm-section h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.adm .jm-section > p {
+  margin: 0 0 12px;
+}
+.adm .jm-section .form-grid {
+  margin-top: 10px;
+}
+.adm .jm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.adm .jm-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.adm .jm-chips button:hover {
+  background: var(--hover);
+}
+.adm .jm-chips button.on {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+  color: var(--ink);
+}
+.adm .jm-chips small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.adm .jm-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.adm .jm-switch > span {
+  display: grid;
+  gap: 2px;
+}
+.adm .jm-switch .st-switch {
+  flex: none;
+}
+
+/* Yon panel */
+.adm .jm-drawer-actions {
+  margin-bottom: 14px;
+}
+.adm .jm-drawer-actions:empty {
+  display: none;
+}
+.adm .jm-facts {
+  margin: 0;
+}
+.adm .jm-facts > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1.4fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .jm-facts > div:last-child {
+  border-bottom: 0;
+}
+.adm .jm-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.adm .jm-facts dd {
+  margin: 0;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.adm .jm-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm .drawer > .jm-nav {
+  margin-bottom: 12px;
+}
+
+/* Oylik hisobi */
+.adm .jm-sheet h4,
+.adm .jm-block h4 {
+  margin: 18px 0 6px;
+  font-size: 13.5px;
+}
+.adm .jm-ledger {
+  margin: 0 0 8px;
+}
+.adm .jm-ledger > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .jm-ledger dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.adm .jm-ledger small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .jm-ledger .total {
+  font-size: 15px;
+  font-weight: 700;
+}
+.adm .jm-ledger .total dd {
+  font-weight: 750;
+}
+.adm .jm-ledger .plus dd,
+.adm .jm-lines .plus,
+.adm .tbl .plus {
+  color: var(--ok);
+}
+.adm .jm-ledger .minus dd,
+.adm .jm-lines .minus,
+.adm .tbl .minus,
+.adm .jm-late {
+  color: var(--bad);
+}
+.adm .jm-sheet-actions {
+  margin-top: 12px;
+}
+.adm .jm-sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.adm .jm-sub-head h4 {
+  margin: 0;
+}
+.adm .jm-amount {
+  font-size: 18px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.adm .jm-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.adm .jm-mine {
+  max-width: 640px;
+}
+
+/* Oddiy ro'yxat qatori */
+.adm .jm-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .jm-lines > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .jm-lines > li:last-child {
+  border-bottom: 0;
+}
+.adm .jm-lines > li.off {
+  opacity: 0.6;
+}
+.adm .jm-lines > li > span:first-child {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.adm .jm-lines strong svg {
+  display: inline;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+/* O'z smenasi */
+.adm .jm-me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--faint);
+  border-radius: 12px;
+  background: var(--card);
+}
+.adm .jm-me.on {
+  border-left-color: var(--c3);
+}
+.adm .jm-me > div:first-child {
+  display: grid;
+  gap: 1px;
+}
+.adm .jm-me select {
+  width: auto;
+}
+
+/* Hozir ishlayotganlar */
+.adm .jm-duties {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.adm .jm-duty {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 13px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .jm-duty:hover {
+  border-color: var(--line-2);
+}
+.adm .jm-duty > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+}
+.adm .jm-duty-facts {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 3px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.adm .jm-duty-facts svg {
+  display: inline;
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+
+/* Kun lentasi */
+.adm .jm-day {
+  --name: 190px;
+  position: relative;
+  padding-top: 20px;
+}
+.adm .jm-day-hours {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--name);
+  height: 16px;
+}
+.adm .jm-day-hours span {
+  position: absolute;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+.adm .jm-day-hours span:first-child {
+  transform: none;
+}
+.adm .jm-day-hours span:last-child {
+  transform: translateX(-100%);
+}
+.adm .jm-day > [role='listitem'] {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr);
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.adm .jm-day-name {
+  display: grid;
+  padding: 2px 10px 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .jm-day-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .jm-day-name:hover strong {
+  text-decoration: underline;
+}
+.adm .jm-day-track {
+  position: relative;
+  height: 28px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--line) 0 1px,
+    transparent 1px calc(100% / 8)
+  );
+}
+.adm .jm-day-track i {
+  position: absolute;
+  border-radius: 4px;
+}
+.adm .jm-day-track .plan {
+  top: 4px;
+  bottom: 4px;
+  border: 1px solid color-mix(in srgb, var(--k) 55%, transparent);
+  background: color-mix(in srgb, var(--k) 16%, transparent);
+}
+.adm .jm-day-track .plan.bad {
+  border-color: var(--bad);
+  border-style: dashed;
+  background: none;
+}
+.adm .jm-day-track .real {
+  top: 9px;
+  bottom: 9px;
+  background: var(--k);
+}
+.adm .jm-day-track b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  background: var(--ink);
+}
+
+/* Haftalik jadval */
+.adm .jm-week {
+  width: 100%;
+  min-width: 940px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.adm .jm-week th,
+.adm .jm-week td {
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.adm .jm-week tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.adm .jm-week thead th {
+  padding: 9px 6px;
+  background: var(--card-2);
+  font-weight: 600;
+  text-align: center;
+}
+.adm .jm-week thead th:first-child {
+  width: 224px;
+  padding-left: 12px;
+  text-align: left;
+}
+.adm .jm-week thead small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+}
+.adm .jm-week tbody th {
+  padding: 8px 12px;
+  font-weight: 400;
+  text-align: left;
+}
+.adm .jm-week td {
+  height: 58px;
+  padding: 4px;
+  border-left: 1px solid var(--line);
+}
+.adm .jm-week .today {
+  background: color-mix(in srgb, var(--accent-text) 6%, transparent);
+}
+.adm .jm-chip .num {
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.adm .jm-chip {
+  display: grid;
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--k) 45%, transparent);
+  border-left: 4px solid var(--k);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--k) 11%, var(--card));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.adm .jm-chip + .jm-chip {
+  margin-top: 4px;
+}
+.adm .jm-chip small {
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .jm-chip.done {
+  background: var(--card);
+}
+.adm .jm-chip.late small,
+.adm .jm-chip.absent small {
+  color: var(--bad);
+  font-weight: 650;
+}
+.adm .jm-chip.now small {
+  color: var(--ok);
+  font-weight: 650;
+}
+.adm .jm-chip.cancelled {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.adm .jm-add {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 48px;
+  border: 1px dashed transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+.adm .jm-add svg {
+  width: 15px;
+  height: 15px;
+}
+.adm .jm-add:hover,
+.adm .jm-add:focus-visible {
+  border-color: var(--line-2);
+  background: var(--hover);
+  color: var(--ink);
+}
+.adm .jm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 12px 0 0;
+}
+
+/* Jadval tuzish */
+.adm .jm-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 7px;
+  max-height: 232px;
+  margin-bottom: 14px;
+  overflow: auto;
+}
+.adm .jm-pick label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.adm .jm-pick label.on {
+  border-color: var(--accent-text);
+  background: var(--card-2);
+}
+.adm .jm-pick label > span:last-child {
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+}
+.adm .jm-own {
+  margin: 2px 0 12px;
+}
+.adm .modal .jm-chips + .form-grid {
+  margin-top: 14px;
+}
+.adm .jm-rotation {
+  width: auto;
+}
+.adm .jm-stagger {
+  margin-top: 10px;
+}
+.adm .jm-preview {
+  margin-top: 16px;
+}
+.adm .jm-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+}
+.adm .jm-preview caption {
+  padding: 9px 12px 3px;
+  color: var(--muted);
+  text-align: left;
+}
+.adm .jm-preview th,
+.adm .jm-preview td {
+  padding: 4px 5px;
+  font-weight: 500;
+  text-align: center;
+}
+.adm .jm-preview thead th {
+  color: var(--muted);
+  line-height: 1.25;
+}
+.adm .jm-preview tbody th {
+  padding-left: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.adm .jm-preview i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  border-radius: 5px;
+}
+.adm .jm-template {
+  margin: 12px 0 0;
+}
+.adm .jm-template .btn-row {
+  margin-top: 14px;
+}
+.adm .jm-lines + .btn {
+  margin-top: 10px;
+}
+.adm .jm-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.adm .jm-colors button {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.adm .jm-colors button.on {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Ish jurnali */
+.adm .jm-journal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.adm .jm-cameras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .jm-cameras li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.adm .jm-cameras svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--faint);
+}
+.adm .jm-cameras .ok svg {
+  color: var(--ok);
+}
+.adm .jm-cameras li > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.adm .jm-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .jm-log li {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .jm-log li:last-child {
+  border-bottom: 0;
+}
+.adm .jm-log time {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+.adm .jm-log li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.adm .jm-log small {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.adm .jm-log .away strong {
+  color: var(--bad);
+}
+.adm .jm-log span svg {
+  display: inline;
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+.adm .jm-note-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.adm .jm-note-form select {
+  width: auto;
+}
+.adm .jm-note-form input {
+  flex: 1 1 190px;
+  width: auto;
+}
+.adm .jm-bars {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.adm .jm-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+}
+.adm .jm-bars i {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--chip);
+}
+.adm .jm-bars b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--c1);
+}
+.adm .jm-bars small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .jm-report {
+  margin: 14px 0;
+  padding: 2px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.adm .jm-report h4 svg {
+  display: inline;
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.adm .jm-report h5 {
+  margin: 10px 0 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.adm .jm-report p {
+  margin: 6px 0 0;
+}
+.adm .jm-report > strong {
+  display: block;
+  margin-top: 10px;
+}
+.adm .jm-report ul,
+.adm .jm-rules ul {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.adm .jm-notes {
+  margin: 0 0 12px;
+  white-space: pre-line;
+}
+.adm .jm-watch select {
+  width: auto;
+  max-width: 190px;
+}
+.adm .jm-rules {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.adm .jm-rules svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Kassir va Rahbar panelidagi qisqa blok */
+.adm .jm-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .jm-strip li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.adm .jm-strip li > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .adm .jm-journal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .adm .jm-day {
+    --name: 112px;
+  }
+  .adm .jm-day-name .muted {
+    font-size: 11px;
+  }
+  .adm .jm-day-hours span:nth-child(even) {
+    display: none;
+  }
+  .adm .jm-watch > li {
+    flex-wrap: wrap;
+  }
+  .adm .jm-watch > li > span:first-child {
+    flex-basis: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adm .jm-day-track .real {
+    transition: width 0.3s ease;
+  }
+}

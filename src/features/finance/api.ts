@@ -34,6 +34,8 @@ export interface MoneyRecord {
 
 export interface FinanceCategory {
   id: string
+  /** Tizim toifasining doimiy kodi ("salary"); odam qo'shganida — null */
+  code: string | null
   type: 'income' | 'expense'
   nameUz: string
   nameRu: string
@@ -103,8 +105,12 @@ export async function fetchClosings(from: string, to: string): Promise<DayClosin
   }))
 }
 
-export async function closeDay(day: string): Promise<void> {
-  const { error } = await requireClient().rpc('close_day', { p_day: day })
+/** note: undefined — eski izoh qoladi, '' — o'chiriladi */
+export async function closeDay(day: string, note?: string): Promise<void> {
+  const { error } = await requireClient().rpc('close_day', {
+    p_day: day,
+    ...(note === undefined ? {} : { p_note: note }),
+  })
   if (error) throw toAppError(error)
 }
 
@@ -140,11 +146,12 @@ export async function fetchRecords(
 export async function fetchFinanceCategories(): Promise<FinanceCategory[]> {
   const { data, error } = await untyped()
     .from('finance_categories')
-    .select('id, type, name_uz, name_ru, sort_order, is_active')
+    .select('id, code, type, name_uz, name_ru, sort_order, is_active')
     .order('sort_order')
   if (error) throw toAppError(error)
   return ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
     id: String(row.id),
+    code: (row.code as string | null) ?? null,
     type: row.type as FinanceCategory['type'],
     nameUz: String(row.name_uz),
     nameRu: String(row.name_ru),

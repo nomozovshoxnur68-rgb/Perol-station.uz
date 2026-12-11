@@ -59,8 +59,13 @@ function soldByUnit(fuel: readonly FuelStockItem[]) {
   }
 }
 
-/** Bosh sahifa (Dashboard) */
-export function DashboardPage() {
+/** Bosh sahifadagi "Bugungi raqamlar" (salomlashuv va tezkor amallarsiz — ular "Mening ishim"da) */
+export function DashboardNumbers() {
+  return <DashboardPage embedded />
+}
+
+/** Savdo va pul raqamlari (Dashboard). embedded — "Mening ishim" ichida */
+export function DashboardPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation()
   const language = useLanguage()
   const now = useNow()
@@ -111,9 +116,9 @@ export function DashboardPage() {
       )}
       {notConnected && <StatusBanner tone="info">{t('dashboard.notConnected')}</StatusBanner>}
 
-      <WelcomeBanner />
+      {embedded ? null : <WelcomeBanner />}
 
-      <MobileShortcuts className="lg:hidden" />
+      {embedded ? null : <MobileShortcuts className="lg:hidden" />}
 
       <BranchesCompareCard />
 
@@ -170,9 +175,9 @@ export function DashboardPage() {
           rows={today.data?.rows ?? []}
           fuel={data.fuel}
           loading={today.isPending}
-          className="lg:col-span-3"
+          className={embedded ? 'lg:col-span-5' : 'lg:col-span-3'}
         />
-        <QuickActions className="hidden lg:col-span-2 lg:flex" />
+        {embedded ? null : <QuickActions className="hidden lg:col-span-2 lg:flex" />}
       </div>
 
       <div className="grid gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">

@@ -20,6 +20,7 @@ export const DEMO_CATEGORIES: FinanceCategory[] = [
   ['demo-services', 'income', 'Xizmatlar', 'Услуги', 30],
 ].map(([id, type, nameUz, nameRu, sortOrder]) => ({
   id: id as string,
+  code: id === 'demo-salary' ? 'salary' : null,
   type: type as FinanceCategory['type'],
   nameUz: nameUz as string,
   nameRu: nameRu as string,

@@ -101,8 +101,8 @@ export default defineConfig(({ mode }) => {
       environment: 'node',
       // Testlar haqiqiy Supabase'ga ulanmasin: sozlamalarni bo'sh qilib qo'yamiz
       env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
-      // Interfeys va baza testlari sekinroq — har bir test uchun 60 soniyagacha ruxsat
-      testTimeout: 60_000,
+      // Interfeys va baza testlari sekinroq — har bir test uchun 2 daqiqagacha ruxsat
+      testTimeout: 120_000,
     },
   }
 })

@@ -1,0 +1,578 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { runAiTask, type AiTaskResult } from '@/lib/ai-task'
+import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
+import { toAppError } from '@/lib/errors'
+import {
+  ACTIVITIES,
+  DOC_TYPES,
+  PAY_ITEM_KINDS,
+  POSITIONS,
+  POSTS,
+  RATE_KINDS,
+  type Account,
+  type Activity,
+  type CameraWatch,
+  type Employee,
+  type EmployeeInput,
+  type EmployeePersonal,
+  type PayItemKind,
+  type PayRate,
+  type PayRow,
+  type Payroll,
+  type PlanItem,
+  type Position,
+  type Post,
+  type RateInput,
+  type Shift,
+  type ShiftBoard,
+  type ShiftEdit,
+  type ShiftReport,
+  type ShiftReportText,
+  type ShiftState,
+  type ShiftTemplate,
+  type WorkLog,
+} from './types'
+
+/**
+ * Xodimlar, oylik va smenalar — server bilan ishlash.
+ *
+ * Himoya bazada (supabase/migrations/20261219120000_jamoa_moliya.sql): hujjatlarni faqat
+ * xodimlarni tahrirlaydigan, oylik yuritadigan odam va xodimning o'zi ko'radi; oylik — "payroll"
+ * ruxsati bilan; ish jurnalini rahbar va xodimning o'zi ko'radi.
+ */
+
+function untyped(): SupabaseClient {
+  return requireClient() as unknown as SupabaseClient
+}
+
+type Raw = Record<string, unknown>
+const str = (value: unknown): string => (typeof value === 'string' ? value : '')
+const strOrNull = (value: unknown): string | null =>
+  typeof value === 'string' && value !== '' ? value : null
+const list = (value: unknown): Raw[] => (Array.isArray(value) ? (value as Raw[]) : [])
+const obj = (value: unknown): Raw =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Raw) : {}
+const pick = <T extends string>(options: readonly T[], value: unknown, fallback: T): T =>
+  options.find((option) => option === value) ?? fallback
+
+const position = (value: unknown): Position => pick(POSITIONS, value, 'other')
+const post = (value: unknown): Post => pick(POSTS, value, 'other')
+const activity = (value: unknown): Activity => pick(ACTIVITIES, value, 'other')
+
+// ── Xodimlar ────────────────────────────────────────────────────────────────
+
+function mapPersonal(row: Raw): EmployeePersonal {
+  return {
+    birthDate: strOrNull(row.birth_date),
+    docType: pick(DOC_TYPES, row.doc_type, 'id_card'),
+    docNumber: strOrNull(row.doc_number),
+    docIssuedOn: strOrNull(row.doc_issued_on),
+    docExpiresOn: strOrNull(row.doc_expires_on),
+    docIssuedBy: strOrNull(row.doc_issued_by),
+    pinfl: strOrNull(row.pinfl),
+    address: strOrNull(row.address),
+    emergencyName: strOrNull(row.emergency_name),
+    emergencyPhone: strOrNull(row.emergency_phone),
+  }
+}
+
+export async function fetchEmployees(): Promise<Employee[]> {
+  const [employees, personal] = await Promise.all([
+    untyped()
+      .from('employees')
+      .select(
+        'id, full_name, position_key, job_title, phone, profile_id, hired_on, left_on, camera_notice_on, is_active, notes',
+      )
+      .order('full_name'),
+    // Ruxsati yo'q odamga baza bo'sh ro'yxat (yoki faqat o'zinikini) qaytaradi
+    untyped().from('employee_private').select('*'),
+  ])
+  if (employees.error) throw toAppError(employees.error)
+  if (personal.error) throw toAppError(personal.error)
+  const documents = new Map(
+    list(personal.data).map((row) => [str(row.employee_id), mapPersonal(row)]),
+  )
+  return list(employees.data).map((row) => ({
+    id: str(row.id),
+    fullName: str(row.full_name),
+    position: position(row.position_key),
+    jobTitle: strOrNull(row.job_title),
+    phone: strOrNull(row.phone),
+    profileId: strOrNull(row.profile_id),
+    hiredOn: strOrNull(row.hired_on),
+    leftOn: strOrNull(row.left_on),
+    cameraNoticeOn: strOrNull(row.camera_notice_on),
+    isActive: row.is_active === true,
+    notes: strOrNull(row.notes),
+    personal: documents.get(str(row.id)) ?? null,
+  }))
+}
+
+/** Xodim → rasm (data URL) */
+export async function fetchPhotos(): Promise<Record<string, string>> {
+  const { data, error } = await untyped().from('employee_photos').select('employee_id, image')
+  if (error) throw toAppError(error)
+  return Object.fromEntries(list(data).map((row) => [str(row.employee_id), str(row.image)]))
+}
+
+/** Karta, hujjat, rasm va stavka — bitta amalda (biri o'tmasa, hech biri saqlanmaydi) */
+export async function saveEmployee(input: EmployeeInput): Promise<void> {
+  const { card, personal, rate, photo } = input
+  const { error } = await untyped().rpc('employee_save', {
+    p_id: input.id,
+    p_card: {
+      full_name: card.fullName,
+      position_key: card.position,
+      job_title: card.jobTitle,
+      phone: card.phone,
+      profile_id: card.profileId,
+      hired_on: card.hiredOn,
+      left_on: card.leftOn,
+      camera_notice_on: card.cameraNoticeOn,
+      is_active: card.isActive,
+      notes: card.notes,
+    },
+    p_private: personal && {
+      birth_date: personal.birthDate,
+      doc_type: personal.docType,
+      doc_number: personal.docNumber,
+      doc_issued_on: personal.docIssuedOn,
+      doc_expires_on: personal.docExpiresOn,
+      doc_issued_by: personal.docIssuedBy,
+      pinfl: personal.pinfl,
+      address: personal.address,
+      emergency_name: personal.emergencyName,
+      emergency_phone: personal.emergencyPhone,
+    },
+    // '' — rasm o'chiriladi, null — tegilmaydi
+    p_photo: photo === undefined ? null : (photo ?? ''),
+    p_rate: rate && rateValues(rate),
+  })
+  if (error) throw toAppError(error)
+}
+
+async function removeRow(table: string, id: string): Promise<void> {
+  const { data, error } = await untyped().from(table).delete().eq('id', id).select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+export const deleteEmployee = (id: string) => removeRow('employees', id)
+
+/** Xodimga bog'lash uchun akkauntlar (faqat shu zapravkaniki) */
+export async function fetchAccounts(stationId: string | null): Promise<Account[]> {
+  const { data, error } = await untyped().from('profiles').select('*').order('full_name')
+  if (error) throw toAppError(error)
+  return list(data)
+    .filter((row) => !stationId || row.station_id === stationId)
+    .map((row) => ({ id: str(row.id), name: str(row.full_name), email: strOrNull(row.email) }))
+}
+
+// ── Oylik ───────────────────────────────────────────────────────────────────
+
+const rateValues = (rate: RateInput) => ({
+  starts_on: rate.startsOn,
+  kind: rate.kind,
+  amount: rate.amount,
+  sales_percent: rate.salesPercent,
+  note: rate.note,
+})
+
+const method = (value: unknown) => pick(['cash', 'card', 'transfer'] as const, value, 'cash')
+
+function mapPayRow(row: Raw): PayRow {
+  const rate = row.rate ? obj(row.rate) : null
+  return {
+    employeeId: str(row.employee_id),
+    fullName: str(row.full_name),
+    position: position(row.position_key),
+    jobTitle: strOrNull(row.job_title),
+    isActive: row.is_active === true,
+    mine: row.mine === true,
+    rate: rate && {
+      kind: pick(RATE_KINDS, rate.kind, 'month'),
+      amount: toNumber(rate.amount),
+      salesPercent: toNumber(rate.sales_percent),
+      startsOn: str(rate.starts_on),
+    },
+    shifts: toNumber(row.shifts),
+    hours: toNumber(row.hours),
+    late: toNumber(row.late),
+    baseNow: toNumber(row.base_now),
+    baseFull: toNumber(row.base_full),
+    sales: toNumber(row.sales),
+    percent: toNumber(row.percent),
+    bonus: toNumber(row.bonus),
+    allowance: toNumber(row.allowance),
+    fine: toNumber(row.fine),
+    totalNow: toNumber(row.total_now),
+    totalFull: toNumber(row.total_full),
+    paid: toNumber(row.paid),
+    leftNow: toNumber(row.left_now),
+    leftFull: toNumber(row.left_full),
+    items: list(row.items).map((item) => ({
+      id: str(item.id),
+      kind: pick(PAY_ITEM_KINDS, item.kind, 'bonus'),
+      amount: toNumber(item.amount),
+      note: str(item.note),
+      createdAt: str(item.created_at),
+    })),
+    payments: list(row.payments).map((item) => ({
+      id: str(item.id),
+      amount: toNumber(item.amount),
+      method: method(item.payment_method),
+      at: str(item.spent_at),
+      note: strOrNull(item.description),
+    })),
+  }
+}
+
+export async function fetchPayroll(month: string): Promise<Payroll> {
+  const { data, error } = await untyped().rpc('payroll_month', { p_month: month })
+  if (error) throw toAppError(error)
+  const row = obj(data)
+  return {
+    month: str(row.month),
+    today: str(row.today),
+    all: row.all === true,
+    rows: list(row.rows).map(mapPayRow),
+  }
+}
+
+export async function paySalary(input: {
+  employeeId: string
+  month: string
+  amount: number
+  method: string
+  note: string | null
+}): Promise<void> {
+  const { error } = await untyped().rpc('payroll_pay', {
+    p_employee: input.employeeId,
+    p_month: input.month,
+    p_amount: input.amount,
+    p_method: input.method,
+    p_note: input.note,
+  })
+  if (error) throw toAppError(error)
+}
+
+/** Noto'g'ri yozilgan to'lov — xarajatlar ro'yxatidan ham o'chadi */
+export const deletePayment = (id: string) => removeRow('expenses', id)
+
+export async function addPayItem(input: {
+  employeeId: string
+  month: string
+  kind: PayItemKind
+  amount: number
+  note: string
+}): Promise<void> {
+  const { error } = await untyped().from('pay_items').insert({
+    employee_id: input.employeeId,
+    month: input.month,
+    kind: input.kind,
+    amount: input.amount,
+    note: input.note,
+  })
+  if (error) throw toAppError(error)
+}
+export const deletePayItem = (id: string) => removeRow('pay_items', id)
+
+export async function fetchRates(employeeId: string): Promise<PayRate[]> {
+  const { data, error } = await untyped()
+    .from('pay_rates')
+    .select('id, starts_on, kind, amount, sales_percent, note')
+    .eq('employee_id', employeeId)
+    .order('starts_on', { ascending: false })
+  if (error) throw toAppError(error)
+  return list(data).map((row) => ({
+    id: str(row.id),
+    startsOn: str(row.starts_on),
+    kind: pick(RATE_KINDS, row.kind, 'month'),
+    amount: toNumber(row.amount),
+    salesPercent: toNumber(row.sales_percent),
+    note: strOrNull(row.note),
+  }))
+}
+
+export async function addRate(employeeId: string, rate: RateInput): Promise<void> {
+  const { error } = await untyped()
+    .from('pay_rates')
+    .insert({ employee_id: employeeId, ...rateValues(rate) })
+  if (error) throw toAppError(error)
+}
+export const deleteRate = (id: string) => removeRow('pay_rates', id)
+
+// ── Smenalar ────────────────────────────────────────────────────────────────
+
+const STATES: readonly ShiftState[] = ['planned', 'late', 'now', 'done', 'absent', 'cancelled']
+
+export function mapShift(row: Raw): Shift {
+  return {
+    id: str(row.id),
+    employeeId: str(row.employee_id),
+    employee: str(row.employee),
+    position: position(row.position_key),
+    jobTitle: strOrNull(row.job_title),
+    mine: row.mine === true,
+    post: post(row.post),
+    templateId: strOrNull(row.template_id),
+    scheduledStart: strOrNull(row.scheduled_start),
+    scheduledEnd: strOrNull(row.scheduled_end),
+    openedAt: strOrNull(row.opened_at),
+    closedAt: strOrNull(row.closed_at),
+    notes: strOrNull(row.notes),
+    state: pick(STATES, row.state, 'planned'),
+    lateMinutes: toNullableNumber(row.late_minutes),
+    earlyMinutes: toNullableNumber(row.early_minutes),
+    hours: toNullableNumber(row.hours),
+    salesCount: toNumber(row.sales_count),
+    salesAmount: toNumber(row.sales_amount),
+    incomeAmount: toNumber(row.income_amount),
+    work: Array.isArray(row.work)
+      ? list(row.work).map((item) => ({
+          activity: activity(item.activity),
+          minutes: toNumber(item.minutes),
+        }))
+      : null,
+    hasReport: row.has_report === true,
+  }
+}
+
+export async function fetchShiftBoard(from: string, to: string): Promise<ShiftBoard> {
+  const { data, error } = await untyped().rpc('shift_board', { p_from: from, p_to: to })
+  if (error) throw toAppError(error)
+  const row = obj(data)
+  const me = row.me ? obj(row.me) : null
+  return {
+    me: me && {
+      id: str(me.id),
+      fullName: str(me.full_name),
+      position: position(me.position_key),
+      cameraNoticeOn: strOrNull(me.camera_notice_on),
+      openShift: strOrNull(me.open_shift),
+    },
+    shifts: list(row.shifts).map(mapShift),
+    templates: list(row.templates).map((item) => ({
+      id: str(item.id),
+      name: str(item.name),
+      startsAt: str(item.starts_at),
+      endsAt: str(item.ends_at),
+      colorSlot: toNumber(item.color_slot),
+      sortOrder: toNumber(item.sort_order),
+      isActive: item.is_active === true,
+    })),
+    cameras: list(row.cameras).map((item) => ({
+      id: str(item.id),
+      name: str(item.name),
+      post: post(item.post),
+      every: toNumber(item.every),
+      connected: item.connected === true,
+      lastSeenAt: strOrNull(item.last_seen_at),
+      lastWorkAt: strOrNull(item.last_work_at),
+    })),
+  }
+}
+
+export async function planShifts(
+  items: readonly PlanItem[],
+): Promise<{ added: number; skipped: number }> {
+  const { data, error } = await untyped().rpc('shift_plan', {
+    p_items: items.map((item) => ({
+      employee_id: item.employeeId,
+      template_id: item.templateId,
+      post: item.post,
+      start: item.start,
+      end: item.end,
+    })),
+  })
+  if (error) throw toAppError(error)
+  const row = obj(data)
+  return { added: toNumber(row.added), skipped: toNumber(row.skipped) }
+}
+
+/** employeeId bo'sh — odam o'z smenasini boshlaydi */
+export async function startShift(input: {
+  employeeId: string | null
+  post: Post | null
+}): Promise<void> {
+  const { error } = await untyped().rpc('shift_start', {
+    p_employee: input.employeeId,
+    p_post: input.post,
+  })
+  if (error) throw toAppError(error)
+}
+
+export async function finishShift(input: { id: string; note: string | null }): Promise<void> {
+  const { error } = await untyped().rpc('shift_finish', { p_shift: input.id, p_note: input.note })
+  if (error) throw toAppError(error)
+}
+
+export async function updateShift(id: string, input: ShiftEdit): Promise<void> {
+  const { data, error } = await untyped()
+    .from('shifts')
+    .update({
+      post: input.post,
+      scheduled_start: input.scheduledStart,
+      scheduled_end: input.scheduledEnd,
+      opened_at: input.openedAt,
+      closed_at: input.closedAt,
+      notes: input.notes,
+    })
+    .eq('id', id)
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+
+export async function cancelShift(id: string): Promise<void> {
+  const { data, error } = await untyped()
+    .from('shifts')
+    .update({ status: 'cancelled' })
+    .eq('id', id)
+    .eq('status', 'scheduled')
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+export const deleteShift = (id: string) => removeRow('shifts', id)
+
+export async function saveTemplate(id: string | null, input: Omit<ShiftTemplate, 'id'>) {
+  const values = {
+    name: input.name,
+    starts_at: input.startsAt,
+    ends_at: input.endsAt,
+    color_slot: input.colorSlot,
+    sort_order: input.sortOrder,
+    is_active: input.isActive,
+  }
+  if (id === null) {
+    const { error } = await untyped().from('shift_templates').insert(values)
+    if (error) throw toAppError(error)
+    return
+  }
+  const { data, error } = await untyped()
+    .from('shift_templates')
+    .update(values)
+    .eq('id', id)
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}
+export const deleteTemplate = (id: string) => removeRow('shift_templates', id)
+
+// ── Ish jurnali (AI kamera) ─────────────────────────────────────────────────
+
+/** Bitta smenaning yoki bitta oraliqning yozuvlari (yangilari birinchi) */
+export async function fetchWorkLogs(
+  filter: { shiftId: string } | { start: string; end: string },
+): Promise<WorkLog[]> {
+  const base = untyped()
+    .from('work_logs')
+    .select(
+      'id, shift_id, camera_id, post, source, activity, people, confidence, started_at, ended_at, frames, note_uz, note_ru',
+    )
+  // Kameralarni ko'rishga ruxsat bo'lmasa, nomsiz chiqadi
+  const cameras = untyped().from('cameras').select('id, name')
+  const logs = (
+    'shiftId' in filter
+      ? base.eq('shift_id', filter.shiftId)
+      : base.gte('started_at', filter.start).lt('started_at', filter.end)
+  )
+    .order('started_at', { ascending: false })
+    .limit(500)
+  const [{ data, error }, names] = await Promise.all([logs, cameras])
+  if (error) throw toAppError(error)
+  const nameOf = new Map(list(names.data).map((row) => [str(row.id), str(row.name)]))
+  return list(data).map((row) => ({
+    id: str(row.id),
+    shiftId: strOrNull(row.shift_id),
+    cameraId: strOrNull(row.camera_id),
+    cameraName: nameOf.get(str(row.camera_id)) ?? null,
+    post: post(row.post),
+    source: row.source === 'manual' ? 'manual' : 'camera',
+    activity: activity(row.activity),
+    people: toNullableNumber(row.people),
+    confidence: toNullableNumber(row.confidence),
+    startedAt: str(row.started_at),
+    endedAt: str(row.ended_at),
+    frames: toNumber(row.frames),
+    note:
+      str(row.note_uz) || str(row.note_ru)
+        ? { uz: str(row.note_uz) || str(row.note_ru), ru: str(row.note_ru) || str(row.note_uz) }
+        : null,
+  }))
+}
+
+export const deleteWorkLog = (id: string) => removeRow('work_logs', id)
+
+export async function addWorkNote(input: {
+  shiftId: string
+  text: string
+  activity: Activity
+}): Promise<void> {
+  const { error } = await untyped().rpc('work_note_add', {
+    p_shift: input.shiftId,
+    p_text: input.text,
+    p_activity: input.activity,
+  })
+  if (error) throw toAppError(error)
+}
+
+export async function fetchShiftReport(shiftId: string): Promise<ShiftReport | null> {
+  const { data, error } = await untyped()
+    .from('shift_reports')
+    .select('content, created_at')
+    .eq('shift_id', shiftId)
+    .maybeSingle()
+  if (error) throw toAppError(error)
+  if (!data) return null
+  const content = obj((data as Raw).content)
+  const text = (value: unknown): ShiftReportText => {
+    const row = obj(value)
+    const lines = (items: unknown) => (Array.isArray(items) ? items.map(str).filter(Boolean) : [])
+    return {
+      title: str(row.title),
+      summary: str(row.summary),
+      done: lines(row.done),
+      attention: lines(row.attention),
+    }
+  }
+  return {
+    uz: text(content.uz),
+    ru: text(content.ru),
+    createdAt: str((data as Raw).created_at),
+  }
+}
+
+/** Claude smena hisobotini yozadi (/api/ai?task=shift) */
+export const writeShiftReport = (shiftId: string): Promise<AiTaskResult<unknown>> =>
+  runAiTask('shift', { shift: shiftId })
+
+export async function fetchCameraWatch(): Promise<CameraWatch[]> {
+  const { data, error } = await untyped()
+    .from('cameras')
+    .select('id, name, watch_post, watch_every, is_active')
+    .order('name')
+  if (error) throw toAppError(error)
+  return list(data).map((row) => ({
+    id: str(row.id),
+    name: str(row.name),
+    post: row.watch_post ? post(row.watch_post) : null,
+    every: toNumber(row.watch_every),
+    isActive: row.is_active === true,
+  }))
+}
+
+export async function saveCameraWatch(input: {
+  id: string
+  post: Post | null
+  every: number
+}): Promise<void> {
+  const { data, error } = await untyped()
+    .from('cameras')
+    .update({ watch_post: input.post, watch_every: input.every })
+    .eq('id', input.id)
+    .select('id')
+  if (error) throw toAppError(error)
+  ensureAffected(data)
+}

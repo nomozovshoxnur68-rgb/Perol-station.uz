@@ -50,7 +50,7 @@ export function FuelShareCard({
         description={t('dashboard.fuelShare.subtitle')}
         action={
           <Link
-            to={getNavItem('fuel').path}
+            to={getNavItem('rezervuar').path}
             className="text-sm font-medium text-accent hover:underline"
           >
             {t('common.viewAll')} →

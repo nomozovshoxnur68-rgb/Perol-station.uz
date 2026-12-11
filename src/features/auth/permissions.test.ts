@@ -43,7 +43,8 @@ describe('rollar boʻyicha boshlangʻich ruxsatlar', () => {
   })
 
   it('operator moliya va hisobotlarni koʻrmaydi, kamerani koʻradi', () => {
-    expect(canAccess('operator', 'finance')).toBe(false)
+    expect(canAccess('operator', 'chiqim')).toBe(false)
+    expect(canAccess('operator', 'kirim')).toBe(false)
     expect(canAccess('operator', 'cash')).toBe(false)
     expect(canAccess('operator', 'reports')).toBe(false)
     expect(canAccess('operator', 'cameras')).toBe(true)

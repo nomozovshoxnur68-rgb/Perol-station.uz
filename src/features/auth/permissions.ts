@@ -30,6 +30,12 @@ export const PERMISSION_MODULES = [
   'customers',
   'kolonka',
   'ai',
+  // Xodimlarning oyligi, mukofoti va avansi (baza: 20261219120000_jamoa_moliya.sql)
+  'payroll',
+  // Vazifalar, nasiya va nosozliklar (baza: 20261220120000_ish_tartibi.sql)
+  'tasks',
+  'credit',
+  'faults',
 ] as const
 export type PermModule = (typeof PERMISSION_MODULES)[number]
 
@@ -119,7 +125,8 @@ function set(codes: Partial<Record<PermModule, string>>): PermissionSet {
 
 /**
  * supabase/migrations/20261210130000_permissions.sql, 20261212120000_kassa_terminal.sql,
- * 20261215120000_ai_nazorat.sql va 20261218120000_rezervuar.sql dagi
+ * 20261215120000_ai_nazorat.sql, 20261218120000_rezervuar.sql, 20261219120000_jamoa_moliya.sql va
+ * 20261220120000_ish_tartibi.sql dagi
  * boshlang'ich qiymatlar bilan bir xil
  */
 export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
@@ -141,6 +148,10 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     customers: 'V',
     kolonka: 'VCED',
     ai: 'VE',
+    payroll: 'VCED',
+    tasks: 'VCED',
+    credit: 'VCED',
+    faults: 'VCED',
   }),
   manager: set({
     dashboard: 'V',
@@ -153,6 +164,10 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     reports: 'VC',
     excel: 'VC',
     cameras: 'VCE',
+    payroll: 'VCE',
+    tasks: 'VCED',
+    credit: 'VCED',
+    faults: 'VCED',
   }),
   cashier: set({
     dashboard: 'V',
@@ -163,8 +178,22 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     kassa: 'VC',
     terminal: 'VC',
     kolonka: 'V',
+    employees: 'V',
+    shifts: 'V',
+    tasks: 'V',
+    credit: 'VC',
+    faults: 'VC',
   }),
-  operator: set({ dashboard: 'V', vehicles: 'VC', fuel: 'VC', cameras: 'VCE', kolonka: 'V' }),
+  operator: set({
+    dashboard: 'V',
+    vehicles: 'VC',
+    fuel: 'VC',
+    cameras: 'VCE',
+    kolonka: 'V',
+    shifts: 'V',
+    tasks: 'V',
+    faults: 'VCE',
+  }),
   accountant: set({
     dashboard: 'V',
     vehicles: 'V',
@@ -176,6 +205,10 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     reports: 'VC',
     excel: 'VC',
     terminal: 'V',
+    payroll: 'VCE',
+    tasks: 'V',
+    credit: 'VCE',
+    faults: 'V',
   }),
 }
 
@@ -221,12 +254,9 @@ export function can(subject: PermissionSubject, module: PermModule, action: Perm
   return perms[module][action]
 }
 
-/** Menyu bo'limi → ruxsat bo'limi (sozlamalar — hamma uchun: o'z profili) */
-const NAV_MODULE: Record<Exclude<NavKey, 'settings'>, PermModule> = {
+/** Menyu bo'limi → ruxsat bo'limi (sozlamalar — hamma uchun: o'z profili; avtomatika — rahbarlar) */
+const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto'>, PermModule> = {
   dashboard: 'dashboard',
-  vehicles: 'vehicles',
-  fuel: 'fuel',
-  finance: 'finance',
   cash: 'cash',
   employees: 'employees',
   shifts: 'shifts',
@@ -242,11 +272,21 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings'>, PermModule> = {
   sotuv: 'vehicles',
   qabul: 'fuel',
   yoqilgi: 'fuel',
+  kunlik: 'finance',
+  kirim: 'finance',
+  chiqim: 'finance',
+  nasiya: 'credit',
+  nosozlik: 'faults',
+  vazifa: 'tasks',
 }
+
+/** Avtomatika sahifasi: ega va admin o'zgartiradi, boshqaruvchi ko'radi (bazadagi work_modes_panel) */
+const AUTOMATION_ROLES: readonly AppRole[] = ['admin', 'owner', 'manager']
 
 /** Bo'limni ochish mumkinmi (menyu va sahifalar uchun) */
 export function canAccess(subject: PermissionSubject, module: NavKey): boolean {
   if (module === 'settings') return true
+  if (module === 'avto') return AUTOMATION_ROLES.includes(permissionsOf(subject).role)
   return can(subject, NAV_MODULE[module], 'view')
 }
 

@@ -1,4 +1,4 @@
-import { isCustomerDemo, isDemoMode } from '@/lib/demo'
+import { demoRole, isCustomerDemo, isDemoMode } from '@/lib/demo'
 import { getSupabaseClient, supabaseConfig } from '@/lib/supabase'
 import { createMemoryGateway } from './memoryGateway'
 import { createSupabaseGateway } from './supabaseGateway'
@@ -7,21 +7,33 @@ import type { AuthGateway } from './types'
 /**
  * Ilova qaysi kirish tizimi bilan ishlaydi:
  *  - namuna rejimi (faqat npm run dev, ?demo=1) — serversiz, avtomatik "admin";
- *    ?demo=mijoz — oddiy foydalanuvchi (mijoz) sifatida;
+ *    ?demo=mijoz — oddiy foydalanuvchi (mijoz) sifatida; ?demo=kassir, ega, menejer,
+ *    operator, buxgalter — shu roldagi xodim sifatida;
  *  - Supabase sozlangan bo'lsa — haqiqiy kirish;
  *  - aks holda null (login sahifasi sozlash kerakligini aytadi).
  */
+/** Namunadagi xodimning ismi (rolga qarab) */
+const DEMO_NAMES = {
+  admin: 'Namuna foydalanuvchi',
+  owner: 'Rustam Karimov',
+  manager: 'Dilshod Yusupov',
+  accountant: 'Malika Rahimova',
+  cashier: 'Nodira Aliyeva',
+  operator: 'Olim Tursunov',
+} as const
+
 export function createAppGateway(): AuthGateway | null {
   if (import.meta.env.DEV && isDemoMode()) {
     const customer = isCustomerDemo()
+    const role = demoRole()
     return createMemoryGateway({
       profiles: [
         {
           id: 'demo-user',
           email: 'demo@example.com',
-          fullName: 'Namuna foydalanuvchi',
+          fullName: DEMO_NAMES[role],
           phone: null,
-          role: 'admin',
+          role,
           isActive: true,
         },
       ],

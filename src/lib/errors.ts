@@ -47,6 +47,17 @@ export type AppErrorCode =
   | 'tankLevel' // daraja yoki hajm rezervuar sig'imidan katta
   | 'deliveryLevels' // qabuldan keyingi hajm oldingisidan katta bo'lishi kerak
   | 'refillDone' // sensor topgan qabul allaqachon yozilgan yoki yopilgan
+  | 'imageInvalid' // rasm o'qilmadi yoki juda katta
+  | 'employeeNotFound' // xodim topilmadi yoki ishdan bo'shagan
+  | 'employeeNotLinked' // akkaunt xodim kartasiga bog'lanmagan
+  | 'shiftAlreadyOpen' // bu xodimning smenasi allaqachon boshlangan
+  | 'shiftNotOpen' // smena boshlanmagan yoki yopilgan
+  | 'shiftOverlap' // xodimning shu vaqtda boshqa smenasi bor
+  | 'serviceUnavailable' // xizmat topilmadi yoki o'chirilgan
+  | 'draftDone' // takrorlanadigan yozuv allaqachon tasdiqlangan yoki o'tkazib yuborilgan
+  | 'creditLimit' // nasiya limiti yetmaydi (rahbar limitni oshirishi yoki ruxsat berishi kerak)
+  | 'creditClientOff' // mijozga nasiya to'xtatilgan
+  | 'taskPerson' // vazifa shu shoxobchada ishlamaydigan odamga berildi
   | 'unknown'
 
 export class AppError extends Error {
@@ -124,6 +135,21 @@ export function toAppError(error: unknown): AppError {
   }
   if (message.includes('DELIVERY_LEVELS_INVALID')) return new AppError('deliveryLevels', message)
   if (message.includes('REFILL_NOT_PENDING')) return new AppError('refillDone', message)
+  // Jamoa va moliya (20261219120000_jamoa_moliya.sql)
+  if (message.includes('EMPLOYEE_NOT_FOUND')) return new AppError('employeeNotFound', message)
+  if (message.includes('EMPLOYEE_NOT_LINKED')) return new AppError('employeeNotLinked', message)
+  if (message.includes('SHIFT_ALREADY_OPEN')) return new AppError('shiftAlreadyOpen', message)
+  if (message.includes('SHIFT_NOT_OPEN')) return new AppError('shiftNotOpen', message)
+  if (message.includes('SHIFT_OVERLAP')) return new AppError('shiftOverlap', message)
+  if (message.includes('SHIFT_TEMPLATE_NOT_FOUND') || message.includes('CATEGORY_NOT_FOUND')) {
+    return new AppError('notFound', message)
+  }
+  if (message.includes('SERVICE_NOT_FOUND')) return new AppError('serviceUnavailable', message)
+  if (message.includes('DRAFT_DONE')) return new AppError('draftDone', message)
+  // Ish tartibi, nasiya, nosozliklar (20261220120000_ish_tartibi.sql)
+  if (message.includes('CREDIT_LIMIT')) return new AppError('creditLimit', message)
+  if (message.includes('CREDIT_CLIENT_OFF')) return new AppError('creditClientOff', message)
+  if (message.includes('TASK_PERSON_WRONG')) return new AppError('taskPerson', message)
   // Baza boshqa shoxobchaga yozishga yo'l qo'ymadi yoki shoxobcha umuman tanlanmagan
   if (
     message.includes('check option') ||
@@ -134,7 +160,8 @@ export function toAppError(error: unknown): AppError {
   }
   // PostgREST: funksiya (PGRST202) yoki jadval (PGRST205) topilmadi — migratsiya ishga tushirilmagan
   if (code === 'PGRST202' || code === 'PGRST205') return new AppError('migrationMissing', message)
-  if (code === '23503') return new AppError('inUse', message)
+  // 23001 — PostgreSQL 18 dan boshlab "on delete restrict" shu kod bilan keladi
+  if (code === '23503' || code === '23001') return new AppError('inUse', message)
   if (code === '23505') return new AppError('duplicate', message)
   if (code === 'weak_password') return new AppError('weakPassword', message)
   if (code === 'same_password') return new AppError('samePassword', message)

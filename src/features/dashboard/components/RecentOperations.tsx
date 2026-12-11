@@ -58,7 +58,7 @@ export function RecentOperations({
         title={t('dashboard.recent.title')}
         action={
           <Link
-            to={getNavItem('finance').path}
+            to={getNavItem('kunlik').path}
             className="text-sm font-medium text-accent hover:underline"
           >
             {t('common.viewAll')} →

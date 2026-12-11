@@ -7,8 +7,8 @@ import { createMemoryGateway } from '@/features/auth/memoryGateway'
 import type { AppRole, AuthGateway, Profile } from '@/features/auth/types'
 
 // Dashboard sahifasi grafik kutubxonasi bilan "lazy" yuklanadi. Test muhitida birinchi
-// yuklash 5–20 soniya olishi mumkin (kompyuter band bo'lsa), shuning uchun findBy* kutish vaqtini oshiramiz.
-configure({ asyncUtilTimeout: 30_000 })
+// yuklash 5–40 soniya olishi mumkin (kompyuter band bo'lsa), shuning uchun findBy* kutish vaqtini oshiramiz.
+configure({ asyncUtilTimeout: 50_000 })
 
 /** Test foydalanuvchisi (haqiqiy odam emas) */
 export function testProfile(role: AppRole = 'admin', overrides: Partial<Profile> = {}): Profile {

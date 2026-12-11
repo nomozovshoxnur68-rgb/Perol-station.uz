@@ -632,7 +632,7 @@ export type Database = {
         Returns: DailyFinanceJson
       }
       close_day: {
-        Args: { p_day: string }
+        Args: { p_day: string; p_note?: string }
         Returns: FinanceDayJson
       }
       record_login: {

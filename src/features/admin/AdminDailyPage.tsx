@@ -129,7 +129,18 @@ function DayDetails({ day, closed }: { day: FinanceDay; closed: FinanceDay | und
  * Kunlik hisob (admin): har bir kunning kirim-chiqimi avtomatik hisoblanadi,
  * kunlar yopiladi (server har kecha o'zi yopadi), yopilgandan keyin o'zgarganlar ajratiladi.
  */
-export function AdminDailyPage() {
+export function AdminDailyPage({
+  embedded = false,
+  canClose = true,
+  onOpenDay,
+}: {
+  /** Kunlik hisobot sahifasining "Davr" bo'limida: sarlavha takrorlanmaydi */
+  embedded?: boolean
+  /** Kunni yopish — faqat admin va ega */
+  canClose?: boolean
+  /** Kunning to'liq hisobotini ochish */
+  onOpenDay?: (key: string) => void
+}) {
   const { t } = useTranslation()
   const language = useLanguage()
   const toast = useToast()
@@ -265,17 +276,21 @@ export function AdminDailyPage() {
   ]
 
   return (
-    <div className="view">
+    <div className={embedded ? undefined : 'view'}>
       <div className="dash-hero">
-        <div className="res-head" style={{ '--k': 'var(--c3)' } as CSSProperties}>
-          <div className="res-ico">
-            <CalendarCheck aria-hidden="true" />
+        {embedded ? (
+          <p className="muted">{t('admin.daily.sub')}</p>
+        ) : (
+          <div className="res-head" style={{ '--k': 'var(--c3)' } as CSSProperties}>
+            <div className="res-ico">
+              <CalendarCheck aria-hidden="true" />
+            </div>
+            <div>
+              <h1>{t('admin.pages.daily')}</h1>
+              <p>{t('admin.daily.sub')}</p>
+            </div>
           </div>
-          <div>
-            <h1>{t('admin.pages.daily')}</h1>
-            <p>{t('admin.daily.sub')}</p>
-          </div>
-        </div>
+        )}
         <div className="btn-row">
           <button
             type="button"
@@ -290,16 +305,18 @@ export function AdminDailyPage() {
             )}
             Excel
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() =>
-              askClose(list.find((day) => day.key === yesterdayKey) ?? emptyDay(yesterdayKey))
-            }
-          >
-            <Lock aria-hidden="true" />
-            {t('admin.daily.closeYesterday')}
-          </button>
+          {canClose ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() =>
+                askClose(list.find((day) => day.key === yesterdayKey) ?? emptyDay(yesterdayKey))
+              }
+            >
+              <Lock aria-hidden="true" />
+              {t('admin.daily.closeYesterday')}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -473,7 +490,7 @@ export function AdminDailyPage() {
                           </span>
                         </td>
                         <td className="right">
-                          {state === 'open' || state === 'changed' ? (
+                          {canClose && (state === 'open' || state === 'changed') ? (
                             <button
                               type="button"
                               className="btn btn-sm"
@@ -494,6 +511,15 @@ export function AdminDailyPage() {
                               day={day}
                               closed={state === 'changed' ? closing?.data : undefined}
                             />
+                            {onOpenDay ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => onOpenDay(day.key)}
+                              >
+                                {t('money.day.open')}
+                              </button>
+                            ) : null}
                           </td>
                         </tr>
                       ) : null}
