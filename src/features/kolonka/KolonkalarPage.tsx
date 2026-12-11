@@ -40,7 +40,7 @@ import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
-import { Money } from '@/features/panels/components/shared'
+import { Money, ReasonModal } from '@/features/panels/components/shared'
 import './kolonka.css'
 import {
   useAddPumpEditor,
@@ -360,10 +360,10 @@ function DataTab({ pump, fuel }: { pump: PumpOverview; fuel: FuelCategory | unde
         ? formatQuantity(value, fuel.unit, language)
         : formatNumber(value, 3)
 
-  async function confirmDelete() {
+  async function confirmDelete(reason: string) {
     if (!deleting) return
     try {
-      await remove.mutateAsync(deleting.id)
+      await remove.mutateAsync({ id: deleting.id, reason })
       toast(t('kolonka.reading.deleted'))
       setDeleting(null)
     } catch (error) {
@@ -527,18 +527,18 @@ function DataTab({ pump, fuel }: { pump: PumpOverview; fuel: FuelCategory | unde
           setEditing(null)
         }}
       />
-      <ConfirmModal
+      <ReasonModal
         open={deleting !== null}
         title={t('kolonka.reading.deleteTitle')}
-        body={t(
+        sub={t(
           deleting?.source === 'device'
             ? 'kolonka.reading.deleteDeviceBody'
             : 'kolonka.reading.deleteBody',
         )}
-        confirmLabel={t('common.delete')}
+        confirmLabel={t('void.confirm')}
         danger
         pending={remove.isPending}
-        onConfirm={() => void confirmDelete()}
+        onConfirm={(reason) => void confirmDelete(reason)}
         onClose={() => setDeleting(null)}
       />
     </>

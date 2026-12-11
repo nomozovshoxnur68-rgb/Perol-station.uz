@@ -157,13 +157,15 @@ describe('hisobot (report_summary)', () => {
     expect(data.expense_categories[0]?.amount).toBe(70000)
   })
 
-  it('raqamlar foydalanuvchi ruxsati doirasida: operator xarajatni koʻrmaydi', async () => {
+  it('raqamlar foydalanuvchi ruxsati doirasida: operator xarajatni va boshqalarning savdosini koʻrmaydi', async () => {
+    // Operator faqat o'zi kiritgan sotuvni ko'radi (M bosqich) — bu sotuvlarni boshqa odam kiritgan
     const operator = await report(users.operator, '2026-12-02', '2026-12-02')
-    expect(operator.days[0]).toMatchObject({ vehicles: 2, fuel_revenue: 265000, expenses: 0 })
+    expect(operator.days[0]).toMatchObject({ vehicles: 0, fuel_revenue: 0, expenses: 0 })
     expect(operator.expense_categories).toEqual([])
 
+    // Buxgalter hammasini ko'radi
     const accountant = await report(users.accountant, '2026-12-02', '2026-12-02')
-    expect(accountant.days[0]?.expenses).toBe(70000)
+    expect(accountant.days[0]).toMatchObject({ vehicles: 2, fuel_revenue: 265000, expenses: 70000 })
   })
 
   it('tizimga kirmagan foydalanuvchi chaqira olmaydi', async () => {

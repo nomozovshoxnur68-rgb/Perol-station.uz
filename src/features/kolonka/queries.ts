@@ -106,7 +106,8 @@ export const useSaveReading = () =>
   useKolonkaMutation<{ id: string | null; input: PumpReadingInput }>(({ id, input }) =>
     saveReading(id, input),
   )
-export const useDeleteReading = () => useKolonkaMutation<string>(deleteReading)
+export const useDeleteReading = () =>
+  useKolonkaMutation<{ id: string; reason: string }>(({ id, reason }) => deleteReading(id, reason))
 export const useAddPumpEditor = () =>
   useKolonkaMutation<{ pumpId: string; userId: string }>(({ pumpId, userId }) =>
     addPumpEditor(pumpId, userId),

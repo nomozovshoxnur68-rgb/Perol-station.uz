@@ -42,8 +42,10 @@ export type PermModule = (typeof PERMISSION_MODULES)[number]
 /**
  * 5-amal "admin" — bo'lim admin panelda ko'rinadimi (admin uni boshqa xodimga beradi).
  * Faqat ADMIN_MODULES dagi bo'limlarda bo'ladi.
+ * 6-amal "all" — hammasini ko'radi: boshqa xodimlar kiritgan yozuvlar va jami summalar.
+ * Yo'q bo'lsa — faqat o'zi kiritganini ko'radi. Faqat RECORD_MODULES da bo'ladi.
  */
-export const PERMISSION_ACTIONS = ['view', 'create', 'edit', 'delete', 'admin'] as const
+export const PERMISSION_ACTIONS = ['view', 'create', 'edit', 'delete', 'admin', 'all'] as const
 export type PermAction = (typeof PERMISSION_ACTIONS)[number]
 
 export type PermFlags = Record<PermAction, boolean>
@@ -90,10 +92,34 @@ export function isAdminModule(module: PermModule): boolean {
   return (ADMIN_MODULES as readonly string[]).includes(module)
 }
 
-/** Jadvaldagi katakni belgilash mumkinmi: panel cheklovi va "Admin panelda" faqat ADMIN_MODULES uchun */
+/**
+ * Yozuvni kim kiritgani saqlanadigan bo'limlar (bazadagi private.record_modules() bilan bir xil):
+ * faqat shularda "Hammasini ko'radi" belgisi bor.
+ */
+export const RECORD_MODULES = [
+  'vehicles',
+  'fuel',
+  'finance',
+  'cash',
+  'kassa',
+  'terminal',
+  'credit',
+  'shifts',
+] as const satisfies readonly PermModule[]
+
+export function isRecordModule(module: PermModule): boolean {
+  return (RECORD_MODULES as readonly string[]).includes(module)
+}
+
+/**
+ * Jadvaldagi katakni belgilash mumkinmi: panel cheklovi, "Admin panelda" faqat ADMIN_MODULES
+ * uchun, "Hammasini ko'radi" faqat RECORD_MODULES uchun
+ */
 export function cellAllowed(role: AppRole, module: PermModule, action: PermAction): boolean {
   if (!roleMayHave(role, module)) return false
-  return action !== 'admin' || isAdminModule(module)
+  if (action === 'admin') return isAdminModule(module)
+  if (action === 'all') return isRecordModule(module)
+  return true
 }
 
 export function isPanelModule(module: PermModule): module is PanelModule {
@@ -106,7 +132,7 @@ export function roleMayHave(role: AppRole, module: PermModule): boolean {
   return PANEL_ROLES[module].includes(role)
 }
 
-/** "VCEDA" → { view, create, edit, delete, admin } */
+/** "VCEDAH" → { view, create, edit, delete, admin, all } (H — hammasini ko'radi) */
 function flags(code: string): PermFlags {
   return {
     view: code.includes('V'),
@@ -114,6 +140,7 @@ function flags(code: string): PermFlags {
     edit: code.includes('E'),
     delete: code.includes('D'),
     admin: code.includes('A'),
+    all: code.includes('H'),
   }
 }
 
@@ -125,50 +152,47 @@ function set(codes: Partial<Record<PermModule, string>>): PermissionSet {
 
 /**
  * supabase/migrations/20261210130000_permissions.sql, 20261212120000_kassa_terminal.sql,
- * 20261215120000_ai_nazorat.sql, 20261218120000_rezervuar.sql, 20261219120000_jamoa_moliya.sql va
- * 20261220120000_ish_tartibi.sql dagi
- * boshlang'ich qiymatlar bilan bir xil
+ * 20261215120000_ai_nazorat.sql, 20261218120000_rezervuar.sql, 20261219120000_jamoa_moliya.sql,
+ * 20261220120000_ish_tartibi.sql va 20261221120000_nazorat.sql dagi boshlang'ich qiymatlar bilan
+ * bir xil. Har rol faqat o'z ishiga kerakli bo'limlarni ko'radi; H belgisi yo'q bo'lsa —
+ * faqat o'zi kiritgan yozuvlarni.
  */
 export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
   owner: set({
     dashboard: 'V',
-    vehicles: 'VCED',
-    fuel: 'VCED',
-    finance: 'VCED',
-    cash: 'VCED',
+    vehicles: 'VCEDH',
+    fuel: 'VCEDH',
+    finance: 'VCEDH',
+    cash: 'VCEDH',
     employees: 'VCED',
-    shifts: 'VCED',
+    shifts: 'VCEDH',
     reports: 'VCED',
     excel: 'VCED',
     cameras: 'VCED',
     audit: 'V',
-    kassa: 'VCED',
-    terminal: 'VCED',
+    kassa: 'VCEDH',
+    terminal: 'VCEDH',
     rahbar: 'V',
     customers: 'V',
     kolonka: 'VCED',
     ai: 'VE',
     payroll: 'VCED',
     tasks: 'VCED',
-    credit: 'VCED',
+    credit: 'VCEDH',
     faults: 'VCED',
   }),
+  // Ish jarayoni: smena, xodim, yoqilg'i, kamera, nosozlik, vazifa — pul bo'limlarisiz
   manager: set({
     dashboard: 'V',
-    vehicles: 'VCED',
-    fuel: 'VCED',
-    finance: 'VCED',
-    cash: 'VCED',
+    fuel: 'VCEDH',
     employees: 'VCE',
-    shifts: 'VCE',
-    reports: 'VC',
-    excel: 'VC',
+    shifts: 'VCEH',
     cameras: 'VCE',
-    payroll: 'VCE',
     tasks: 'VCED',
-    credit: 'VCED',
     faults: 'VCED',
   }),
+  // Kassa, sotuv, terminal, nasiya, kassadan xarajat, yoqilg'i qabuli, kassani sanash —
+  // faqat o'zi kiritgani
   cashier: set({
     dashboard: 'V',
     vehicles: 'VC',
@@ -178,12 +202,12 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     kassa: 'VC',
     terminal: 'VC',
     kolonka: 'V',
-    employees: 'V',
     shifts: 'V',
     tasks: 'V',
     credit: 'VC',
     faults: 'VC',
   }),
+  // Kolonka, rezervuar, yoqilg'i qabuli, kamera, nosozlik
   operator: set({
     dashboard: 'V',
     vehicles: 'VC',
@@ -194,25 +218,25 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     tasks: 'V',
     faults: 'VCE',
   }),
+  // Pul bo'limlarida hammasini ko'radi va tekshiradi
   accountant: set({
     dashboard: 'V',
-    vehicles: 'V',
-    fuel: 'V',
-    finance: 'VCE',
-    cash: 'VCE',
+    vehicles: 'VH',
+    fuel: 'VH',
+    finance: 'VCEH',
+    cash: 'VCEH',
     employees: 'V',
-    shifts: 'V',
+    shifts: 'VH',
     reports: 'VC',
     excel: 'VC',
-    terminal: 'V',
+    terminal: 'VEH',
     payroll: 'VCE',
     tasks: 'V',
-    credit: 'VCE',
-    faults: 'V',
+    credit: 'VCEH',
   }),
 }
 
-const ALL = set(Object.fromEntries(PERMISSION_MODULES.map((module) => [module, 'VCED'])))
+const ALL = set(Object.fromEntries(PERMISSION_MODULES.map((module) => [module, 'VCEDH'])))
 
 /** Rolning boshlang'ich ruxsatlari (admin — hammasi) */
 export function defaultPermissions(role: AppRole): PermissionSet {
@@ -255,7 +279,7 @@ export function can(subject: PermissionSubject, module: PermModule, action: Perm
 }
 
 /** Menyu bo'limi → ruxsat bo'limi (sozlamalar — hamma uchun: o'z profili; avtomatika — rahbarlar) */
-const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto'>, PermModule> = {
+const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto' | 'nazorat'>, PermModule> = {
   dashboard: 'dashboard',
   cash: 'cash',
   employees: 'employees',
@@ -283,11 +307,21 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto'>, PermModule> = {
 /** Avtomatika sahifasi: ega va admin o'zgartiradi, boshqaruvchi ko'radi (bazadagi work_modes_panel) */
 const AUTOMATION_ROLES: readonly AppRole[] = ['admin', 'owner', 'manager']
 
+/** Butun shoxobcha hisobini ko'rsatadigan bo'limlar: "Hammasini ko'radi" ham kerak */
+const NAV_NEEDS_ALL: readonly NavKey[] = ['kunlik']
+
 /** Bo'limni ochish mumkinmi (menyu va sahifalar uchun) */
 export function canAccess(subject: PermissionSubject, module: NavKey): boolean {
   if (module === 'settings') return true
   if (module === 'avto') return AUTOMATION_ROLES.includes(permissionsOf(subject).role)
-  return can(subject, NAV_MODULE[module], 'view')
+  if (module === 'nazorat') return can(subject, 'audit', 'view')
+  if (!can(subject, NAV_MODULE[module], 'view')) return false
+  return !NAV_NEEDS_ALL.includes(module) || can(subject, NAV_MODULE[module], 'all')
+}
+
+/** Boshqalar kiritgan yozuvlar va jami summalarni ko'radimi */
+export function canSeeAll(subject: PermissionSubject, module: PermModule): boolean {
+  return can(subject, module, 'all')
 }
 
 /** Foydalanuvchilar, rollar va ruxsatlarni boshqarish — faqat admin (super admin) */

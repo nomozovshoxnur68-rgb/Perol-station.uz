@@ -2,7 +2,18 @@ import type { FuelKind, LocalizedText } from '@/features/dashboard/types'
 import type { FuelUnit } from '@/lib/format'
 
 /** Terminal turlari: karta terminallari va QR to'lovlar (bazadagi check bilan bir xil) */
-export const TERMINAL_KINDS = ['uzcard', 'humo', 'click', 'payme', 'other'] as const
+/** Karta va QR turlari (bazadagi private.terminal_kinds() bilan bir xil) */
+export const TERMINAL_KINDS = [
+  'uzcard',
+  'humo',
+  'visa',
+  'mastercard',
+  'unionpay',
+  'click',
+  'payme',
+  'uzum',
+  'other',
+] as const
 export type TerminalKind = (typeof TERMINAL_KINDS)[number]
 
 export function isTerminalKind(value: unknown): value is TerminalKind {
@@ -76,8 +87,12 @@ export interface KassaDay {
   salesTotal: number
   /** Terminal: tushgan − qaytarilgan */
   terminalNet: number
-  /** Kassada bo'lishi kerak bo'lgan naqd = sotuv − terminal */
-  cashExpected: number
+  /**
+   * Kassada bo'lishi kerak bo'lgan naqd = sotuv − terminal.
+   * null — ko'r sanoq: kassir kutilgan summani ko'rmaydi, faqat o'zi sanaganini yozadi
+   * (faqat "hammasini ko'radi"ganlar — ega, buxgalter — ko'radi)
+   */
+  cashExpected: number | null
   /** Mashina bo'yicha kiritilgan sotuvlar (eski usul) */
   otherSales: { cash: number; card: number; transfer: number }
   fuels: KassaFuel[]
@@ -119,6 +134,8 @@ export interface TerminalPayment {
   note: string | null
   editReason: string | null
   createdByName: string | null
+  /** Qaysi bank terminali orqali (null — tanlanmagan) */
+  bankId: string | null
 }
 
 export interface PaymentInput {
@@ -129,6 +146,8 @@ export interface PaymentInput {
   note: string | null
   /** Faqat ega/admin uchun (kassirda server baribir "hozir" qo'yadi) */
   paidAt: string | null
+  /** Qaysi bank terminali (undefined — o'zgartirilmaydi, null — tanlanmagan) */
+  bankId?: string | null
 }
 
 /** terminal_days(): kun va turi bo'yicha */
@@ -165,6 +184,8 @@ export interface BankArrivalInput {
   arrivedOn: string
   amount: number
   note: string | null
+  /** Qaysi bank terminali (undefined — o'zgartirilmaydi, null — tanlanmagan) */
+  bankId?: string | null
 }
 
 export interface ZReportInput {
@@ -172,6 +193,8 @@ export interface ZReportInput {
   kind: TerminalKind
   zTotal: number
   zCount: number | null
+  /** Qaysi bank terminali (undefined — o'zgartirilmaydi, null — tanlanmagan) */
+  bankId?: string | null
 }
 
 /** Yoqilg'i partiyasi (FIFO) */

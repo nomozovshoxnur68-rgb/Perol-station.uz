@@ -55,7 +55,8 @@ const client = async (name: string) =>
     (item) => item.name === name,
   ) as Client
 const day = async () =>
-  (await one<{ days: Json[] }>(users.owner, 'select public.daily_finance($1, $1) as v', [today])).days
+  (await one<{ days: Json[] }>(users.owner, 'select public.daily_finance($1, $1) as v', [today]))
+    .days
 
 beforeAll(async () => {
   db = await createTestDatabase()
@@ -197,9 +198,12 @@ describe('nasiya', () => {
     await expect(
       rows(users.cashier, 'select public.credit_sell($1, 50000)', [added.id]),
     ).rejects.toThrow('CREDIT_LIMIT')
-    await rows(users.manager, 'update public.credit_clients set credit_limit = 500000 where id = $1', [
-      added.id,
-    ])
+    // Nasiya — pul bo'limi: limitni ega qo'yadi (menejerda endi yo'q, M bosqich)
+    await rows(
+      users.owner,
+      'update public.credit_clients set credit_limit = 500000 where id = $1',
+      [added.id],
+    )
     await rows(users.cashier, 'update public.credit_clients set credit_limit = 9000000')
     expect((await client('Ali Valiyev')).credit_limit).toBe(500000)
   })
@@ -215,7 +219,7 @@ describe('nasiya', () => {
     await expect(
       rows(users.cashier, 'select public.credit_sell($1, 200000, p_force => true)', [id]),
     ).rejects.toThrow('CREDIT_LIMIT')
-    await rows(users.manager, 'select public.credit_sell($1, 200000, p_force => true)', [id])
+    await rows(users.owner, 'select public.credit_sell($1, 200000, p_force => true)', [id])
     await rows(users.cashier, 'select public.credit_pay($1, 100000)', [id])
     expect((await client('Ali Valiyev')).balance).toBe(500000)
     // Operatorga nasiya umuman ko'rinmaydi
@@ -249,14 +253,22 @@ describe('nasiya', () => {
       credit_cash: 100_000,
     })
     const kassa = await one<Json>(users.cashier, 'select public.kassa_day() as v')
-    expect(kassa).toMatchObject({ cash_expected: 1_400_000, credit: { given: 600_000 } })
+    // Ko'r sanoq: kassir kutilgan naqdni ko'rmaydi, ega ko'radi (M bosqich)
+    expect(kassa).toMatchObject({ cash_expected: null, credit: { given: 600_000 } })
+    const ownerKassa = await one<Json>(users.owner, 'select public.kassa_day() as v')
+    expect(ownerKassa).toMatchObject({ cash_expected: 1_400_000, credit: { given: 600_000 } })
     const report = await one<{ cash: Json }>(users.owner, 'select public.day_report() as v')
     expect(report.cash).toMatchObject({ flow: 1_500_000, expected: 1_600_000 })
 
     // Terminal orqali qaytarilsa: terminalga yoziladi, lekin bugungi savdo naqdi kamaymaydi
     await rows(users.cashier, `select public.credit_pay($1, 50000, 'terminal', 'humo')`, [id])
     const [after] = await day()
-    expect(after).toMatchObject({ fuel_cash: 1_400_000, fuel_card: 0, credit_card: 50_000, terminal_in: 50_000 })
+    expect(after).toMatchObject({
+      fuel_cash: 1_400_000,
+      fuel_card: 0,
+      credit_card: 50_000,
+      terminal_in: 50_000,
+    })
     const summary = await one<{ cash: Json }>(users.owner, 'select public.dashboard_summary() as v')
     expect(summary.cash).toMatchObject({ cash: 1_500_000, card: 50_000 })
   })
@@ -321,9 +333,11 @@ describe('nosozliklar', () => {
     await expect(
       rows(users.operator, `update public.faults set status = 'done' where id = $1`, [fault]),
     ).rejects.toThrow(/permission denied/)
-    await rows(users.operator, `update public.faults set note = 'Yangi shlang kerak' where id = $1`, [
-      fault,
-    ])
+    await rows(
+      users.operator,
+      `update public.faults set note = 'Yangi shlang kerak' where id = $1`,
+      [fault],
+    )
   })
 
   it('tuzatilganda xarajat bir marta "Taʼmirlash"ga yoziladi', async () => {
@@ -331,15 +345,23 @@ describe('nosozliklar', () => {
       rows(users.cashier, `select public.fault_move($1, 'done')`, [fault]),
     ).rejects.toThrow('FORBIDDEN')
     await rows(users.manager, `select public.fault_move($1, 'work')`, [fault])
-    await rows(users.manager, `select public.fault_move($1, 'done', 'Almashtirildi', 350000)`, [fault])
-    await rows(users.manager, `select public.fault_move($1, 'done', 'Almashtirildi', 350000)`, [fault])
+    await rows(users.manager, `select public.fault_move($1, 'done', 'Almashtirildi', 350000)`, [
+      fault,
+    ])
+    await rows(users.manager, `select public.fault_move($1, 'done', 'Almashtirildi', 350000)`, [
+      fault,
+    ])
     const expenses = await rows(
       users.owner,
       `select e.amount::int as amount, c.code from public.expenses e join public.finance_categories c on c.id = e.category_id`,
     )
     expect(expenses).toEqual([{ amount: 350000, code: 'maintenance' }])
     const panel = await one<{ faults: Json[] }>(users.manager, 'select public.faults_panel() as v')
-    expect(panel.faults[0]).toMatchObject({ status: 'done', result: 'Almashtirildi', in_expenses: true })
+    expect(panel.faults[0]).toMatchObject({
+      status: 'done',
+      result: 'Almashtirildi',
+      in_expenses: true,
+    })
     const live = await one<{ pumps: Json[] }>(users.operator, 'select public.station_live() as v')
     expect(live.pumps[0]).toMatchObject({ state: 'manual' })
   })
@@ -432,7 +454,9 @@ describe('avtomatik va qo‘lda rejimlar', () => {
     await setMode(users.owner, 'day_close', 'manual')
     expect(await raw('select private.close_day_all($1::date - 1) as v', [today])).toBe(0)
     await setMode(users.owner, 'refills', 'auto')
-    expect(await raw('select auto_delivery as v from public.fuel_tanks where id = $1', [tank])).toBe(true)
+    expect(
+      await raw('select auto_delivery as v from public.fuel_tanks where id = $1', [tank]),
+    ).toBe(true)
     const panel = await one<{ can_edit: boolean; areas: Record<string, Json>; devices: Json }>(
       users.manager,
       'select public.work_modes_panel() as v',
@@ -452,12 +476,16 @@ describe('boshqa zapravka', () => {
     await rows(users.admin, 'select public.select_branch($1)', [branch])
     const panel = await one<{ clients: Json[] }>(users.admin, 'select public.credit_panel() as v')
     expect(panel.clients).toEqual([])
-    expect((await one<{ faults: Json[] }>(users.admin, 'select public.faults_panel() as v')).faults).toEqual([])
-    expect((await one<{ tasks: Json[] }>(users.admin, 'select public.tasks_panel() as v')).tasks).toEqual([])
+    expect(
+      (await one<{ faults: Json[] }>(users.admin, 'select public.faults_panel() as v')).faults,
+    ).toEqual([])
+    expect(
+      (await one<{ tasks: Json[] }>(users.admin, 'select public.tasks_panel() as v')).tasks,
+    ).toEqual([])
     expect((await work(users.admin)).modes.pump_sales).toBe('manual')
     const foreign = await raw<string>('select id as v from data.credit_clients limit 1')
-    await expect(rows(users.admin, 'select public.credit_sell($1, 1000)', [foreign])).rejects.toThrow(
-      'NOT_FOUND',
-    )
+    await expect(
+      rows(users.admin, 'select public.credit_sell($1, 1000)', [foreign]),
+    ).rejects.toThrow('NOT_FOUND')
   })
 })

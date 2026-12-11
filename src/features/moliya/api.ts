@@ -5,6 +5,7 @@ import { mapShift } from '@/features/jamoa/api'
 import { runAiTask, type AiTaskResult } from '@/lib/ai-task'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
+import { voidRecord } from '@/lib/void'
 import type { FuelUnit } from '@/lib/format'
 import type { FinanceDayJson } from '@/types/database'
 import {
@@ -116,7 +117,9 @@ async function removeRow(table: string, id: string): Promise<void> {
   ensureAffected(data)
 }
 
-export const deleteMoney = (kind: MoneyKind, id: string) => removeRow(TABLE[kind].table, id)
+/** Kirim/chiqim o'chirilmaydi — sabab bilan bekor qilinadi (izi qoladi) */
+export const deleteMoney = (kind: MoneyKind, id: string, reason: string) =>
+  voidRecord(TABLE[kind].table, id, reason)
 
 /** Claude chek rasmidan summani, sanani va toifani o'qiydi (rasm saqlanmaydi) */
 export async function readReceipt(kind: MoneyKind, image: string): Promise<AiTaskResult<Receipt>> {
@@ -365,4 +368,4 @@ export async function addCash(input: CashInput): Promise<void> {
   })
   if (error) throw toAppError(error)
 }
-export const deleteCash = (id: string) => removeRow('cash_records', id)
+export const deleteCash = (id: string, reason: string) => voidRecord('cash_records', id, reason)

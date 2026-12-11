@@ -109,7 +109,8 @@ describe('panellarga kirish', () => {
 
   it('kassir: Kassa va Terminalda kiritadi, lekin oʻzgartira olmaydi; Rahbar yopiq', async () => {
     const cashier = await perms(users.cashier)
-    const no = { edit: false, delete: false, admin: false }
+    // all: false — faqat o'zi kiritganini ko'radi (M bosqich)
+    const no = { edit: false, delete: false, admin: false, all: false }
     expect(cashier.kassa).toEqual({ view: true, create: true, ...no })
     expect(cashier.terminal).toEqual({ view: true, create: true, ...no })
     expect(cashier.rahbar).toEqual({ view: false, create: false, ...no })
@@ -117,7 +118,7 @@ describe('panellarga kirish', () => {
 
   it('ega: hammasini koʻradi va tuzatadi; admin (2FA bilan) — hammasi', async () => {
     const owner = await perms(users.owner)
-    const all = { view: true, create: true, edit: true, delete: true, admin: false }
+    const all = { view: true, create: true, edit: true, delete: true, admin: false, all: true }
     expect(owner.kassa).toEqual(all)
     expect(owner.terminal).toEqual(all)
     expect(owner.rahbar?.view).toBe(true)
@@ -316,7 +317,7 @@ describe('kunlik sotuv: miqdor bilan', () => {
     expect(row.rows[0]).toEqual({ day, hm: '23:59', amount: '115000.00' })
   })
 
-  it('ega sabab bilan oʻchiradi: oʻchirilgan yozuv sababi bilan jurnalda', async () => {
+  it('ega sabab bilan bekor qiladi: yozuv sababi bilan joyida qoladi, hisobga kirmaydi', async () => {
     const id = await recordSale(users.cashier, { quantity: 3 })
     await expect(
       queryAs(db, users.owner, "select public.delete_daily_sale($1, '')", [id]),
@@ -326,12 +327,11 @@ describe('kunlik sotuv: miqdor bilan', () => {
     ])
     const left = await db.query('select id from public.fuel_transactions where id = $1', [id])
     expect(left.rows).toHaveLength(0)
-    const audit = await db.query<{ reason: string }>(
-      `select old_data ->> 'edit_reason' as reason from public.audit_logs
-       where table_name = 'fuel_transactions' and record_id = $1 and action = 'delete'`,
+    const kept = await db.query<{ reason: string }>(
+      'select void_reason as reason from data.fuel_transactions where id = $1 and voided_at is not null',
       [id],
     )
-    expect(audit.rows).toEqual([{ reason: 'Ikki marta kiritilgan' }])
+    expect(kept.rows).toEqual([{ reason: 'Ikki marta kiritilgan' }])
   })
 
   it('mashina boʻyicha sotuvda "mixed" turini ishlatib boʻlmaydi', async () => {
@@ -449,9 +449,14 @@ describe('terminal', () => {
       [paymentId],
     )
     expect(updated.rows).toHaveLength(0)
-    await expect(
-      queryAs(db, users.cashier, 'delete from public.terminal_payments where id = $1', [paymentId]),
-    ).rejects.toThrow(/permission denied/)
+    // O'chirish huquqi yo'q — so'rov hech narsaga tegmaydi
+    const removed = await queryAs(
+      db,
+      users.cashier,
+      'delete from public.terminal_payments where id = $1 returning id',
+      [paymentId],
+    )
+    expect(removed.rows).toHaveLength(0)
     await expect(
       queryAs(db, users.cashier, "select public.delete_terminal_payment($1, 'xato')", [paymentId]),
     ).rejects.toThrow(/FORBIDDEN/)
@@ -488,21 +493,20 @@ describe('terminal', () => {
     )
   })
 
-  it('ega oʻchiradi — faqat funksiya orqali, sabab bilan', async () => {
+  it('ega bekor qiladi — faqat sabab bilan, yozuv joyida qoladi', async () => {
     const id = await one<string>(
       users.cashier,
       "insert into public.terminal_payments (kind, amount) values ('payme', 5000) returning id as v",
     )
     await expect(
       queryAs(db, users.owner, 'delete from public.terminal_payments where id = $1', [id]),
-    ).rejects.toThrow(/permission denied/)
+    ).rejects.toThrow(/VOID_REASON_REQUIRED/)
     await queryAs(db, users.owner, "select public.delete_terminal_payment($1, 'Test toʻlov')", [id])
-    const audit = await db.query<{ reason: string }>(
-      `select old_data ->> 'edit_reason' as reason from public.audit_logs
-       where table_name = 'terminal_payments' and record_id = $1 and action = 'delete'`,
+    const kept = await db.query<{ reason: string }>(
+      'select void_reason as reason from data.terminal_payments where id = $1 and voided_at is not null',
       [id],
     )
-    expect(audit.rows).toEqual([{ reason: 'Test toʻlov' }])
+    expect(kept.rows).toEqual([{ reason: 'Test toʻlov' }])
   })
 
   it('menejer va operator terminal toʻlovlarini koʻrmaydi; buxgalter koʻradi; hech biri kirita olmaydi', async () => {
@@ -603,7 +607,13 @@ describe('kun hisobi: naqd va terminal ulushi', () => {
     expect(data.sales_total).toBe(1_693_250)
     // Terminal: 300 000 + 100 000 + 50 000 − 20 000 = 430 000
     expect(data.terminal_net).toBe(430_000)
-    expect(data.cash_expected).toBe(1_263_250)
+    // Ko'r sanoq: kassir kutilgan naqdni ko'rmaydi, ega ko'radi (M bosqich)
+    expect(data.cash_expected).toBeNull()
+    const owner = await one<{ cash_expected: number }>(
+      users.owner,
+      'select public.kassa_day() as v',
+    )
+    expect(owner.cash_expected).toBe(1_263_250)
     expect(data.fuels.find((fuel) => fuel.id === propaneId)).toMatchObject({
       quantity: 260.5,
       amount: 1_693_250,

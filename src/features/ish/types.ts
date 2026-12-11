@@ -242,8 +242,9 @@ export interface CreditClient {
 }
 export interface CreditPanel {
   today: string
-  givenToday: number
-  backToday: number
+  /** Bugungi jami — faqat "hammasini ko'radi"ganlarga, boshqalarga null */
+  givenToday: number | null
+  backToday: number | null
   clients: CreditClient[]
   fuels: LiveFuel[]
 }
@@ -284,7 +285,17 @@ export interface CreditSaleInput {
   note: string | null
   force: boolean
 }
-export const TERMINAL_KINDS = ['uzcard', 'humo', 'click', 'payme', 'other'] as const
+export const TERMINAL_KINDS = [
+  'uzcard',
+  'humo',
+  'visa',
+  'mastercard',
+  'unionpay',
+  'click',
+  'payme',
+  'uzum',
+  'other',
+] as const
 export interface CreditPayInput {
   clientId: string
   amount: number

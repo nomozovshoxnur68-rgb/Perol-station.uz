@@ -6,6 +6,7 @@ import { useToast } from '@/features/admin/toast'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { Field } from '@/features/panels/components/Field'
+import { ReasonModal } from '@/features/panels/components/shared'
 import { useLanguage } from '@/i18n/useLanguage'
 import { dateFromKey, formatDateTime, monthStartKey, toDateKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
@@ -497,21 +498,24 @@ export function PaySheet({ row, month }: { row: PayRow; month: string }) {
       : []),
   ]
 
+  const done = (message: string) => ({
+    onSuccess: () => {
+      setDeleting(null)
+      toast(message)
+    },
+    onError: (err: Error) => toast(t(`errors.${toAppError(err).code}`), true),
+  })
+
   function remove() {
-    if (!deleting) return
-    const action =
-      deleting.kind === 'item'
-        ? removeItem
-        : deleting.kind === 'payment'
-          ? removePayment
-          : removeRate
-    action.mutate(deleting.id, {
-      onSuccess: () => {
-        setDeleting(null)
-        toast(t('admin.crud.deleted'))
-      },
-      onError: (err) => toast(t(`errors.${toAppError(err).code}`), true),
-    })
+    if (!deleting || deleting.kind === 'payment') return
+    const action = deleting.kind === 'item' ? removeItem : removeRate
+    action.mutate(deleting.id, done(t('admin.crud.deleted')))
+  }
+
+  // To'lov pul yozuvi — o'chirilmaydi, sabab bilan bekor qilinadi
+  function voidPayment(reason: string) {
+    if (deleting?.kind !== 'payment') return
+    removePayment.mutate({ id: deleting.id, reason }, done(t('void.done')))
   }
   const trash = (kind: 'item' | 'payment' | 'rate', id: string, text: string) => (
     <button
@@ -648,17 +652,24 @@ export function PaySheet({ row, month }: { row: PayRow; month: string }) {
         <RateModal employeeId={row.employeeId} onClose={() => setRateOpen(false)} />
       ) : null}
       <ConfirmModal
-        open={deleting !== null}
+        open={deleting !== null && deleting.kind !== 'payment'}
         title={t('team.pay.deleteTitle')}
-        body={t(
-          deleting?.kind === 'payment' ? 'team.pay.deletePaymentBody' : 'team.pay.deleteBody',
-          { text: deleting?.text ?? '' },
-        )}
+        body={t('team.pay.deleteBody', { text: deleting?.text ?? '' })}
         confirmLabel={t('common.delete')}
         danger
-        pending={removeItem.isPending || removePayment.isPending || removeRate.isPending}
+        pending={removeItem.isPending || removeRate.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={remove}
+      />
+      <ReasonModal
+        open={deleting?.kind === 'payment'}
+        title={t('void.title')}
+        sub={t('void.body', { name: deleting?.text ?? '' })}
+        confirmLabel={t('void.confirm')}
+        danger
+        pending={removePayment.isPending}
+        onClose={() => setDeleting(null)}
+        onConfirm={voidPayment}
       />
     </div>
   )

@@ -1,7 +1,8 @@
 import type { PaymentMethod } from '@/features/dashboard/types'
-import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
+import { requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import type { TimeRange } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
+import { voidRecord } from '@/lib/void'
 import type { VehicleSalesJson, VehicleTypeEnum } from '@/types/database'
 
 /**
@@ -135,9 +136,7 @@ export async function saveVehicleSale(input: VehicleSaleInput): Promise<string> 
   return data
 }
 
-/** Mashina yozuvini o'chiradi (unga bog'liq sotuvlar ham o'chadi) */
-export async function deleteVehicle(id: string): Promise<void> {
-  const { data, error } = await requireClient().from('vehicles').delete().eq('id', id).select('id')
-  if (error) throw toAppError(error)
-  ensureAffected(data)
+/** Mashina yozuvini sabab bilan bekor qiladi (unga bog'liq sotuvlar ham bekor bo'ladi) */
+export async function deleteVehicle(id: string, reason: string): Promise<void> {
+  await voidRecord('vehicles', id, reason)
 }

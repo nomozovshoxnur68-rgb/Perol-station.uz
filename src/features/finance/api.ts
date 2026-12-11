@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { ensureAffected, requireClient, toNumber } from '@/lib/api-client'
 import { dateFromKey, getTashkentDayRange } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
+import { type VoidTable, voidRecord } from '@/lib/void'
 import type { FinanceDayJson } from '@/types/database'
 import { mapFinanceDay, type FinanceDay, type Method } from './calc'
 
@@ -201,8 +202,7 @@ export async function saveRecord(id: string | null, input: RecordInput): Promise
   ensureAffected(data)
 }
 
-export async function deleteRecord(kind: RecordKind, id: string): Promise<void> {
-  const { data, error } = await untyped().from(TABLE[kind].table).delete().eq('id', id).select('id')
-  if (error) throw toAppError(error)
-  ensureAffected(data)
+/** Yozuv o'chirilmaydi — sabab bilan bekor qilinadi (izi qoladi) */
+export async function deleteRecord(kind: RecordKind, id: string, reason: string): Promise<void> {
+  await voidRecord(TABLE[kind].table as VoidTable, id, reason)
 }

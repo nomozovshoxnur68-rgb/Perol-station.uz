@@ -93,6 +93,7 @@ describe("admin bo'limlarini boshqa xodimga berish", () => {
       edit: false,
       delete: false,
       admin: false,
+      all: false,
     })
     expect(mine.kolonka?.view).toBe(true)
     expect(mine.kolonka?.create).toBe(false)
@@ -437,7 +438,7 @@ describe('Kolonkalar', () => {
     expect(count.rows[0]?.n).toBe(4)
   })
 
-  it("qurilma yozuvini hech kim o'zgartirmaydi; o'chirish — faqat admin", async () => {
+  it("qurilma yozuvini hech kim o'zgartirmaydi; bekor qilish — faqat admin, sabab bilan", async () => {
     const changed = await rows(
       users.cashier,
       `update public.pump_readings set volume = 1 where source = 'device' returning id`,
@@ -448,11 +449,17 @@ describe('Kolonkalar', () => {
       `delete from public.pump_readings where device_ref = 'evt-2' returning id`,
     )
     expect(removedByCashier).toHaveLength(0)
-    const removed = await rows(
+    // Yozuv o'chirilmaydi (M bosqich): admin sabab bilan bekor qiladi
+    const [target] = await rows<{ id: string }>(
       users.admin,
-      `delete from public.pump_readings where device_ref = 'evt-2' returning id`,
+      `select id from public.pump_readings where device_ref = 'evt-2'`,
     )
-    expect(removed).toHaveLength(1)
+    await rows(users.admin, "select public.void_record('pump_readings', $1, 'Sinov yozuvi')", [
+      target?.id,
+    ])
+    expect(
+      await rows(users.admin, `select id from public.pump_readings where device_ref = 'evt-2'`),
+    ).toHaveLength(0)
     // Qo'lda kiritilganini biriktirilgan kassir tuzatadi
     const fixed = await rows(
       users.cashier,

@@ -334,7 +334,7 @@ describe('Terminal: avtomatik kirim-chiqim', () => {
     await expect(
       rows('anon', 'select public.terminal_ingest($1, $2::jsonb)', [
         terminalKey,
-        JSON.stringify([{ amount: 1000, kind: 'visa' }]),
+        JSON.stringify([{ amount: 1000, kind: 'bitcoin' }]),
       ]),
     ).rejects.toThrow(/TRANSACTION_INVALID 1/)
     await expect(
@@ -400,12 +400,13 @@ describe('Terminal: avtomatik kirim-chiqim', () => {
     expect(uzcard('manual_in')).toBe(100000)
     expect(uzcard('auto_in')).toBe(150000)
     expect(uzcard('auto_out')).toBe(20000)
-    expect(
-      await one<unknown[]>(
+    // Butun shoxobcha solishtiruvi — faqat "hammasini ko'radi"ganlarga (M bosqich)
+    await expect(
+      one<unknown[]>(
         users.cashier,
         `select public.terminal_reconcile(current_date, current_date) as v`,
       ),
-    ).toEqual(expect.any(Array))
+    ).rejects.toThrow(/FORBIDDEN/)
   })
 })
 

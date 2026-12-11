@@ -128,6 +128,9 @@ export const TerminalPage = lazy(() =>
   import('@/features/panels/TerminalPage').then((module) => ({ default: module.TerminalPage })),
 )
 
+export const NazoratPage = lazy(() =>
+  import('@/features/nazorat/NazoratPage').then((module) => ({ default: module.NazoratPage })),
+)
 export const RahbarPage = lazy(() =>
   import('@/features/panels/RahbarPage').then((module) => ({ default: module.RahbarPage })),
 )

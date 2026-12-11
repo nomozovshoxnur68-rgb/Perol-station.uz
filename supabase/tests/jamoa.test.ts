@@ -247,9 +247,13 @@ describe('Smenalar', () => {
       post: 'cashbox',
     })
     // Kassirda "smenalar" ruxsati bor — hammani ko'radi; ruxsati olib qo'yilgan operator — faqat o'zinikini
-    await db.query("update public.role_permissions set can_view = false where role = 'operator' and module = 'shifts'")
+    await db.query(
+      "update public.role_permissions set can_view = false where role = 'operator' and module = 'shifts'",
+    )
     expect((await board(users.operator)).shifts).toHaveLength(0)
-    await db.query("update public.role_permissions set can_view = true where role = 'operator' and module = 'shifts'")
+    await db.query(
+      "update public.role_permissions set can_view = true where role = 'operator' and module = 'shifts'",
+    )
     await expect(one(users.operator, 'select public.shift_finish($1) as v', [id])).rejects.toThrow(
       /FORBIDDEN/,
     )

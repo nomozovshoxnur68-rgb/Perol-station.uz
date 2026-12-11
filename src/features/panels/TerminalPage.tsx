@@ -14,7 +14,7 @@ import { Link } from 'react-router'
 import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
 import { Modal, Seg, Skel, Switch, Tabs } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
-import { can } from '@/features/auth/permissions'
+import { can, canSeeAll } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useLanguage } from '@/i18n/useLanguage'
 import {
@@ -33,6 +33,9 @@ import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { decimalToInput, emptyToNull, parseDecimal, validateDecimal } from '@/lib/validation'
 import { Diff, KindBadge, Money, ReasonModal } from './components/shared'
+import { KIND_COLOR } from './kindColors'
+import { BanksTab } from './terminal/BanksTab'
+import { useTerminalBanks } from './terminal/queries'
 import { AutoTab, CheckTab, TerminalHero } from './terminal/TerminalAuto'
 import './terminal/terminal.css'
 import {
@@ -50,13 +53,16 @@ import {
 } from './queries'
 import {
   TERMINAL_KINDS,
+  type BankArrival,
   type TerminalDayRow,
   type TerminalKind,
   type TerminalPayment,
   type ZReport,
 } from './types'
 
-type Tab = 'payments' | 'auto' | 'check' | 'zreport' | 'days'
+type Tab = 'banks' | 'payments' | 'auto' | 'check' | 'zreport' | 'days'
+
+const BANK_KEY = 'zapravka.terminal.bank'
 
 /** Yangi to'lov: turi, summasi, chek raqami; vaqtni server qo'yadi */
 function PaymentForm() {
@@ -65,7 +71,20 @@ function PaymentForm() {
   const add = useAddPayment()
   const amountId = useId()
   const receiptId = useId()
-  const [kind, setKind] = useState<TerminalKind>('uzcard')
+  const today = toDateKey(useNow())
+  const banksQuery = useTerminalBanks({ from: today, to: today })
+  const banks = (banksQuery.data?.banks ?? []).filter((bank) => bank.isActive)
+  const [pickedBank, setPickedBank] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(BANK_KEY)
+    } catch {
+      return null
+    }
+  })
+  const bank = banks.find((item) => item.id === pickedBank) ?? banks[0] ?? null
+  const kinds = bank ? TERMINAL_KINDS.filter((item) => bank.kinds.includes(item)) : TERMINAL_KINDS
+  const [pickedKind, setKind] = useState<TerminalKind>('uzcard')
+  const kind = kinds.includes(pickedKind) ? pickedKind : (kinds[0] ?? 'other')
   const [amount, setAmount] = useState('')
   const [receipt, setReceipt] = useState('')
   const [refund, setRefund] = useState(false)
@@ -84,6 +103,7 @@ function PaymentForm() {
         receiptNo: emptyToNull(receipt)?.slice(0, 40) ?? null,
         note: null,
         paidAt: null,
+        bankId: bank?.id ?? null,
       },
       {
         onSuccess: () => {
@@ -111,14 +131,42 @@ function PaymentForm() {
           <div className="muted sm">{t('panels.terminal.addSub')}</div>
         </div>
       </div>
+      {banks.length > 0 ? (
+        <div className="bank-tiles" role="radiogroup" aria-label={t('banks.pickBank')}>
+          {banks.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="radio"
+              aria-checked={bank?.id === item.id}
+              className={`bank-tile${bank?.id === item.id ? 'on' : ''}`}
+              style={{ '--bk': `var(--bk-${item.color})` } as CSSProperties}
+              onClick={() => {
+                setPickedBank(item.id)
+                try {
+                  localStorage.setItem(BANK_KEY, item.id)
+                } catch {
+                  // Saqlab bo'lmasa — keyingi safar birinchi bank tanlanadi
+                }
+              }}
+            >
+              <span className="bk-logo" aria-hidden="true">
+                {(item.shortName ?? item.name.slice(0, 2)).toUpperCase()}
+              </span>
+              {item.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="kind-tiles" role="radiogroup" aria-label={t('panels.terminal.kind')}>
-        {TERMINAL_KINDS.map((value) => (
+        {kinds.map((value) => (
           <button
             key={value}
             type="button"
             role="radio"
             aria-checked={kind === value}
-            className={`kind-tile k-${value}${kind === value ? 'on' : ''}`}
+            className={`kind-tile${kind === value ? 'on' : ''}`}
+            style={{ '--k': KIND_COLOR[value] } as CSSProperties}
             onClick={() => setKind(value)}
           >
             <CreditCard aria-hidden="true" />
@@ -776,6 +824,7 @@ function DaysTab({ manager }: { manager: boolean }) {
   const bank = useBankArrivals(span)
   const removeBank = useDeleteBankArrival()
   const [bankRow, setBankRow] = useState<TerminalDayRow | null>(null)
+  const [voidingBank, setVoidingBank] = useState<BankArrival | null>(null)
   const rows = days.data ?? []
   const total = (pick: (row: TerminalDayRow) => number | null) =>
     rows.reduce((sum, row) => sum + (pick(row) ?? 0), 0)
@@ -959,12 +1008,7 @@ function DaysTab({ manager }: { manager: boolean }) {
                           aria-label={t('common.delete')}
                           title={t('common.delete')}
                           disabled={removeBank.isPending}
-                          onClick={() =>
-                            removeBank.mutate(item.id, {
-                              onSuccess: () => toast(t('panels.deleted')),
-                              onError: (err) => toast(t(`errors.${toAppError(err).code}`), true),
-                            })
-                          }
+                          onClick={() => setVoidingBank(item)}
                         >
                           <Trash2 aria-hidden="true" />
                         </button>
@@ -978,6 +1022,34 @@ function DaysTab({ manager }: { manager: boolean }) {
         </div>
       ) : null}
       {manager ? <BankModal row={bankRow} onClose={() => setBankRow(null)} /> : null}
+      <ReasonModal
+        open={voidingBank !== null}
+        title={t('void.title')}
+        sub={
+          voidingBank
+            ? t('void.body', {
+                name: `${t(`panels.kinds.${voidingBank.kind}`)}, ${formatNumber(voidingBank.amount)}`,
+              })
+            : null
+        }
+        confirmLabel={t('void.confirm')}
+        danger
+        pending={removeBank.isPending}
+        onClose={() => setVoidingBank(null)}
+        onConfirm={(reason) =>
+          voidingBank &&
+          removeBank.mutate(
+            { id: voidingBank.id, reason },
+            {
+              onSuccess: () => {
+                setVoidingBank(null)
+                toast(t('void.done'))
+              },
+              onError: (err) => toast(t(`errors.${toAppError(err).code}`), true),
+            },
+          )
+        }
+      />
     </>
   )
 }
@@ -997,7 +1069,8 @@ export function TerminalPage() {
   const canCreate = can(profile, 'terminal', 'create')
   // Terminalni ulash (kalit, manbalar) — admin panelda (Qurilmalar)
   const canManage = adminItemsFor(profile).some((item) => item.key === 'devices')
-  const [tab, setTab] = useState<Tab>('payments')
+  const seesAll = canSeeAll(profile, 'terminal')
+  const [tab, setTab] = useState<Tab>(seesAll ? 'banks' : 'payments')
   const [day, setDay] = useState(todayKey)
   const isToday = day === todayKey
   const datedTab = tab === 'payments' || tab === 'auto' || tab === 'zreport'
@@ -1048,9 +1121,10 @@ export function TerminalPage() {
         value={tab}
         onChange={setTab}
         options={[
+          { value: 'banks', label: t('panels.terminal.tabs.banks') },
           { value: 'payments', label: t('panels.terminal.tabs.payments') },
           { value: 'auto', label: t('panels.terminal.tabs.auto') },
-          { value: 'check', label: t('panels.terminal.tabs.check') },
+          ...(seesAll ? [{ value: 'check' as const, label: t('panels.terminal.tabs.check') }] : []),
           { value: 'zreport', label: t('panels.terminal.tabs.zreport') },
           { value: 'days', label: t('panels.terminal.tabs.days') },
         ]}
@@ -1072,11 +1146,13 @@ export function TerminalPage() {
         </div>
       ) : null}
 
-      {tab === 'payments' ? (
+      {tab === 'banks' ? (
+        <BanksTab manager={manager} canCreate={canCreate} />
+      ) : tab === 'payments' ? (
         <PaymentsTab day={day} manager={manager} canCreate={canCreate && isToday} />
       ) : tab === 'auto' ? (
         <AutoTab day={day} canImport={canCreate} />
-      ) : tab === 'check' ? (
+      ) : tab === 'check' && seesAll ? (
         <CheckTab today={todayKey} />
       ) : tab === 'zreport' ? (
         <ZReportTab

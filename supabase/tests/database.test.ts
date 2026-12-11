@@ -163,7 +163,9 @@ describe('profillar va foydalanuvchilar', () => {
     // + fuel_tanks, tank_readings, tank_refills, ai_tank_reports (rezervuarlar)
     // + employee_private, employee_photos, pay_rates, pay_items, shift_templates, work_logs,
     //   shift_reports, services, money_rules, money_drafts (jamoa va moliya)
-    expect(tables.size).toBe(61)
+    // + staff_tasks, credit_clients, credit_entries, faults, work_modes (ish tartibi)
+    // + banks (nazorat: terminal banklari)
+    expect(tables.size).toBe(62)
     for (const table of tables) {
       expect(privs('anon', table), `anon → ${table}`).toBe('')
       expect(privs('authenticated', table), `authenticated → ${table}`).not.toContain('truncate')
@@ -184,8 +186,8 @@ describe('profillar va foydalanuvchilar', () => {
     // Kirishlar tarixini faqat record_login() yozadi; uni hech kim o'zgartira olmaydi
     expect(privs('authenticated', 'login_events')).toBe('select')
     expect(privs('authenticated', 'security_settings')).toBe('select,update')
-    // Terminal to'lovini faqat delete_terminal_payment() o'chiradi (sabab bilan)
-    expect(privs('authenticated', 'terminal_payments')).toBe('select,insert,update')
+    // Terminal to'lovi o'chirilmaydi: "delete" so'rovi faqat sabab bilan bekor qiladi (M bosqich)
+    expect(privs('authenticated', 'terminal_payments')).toBe('select,insert,update,delete')
     expect(privs('authenticated', 'pumps')).toBe('select,insert,update,delete')
     // Mijoz faqat ismi va telefonini o'zgartiradi (ustun darajasidagi ruxsat), yangi qator — faqat trigger
     expect(privs('authenticated', 'customers')).toBe('select')
@@ -211,8 +213,8 @@ describe('profillar va foydalanuvchilar', () => {
          from pg_class c where c.relnamespace = 'data'::regnamespace and c.relkind = 'r'`,
     )
     // 26 ish jadvali + finance_categories (endi har zapravkada o'ziniki)
-    // + 4 ta rezervuar jadvali + 10 ta jamoa va moliya jadvali
-    expect(hidden.rows.length).toBe(47)
+    // + 4 ta rezervuar jadvali + 10 ta jamoa va moliya jadvali + banks (nazorat)
+    expect(hidden.rows.length).toBe(48)
     for (const row of hidden.rows) {
       expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
     }
@@ -330,13 +332,21 @@ describe('mashinalar va yoqilgʻi sotuvi', () => {
     )
     expect(byOperator.rows).toHaveLength(0)
 
-    const byManager = await queryAs<{ amount: string }>(
+    // Menejer endi savdo bo'limini ko'rmaydi (M bosqich) — o'zgartirish huquqi ega va adminda
+    const byManager = await queryAs(
       db,
       users.manager,
       'update public.fuel_transactions set amount = 255000 where id = $1 returning amount',
       [saleId],
     )
-    expect(byManager.rows).toEqual([{ amount: '255000.00' }])
+    expect(byManager.rows).toHaveLength(0)
+    const byAdmin = await queryAs<{ amount: string }>(
+      db,
+      users.admin,
+      'update public.fuel_transactions set amount = 255000 where id = $1 returning amount',
+      [saleId],
+    )
+    expect(byAdmin.rows).toEqual([{ amount: '255000.00' }])
   })
 
   it('notoʻgʻri qiymatlar qabul qilinmaydi', async () => {
@@ -369,7 +379,7 @@ describe('mashinalar va yoqilgʻi sotuvi', () => {
     ).rejects.toThrow(/row-level security/)
   })
 
-  it('operator oʻchira olmaydi; menejer oʻchirsa, sotuvlar ham oʻchadi', async () => {
+  it('operator oʻchira olmaydi; admin sabab bilan bekor qilsa, sotuvlar ham bekor boʻladi', async () => {
     const byOperator = await queryAs(
       db,
       users.operator,
@@ -378,18 +388,23 @@ describe('mashinalar va yoqilgʻi sotuvi', () => {
     )
     expect(byOperator.rows).toHaveLength(0)
 
-    const byManager = await queryAs(
-      db,
-      users.manager,
-      'delete from public.vehicles where id = $1 returning id',
-      [vehicleId],
-    )
-    expect(byManager.rows).toHaveLength(1)
+    // Yozuv o'chirilmaydi (M bosqich): sababsiz — xato, sabab bilan — bekor qilinadi
+    await expect(
+      queryAs(db, users.admin, 'delete from public.vehicles where id = $1', [vehicleId]),
+    ).rejects.toThrow('VOID_REASON_REQUIRED')
+    await queryAs(db, users.admin, "select public.void_record('vehicles', $1, 'Xato kiritilgan')", [
+      vehicleId,
+    ])
 
     const sales = await db.query('select id from public.fuel_transactions where vehicle_id = $1', [
       vehicleId,
     ])
     expect(sales.rows).toHaveLength(0)
+    const kept = await db.query<{ void_reason: string }>(
+      'select void_reason from data.fuel_transactions where vehicle_id = $1',
+      [vehicleId],
+    )
+    expect(kept.rows).toEqual([{ void_reason: 'Xato kiritilgan' }])
   })
 })
 
@@ -577,7 +592,7 @@ describe('audit jurnali', () => {
     )
     expect(logs.rows).toEqual([
       { action: 'insert', actor_id: users.operator, actor_role: 'operator' },
-      { action: 'delete', actor_id: users.manager, actor_role: 'manager' },
+      { action: 'update', actor_id: users.admin, actor_role: 'admin' },
     ])
   })
 

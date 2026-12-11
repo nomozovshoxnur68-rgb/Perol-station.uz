@@ -125,14 +125,18 @@ export function CreditPage() {
                 {t('credit.stats.clients', { count: totals.overdueCount })}
               </div>
             </div>
-            <div className="card">
-              <div className="stat-label">{t('credit.stats.givenToday')}</div>
-              <div className="stat-value">{formatUZS(panel.data.givenToday, language)}</div>
-            </div>
-            <div className="card">
-              <div className="stat-label">{t('credit.stats.backToday')}</div>
-              <div className="stat-value">{formatUZS(panel.data.backToday, language)}</div>
-            </div>
+            {panel.data.givenToday === null ? null : (
+              <div className="card">
+                <div className="stat-label">{t('credit.stats.givenToday')}</div>
+                <div className="stat-value">{formatUZS(panel.data.givenToday, language)}</div>
+              </div>
+            )}
+            {panel.data.backToday === null ? null : (
+              <div className="card">
+                <div className="stat-label">{t('credit.stats.backToday')}</div>
+                <div className="stat-value">{formatUZS(panel.data.backToday, language)}</div>
+              </div>
+            )}
           </div>
 
           <div className="card">

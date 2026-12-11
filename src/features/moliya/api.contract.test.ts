@@ -191,7 +191,7 @@ describe('xodimlar va smenalar sahifalari ↔ baza', () => {
       amount: 100_000,
       employee: 'Sinov Xodim',
     })
-    await deletePayment(payroll.rows[0]?.payments[0]?.id ?? '')
+    await deletePayment(payroll.rows[0]?.payments[0]?.id ?? '', 'Xato toʻlov')
     await deletePayItem(payroll.rows[0]?.items[0]?.id ?? '')
     expect((await fetchPayroll(month)).rows[0]).toMatchObject({ paid: 0, bonus: 0 })
 
@@ -365,7 +365,7 @@ describe('kirim, xarajat va kunlik hisobot sahifalari ↔ baza', () => {
     })
     await deleteRule(ruleId)
     await deleteService(serviceId)
-    await deleteMoney('expense', saved?.id ?? '')
+    await deleteMoney('expense', saved?.id ?? '', 'Sinov tozalash')
   }, 120_000)
 
   it('kunlik hisobot, kassani sanash va kunni yopish', async () => {
@@ -419,18 +419,19 @@ describe('kirim, xarajat va kunlik hisobot sahifalari ↔ baza', () => {
       },
     })
 
-    // Kassir foydani va naqd bo'lmagan xarajatni ko'rmaydi
+    // Kassir kun hisobotini umuman ko'rmaydi — faqat o'z yozuvlari (M bosqich)
     session.actor = cashier
-    expect(await fetchDayReport(today)).toMatchObject({ limited: true, profit: null })
+    await expect(fetchDayReport(today)).rejects.toMatchObject({ code: 'forbidden' })
 
     session.actor = admin
-    await deleteCash(report.cashRecords?.[0]?.id ?? '')
-    // Savdosi bor xodim o'chmaydi (hisob buzilmasin), savdosi o'chirilsa — o'chadi
+    await deleteCash(report.cashRecords?.[0]?.id ?? '', 'Sinov tozalash')
+    // Savdosi bor xodim o'chmaydi (hisob buzilmasin). Savdo bekor qilinsa ham izi qoladi,
+    // shuning uchun xodim baribir o'chmaydi — ishdan bo'shatiladi (M bosqich)
     const id = (await fetchEmployees())[0]?.id ?? ''
     await expect(deleteEmployee(id)).rejects.toMatchObject({ code: 'inUse' })
     const [sale] = await fetchMoney('income', today, today)
-    await deleteMoney('income', sale?.id ?? '')
-    await deleteEmployee(id)
-    expect(await fetchEmployees()).toEqual([])
+    await deleteMoney('income', sale?.id ?? '', 'Sinov tozalash')
+    expect(await fetchMoney('income', today, today)).toEqual([])
+    await expect(deleteEmployee(id)).rejects.toMatchObject({ code: 'inUse' })
   }, 120_000)
 })

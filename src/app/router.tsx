@@ -47,6 +47,7 @@ import {
   KassaPage,
   KolonkalarPage,
   MoneyPage,
+  NazoratPage,
   RahbarPage,
   ReportsPage,
   RezervuarSection,
@@ -178,6 +179,14 @@ const panelRoutes: RouteObject[] = [
     element: (
       <RequirePanel panel="terminal">
         <TerminalPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/nazorat',
+    element: (
+      <RequirePanel panel="nazorat">
+        <NazoratPage />
       </RequirePanel>
     ),
   },

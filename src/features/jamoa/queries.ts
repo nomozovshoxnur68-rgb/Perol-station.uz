@@ -169,7 +169,8 @@ function useTeamMutation<T, R = void>(fn: (input: T) => Promise<R>) {
 export const useSaveEmployee = () => useTeamMutation(api.saveEmployee)
 export const useDeleteEmployee = () => useTeamMutation(api.deleteEmployee)
 export const usePaySalary = () => useTeamMutation(api.paySalary)
-export const useDeletePayment = () => useTeamMutation(api.deletePayment)
+export const useDeletePayment = () =>
+  useTeamMutation(({ id, reason }: { id: string; reason: string }) => api.deletePayment(id, reason))
 export const useAddPayItem = () => useTeamMutation(api.addPayItem)
 export const useDeletePayItem = () => useTeamMutation(api.deletePayItem)
 export const useAddRate = () =>

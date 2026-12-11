@@ -67,14 +67,9 @@ describe('rollar boʻyicha boshlangʻich ruxsatlar', () => {
   })
 
   it('mashina va yoqilgʻi amallari bazadagi boshlangʻich ruxsatlar bilan bir xil', () => {
-    expect(APP_ROLES.filter(canRecordSales)).toEqual([
-      'admin',
-      'owner',
-      'manager',
-      'cashier',
-      'operator',
-    ])
-    expect(APP_ROLES.filter(canEditRecords)).toEqual(['admin', 'owner', 'manager'])
+    // Nazorat: boshqaruvchi pul bo'limlarini (sotuvlar ham) ko'rmaydi
+    expect(APP_ROLES.filter(canRecordSales)).toEqual(['admin', 'owner', 'cashier', 'operator'])
+    expect(APP_ROLES.filter(canEditRecords)).toEqual(['admin', 'owner'])
     expect(APP_ROLES.filter(canReceiveFuel)).toEqual([
       'admin',
       'owner',
@@ -91,8 +86,8 @@ describe('alohida odam uchun ruxsatlar', () => {
   it('istisno rol ruxsatini ustidan yozadi, null — rol boʻyicha qoladi', () => {
     const base = defaultPermissions('cashier')
     const result = applyOverrides(base, {
-      finance: { view: null, create: null, edit: true, delete: null, admin: true },
-      cash: { view: false, create: false, edit: null, delete: null, admin: null },
+      finance: { view: null, create: null, edit: true, delete: null, admin: true, all: null },
+      cash: { view: false, create: false, edit: null, delete: null, admin: null, all: null },
     })
     expect(result.finance).toEqual({
       view: true,
@@ -100,6 +95,7 @@ describe('alohida odam uchun ruxsatlar', () => {
       edit: true,
       delete: false,
       admin: true,
+      all: false,
     })
     expect(result.cash.view).toBe(false)
     expect(result.vehicles).toEqual(base.vehicles)
@@ -107,7 +103,7 @@ describe('alohida odam uchun ruxsatlar', () => {
 
   it('profil oʻz ruxsatlari bilan tekshiriladi', () => {
     const permissions = applyOverrides(defaultPermissions('operator'), {
-      reports: { view: true, create: null, edit: null, delete: null, admin: null },
+      reports: { view: true, create: null, edit: null, delete: null, admin: null, all: null },
     })
     expect(canAccess({ role: 'operator', permissions }, 'reports')).toBe(true)
     expect(canAccess('operator', 'reports')).toBe(false)

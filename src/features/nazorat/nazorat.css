@@ -1,0 +1,141 @@
+/* Nazorat sahifasi: muhr holati va bekor qilingan yozuvlar */
+.nz .nz-card {
+  margin-bottom: 18px;
+}
+.nz .nz-title-ico {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+.nz .spin {
+  animation: nz-spin 0.9s linear infinite;
+}
+@keyframes nz-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nz .spin {
+    animation: none;
+  }
+}
+
+/* Katta holat qatori */
+.nz .nz-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+.nz .nz-status svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.nz .nz-status > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nz .nz-status strong {
+  font-size: 15px;
+}
+.nz .nz-status.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.nz .nz-status.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.nz .nz-status .muted {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* To'rt guruh: o'zgargan, muhrsiz, yo'qolgan, to'g'ridan-to'g'ri */
+.nz .nz-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.nz .nz-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--card-2);
+}
+.nz .nz-group.bad {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+}
+.nz .nz-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.nz .nz-items {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.nz .nz-items li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.nz .nz-items code {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Bekor qilinganlar: qisqa raqamlar va kim ko'p bekor qilgani */
+.nz .nz-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 180px)) minmax(0, 1fr);
+  gap: 12px 24px;
+  margin-bottom: 14px;
+}
+.nz .nz-people ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nz .nz-people li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 13px;
+}
+.nz .nz-people svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.nz .nz-reason {
+  min-width: 200px;
+  max-width: 360px;
+}
+@media (max-width: 720px) {
+  .nz .nz-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nz .nz-people {
+    grid-column: 1 / -1;
+  }
+}

@@ -44,6 +44,11 @@ export function downloadBlob(blob: Blob, filename: string): void {
 
 /** Jadvallarni .xlsx faylga yozadi va yuklab beradi */
 export async function exportXlsx(filename: string, sheets: SheetData[]): Promise<void> {
+  downloadBlob(await buildXlsx(sheets), filename)
+}
+
+/** Jadvallardan .xlsx fayl (Blob) — yuklab berish yoki OneDrive'ga yozish uchun */
+export async function buildXlsx(sheets: SheetData[]): Promise<Blob> {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'Zapravka Manager'
@@ -82,12 +87,9 @@ export async function exportXlsx(filename: string, sheets: SheetData[]): Promise
   }
 
   const buffer = await workbook.xlsx.writeBuffer()
-  downloadBlob(
-    new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    }),
-    filename,
-  )
+  return new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
 }
 
 /**
@@ -96,7 +98,7 @@ export async function exportXlsx(filename: string, sheets: SheetData[]): Promise
  * keepTime: sana-vaqt kataklari to'liq ("2026-12-15T05:42:00.000Z") qaytadi (bank ko'chirmasi uchun).
  */
 export async function importXlsx(
-  file: File,
+  file: Blob,
   { keepTime = false }: { keepTime?: boolean } = {},
 ): Promise<{ name: string; rows: CellValue[][] }[]> {
   const { default: ExcelJS } = await import('exceljs')

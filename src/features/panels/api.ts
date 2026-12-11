@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { spanToTimes } from '@/features/finance/api'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
+import { voidRecord } from '@/lib/void'
 import type { FuelUnit } from '@/lib/format'
 import type { FuelKind } from '@/features/dashboard/types'
 import {
@@ -58,7 +59,10 @@ export function mapKassaDay(raw: Raw): KassaDay {
     today: str(raw.today).slice(0, 10),
     salesTotal: toNumber(raw.sales_total),
     terminalNet: toNumber(raw.terminal_net),
-    cashExpected: toNumber(raw.cash_expected),
+    cashExpected:
+      raw.cash_expected === null || raw.cash_expected === undefined
+        ? null
+        : toNumber(raw.cash_expected),
     otherSales: {
       cash: toNumber(other.cash),
       card: toNumber(other.card),
@@ -166,6 +170,7 @@ function mapPayment(row: Raw): TerminalPayment {
     note: strOrNull(row.note),
     editReason: strOrNull(row.edit_reason),
     createdByName: creatorName(row),
+    bankId: strOrNull(row.bank_id),
   }
 }
 
@@ -175,7 +180,7 @@ export async function fetchTerminalPayments(from: string, to: string): Promise<T
   const { data, error } = await untyped()
     .from('terminal_payments')
     .select(
-      'id, kind, amount, is_refund, paid_at, receipt_no, note, edit_reason, creator:profiles!terminal_payments_created_by_fkey(full_name)',
+      'id, kind, amount, is_refund, paid_at, receipt_no, note, edit_reason, bank_id, creator:profiles!terminal_payments_created_by_fkey(full_name)',
     )
     .gte('paid_at', start)
     .lt('paid_at', end)
@@ -196,6 +201,7 @@ export async function addTerminalPayment(input: PaymentInput): Promise<void> {
       receipt_no: input.receiptNo,
       note: input.note,
       ...(input.paidAt ? { paid_at: input.paidAt } : {}),
+      ...(input.bankId !== undefined ? { bank_id: input.bankId } : {}),
     })
   if (error) throw toAppError(error)
 }
@@ -215,6 +221,7 @@ export async function updateTerminalPayment(
       receipt_no: input.receiptNo,
       note: input.note,
       ...(input.paidAt ? { paid_at: input.paidAt } : {}),
+      ...(input.bankId !== undefined ? { bank_id: input.bankId } : {}),
       edit_reason: reason,
     })
     .eq('id', id)
@@ -265,6 +272,7 @@ export async function saveZReport(
     kind: input.kind,
     z_total: input.zTotal,
     z_count: input.zCount,
+    ...(input.bankId !== undefined ? { bank_id: input.bankId } : {}),
   }
   if (id === null) {
     const { error } = await untyped().from('terminal_zreports').insert(values)
@@ -310,6 +318,7 @@ export async function saveBankArrival(id: string | null, input: BankArrivalInput
     arrived_on: input.arrivedOn,
     amount: input.amount,
     note: input.note,
+    ...(input.bankId !== undefined ? { bank_id: input.bankId } : {}),
   }
   if (id === null) {
     const { error } = await untyped().from('terminal_bank_arrivals').insert(values)
@@ -325,14 +334,9 @@ export async function saveBankArrival(id: string | null, input: BankArrivalInput
   ensureAffected(data)
 }
 
-export async function deleteBankArrival(id: string): Promise<void> {
-  const { data, error } = await untyped()
-    .from('terminal_bank_arrivals')
-    .delete()
-    .eq('id', id)
-    .select('id')
-  if (error) throw toAppError(error)
-  ensureAffected(data)
+/** Bank tushumi o'chirilmaydi — sabab bilan bekor qilinadi (izi qoladi) */
+export async function deleteBankArrival(id: string, reason: string): Promise<void> {
+  await voidRecord('terminal_bank_arrivals', id, reason)
 }
 
 // ── Partiyalar va kolonkalar ───────────────────────────────────────────────

@@ -110,9 +110,10 @@ describe('rezervuar sahifasi ↔ baza', () => {
     expect(alert).toMatchObject({ entityId: id, params: { tank: 'AI-92 №1', water: 30 } })
 
     session.actor = admin
-    await deleteTankReading(reading?.id ?? '')
+    await deleteTankReading(reading?.id ?? '', 'Xato oʻlchov')
+    expect(await fetchTankReadings(id, 'manual')).toEqual([])
     await revokeTankKey(id)
-    await deleteTank(id)
-    expect((await fetchTankOverview()).tanks).toEqual([])
+    // O'lchov tarixi bor rezervuar o'chirilmaydi (M bosqich) — faolsizlantiriladi
+    await expect(deleteTank(id)).rejects.toMatchObject({ code: 'hasHistory' })
   }, 120_000)
 })

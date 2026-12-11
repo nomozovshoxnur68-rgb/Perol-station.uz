@@ -22,6 +22,7 @@ import {
   House,
   Receipt,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Sparkles,
   TrendingDown,
@@ -58,6 +59,7 @@ export type NavKey =
   | 'nosozlik'
   | 'vazifa'
   | 'avto'
+  | 'nazorat'
   | 'settings'
 
 export interface NavItem {
@@ -87,6 +89,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'shifts', path: '/shifts', icon: CalendarClock },
   { key: 'vazifa', path: '/vazifalar', icon: ClipboardCheck },
   { key: 'ai', path: '/ai', icon: Sparkles },
+  // Nazorat: muhr (o'zgarishlar zanjiri) va bekor qilingan yozuvlar
+  { key: 'nazorat', path: '/nazorat', icon: ShieldCheck },
   { key: 'nosozlik', path: '/nosozliklar', icon: Wrench },
   { key: 'cameras', path: '/cameras', icon: Cctv },
   { key: 'avto', path: '/avtomatika', icon: Bot },
@@ -118,6 +122,7 @@ export const PANEL_KEYS = [
   'nosozlik',
   'vazifa',
   'avto',
+  'nazorat',
 ] as const
 export type PanelKey = (typeof PANEL_KEYS)[number]
 
@@ -132,7 +137,7 @@ export const NAV_GROUPS: readonly {
   { key: 'fuel', items: ['rezervuar', 'qabul', 'yoqilgi'] },
   { key: 'money', items: ['rahbar', 'kunlik', 'kirim', 'chiqim', 'cash', 'reports'] },
   { key: 'team', items: ['employees', 'shifts', 'vazifa'] },
-  { key: 'control', items: ['ai', 'nosozlik', 'cameras', 'avto'] },
+  { key: 'control', items: ['ai', 'nazorat', 'nosozlik', 'cameras', 'avto'] },
   { key: 'tools', items: ['excel', 'settings'] },
 ]
 
@@ -142,18 +147,18 @@ export const NAV_GROUPS: readonly {
  * Ruxsati bo'lmagan sahifa (admin olib qo'ygan bo'lsa) avtomatik tushib qoladi.
  */
 export const ROLE_WORK: Record<AppRole, readonly NavKey[]> = {
-  // Kassir: kassa → kolonka hisoblagichlari → sotuvlar → nasiya → terminal → kun oxiri
-  cashier: ['dashboard', 'kassa', 'kolonka', 'sotuv', 'nasiya', 'terminal', 'kunlik'],
+  // Kassir: kassa (sotuv, kassani sanash) → kolonka hisoblagichlari → sotuvlar → nasiya → terminal
+  cashier: ['dashboard', 'kassa', 'kolonka', 'sotuv', 'nasiya', 'terminal'],
   // Operator (quyuvchi): kolonkalar, rezervuar o'lchovi, yoqilg'i qabuli, nosozlik, smena
   operator: ['dashboard', 'kolonka', 'rezervuar', 'qabul', 'nosozlik', 'shifts'],
-  // Ega: rahbar paneli, kunlik hisobot, AI nazorat, vazifalar
-  owner: ['dashboard', 'rahbar', 'kunlik', 'ai', 'vazifa', 'nasiya'],
-  // Boshqaruvchi: savdo, rezervuar, smenalar, vazifalar, nosozliklar
-  manager: ['dashboard', 'sotuv', 'rezervuar', 'shifts', 'vazifa', 'nosozlik'],
-  // Buxgalter: kunlik hisobot, kirim, xarajat, nasiya, hisobotlar
-  accountant: ['dashboard', 'kunlik', 'kirim', 'chiqim', 'nasiya', 'reports'],
-  // Admin: tizim holati — AI, avtomatika, rahbar paneli
-  admin: ['dashboard', 'rahbar', 'ai', 'avto', 'vazifa'],
+  // Ega: rahbar paneli, kunlik hisobot, nazorat (muhr), AI, vazifalar
+  owner: ['dashboard', 'rahbar', 'kunlik', 'nazorat', 'ai', 'vazifa'],
+  // Boshqaruvchi: rezervuar, yoqilg'i qabuli, smenalar, vazifalar, nosozliklar (pul bo'limlarisiz)
+  manager: ['dashboard', 'rezervuar', 'qabul', 'shifts', 'vazifa', 'nosozlik'],
+  // Buxgalter: kunlik hisobot, kirim, xarajat, terminal (banklar), nasiya, hisobotlar
+  accountant: ['dashboard', 'kunlik', 'kirim', 'chiqim', 'terminal', 'nasiya', 'reports'],
+  // Admin: tizim holati — nazorat, AI, avtomatika, rahbar paneli
+  admin: ['dashboard', 'rahbar', 'nazorat', 'ai', 'avto', 'vazifa'],
 }
 
 /** Admin panel manzili (faqat administratorlar uchun, alohida ko'rinish) */

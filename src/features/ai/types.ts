@@ -36,6 +36,17 @@ export const ALERT_KINDS = [
   'credit_limit',
   'fault_stop',
   'fault_old',
+  // Nazorat (M bosqich): banklar, ikki marta kiritish, qaytarish, bekor qilish, muhr
+  'bank_z_gap',
+  'bank_z_missing',
+  'bank_auto_gap',
+  'bank_short',
+  'bank_late',
+  'terminal_duplicate',
+  'refund_spike',
+  'void_spike',
+  'seal_broken',
+  'seal_direct',
 ] as const
 export type AlertKind = (typeof ALERT_KINDS)[number]
 export type AlertSeverity = 'info' | 'warn' | 'critical'
