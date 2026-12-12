@@ -116,6 +116,24 @@
     "nazorat": "Nazorat"
   },
   "header": {
+    "newCount": "{{count}} ta yangi",
+    "new": "Yangi",
+    "allClear": "Hammasi joyida",
+    "open": "Koʻrish",
+    "teamLate": "{{count}} ta xodim kechikdi yoki kelmadi",
+    "teamLateSub": "Smenalar jadvalini koʻring",
+    "drafts": "{{count}} ta chek tasdiqlashni kutyapti",
+    "draftsSub": "Kunlik hisobotda koʻrib chiqing",
+    "dayOpen": "Kechagi kun hali yopilmagan",
+    "dayOpenSub": "Kunlik hisobotda tekshirib yoping",
+    "pushTitle": "Ekranga ham chiqarish",
+    "pushSub": "Muhim xabar sayt yopiq turganda ham kompyuter yoki telefon ekranida chiqadi",
+    "pushDenied": "Brauzer ruxsat bermagan — brauzer sozlamasida shu saytga bildirishnomani yoqing",
+    "level": {
+      "critical": "Muhim",
+      "warning": "Diqqat",
+      "info": "Maʼlumot"
+    },
     "search": "Qidiruv",
     "searchPlaceholder": "Boʻlim qidirish… (Ctrl+K)",
     "searchNoResults": "Hech narsa topilmadi",
@@ -775,6 +793,8 @@
     "to": "Tugash sanasi"
   },
   "reports": {
+    "profitPartial": "Baʼzi savdolarning xarid narxi kiritilmagan — foyda shu qismsiz hisoblandi",
+    "profitMore": "Batafsil: foyda va zarar",
     "title": "Hisobotlar",
     "subtitle": "Toʻliq statistik maʼlumotlar",
     "notConnected": "Hisobot hali yozuvlarga ulanmagan: maʼlumotlar bazasi sozlanmagan.",
@@ -1681,7 +1701,7 @@
       },
       "idle": {
         "title": "Avtomatik chiqish",
-        "sub": "Shuncha daqiqa davomida hech narsa bosilmasa, tizimdan chiqariladi (kompyuter ochiq qolib ketsa ham hech kim kira olmasin).",
+        "sub": "Shuncha daqiqa davomida hech narsa bosilmasa, tizimdan chiqariladi (kompyuter ochiq qolib ketsa ham hech kim kira olmasin). Telefon ilovasida bir marta kirilgach chiqarilmaydi — telefonni uning oʻz ekran qulfi himoya qiladi.",
         "admin": "Admin (siz), daqiqa",
         "staff": "Xodimlar, daqiqa",
         "range": "{{min}} dan {{max}} gacha"
@@ -2363,9 +2383,70 @@
         "way3Body": "«Kunlar va bank» boʻlimida bankka kelgan summani kiriting — AI uni ham solishtiradi."
       }
     },
+    "profit": {
+      "title": "Foyda va zarar",
+      "ranges": {
+        "last7": "7 kun",
+        "last30": "30 kun",
+        "month": "Shu oy",
+        "previous": "Oʻtgan oy",
+        "year": "Shu yil"
+      },
+      "net": "Sof foyda",
+      "loss": "Zarar",
+      "vsPrev": "oldingi davrga nisbatan",
+      "noCompare": "Oldingi davr bilan solishtirib boʻlmaydi",
+      "prev": "Oldingi davr: {{value}}",
+      "margin": "Marja",
+      "perDay": "Kuniga oʻrtacha",
+      "lossDays": "Zararli kunlar",
+      "revenue": "Tushum",
+      "revenueSub": "Yoqilgʻi savdosi va boshqa kirimlar",
+      "costs": "Jami chiqim",
+      "costsSub": "Tannarx, xarajatlar va bank komissiyasi",
+      "gross": "Yalpi foyda",
+      "grossSub": "Yoqilgʻidan: savdo − xarid narxi",
+      "daysTitle": "Kunlik foyda",
+      "daysSub": "Har kuni qancha foyda yoki zarar boʻldi",
+      "chartLabel": "Kunlik foyda va zarar grafigi",
+      "profitDay": "Foyda",
+      "lossDay": "Zarar",
+      "tipIn": "Tushum",
+      "tipOut": "Chiqim",
+      "tableView": "Jadval koʻrinishida",
+      "bridgeTitle": "Foyda qanday hosil boʻldi",
+      "bridgeSub": "Tushumdan har bir chiqim ayirilib, sof foydaga keladi",
+      "steps": {
+        "revenue": "Yoqilgʻi savdosi",
+        "cost": "Tannarx (xarid narxi)",
+        "gross": "Yalpi foyda",
+        "income": "Boshqa kirimlar",
+        "expense": "Xarajatlar",
+        "commission": "Bank komissiyasi",
+        "profit": "Sof foyda"
+      },
+      "fuelPurchaseNote": "Yoqilgʻi uchun toʻlangan: {{value}} soʻm — tannarxda hisoblangan, ikkinchi marta ayirilmaydi",
+      "creditNote": "Nasiyada turgan pul: {{value}} soʻm — foydada bor, lekin kassaga hali tushmagan",
+      "outsideNote": "«{{name}}»: {{value}} soʻm — tannarxda hisoblangan, bu roʻyxatga kirmaydi",
+      "expensesTitle": "Pul nimaga sarflandi",
+      "expensesSub": "Xarajatlar turkumlar boʻyicha, ulushi bilan",
+      "noExpenses": "Bu davrda xarajat yoʻq",
+      "records_one": "{{count}} ta yozuv",
+      "records_other": "{{count}} ta yozuv",
+      "fuelsTitle": "Yoqilgʻi boʻyicha foyda",
+      "fuelsSub": "Qaysi yoqilgʻi qancha foyda keltirdi",
+      "fuelRevenue": "savdo {{value}}",
+      "fuelMargin": "marja {{value}}%",
+      "noCost": "Xarid narxi yoʻq",
+      "noFuel": "Bu davrda yoqilgʻi sotilmagan",
+      "unknown": "{{amount}} soʻmlik savdoning xarid narxi kiritilmagan ({{fuels}}). Foyda shu qismsiz hisoblandi — aniq boʻlishi uchun yoqilgʻi qabulida xarid narxini kiriting.",
+      "openDeliveries": "Yoqilgʻi qabuli",
+      "empty": "Bu davrda hali yozuv yoʻq"
+    },
     "rahbar": {
       "sub": "Kunlik savdo, yoqilgʻi partiyalari va foyda — faqat ega uchun",
       "tabs": {
+        "profit": "Foyda va zarar",
         "overview": "Umumiy",
         "batches": "Partiyalar",
         "pumps": "Kolonkalar",

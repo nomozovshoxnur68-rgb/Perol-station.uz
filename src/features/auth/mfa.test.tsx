@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryGateway } from '@/features/auth/memoryGateway'
 import i18n from '@/i18n'
 import { renderApp, TEST_PASSWORD, testProfile } from '@/test/renderApp'
-import { idleRemainingMs } from './idle'
+import { idleMinutesFor, idleRemainingMs } from './idle'
 import { cleanTotpCode, groupSecret } from './mfa-utils'
 import type { AppRole, LoginEventKind } from './types'
 
@@ -123,5 +123,13 @@ describe('yordamchi funksiyalar', () => {
     expect(idleRemainingMs(15, start, start)).toBe(15 * 60_000)
     expect(idleRemainingMs(15, start, start + 14 * 60_000)).toBe(60_000)
     expect(idleRemainingMs(15, start, start + 16 * 60_000)).toBeLessThan(0)
+  })
+
+  it('telefon ilovasida avtomatik chiqish yoʻq, kompyuterda — bor', () => {
+    const settings = { adminMinutes: 15, staffMinutes: 60 }
+    expect(idleMinutesFor('admin', settings, false)).toBe(15)
+    expect(idleMinutesFor('cashier', settings, false)).toBe(60)
+    expect(idleMinutesFor('admin', settings, true)).toBeNull()
+    expect(idleMinutesFor('owner', settings, true)).toBeNull()
   })
 })

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { isInsideApp } from '@/features/app-download/download'
 import { isDemoMode } from '@/lib/demo'
 import { getSupabaseClient } from '@/lib/supabase'
 import type { AppRole } from './types'
@@ -11,6 +12,9 @@ import type { AppRole } from './types'
  * belgilangan vaqt davomida sichqoncha, klaviatura yoki ekranga tegilmasa — tizimdan
  * chiqariladi. Chiqishdan 1 daqiqa oldin ogohlantirish ko'rsatiladi.
  * Bir nechta varaq (tab) ochiq bo'lsa, istalgan birida ishlash hammasini "uyg'oq" saqlaydi.
+ *
+ * Telefon ilovasida (APK) avtomatik chiqish yo'q: telefon shaxsiy va o'zining ekran qulfi bor.
+ * Aks holda ilova orqada bir oz turib qolsa ham, qaytib ochilganda qayta kirish so'ralardi.
  */
 
 /** Bazada sozlama bo'lmasa (yoki o'qib bo'lmasa) — shu qiymatlar */
@@ -99,9 +103,14 @@ export function useIdleSettings(enabled: boolean): IdleSettings {
   )
 }
 
-/** Shu rol uchun necha daqiqa (namuna rejimida — o'chiq) */
-export function idleMinutesFor(role: AppRole, settings: IdleSettings): number | null {
+/** Shu rol uchun necha daqiqa (namuna rejimida va telefon ilovasida — o'chiq) */
+export function idleMinutesFor(
+  role: AppRole,
+  settings: IdleSettings,
+  insideApp: boolean = isInsideApp(),
+): number | null {
   if (import.meta.env.DEV && isDemoMode()) return null
+  if (insideApp) return null
   return role === 'admin' ? settings.adminMinutes : settings.staffMinutes
 }
 

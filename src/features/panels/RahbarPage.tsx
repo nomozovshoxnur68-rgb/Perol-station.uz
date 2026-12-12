@@ -22,10 +22,11 @@ import { toAppError } from '@/lib/errors'
 import { formatCompactNumber, formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { Money } from './components/shared'
+import { ProfitTab } from './profit/ProfitTab'
 import { useCorrections, useFuelBatches, usePanelFuels, useRahbarDays, type Span } from './queries'
 import { batchStatus, type BatchStatus, type Correction, type FuelBatch } from './types'
 
-type Tab = 'overview' | 'batches' | 'corrections'
+type Tab = 'profit' | 'overview' | 'batches' | 'corrections'
 type Range = 'last7' | 'last30' | 'month' | 'previous'
 
 /** Yoqilg'i turlari id bo'yicha (nomi, birligi, rangi) */
@@ -809,7 +810,7 @@ function CorrectionsTab() {
 }
 
 /**
- * Rahbar paneli (faqat ega va admin): kunlik savdo — qaysi yoqilg'idan qancha sotilgani,
+ * Rahbar paneli (faqat ega va admin): foyda va zarar (sof foyda, tannarx, xarajatlar — profit/), kunlik savdo — qaysi yoqilg'idan qancha sotilgani,
  * naqd va terminal; yoqilg'i partiyalari (qachon keldi, nechpuldan, qanchadan sotildi,
  * qachon tugadi, foyda); kassir yozuvlariga kiritilgan tuzatishlar jurnali.
  * Kolonkalar endi alohida "Kolonkalar" panelida (src/features/kolonka).
@@ -817,7 +818,7 @@ function CorrectionsTab() {
 export function RahbarPage() {
   const { t } = useTranslation()
   const profile = useCurrentProfile()
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useState<Tab>('profit')
   const showCorrections = can(profile, 'kassa', 'edit') || can(profile, 'terminal', 'edit')
 
   return (
@@ -839,6 +840,7 @@ export function RahbarPage() {
         value={tab}
         onChange={setTab}
         options={[
+          { value: 'profit', label: t('panels.rahbar.tabs.profit') },
           { value: 'overview', label: t('panels.rahbar.tabs.overview') },
           { value: 'batches', label: t('panels.rahbar.tabs.batches') },
           ...(showCorrections
@@ -847,7 +849,9 @@ export function RahbarPage() {
         ]}
       />
 
-      {tab === 'overview' ? (
+      {tab === 'profit' ? (
+        <ProfitTab />
+      ) : tab === 'overview' ? (
         <OverviewTab />
       ) : tab === 'batches' ? (
         <BatchesTab />

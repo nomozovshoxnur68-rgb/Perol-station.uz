@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 interface PopoverProps {
@@ -9,6 +9,8 @@ interface PopoverProps {
   triggerClassName?: string
   panelClassName?: string
   align?: 'left' | 'right'
+  /** Panel ochilganda / yopilganda (masalan, bildirishnomalarni "ko'rildi" deb belgilash) */
+  onOpenChange?: (open: boolean) => void
   /** Panel ichidagisi; close() ni chaqirib panelni yopish mumkin */
   children: (close: () => void) => ReactNode
 }
@@ -23,22 +25,30 @@ export function Popover({
   triggerClassName,
   panelClassName,
   align = 'right',
+  onOpenChange,
   children,
 }: PopoverProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  // Foydalanuvchi ochganda/yopganda xabar beradi (holat haqiqatan o'zgarganda)
+  const setOpen = (next: boolean) => {
+    if (next === open) return
+    setOpenState(next)
+    onOpenChange?.(next)
+  }
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
+  const dismiss = useEffectEvent(() => setOpen(false))
 
   useEffect(() => {
     if (!open) return
 
     function handlePointerDown(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false)
+      if (!containerRef.current?.contains(event.target as Node)) dismiss()
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setOpen(false)
+        dismiss()
         triggerRef.current?.focus()
       }
     }
@@ -61,7 +71,7 @@ export function Popover({
         aria-label={label}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen(!open)}
         className={triggerClassName}
       >
         {trigger}

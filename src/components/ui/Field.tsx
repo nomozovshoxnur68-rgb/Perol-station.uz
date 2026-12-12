@@ -198,7 +198,7 @@ export function TextAreaField({ label, error, hint, className, ...props }: TextA
         rows={3}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={cn(INPUT_CLASSES, 'h-auto min-h-20 resize-y py-2.5')}
+        className={cn(INPUT_CLASSES, 'h-auto min-h-20 resize-y py-2.5 pointer-coarse:h-auto max-sm:h-auto')}
         {...props}
       />
       {hint && (

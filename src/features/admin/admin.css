@@ -2,50 +2,58 @@
  * Admin panel — ielts-x.uz/admin bilan bir xil dizayn (IELTS-X.platform.com/admin.css dan olingan).
  * Asosiy ilovaning to'q ko'k uslubidan alohida: oq / qora mavzu, ingichka chiziqlar, 6 px tugmalar, 12 px kartalar.
  * Hamma rang — pastdagi o'zgaruvchilar; .adm[data-theme="dark"] butun panelni qorong'i qiladi.
+ * Qiymatlar src/styles/globals.css dagi ranglar bilan bir xil (bitta palitra, kontrasti hisoblangan;
+ * tekshiruv: src/styles/contrast.test.ts). --c1..--c8 — grafik/yoqilg'i ranglari (--color-series-*).
  * Sinf nomlari Tailwind yordamchilari bilan to'qnashmasligi uchun .adm ichida (grid → ad-grid, table → tbl).
  */
 .adm {
   color-scheme: light;
-  --bg: #fff;
+  --bg: #f3f5f8;
   --card: #fff;
-  --card-2: #f8fafc;
-  --chip: #f1f5f9;
-  --hover: #f1f5f9;
-  --ink: #0f1729;
-  --ink-2: #3f3f46;
-  --muted: #64748b;
-  --faint: #94a3b8;
-  --line: #e2e8f0;
-  --line-2: #cbd5e1;
-  --accent: #0f1729;
-  --accent-hover: #1e293b;
-  --accent-text: #2563eb;
-  --accent-ink: #f8fafc;
-  --accent-soft: #eff6ff;
-  --accent-line: #bfdbfe;
-  --nav-active: #efeff1;
-  --nav-active-ink: #18181b;
-  --nav-label: rgba(63, 63, 70, 0.65);
+  --card-2: #f7f9fb;
+  --chip: #eef2f6;
+  --hover: #eef2f6;
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #4f5d73;
+  --faint: #677488;
+  --line: #e2e7ee;
+  --line-2: #c9d2dd;
+  --accent: #2357e0;
+  --accent-hover: #1c47bf;
+  --accent-text: #2357e0;
+  --accent-ink: #fff;
+  --accent-soft: #e9effd;
+  --accent-line: #b9cbf6;
+  --nav-active: #e9effd;
+  --nav-active-ink: #1c47bf;
+  --nav-label: rgba(51, 65, 85, 0.75);
   --ok: #166534;
   --ok-bg: #dcfce7;
   --warn: #92400e;
   --warn-bg: #fef3c7;
-  --bad: #b91c1c;
+  --bad: #b42121;
   --bad-bg: #fee2e2;
-  --bad-line: #fca5a5;
-  --info: #1e40af;
-  --info-bg: #dbeafe;
-  --c1: #2563eb;
-  --c2: #8b5cf6;
-  --c3: #16a34a;
-  --c4: #f59e0b;
-  --c5: #e11d48;
-  --topbar: rgba(255, 255, 255, 0.92);
-  --sidebar: #fafafa;
-  --side-line: #e5e7eb;
-  --overlay: rgba(15, 23, 42, 0.45);
-  --skel-a: #f1f5f9;
-  --skel-b: #f8fafc;
+  --bad-line: #f3a5a5;
+  --info: #1a3a9c;
+  --info-bg: #dfe8fc;
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --c5: #e24d8b;
+  --c6: #0aac23;
+  --c7: #9887ef;
+  --c8: #eb6263;
+  /* Yozish maydoni: oq fon va aniq chet (≥ 3:1) */
+  --field: #fff;
+  --field-line: #8592a4;
+  --topbar: rgba(255, 255, 255, 0.9);
+  --sidebar: #f9fafb;
+  --side-line: #e2e7ee;
+  --overlay: rgba(15, 23, 42, 0.5);
+  --skel-a: #eef2f6;
+  --skel-b: #f7f9fb;
   --side: 256px;
   --radius: 12px;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
@@ -63,46 +71,51 @@
 }
 .adm[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #212121;
-  --card: #292929;
-  --card-2: #2b2b2b;
-  --chip: #333;
-  --hover: #363636;
-  --ink: #e7eaee;
-  --ink-2: #cdd3da;
-  --muted: #a3a9b1;
-  --faint: #7c838c;
-  --line: #404040;
-  --line-2: #4d4d4d;
-  --accent: #e7eaee;
-  --accent-hover: #fff;
-  --accent-text: #60a5fa;
-  --accent-ink: #18181b;
-  --accent-soft: rgba(96, 165, 250, 0.12);
-  --accent-line: rgba(96, 165, 250, 0.35);
-  --nav-active: #2e2e2e;
-  --nav-active-ink: #f0f2f5;
-  --nav-label: rgba(205, 211, 218, 0.55);
+  --bg: #0e1218;
+  --card: #161b23;
+  --card-2: #1a2029;
+  --chip: #232a35;
+  --hover: #232a35;
+  --ink: #e8ecf2;
+  --ink-2: #cdd4de;
+  --muted: #a6b0bf;
+  --faint: #8994a5;
+  --line: #29313d;
+  --line-2: #3a4453;
+  --accent: #3466ea;
+  --accent-hover: #2654d4;
+  --accent-text: #6ea2fb;
+  --accent-ink: #fff;
+  --accent-soft: rgba(110, 162, 251, 0.14);
+  --accent-line: rgba(110, 162, 251, 0.4);
+  --nav-active: #1b2a4a;
+  --nav-active-ink: #cfe0ff;
+  --nav-label: rgba(205, 212, 222, 0.6);
   --ok: #86efac;
-  --ok-bg: #12301e;
+  --ok-bg: #0f2e1d;
   --warn: #fcd34d;
-  --warn-bg: #3a2a08;
+  --warn-bg: #352708;
   --bad: #fca5a5;
-  --bad-bg: #3b1212;
+  --bad-bg: #3a1416;
   --bad-line: rgba(252, 165, 165, 0.4);
-  --info: #93c5fd;
-  --info-bg: #14264a;
-  --c1: #60a5fa;
-  --c2: #a78bfa;
-  --c3: #4ade80;
-  --c4: #fbbf24;
-  --c5: #fb7185;
-  --topbar: rgba(33, 33, 33, 0.9);
-  --sidebar: #1c1c1c;
-  --side-line: #363636;
-  --overlay: rgba(0, 0, 0, 0.6);
-  --skel-a: #2e2e2e;
-  --skel-b: #363636;
+  --info: #a9c8fd;
+  --info-bg: #172a4f;
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --c5: #e24d8b;
+  --c6: #0aac23;
+  --c7: #9887ef;
+  --c8: #eb6263;
+  --field: #1a2029;
+  --field-line: #626d80;
+  --topbar: rgba(14, 18, 24, 0.88);
+  --sidebar: #0b0f14;
+  --side-line: #1f2630;
+  --overlay: rgba(0, 0, 0, 0.62);
+  --skel-a: #1a2029;
+  --skel-b: #232a35;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.65);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
@@ -541,9 +554,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
   background: var(--card);
   color: var(--ink);
   font-size: 13px;
@@ -586,9 +600,10 @@
   background: var(--bad-bg);
 }
 .btn-sm {
+  min-height: 30px;
   padding: 5px 10px;
   font-size: 12px;
-  border-radius: 6px;
+  border-radius: 7px;
 }
 .btn-sm svg {
   width: 13px;
@@ -637,10 +652,11 @@
 .field {
   width: 100%;
   min-width: 0;
-  padding: 8px 11px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--field);
   outline: none;
   transition:
     border-color 0.15s,
@@ -650,7 +666,7 @@
   color: var(--faint);
 }
 .field:hover {
-  border-color: var(--line-2);
+  border-color: var(--muted);
 }
 .field:focus {
   border-color: var(--accent-text);
@@ -1060,7 +1076,7 @@ textarea.field {
 .toast {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   z-index: 100;
   max-width: min(380px, calc(100vw - 40px));
   padding: 11px 15px;
@@ -2290,5 +2306,162 @@ textarea.field {
   .st-branches {
     padding-left: 0;
     border-left: 0;
+  }
+}
+
+/*
+ * ── Telefon va sensorli ekran ──
+ * Barmoq bilan bosiladigan hamma narsa kamida 44 px (Apple / Google tavsiyasi), yozish maydonida
+ * shrift 16 px — shunda iPhone maydonni bosganda sahifani kattalashtirib yubormaydi.
+ * Oyna (modal) telefonda pastdan chiqadi, "Saqlash" tugmalari doim pastda ko'rinib turadi.
+ */
+@media (pointer: coarse), (max-width: 640px) {
+  .adm .btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+  .adm .btn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .adm .btn-sm {
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .adm .btn-icon {
+    min-width: 44px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .adm .btn-sm.btn-icon {
+    min-width: 38px;
+  }
+  .adm .field {
+    min-height: 46px;
+    padding: 10px 13px;
+    font-size: 16px;
+  }
+  .adm textarea.field {
+    min-height: 92px;
+  }
+  .adm .lbl {
+    font-size: 13px;
+  }
+  .adm .hint,
+  .adm .err {
+    font-size: 12.5px;
+  }
+  .adm .tab {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+  .adm .seg button {
+    min-height: 38px;
+    padding: 7px 13px;
+    font-size: 13px;
+  }
+  .adm :where(input[type='checkbox'], input[type='radio']) {
+    width: 20px;
+    height: 20px;
+  }
+  .adm .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Tanlov tugmalari bitta qatorda va qatorni to'ldiradi (bitta tugma pastda yolg'iz qolmaydi);
+     juda tor ekranda — yonga suriladi */
+  .adm .seg {
+    display: flex;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .adm .seg::-webkit-scrollbar {
+    display: none;
+  }
+  .adm .seg button {
+    flex: 1 0 auto;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+  /* Bo'lim tablari bitta qatorda, barmoq bilan yonga suriladi */
+  .adm .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -4px;
+    padding: 2px 4px 4px;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+  .adm .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .adm .tab {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  /* Oyna pastdan chiqadigan "varaq" bo'ladi: butun kenglik, yumaloq tepasi */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal,
+  .modal.wide {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+    animation: sheet-up 0.22s ease-out;
+  }
+  .modal::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: -8px auto 12px;
+    border-radius: 99px;
+    background: var(--line-2);
+  }
+  /* Tugmalar doim ko'rinadi (uzun formada ham) va barmoq yetadigan joyda — pastda, butun kenglikda */
+  .modal-actions {
+    position: sticky;
+    bottom: calc(-16px - env(safe-area-inset-bottom));
+    z-index: 2;
+    margin: 16px -16px calc(-16px - env(safe-area-inset-bottom));
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--card);
+    flex-wrap: nowrap;
+  }
+  .modal-actions > .btn {
+    flex: 1 1 0;
+  }
+  .drawer {
+    width: 100%;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  /* Xabar pastki menyu ustida chiqsin */
+  .toast {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }

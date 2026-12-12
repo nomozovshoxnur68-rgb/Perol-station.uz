@@ -23,7 +23,11 @@ const demoModule = () => import('./demo')
 /** Kalitlar "panels" ostida — "Yangilash" tugmasi va har daqiqalik yangilanish ularni ham qamraydi */
 const key = (...parts: string[]) => [...PANEL_KEYS.all, 'ish', ...parts]
 
-export function useMyWork() {
+/**
+ * Bugungi ishlar va tekshiruvlar. poll = true — har daqiqada yangilanadi (sahifa orqada bo'lsa ham):
+ * bildirishnomalar (qo'ng'iroqcha) yangi nosozlik yoki ogohlantirishni o'zi ko'rsatishi uchun.
+ */
+export function useMyWork({ poll = false }: { poll?: boolean } = {}) {
   const demo = useDemo()
   const { role } = useCurrentProfile()
   return useQuery<MyWork>({
@@ -32,6 +36,8 @@ export function useMyWork() {
       import.meta.env.DEV && demo
         ? demoModule().then((module) => module.demoMyWork(role, new Date()))
         : api.fetchMyWork(),
+    refetchInterval: poll ? 60_000 : false,
+    refetchIntervalInBackground: poll,
   })
 }
 
