@@ -19,36 +19,47 @@
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
 
+  /*
+   * Ranglar hisoblab tanlangan (WCAG 2.2): har bir matn rangi har bir fonda (app, card, panel-2,
+   * panel-3, sidebar) o'qiladi — asosiy matn ≥ 7:1, ikkinchi darajali va holat matnlari ≥ 4.5:1,
+   * eng xira matn ≥ 4:1 (yorug') / 4.5:1 (qorong'i), tugmadagi oq yozuv ≥ 4.5:1, forma cheti ≥ 3:1.
+   * Tekshiruv: src/styles/contrast.test.ts — rang o'zgarsa test shu qoidalarni qayta hisoblaydi.
+   * Ikkala mavzu ham bir xil ko'k-kulrang (slate) tusda, shuning uchun sayt va panellar bir xil ko'rinadi.
+   */
+
   /* Fon va panellar (yorug' mavzu) */
-  --color-app: #f7f8fa; /* sahifa foni */
+  --color-app: #f3f5f8; /* sahifa foni — oq kartalar undan aniq ajralib tursin */
   --color-card: #ffffff; /* kartalar */
-  --color-sidebar: #fafafa; /* chap menyu */
+  --color-sidebar: #f9fafb; /* chap menyu */
   --color-panel: #ffffff; /* ochiladigan oynalar, menyular */
-  --color-panel-2: #f8fafc; /* kartadagi ichki bloklar */
-  --color-panel-3: #f1f5f9; /* hover holati */
-  --color-line: #e2e8f0; /* chegara chiziqlari */
-  --color-line-strong: #cbd5e1;
-  --color-glass-line: #e2e8f0; /* karta cheti */
+  --color-panel-2: #f7f9fb; /* kartadagi ichki bloklar */
+  --color-panel-3: #eef2f6; /* hover holati */
+  --color-line: #e2e7ee; /* chegara chiziqlari */
+  --color-line-strong: #c9d2dd;
+  --color-glass-line: #e2e7ee; /* karta cheti */
+  --color-field: #ffffff; /* yozish maydoni foni */
+  --color-field-line: #8592a4; /* yozish maydoni cheti (≥ 3:1 — telefonda ham aniq ko'rinadi) */
 
   /* Matn ranglari */
-  --color-ink: #0f1729; /* asosiy matn */
-  --color-ink-muted: #64748b; /* ikkinchi darajali matn */
-  --color-ink-faint: #94a3b8; /* eng xira matn */
+  --color-ink: #0f172a; /* asosiy matn */
+  --color-ink-muted: #4f5d73; /* ikkinchi darajali matn */
+  --color-ink-faint: #677488; /* eng xira matn (izoh, placeholder) */
 
   /* Urg'u ranglar */
-  --color-brand: #2563eb; /* asosiy ko'k (tugmalar, faol menyu) */
-  --color-brand-hover: #1d4ed8;
-  --color-brand-deep: #1e40af;
-  --color-accent: #2563eb; /* havolalar, ko'k matn */
-  --color-success: #16a34a; /* kirim, o'sish (fon va belgilar) */
-  --color-danger: #dc2626; /* chiqim, xato */
-  --color-warning: #d97706; /* ogohlantirish */
-  --color-info: #0284c7;
+  --color-brand: #2357e0; /* asosiy ko'k (tugmalar, faol menyu) */
+  --color-brand-hover: #1c47bf;
+  --color-brand-deep: #1a3a9c;
+  --color-brand-soft: #e9effd; /* tanlangan qator, yumshoq ko'k fon */
+  --color-accent: #2357e0; /* havolalar, ko'k matn */
+  --color-success: #15803d; /* kirim, foyda (fon va belgilar; oq yozuv 5:1) */
+  --color-danger: #d42a2a; /* chiqim, zarar, xato (oq yozuv 5:1) */
+  --color-warning: #c26a06; /* ogohlantirish (belgi) */
+  --color-info: #0277b6;
   /* Matn uchun (oq/qora fonda o'qiladigan) holat ranglari */
-  --color-success-ink: #15803d;
-  --color-danger-ink: #b91c1c;
-  --color-warning-ink: #b45309;
-  --color-info-ink: #0369a1;
+  --color-success-ink: #137a3a;
+  --color-danger-ink: #b42121;
+  --color-warning-ink: #a95404;
+  --color-info-ink: #03689f;
 
   /*
    * Grafik va toifa (masalan, yoqilg'i turi) ranglari — doim shu tartibda beriladi.
@@ -66,10 +77,10 @@
   --color-series-8: #eb6263; /* qizil */
 
   /* Soyalar: yengil, admin paneldagidek */
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.03);
-  --shadow-glow: 0 1px 2px rgb(37 99 235 / 0.25), 0 4px 12px -4px rgb(37 99 235 / 0.35);
-  --shadow-glow-sm: 0 0 0 1px rgb(37 99 235 / 0.35);
-  --shadow-pop: 0 10px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.06);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.04);
+  --shadow-glow: 0 1px 2px rgb(35 87 224 / 0.25), 0 4px 12px -4px rgb(35 87 224 / 0.35);
+  --shadow-glow-sm: 0 0 0 1px rgb(35 87 224 / 0.35);
+  --shadow-pop: 0 12px 28px -6px rgb(15 23 42 / 0.16), 0 8px 10px -6px rgb(15 23 42 / 0.06);
 
   /* Silliq paydo bo'lish animatsiyasi: class="animate-fade-in" */
   --animate-fade-in: fade-in 0.35s ease-out both;
@@ -142,39 +153,43 @@
   }
 }
 
-/* Qorong'i mavzu: admin paneldagi kulrang ranglar bilan bir xil */
+/* Qorong'i mavzu: ko'k-kulrang (slate) tusli to'q ranglar — admin panel ham xuddi shu qiymatlarda */
 :root[data-theme='dark'] {
-  --color-app: #212121;
-  --color-card: #292929;
-  --color-sidebar: #1c1c1c;
-  --color-panel: #2b2b2b;
-  --color-panel-2: #2e2e2e;
-  --color-panel-3: #363636;
-  --color-line: #3d3d3d;
-  --color-line-strong: #4d4d4d;
-  --color-glass-line: #3d3d3d;
+  color-scheme: dark;
+  --color-app: #0e1218;
+  --color-card: #161b23;
+  --color-sidebar: #0b0f14;
+  --color-panel: #1a2029;
+  --color-panel-2: #1a2029;
+  --color-panel-3: #232a35;
+  --color-line: #29313d;
+  --color-line-strong: #3a4453;
+  --color-glass-line: #29313d;
+  --color-field: #1a2029;
+  --color-field-line: #626d80;
 
-  --color-ink: #e7eaee;
-  --color-ink-muted: #a3a9b1;
-  --color-ink-faint: #7c838c;
+  --color-ink: #e8ecf2;
+  --color-ink-muted: #a6b0bf;
+  --color-ink-faint: #8994a5;
 
-  --color-brand: #2563eb;
-  --color-brand-hover: #3b82f6;
-  --color-brand-deep: #1d4ed8;
-  --color-accent: #60a5fa;
-  --color-success: #16a34a;
-  --color-danger: #dc2626;
+  --color-brand: #3466ea;
+  --color-brand-hover: #2654d4;
+  --color-brand-deep: #1c47bf;
+  --color-brand-soft: #1b2a4a;
+  --color-accent: #6ea2fb;
+  --color-success: #15803d;
+  --color-danger: #dc2f2f;
   --color-warning: #d97706;
   --color-info: #0284c7;
   --color-success-ink: #4ade80;
-  --color-danger-ink: #f87171;
+  --color-danger-ink: #fb7c7c;
   --color-warning-ink: #fbbf24;
   --color-info-ink: #7dd3fc;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.45);
-  --shadow-glow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 14px -4px rgb(37 99 235 / 0.55);
-  --shadow-glow-sm: 0 0 0 1px rgb(96 165 250 / 0.45);
-  --shadow-pop: 0 12px 28px -6px rgb(0 0 0 / 0.65);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-glow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 14px -4px rgb(52 102 234 / 0.55);
+  --shadow-glow-sm: 0 0 0 1px rgb(110 162 251 / 0.45);
+  --shadow-pop: 0 14px 32px -8px rgb(0 0 0 / 0.7);
 }
 
 /*

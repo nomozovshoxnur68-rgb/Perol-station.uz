@@ -4,17 +4,8 @@
  * shuning uchun oq va qora mavzuda bir xil ishlaydi.
  */
 
-/* Yoqilg'i turlari 8 tagacha rang oladi (colorSlot 1..8) */
-.adm {
-  --c6: #0891b2;
-  --c7: #db2777;
-  --c8: #65a30d;
-}
-.adm[data-theme='dark'] {
-  --c6: #22d3ee;
-  --c7: #f472b6;
-  --c8: #a3e635;
-}
+/* Yoqilg'i turlari 8 tagacha rang oladi (colorSlot 1..8): --c1..--c8 admin.css da,
+   asosiy saytdagi --color-series-* bilan bir xil — bitta yoqilg'i hamma joyda bir xil rangda */
 
 /* ── menyu pastidagi himoya eslatmasi ── */
 .adm .panel-secure {

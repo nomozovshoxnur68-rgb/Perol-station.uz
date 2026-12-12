@@ -1,0 +1,457 @@
+/*
+ * Ega paneli — "Foyda va zarar" (admin.css o'zgaruvchilari bilan: oq va qora mavzuda bir xil).
+ * Ranglar: foyda va kirim — ko'k (--c1), zarar va chiqim — qizil (--c8), sof natija matni — --ok / --bad.
+ * Joylashuv ekran emas, maydon kengligiga qarab (@container): telefonda hammasi bir ustunda.
+ */
+
+.adm .pl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.adm .pl-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.adm .pl-metric,
+.adm .pl-hero {
+  margin: 0;
+}
+.adm .pl-metric .stat-value {
+  margin-top: 10px;
+  font-size: 24px;
+}
+.adm .pl-metric-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* ── asosiy karta: sof foyda yoki zarar ── */
+.adm .pl-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  --tone: var(--ok);
+  border-color: color-mix(in srgb, var(--tone) 28%, var(--line));
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone) 12%, transparent), transparent 60%),
+    var(--card);
+}
+.adm .pl-hero.loss {
+  --tone: var(--bad);
+}
+.adm .pl-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.adm .pl-hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.adm .pl-hero-label svg {
+  width: 18px;
+  height: 18px;
+  color: var(--tone);
+}
+.adm .pl-chip {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--chip);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.adm .pl-hero-value {
+  font-size: clamp(30px, 4.2vw, 40px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--tone);
+  overflow-wrap: anywhere;
+}
+.adm .pl-hero-value small {
+  margin-left: 6px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.adm .pl-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12.5px;
+}
+.adm .pl-hero-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.adm .pl-hero-facts dt {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.adm .pl-hero-facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.adm .pl-cum {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin-top: auto;
+  overflow: visible;
+}
+.adm .pl-cum .area {
+  fill: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+.adm .pl-cum .stroke {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.adm .pl-cum.loss .area {
+  fill: color-mix(in srgb, var(--bad) 14%, transparent);
+}
+.adm .pl-cum.loss .stroke {
+  stroke: var(--bad);
+}
+.adm .pl-cum .zero {
+  stroke: var(--line-2);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ── o'zgarish belgisi ── */
+.adm .pl-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 7px 2px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm .pl-delta svg {
+  width: 15px;
+  height: 15px;
+}
+.adm .pl-delta.good {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .pl-delta.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.adm .pl-delta.none {
+  padding: 0;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.adm .pl-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.adm .pl-alert svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+/* ── kunlik foyda ustunlari ── */
+.adm .pl-bars-wrap {
+  position: relative;
+  padding-left: 46px;
+}
+.adm .pl-bars-axis {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 200px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.adm .pl-bars-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.adm .pl-bars-axis span:first-child {
+  top: 0;
+}
+.adm .pl-bars {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 200px;
+  margin-bottom: 26px;
+}
+.adm .pl-zero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line-2);
+  pointer-events: none;
+}
+.adm .pl-bar {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+}
+.adm .pl-bar:hover,
+.adm .pl-bar.on {
+  background: color-mix(in srgb, var(--accent-text) 7%, transparent);
+}
+.adm .pl-bar i {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  border-radius: 4px 4px 0 0;
+  background: var(--c1);
+}
+.adm .pl-bar.loss i {
+  border-radius: 0 0 4px 4px;
+  background: var(--c8);
+}
+.adm .pl-bar-label {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.adm .pl-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  min-width: 168px;
+  padding: 8px 11px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+.adm .pl-tip strong {
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.adm .pl-tip .good b {
+  color: var(--ok);
+}
+.adm .pl-tip .bad b {
+  color: var(--bad);
+}
+.adm .pl-table {
+  margin-top: 12px;
+}
+.adm .pl-table summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm .pl-table .table-wrap {
+  margin-top: 8px;
+}
+.adm .pl-pos {
+  color: var(--ok);
+}
+.adm .pl-neg {
+  color: var(--bad);
+}
+
+/* ── foyda tarkibi ── */
+.adm .pl-bridge ol {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .pl-bridge li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 5px 12px;
+}
+.adm .pl-bridge-name {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.adm .pl-bridge-val {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm .pl-bridge-val.out {
+  color: var(--bad);
+}
+.adm .pl-bridge-bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--chip);
+}
+.adm .pl-bridge-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c1);
+  transition: width 0.5s ease;
+}
+.adm .pl-bridge-bar i.out {
+  background: var(--c8);
+}
+.adm .pl-bridge li.total {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.adm .pl-bridge li.total .pl-bridge-name {
+  color: var(--ink);
+  font-weight: 650;
+}
+.adm .pl-bridge li.total .pl-bridge-val {
+  font-size: 15px;
+}
+.adm .pl-bridge li.gain .pl-bridge-val,
+.adm .pl-bridge li.loss .pl-bridge-val {
+  font-size: 19px;
+  font-weight: 800;
+}
+.adm .pl-bridge li.gain .pl-bridge-val {
+  color: var(--ok);
+}
+.adm .pl-bridge li.loss .pl-bridge-val {
+  color: var(--bad);
+}
+.adm .pl-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.adm .pl-note svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  color: var(--accent-text);
+}
+
+/* ── yoqilg'i bo'yicha ── */
+.adm .pl-fuels {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .pl-fuel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adm .pl-fuel-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 3px 0 7px;
+}
+
+@container (max-width: 1000px) {
+  .adm .pl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 620px) {
+  .adm .pl-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  /* Telefonda ko'rsatkich kartalari ixcham: nomi va belgisi bir qatorda, raqam ostida */
+  .adm .pl-metric {
+    padding: 14px 16px 12px;
+  }
+  .adm .pl-metric .stat-value {
+    margin-top: 4px;
+    font-size: 21px;
+  }
+  .adm .pl-metric .kpi-ico {
+    width: 32px;
+    height: 32px;
+  }
+  .adm .pl-metric-foot {
+    padding-top: 6px;
+  }
+  /* Tor joyda sanalar bittadan keyin ko'rsatiladi — bir-biriga yopishmasin */
+  .adm .pl-bar-label.alt {
+    display: none;
+  }
+  .adm .pl-hero-facts dd {
+    font-size: 14px;
+  }
+  .adm .pl-grid {
+    gap: 12px;
+  }
+  .adm .pl-bars,
+  .adm .pl-bars-axis {
+    height: 170px;
+  }
+}
