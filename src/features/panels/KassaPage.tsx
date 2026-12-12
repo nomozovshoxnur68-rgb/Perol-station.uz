@@ -605,6 +605,7 @@ function CashCard({ data, showTerminalLink }: { data: KassaDay; showTerminalLink
           </Link>
         ) : null}
       </div>
+      {/* Kassada bo'lishi kerak = savdo − terminal (yoqilg'i) − nasiya + naqd qaytgan qarz */}
       <div className="cash-formula">
         <div>
           <small>{t('panels.kassa.salesTotal')}</small>
@@ -612,9 +613,27 @@ function CashCard({ data, showTerminalLink }: { data: KassaDay; showTerminalLink
         </div>
         <span aria-hidden="true">−</span>
         <div>
-          <small>{t('panels.kassa.terminalNet')}</small>
-          <Money value={data.terminalNet} strong />
+          <small>{t('panels.kassa.terminalFuel')}</small>
+          <Money value={data.terminalFuel} strong />
         </div>
+        {data.credit.given > 0 ? (
+          <>
+            <span aria-hidden="true">−</span>
+            <div>
+              <small>{t('panels.kassa.creditGiven')}</small>
+              <Money value={data.credit.given} strong />
+            </div>
+          </>
+        ) : null}
+        {data.credit.backCash > 0 ? (
+          <>
+            <span aria-hidden="true">+</span>
+            <div>
+              <small>{t('panels.kassa.creditBackCash')}</small>
+              <Money value={data.credit.backCash} strong />
+            </div>
+          </>
+        ) : null}
         <span aria-hidden="true">=</span>
         {data.cashExpected === null ? (
           <div className="accent-box blind-box">
@@ -630,6 +649,11 @@ function CashCard({ data, showTerminalLink }: { data: KassaDay; showTerminalLink
           </div>
         )}
       </div>
+      {data.credit.backCard > 0 ? (
+        <div className="muted sm" style={{ marginBottom: 10 }}>
+          {t('panels.kassa.creditCardNote', { amount: formatNumber(data.credit.backCard) })}
+        </div>
+      ) : null}
       {data.cashExpected === null ? (
         <div className="alert info">{t('panels.kassa.blindHint')}</div>
       ) : data.cashExpected < 0 ? (

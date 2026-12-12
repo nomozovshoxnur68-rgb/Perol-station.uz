@@ -7,13 +7,27 @@ export const TANK_SHAPES = ['horizontal', 'vertical', 'rect', 'sphere', 'cascade
 export type TankShape = (typeof TANK_SHAPES)[number]
 export type TankPlacement = 'above' | 'under'
 
-/** Rezervuarning oxirgi qiymatlari (private.tank_state) */
+/**
+ * Rezervuarning holati (private.tank_state).
+ *   volume / percent — HOZIRGI hajm: oxirgi o'lchov + undan keyin kelgan qabul − sotilgani
+ *   (o'lchov bo'lmasa — hisobdagi qoldiq). Har bir sotuvdan keyin o'zi kamayadi.
+ *   measured / measuredAt — oxirgi o'lchovning o'zi (sensor yoki qo'lda).
+ */
 export interface TankState {
   lastAt: string | null
   volume: number | null
+  percent: number | null
+  /** reading — oxirgi o'lchovdan hisoblangan; book — o'lchov yo'q, hisobdagi qoldiqdan */
+  liveBase: 'reading' | 'book' | null
+  /** O'lchovdan keyin sotilgani va kelgani (book bo'lsa — null) */
+  soldSince: number | null
+  cameSince: number | null
+  /** Hisob bo'yicha rezervuardagidan ko'p sotilgan — o'lchash kerak */
+  liveShort: boolean
+  measured: number | null
+  measuredPercent: number | null
   volumeAt: string | null
   volumeSource: 'device' | 'manual' | null
-  percent: number | null
   pressure: number | null
   pressureAt: string | null
   temperature: number | null
@@ -106,6 +120,8 @@ export interface TankFuel {
   gas: boolean
   capacity: number | null
   measured: number | null
+  /** Rezervuarlardagi hozirgi hajm jami (o'lchov + qabul − sotuv) */
+  live: number | null
   measuredAt: string | null
   book: number | null
   soldToday: number

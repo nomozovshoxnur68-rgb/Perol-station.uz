@@ -175,16 +175,25 @@ export interface LivePump {
   id: string
   name: string
   fuelId: string
+  /** Qaysi rezervuardan oladi (null — ulanmagan) */
+  tankId: string | null
   state: PumpState
   pressure: number | null
   lastAt: string | null
+  /** Bugun shu kolonkadan sotilgani */
+  soldToday: number
 }
 export interface LiveTank {
   id: string
   name: string
   fuelId: string
   shape: string
+  /** above — yer ustida; under — yer ostida */
+  placement: 'above' | 'under'
+  /** Hozirgi to'lganlik (oxirgi o'lchov + qabul − sotuv) */
   percent: number | null
+  volume: number | null
+  capacity: number | null
   low: number
   lastAt: string | null
 }

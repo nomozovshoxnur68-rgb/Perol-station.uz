@@ -47,6 +47,8 @@ import {
   CustomerLocationsPage,
   CustomerPricesPage,
   DayPage,
+  GuidePage,
+  HisobPage,
   EmployeesPage,
   ExcelPage,
   FaultsPage,
@@ -257,6 +259,22 @@ const panelRoutes: RouteObject[] = [
     element: (
       <RequirePanel panel="kunlik">
         <DayPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/hisob-markazi',
+    element: (
+      <RequirePanel panel="hisob">
+        <HisobPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/qollanma',
+    element: (
+      <RequirePanel panel="yordam">
+        <GuidePage />
       </RequirePanel>
     ),
   },

@@ -334,6 +334,11 @@ export type FinanceDayJson = {
   /** Terminal: tushgan va qaytarilgan */
   terminal_in?: number
   terminal_refund?: number
+  /** Nasiyaga berilgan yoqilg'i (pul hali tushmagan) va qaytarilgan qarz to'lov usuli bo'yicha */
+  fuel_credit?: number
+  credit_cash?: number
+  credit_card?: number
+  credit_transfer?: number
   /** Yoqilg'i turlari bo'yicha miqdor va summa */
   fuels?: { fuel_category_id: string; quantity: number; amount: number }[]
   income_total: number

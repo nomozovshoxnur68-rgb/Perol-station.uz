@@ -240,6 +240,7 @@ export async function demoDayReport(day: string, now: Date): Promise<DayReport> 
     },
     lastWeek: { fuel: lastWeek.fuel.total, income: lastWeek.other.total },
     profit: Math.round(netResult(data) * 0.18),
+    profitComplete: true,
     fuels: DEMO_FUEL_NAMES.slice(0, 3).map((fuel, index) => {
       const amount = Math.round(data.fuel.total * (shares[index] ?? 0))
       return {

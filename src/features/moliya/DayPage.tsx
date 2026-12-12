@@ -82,6 +82,7 @@ const STEP_TONE: Record<CashStep['code'], string> = {
   opening: 'base',
   fuel: 'in',
   income: 'in',
+  credit: 'in',
   cashIn: 'in',
   expense: 'out',
   cashOut: 'out',
@@ -154,13 +155,15 @@ function CashScheme({ report }: { report: DayReport }) {
 /** Tushum qanday to'langan: naqd, karta, o'tkazma */
 function MethodSplit({ report }: { report: DayReport }) {
   const { t } = useTranslation()
-  const { fuel, other } = report.data
+  const { fuel, other, credit } = report.data
   const total = fuel.total + other.total
+  // Naqd + karta + o'tkazma + nasiya = jami (nasiyaga berilgani — pul hali tushmagan qism)
   const parts = [
-    { key: 'cash' as const, color: seriesColor(1) },
-    { key: 'card' as const, color: seriesColor(2) },
-    { key: 'transfer' as const, color: seriesColor(3) },
-  ].map((part) => ({ ...part, value: fuel[part.key] + other[part.key] }))
+    { key: 'cash' as const, color: seriesColor(1), value: fuel.cash + other.cash },
+    { key: 'card' as const, color: seriesColor(2), value: fuel.card + other.card },
+    { key: 'transfer' as const, color: seriesColor(3), value: fuel.transfer + other.transfer },
+    { key: 'credit' as const, color: seriesColor(4), value: credit.given },
+  ].filter((part) => part.key !== 'credit' || part.value > 0)
   if (total <= 0) return null
   return (
     <div className="ml-split">
@@ -175,7 +178,7 @@ function MethodSplit({ report }: { report: DayReport }) {
         {parts.map((part) => (
           <li key={part.key}>
             <i className="dot" style={{ background: part.color }} />
-            {t(`paymentMethods.${part.key}`)}
+            {part.key === 'credit' ? t('money.scheme.creditGiven') : t(`paymentMethods.${part.key}`)}
             <b className="num">{formatNumber(part.value)}</b>
             <small className="muted">{Math.round((part.value / total) * 100)}%</small>
           </li>
@@ -578,7 +581,13 @@ function DayView({ report }: { report: DayReport }) {
       : {
           label: t('money.day.profit'),
           value: report.profit === null ? '—' : signed(report.profit).replace('+', ''),
-          hint: t(report.profit === null ? 'money.day.profitUnknown' : 'money.day.profitHint'),
+          hint: t(
+            report.profit === null
+              ? 'money.day.profitUnknown'
+              : report.profitComplete
+                ? 'money.day.profitHint'
+                : 'money.day.profitPartial',
+          ),
           bad: (report.profit ?? 0) < 0,
         },
   ]

@@ -173,15 +173,24 @@ export function demoTankOverview(now: Date, admin: boolean): TankOverview {
   const tanks: Tank[] = TANKS.map(
     ({ volume, pressure, temperature, water, device, rate, ...tank }) => {
       const at = ago(device ? 2 * 60_000 : 5 * HOUR)
+      // Qo'lda o'lchangan rezervuar: o'lchovdan keyin sotilgani hajmdan ayirilgan (hozirgi hajm)
+      const gas = tank.shape === 'cascade'
+      const sold = gas ? 0 : device ? Math.round((rate ?? 0) / 30) : Math.round(tank.capacity * 0.03)
       return {
         ...tank,
         keyHint: admin && device ? 'zr_…4e1c' : null,
         state: {
           lastAt: at,
           volume,
+          percent: Math.round((volume / tank.capacity) * 1000) / 10,
+          liveBase: 'reading',
+          soldSince: gas ? null : sold,
+          cameSince: gas ? null : 0,
+          liveShort: false,
+          measured: volume + sold,
+          measuredPercent: Math.round(((volume + sold) / tank.capacity) * 1000) / 10,
           volumeAt: at,
           volumeSource: device ? 'device' : 'manual',
-          percent: Math.round((volume / tank.capacity) * 1000) / 10,
           pressure,
           pressureAt: pressure === null ? null : at,
           temperature,
@@ -205,7 +214,8 @@ export function demoTankOverview(now: Date, admin: boolean): TankOverview {
   )
   const fuels: TankFuel[] = names.map((fuel) => {
     const own = tanks.filter((tank) => tank.fuelId === fuel.id)
-    const measured = own.reduce((sum, tank) => sum + (tank.state.volume ?? 0), 0)
+    const live = own.reduce((sum, tank) => sum + (tank.state.volume ?? 0), 0)
+    const measured = own.reduce((sum, tank) => sum + (tank.state.measured ?? 0), 0)
     const perDay = fuel.id === 'demo-methane' ? 1_900 : fuel.id === 'demo-propane' ? 3_100 : 2_650
     return {
       id: fuel.id,
@@ -218,12 +228,13 @@ export function demoTankOverview(now: Date, admin: boolean): TankOverview {
       gas: own.some((tank) => tank.shape === 'cascade'),
       capacity: own.reduce((sum, tank) => sum + tank.capacity, 0) || null,
       measured,
+      live,
       measuredAt: ago(5 * HOUR),
-      book: fuel.id === 'demo-methane' ? null : measured + 60,
+      book: fuel.id === 'demo-methane' ? null : live + 60,
       soldToday: Math.round(perDay * 0.45),
       cameToday: fuel.id === 'demo-propane' ? 6_000 : 0,
       perDay,
-      daysLeft: Math.round((measured / perDay) * 10) / 10,
+      daysLeft: Math.round((live / perDay) * 10) / 10,
     }
   })
   return {

@@ -1,0 +1,223 @@
+/* Qo'llanma: video, rol bo'yicha tartib, panellar, savol-javob */
+
+.adm .gd-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm .gd-title svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+
+.adm .gd-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 14px;
+  align-items: start;
+}
+.adm .gd-screen video,
+.adm .gd-missing {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #0b1220;
+}
+.adm .gd-missing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px;
+  color: #cbd5e1;
+  text-align: center;
+}
+.adm .gd-missing svg {
+  width: 40px;
+  height: 40px;
+}
+.adm .gd-now {
+  margin: 8px 0 0;
+}
+.adm .gd-chapters h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.adm .gd-chapters h3 svg {
+  width: 18px;
+  height: 18px;
+}
+.adm .gd-chapters ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .gd-chapters button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .gd-chapters button:hover {
+  background: var(--hover);
+}
+.adm .gd-chapters button.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.adm .gd-num {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.adm .gd-chapters button.on .gd-num {
+  background: #fff;
+  color: var(--accent);
+}
+
+/* Rol bo'yicha kundalik tartib */
+.adm .gd-role-intro {
+  margin: 12px 0;
+  color: var(--ink-2);
+}
+.adm .gd-route {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .gd-route li {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .gd-route p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* Panellar */
+.adm .gd-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.adm .gd-panel {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+  scroll-margin-top: 80px;
+}
+.adm .gd-panel.closed {
+  opacity: 0.72;
+}
+.adm .gd-panel header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm .gd-panel h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+.adm .gd-ico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--accent);
+}
+.adm .gd-ico svg {
+  width: 18px;
+  height: 18px;
+}
+.adm .gd-open,
+.adm .gd-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.adm .gd-open {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.adm .gd-lock {
+  color: var(--muted);
+}
+.adm .gd-open svg,
+.adm .gd-lock svg {
+  width: 14px;
+  height: 14px;
+}
+.adm .gd-panel > p {
+  margin: 10px 0 6px;
+  color: var(--ink-2);
+}
+.adm .gd-panel ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.adm .gd-panel li {
+  margin: 3px 0;
+}
+
+/* Savol-javob */
+.adm .gd-faq {
+  display: grid;
+  gap: 8px;
+}
+.adm .gd-faq details {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.adm .gd-faq summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm .gd-faq p {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+}
+
+@media (max-width: 900px) {
+  .adm .gd-player {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

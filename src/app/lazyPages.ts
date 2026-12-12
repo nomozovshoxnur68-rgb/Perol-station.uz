@@ -164,6 +164,15 @@ export const DayPage = lazy(() =>
   import('@/features/moliya/DayPage').then((module) => ({ default: module.DayPage })),
 )
 
+// Hisob markazi va qo'llanma (video bilan)
+export const HisobPage = lazy(() =>
+  import('@/features/hisob/HisobPage').then((module) => ({ default: module.HisobPage })),
+)
+
+export const GuidePage = lazy(() =>
+  import('@/features/qollanma/GuidePage').then((module) => ({ default: module.GuidePage })),
+)
+
 // Admin → Shoxobchalar (zapravkalar), Mijozlar
 export const AdminBranchesPage = lazy(() =>
   import('@/features/admin/AdminBranchesPage').then((module) => ({

@@ -83,7 +83,9 @@
     "nosozlik": "Nosozliklar",
     "vazifa": "Vazifalar",
     "avto": "Avtomatika",
-    "nazorat": "Nazorat"
+    "nazorat": "Nazorat",
+    "hisob": "Hisob markazi",
+    "yordam": "Qoʻllanma"
   },
   "navShort": {
     "dashboard": "Ishim",
@@ -113,7 +115,9 @@
     "nosozlik": "Nosozlik",
     "vazifa": "Vazifa",
     "avto": "Avto",
-    "nazorat": "Nazorat"
+    "nazorat": "Nazorat",
+    "hisob": "Hisob",
+    "yordam": "Qoʻllanma"
   },
   "header": {
     "newCount": "{{count}} ta yangi",
@@ -502,7 +506,8 @@
     "taskPerson": "Vazifa bu zapravkaning faol xodimiga berilishi kerak.",
     "creditLinked": "Bu toʻlov nasiyaga bogʻlangan — uni Nasiya boʻlimida bekor qiling.",
     "bankKind": "Tanlangan bank bu karta turini qabul qilmaydi. Bankni yoki karta turini almashtiring.",
-    "hasHistory": "Buning pul yoki oʻlchov tarixi bor — oʻchirib boʻlmaydi. Oʻrniga faolsizlantiring."
+    "hasHistory": "Buning pul yoki oʻlchov tarixi bor — oʻchirib boʻlmaydi. Oʻrniga faolsizlantiring.",
+    "pumpTankMismatch": "Rezervuar boshqa yoqilgʻi turida — kolonka bilan bir xil yoqilgʻidagi rezervuarni tanlang."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -828,7 +833,7 @@
     },
     "flow": {
       "title": "Kirim va chiqim",
-      "subtitle": "Davr natijasi: {{net}}"
+      "subtitle": "Kirim − chiqim: {{net}} (yoqilgʻi xaridi ham chiqimda — bu sof foyda emas)"
     },
     "expenses": {
       "title": "Xarajatlar tarkibi",
@@ -2230,7 +2235,11 @@
       "newAmount": "Yangi: {{quantity}} {{unit}} — {{amount}} soʻm",
       "deleteTitle": "Sotuvni oʻchirish",
       "deleteSub": "{{amount}} soʻmlik yozuv oʻchiriladi. Sabab jurnalda qoladi.",
-      "fromDevice": "Qurilmadan olish: {{value}} · {{ago}}"
+      "fromDevice": "Qurilmadan olish: {{value}} · {{ago}}",
+      "terminalFuel": "Terminal (yoqilgʻi uchun)",
+      "creditGiven": "Nasiyaga berildi",
+      "creditBackCash": "Qarz qaytdi (naqd)",
+      "creditCardNote": "Terminal orqali qaytarilgan qarz ({{amount}} soʻm) yoqilgʻi savdosiga kirmaydi — u terminal jamida bor, lekin bu yerda ayirilmaydi."
     },
     "terminal": {
       "sub": "Karta terminali va QR orqali kelgan har bir toʻlov — sana va vaqti bilan",
@@ -2535,7 +2544,11 @@
         "added": "Kolonka qoʻshildi",
         "updated": "Kolonka saqlandi",
         "deleteTitle": "«{{name}}» oʻchirilsinmi?",
-        "deleteBody": "Bu kolonka boʻyicha sotuv kiritilgan boʻlsa, oʻchirib boʻlmaydi — unda uni «faol emas» qiling."
+        "deleteBody": "Bu kolonka boʻyicha sotuv kiritilgan boʻlsa, oʻchirib boʻlmaydi — unda uni «faol emas» qiling.",
+        "tank": "Qaysi rezervuardan oladi",
+        "tankNone": "Ulanmagan — sotuv rezervuarlarga sigʻimi boʻyicha boʻlinadi",
+        "tankHint": "Shu kolonkadan sotilgan yoqilgʻi tanlangan rezervuardan ayiriladi.",
+        "tankEmpty": "Bu yoqilgʻi uchun rezervuar qoʻshilmagan."
       },
       "corrections": {
         "title": "Tuzatishlar jurnali",
@@ -3374,7 +3387,15 @@
       "soldToday": "Bugun sotildi",
       "cameToday": "Bugun keldi",
       "book": "Hisobdagi qoldiq",
-      "allTanks": "shu yoqilgʻining hamma rezervuarlari"
+      "allTanks": "shu yoqilgʻining hamma rezervuarlari",
+      "fromBook": "oʻlchov yoʻq — kelgan yoqilgʻi − sotilgani boʻyicha",
+      "liveHint": "oxirgi oʻlchov − keyin sotilgani + keyin kelgani",
+      "measured": "Oxirgi oʻlchov",
+      "neverMeasured": "hali oʻlchanmagan",
+      "sinceMeasure": "Oʻlchovdan keyin sotildi",
+      "sinceSold": "har sotuvdan keyin hajm oʻzi kamayadi",
+      "sinceCame": "shu orada {{value}} keldi",
+      "short": "Hisob boʻyicha rezervuarda bor narsadan koʻp sotilgan. Rezervuarni oʻlchab, haqiqiy hajmni kiriting."
     },
     "sensor": {
       "none": "Sensor ulanmagan, qoʻlda oʻlchanadi",
@@ -3814,7 +3835,8 @@
       "problems": "{{n}} ta tekshiruv joyida emas. Yopsa boʻladi, lekin avval koʻrib chiqing.",
       "allGood": "Hamma tekshiruv joyida.",
       "note": "Izoh",
-      "noteHint": "Masalan: 50 000 soʻm farq — mayda qaytim"
+      "noteHint": "Masalan: 50 000 soʻm farq — mayda qaytim",
+      "profitPartial": "Tannarxi nomaʼlum savdo foydaga qoʻshilmadi"
     },
     "scheme": {
       "title": "Kassa sxemasi",
@@ -3828,7 +3850,9 @@
       "expected": "Boʻlishi kerak",
       "counted": "Sanalgani",
       "notCounted": "sanalmagan",
-      "methods": "Tushum qanday toʻlandi"
+      "methods": "Tushum qanday toʻlandi",
+      "credit": "Qaytgan qarz (naqd)",
+      "creditGiven": "Nasiya (pul tushmagan)"
     },
     "check": {
       "title": "Kun tekshiruvi",
@@ -4455,6 +4479,12 @@
         "silent": "Signal yoʻq",
         "fault": "Nosoz",
         "off": "Oʻchiq"
+      },
+      "shop": "DOʻKON · KASSA",
+      "lcd": {
+        "amount": "SUMMA",
+        "volume": "HAJM",
+        "price": "NARX"
       }
     }
   },
@@ -5018,5 +5048,442 @@
     "offer": "Zapravka’ni kompyuterga ilova qilib oʻrnating (internet kerak)",
     "install": "Oʻrnatish",
     "later": "Keyinroq"
+  },
+  "hisob": {
+    "title": "Hisob markazi",
+    "sub": "Har bir raqam qayerdan olinadi, qanday qoʻshiladi va panellar bir-biriga mosmi — bitta sahifada",
+    "pickDay": "Kunni tanlang",
+    "summary": {
+      "ok": "Hisob toʻgʻri — hamma panel bir xil raqam koʻrsatyapti",
+      "warn": "Hisob ishlayapti, lekin eʼtibor beradigan joy bor",
+      "unknown": "Baʼzi tekshiruvlar uchun maʼlumot yetarli emas",
+      "fail": "Hisobda xato bor — pastdagi qizil qatorni koʻring",
+      "counts": "{{total}} ta tekshiruv: {{ok}} tasi mos, {{warn}} tasi ogohlantirish, {{fail}} tasi xato"
+    },
+    "scheme": {
+      "title": "Hisoblash sxemasi",
+      "sub": "Chapda — maʼlumot kiritiladigan joylar, oʻrtada — hisob, oʻngda — natija koʻrinadigan panellar",
+      "sources": "Manbalar (kim kiritadi)",
+      "formulas": "Hisob (qanday qoʻshiladi)",
+      "panels": "Panellar (qayerda koʻrinadi)"
+    },
+    "source": {
+      "kassa": "Kassir paneli (kolonka hisoblagichi)",
+      "device": "Kolonka qurilmasi (avtomatik)",
+      "vehicles": "Mashina raqami bilan sotuv",
+      "terminal": "Terminal (yoqilgʻi uchun)",
+      "credit": "Nasiyaga berildi",
+      "income": "Boshqa kirimlar",
+      "expense": "Xarajatlar",
+      "deliveries": "Yoqilgʻi qabuli (xarid summasi)"
+    },
+    "formulas": {
+      "title": "Formulalar — raqamlar bilan",
+      "sub": "Sahifa har bir formulani oʻzi qoʻshib chiqadi va bazadagi natija bilan solishtiradi",
+      "match": "Qoʻshib chiqildi — mos",
+      "mismatch": "Mos emas: qoʻshilgani {{sum}}, natija {{result}}",
+      "shownIn": "Koʻrinadi: {{panels}}"
+    },
+    "formula": {
+      "revenue": {
+        "title": "Savdo jami",
+        "short": "savdo",
+        "how": "Kim qayerdan kiritgan boʻlsa ham — kassir, kolonka qurilmasi yoki mashina raqami bilan — hammasi bitta jamiga qoʻshiladi. Bitta sotuv ikki marta hisoblanmaydi."
+      },
+      "split": {
+        "title": "Toʻlov turlari",
+        "short": "toʻlov turlari",
+        "how": "Savdo qanday toʻlangan: naqd, karta (terminal), oʻtkazma va nasiya. Toʻrttasi qoʻshilsa — yana savdo jami chiqishi kerak."
+      },
+      "kassa": {
+        "title": "Kassada boʻlishi kerak (kassir)",
+        "short": "kassir naqdi",
+        "how": "Kassir paneli: kolonka savdosidan terminal orqali olingani va nasiyaga berilgani ayiriladi, naqd qaytgan qarz qoʻshiladi."
+      },
+      "cash": {
+        "title": "Kun oxiridagi naqd pul",
+        "short": "kassa qoldigʻi",
+        "how": "Kun boshidagi qoldiqqa naqd savdo, naqd kirim va naqd qaytgan qarz qoʻshiladi; naqd xarajat va kassadan olingan pul ayiriladi. Sanalgan pul shu bilan solishtiriladi."
+      },
+      "profit": {
+        "title": "Sof foyda",
+        "short": "foyda",
+        "how": "Savdodan yoqilgʻining tannarxi (FIFO — birinchi kelgan partiya narxida) ayiriladi, boshqa kirim qoʻshiladi, xarajat va bank komissiyasi ayiriladi. Yoqilgʻi xaridi bu yerda xarajat emas — u tannarx orqali hisoblanadi."
+      }
+    },
+    "term": {
+      "kassa": "Kassir paneli",
+      "device": "Kolonka qurilmasi",
+      "vehicles": "Mashina raqami bilan",
+      "cash": "Naqd",
+      "card": "Karta (terminal)",
+      "transfer": "Oʻtkazma",
+      "credit": "Nasiya",
+      "kassaSales": "Kolonka savdosi",
+      "terminalFuel": "Terminal (yoqilgʻi)",
+      "creditGiven": "Nasiyaga berildi",
+      "creditCash": "Qarz qaytdi (naqd)",
+      "opening": "Kun boshidagi qoldiq",
+      "fuelCash": "Naqd savdo",
+      "incomeCash": "Naqd kirim",
+      "expenseCash": "Naqd xarajat",
+      "cashIn": "Kassaga qoʻyildi",
+      "cashOut": "Kassadan olindi",
+      "revenue": "Savdo",
+      "unknown": "Xarid narxi nomaʼlum savdo",
+      "cost": "Tannarx (FIFO)",
+      "income": "Boshqa kirim",
+      "expense": "Xarajat (yoqilgʻi xaridisiz)",
+      "commission": "Bank komissiyasi"
+    },
+    "terms": {
+      "title": "Atamalar — qisqacha"
+    },
+    "glossary": {
+      "fifo": {
+        "title": "FIFO tannarx",
+        "text": "Birinchi kelgan yoqilgʻi birinchi sotiladi. Har bir sotuvning tannarxi oʻsha partiyaning xarid narxida olinadi — narx oshsa ham foyda toʻgʻri chiqadi."
+      },
+      "book": {
+        "title": "Hisobdagi qoldiq",
+        "text": "Qabul qilingan yoqilgʻidan sotilgani ayiriladi (inventarizatsiya boʻlsa — oʻsha sanalgan miqdordan boshlab)."
+      },
+      "live": {
+        "title": "Rezervuardagi hozirgi hajm",
+        "text": "Oxirgi oʻlchov + undan keyin kelgan yoqilgʻi − undan keyin sotilgani. Har bir sotuv rezervuardan avtomatik ayiriladi; kolonka qaysi rezervuarga ulangan boʻlsa — oʻshandan."
+      },
+      "credit": {
+        "title": "Nasiya",
+        "text": "Nasiyaga berilgan yoqilgʻi kolonka savdosi ichida boʻladi, lekin pul kassaga tushmaydi. Qarz qaytganda naqd boʻlsa — kassaga qoʻshiladi."
+      },
+      "commission": {
+        "title": "Bank komissiyasi",
+        "text": "Terminal orqali toʻlangan summa bilan bankdan kelgan pul orasidagi farq. Foydadan ayiriladi."
+      },
+      "closing": {
+        "title": "Kunni yopish",
+        "text": "Yopilgan kunning raqamlari saqlanadi. Keyin oʻzgarsa — tekshiruv buni koʻrsatadi."
+      }
+    },
+    "checks": {
+      "title": "Tekshiruvlar",
+      "sub": "Panellardagi raqamlar bir-biriga mosmi va maʼlumotda xato yoʻqmi",
+      "open": "Tuzatish",
+      "generic": {
+        "ok": "Hammasi joyida",
+        "warn": "Tekshirib koʻring",
+        "fail": "Xato topildi",
+        "unknown": "Maʼlumot yetarli emas"
+      }
+    },
+    "check": {
+      "revenue_link": {
+        "title": "Savdo hamma panelda bir xilmi",
+        "ok": "Kunlik hisobot, hisobotlar, foyda va kassa — hammasida savdo {{daily}} soʻm.",
+        "fail": "Panellarda savdo har xil: kunlik {{daily}}, hisobotlar {{reports}}, foyda {{profit}}, kassa {{kassa}}."
+      },
+      "split": {
+        "title": "Toʻlov turlari savdoga tengmi",
+        "ok": "Naqd + karta + oʻtkazma + nasiya = {{sum}} soʻm, savdo ham {{total}} soʻm.",
+        "warn": "Naqd savdo manfiy ({{cash}} soʻm): terminal yoki nasiya kolonka savdosidan koʻp kiritilgan.",
+        "fail": "Toʻlov turlari yigʻindisi {{sum}} soʻm, savdo {{total}} soʻm — mos emas."
+      },
+      "terminal_sales": {
+        "title": "Terminal savdodan oshmaganmi",
+        "ok": "Terminal orqali {{terminal}} soʻm olingan — savdo ({{sales}} soʻm) ichida.",
+        "warn": "Terminal orqali {{terminal}} soʻm olingan, kolonka savdosi esa {{sales}} soʻm — {{gap}} soʻm ortiqcha. Kassa sotuvi toʻliq kiritilmagan boʻlishi mumkin."
+      },
+      "credit_sales": {
+        "title": "Nasiya sotuv ichidami",
+        "ok": "Nasiyaga berilgan yoqilgʻi shu kungi sotuv ichida.",
+        "warn": "Nasiyaga sotuvdan koʻp berilgan: {{list}}."
+      },
+      "cash": {
+        "title": "Kassa sanogʻi",
+        "ok": "Sanalgan pul hisobga mos (farq {{gap}} soʻm).",
+        "warn": "Kassada farq bor: {{gap}} soʻm (boʻlishi kerak {{expected}}, sanalgan {{closing}}).",
+        "fail": "Kassada katta farq: {{gap}} soʻm (boʻlishi kerak {{expected}}, sanalgan {{closing}}).",
+        "unknown": "Kun oxirida kassa sanalmagan — farqni tekshirib boʻlmaydi."
+      },
+      "stock_negative": {
+        "title": "Yoqilgʻi qoldigʻi manfiy emasmi",
+        "ok": "Hamma yoqilgʻi turining qoldigʻi musbat.",
+        "fail": "Qoldiq manfiy: {{list}}. Boshlangʻich qoldiq yoki yoqilgʻi qabuli kiritilmagan."
+      },
+      "stock_tanks": {
+        "title": "Rezervuar hisobga mosmi",
+        "ok": "Rezervuarlardagi hajm hisobga mos: {{list}}.",
+        "warn": "Rezervuar va hisob farq qiladi: {{list}}. Rezervuarni qayta oʻlchang."
+      },
+      "fifo": {
+        "title": "Partiyalar qoldigʻi",
+        "ok": "Partiyalardagi (FIFO) qoldiq hisobdagi qoldiqqa teng.",
+        "warn": "Partiyalardagi qoldiq farq qiladi: {{list}}."
+      },
+      "unknown_cost": {
+        "title": "Tannarx maʼlummi",
+        "ok": "Hamma sotuvning xarid narxi maʼlum — foyda toʻliq hisoblangan.",
+        "warn": "{{amount}} soʻmlik sotuvning xarid narxi nomaʼlum — foyda toʻliq emas. Yoqilgʻi qabulida narxni kiriting."
+      },
+      "meters": {
+        "title": "Kolonka hisoblagichi uzilmaganmi",
+        "ok": "Har bir yozuv oldingisi tugagan joydan boshlangan.",
+        "warn": "{{gaps}} ta yozuvda hisoblagich uzilgan — oldingi yozuv oxiridan boshlanmagan."
+      },
+      "closing": {
+        "title": "Yopilgan kun oʻzgarmaganmi",
+        "ok": "Kun yopilgandan keyin raqamlar oʻzgarmagan.",
+        "warn": "Kun yopilganda savdo {{closed_total}} soʻm edi, hozir {{total}} soʻm. Kunni qayta yoping."
+      }
+    },
+    "line": {
+      "credit": "{{name}} — nasiya {{credit}}, sotildi {{sold}}",
+      "tanks": "{{name}} — hisob {{book}}, rezervuar {{tanks}} (farq {{diff}})",
+      "fifo": "{{name}} — hisob {{book}}, partiyalar {{fifo}}",
+      "book": "{{name}}: {{book}}"
+    },
+    "fuels": {
+      "title": "Yoqilgʻi boʻyicha",
+      "sub": "Shu kuni sotilgan va kelgan yoqilgʻi, hisobdagi qoldiq, rezervuarlar va partiyalar",
+      "fuel": "Yoqilgʻi",
+      "sold": "Sotildi",
+      "came": "Keldi",
+      "credit": "Nasiyaga",
+      "book": "Hisobdagi qoldiq",
+      "tanks": "Rezervuarlarda hozir",
+      "fifo": "Partiyalarda (FIFO)",
+      "noBook": "qabul kiritilmagan",
+      "onlyToday": "faqat bugun",
+      "empty": "Yoqilgʻi turlari qoʻshilmagan."
+    }
+  },
+  "guide": {
+    "title": "Qoʻllanma",
+    "sub": "Saytni qanday boshqarish: har bir panel nima qiladi va qanday ishlatiladi — video bilan",
+    "video": {
+      "title": "Video qoʻllanma",
+      "sub": "Har bir boʻlim alohida video. Bittasi tugasa — keyingisi oʻzi boshlanadi.",
+      "missing": "Bu video hali joylanmagan. Pastdagi matnli qoʻllanmadan foydalaning.",
+      "note": "Videolar namuna maʼlumot bilan yozilgan — raqamlar haqiqiy emas, faqat qanday ishlashini koʻrsatadi.",
+      "chaptersLabel": "Video boʻlimlari",
+      "chapters": {
+        "start": "Boshlash: menyu, shoxobcha, til va jonli zapravka",
+        "kassa": "Kassir paneli: kunlik savdo va kassani sanash",
+        "kolonka": "Kolonkalar: hisoblagich, bosim va qurilma",
+        "rezervuar": "Rezervuar: hozirgi hajm, oʻlchov va 3D",
+        "qabul": "Yoqilgʻi qabuli: kelgan yoqilgʻini kiritish",
+        "nasiya": "Nasiya: qarzga berish va qaytarish",
+        "terminal": "Terminal: karta toʻlovlari va bank",
+        "rahbar": "Rahbar paneli: foyda va asosiy raqamlar",
+        "kunlik": "Kunlik hisobot: kun yakuni va kassa",
+        "hisob": "Hisob markazi: hisob qanday bogʻlangan",
+        "reports": "Hisobotlar: davr boʻyicha tahlil"
+      }
+    },
+    "roles": {
+      "title": "Kundalik ish tartibi",
+      "sub": "Rolni tanlang — shu rol kun davomida qaysi boʻlimlarni qanday tartibda ishlatishini koʻrasiz",
+      "cashier": "Kassir smenani boshlaydi, kolonka hisoblagichi boʻyicha savdoni kiritadi, terminal va nasiyani belgilaydi, kun oxirida kassani sanaydi.",
+      "operator": "Operator (quyuvchi) kolonkalarni kuzatadi, rezervuarni oʻlchaydi, kelgan yoqilgʻini qabul qiladi va nosozlikni yozadi.",
+      "manager": "Boshqaruvchi yoqilgʻi zaxirasini, qabulni, smenalar va vazifalarni nazorat qiladi.",
+      "accountant": "Buxgalter kunlik hisobotni tekshiradi, kirim va xarajatlarni yozadi, terminal va nasiyani yuritadi, hisob markazida mosligini tekshiradi.",
+      "owner": "Ega rahbar panelida foydani koʻradi, kunlik hisobot va hisob markazida raqamlarni tekshiradi, nazorat va vazifalarni boshqaradi.",
+      "admin": "Admin foydalanuvchilar, rollar, shoxobchalar va qurilmalarni sozlaydi, tizim va hisob toʻgʻriligini nazorat qiladi."
+    },
+    "panels": {
+      "title": "Har bir panel",
+      "sub": "Nima uchun kerak va 3 qadamda qanday ishlatiladi",
+      "open": "Ochish",
+      "closed": "Rolingizda yopiq",
+      "dashboard": {
+        "what": "Bosh sahifa: smena, bugungi ishlar, vazifalar va zapravkaning jonli 3D koʻrinishi.",
+        "s1": "Smenani boshlang (tugma yuqorida).",
+        "s2": "3D zapravkada kolonka yoki rezervuarni bosing — tafsiloti ochiladi.",
+        "s3": "Bugungi raqamlar va vazifalarni koʻrib chiqing."
+      },
+      "kassa": {
+        "what": "Kassir paneli: kolonka hisoblagichi boʻyicha kunlik savdo, terminal va kassani sanash.",
+        "s1": "Kolonkani tanlang va hisoblagichning hozirgi koʻrsatkichini kiriting — miqdor va summa oʻzi hisoblanadi.",
+        "s2": "Karta orqali olingan pulni Terminal boʻlimida yozing, nasiyani Nasiya boʻlimida.",
+        "s3": "Kun oxirida kassadagi naqd pulni sanang: “Kassada boʻlishi kerak” bilan solishtiriladi."
+      },
+      "kolonka": {
+        "what": "Har bir kolonka: yoqilgʻi turi, hisoblagich, bosim, qurilmadan kelgan maʼlumot va qaysi rezervuardan olishi.",
+        "s1": "Kolonkani oching — bugungi sotuv va hisoblagich tarixi koʻrinadi.",
+        "s2": "Rahbar kolonkani sozlaydi: yoqilgʻi, boshlangʻich hisoblagich va “Qaysi rezervuardan oladi”.",
+        "s3": "Qurilma ulangan boʻlsa, maʼlumot avtomatik keladi; ulanmagan boʻlsa — qoʻlda kiritiladi."
+      },
+      "sotuv": {
+        "what": "Mashina raqami bilan yozilgan sotuvlar roʻyxati va qidiruvi.",
+        "s1": "“+” tugmasi bilan yangi sotuv qoʻshing: mashina, yoqilgʻi, miqdor, toʻlov turi.",
+        "s2": "Sana va raqam boʻyicha qidiring.",
+        "s3": "Xato yozuvni sababini yozib bekor qiling — nazoratda saqlanadi."
+      },
+      "nasiya": {
+        "what": "Qarzga berilgan yoqilgʻi: kimda qancha qarz va qaytarilgani.",
+        "s1": "Mijozni tanlang va qarzga berilgan yoqilgʻini kiriting.",
+        "s2": "Qarz qaytganda toʻlovni kiriting (naqd, karta yoki oʻtkazma).",
+        "s3": "Qarzi koʻp yoki muddati oʻtgan mijozlarni roʻyxatda koʻring."
+      },
+      "terminal": {
+        "what": "Karta toʻlovlari (Uzcard, Humo, Click, Payme), qaytarishlar va bankdan kelgan pul.",
+        "s1": "Har bir terminal toʻlovini yoki kunlik jamini kiriting.",
+        "s2": "Bankdan pul kelganda “Bankdan keldi” ni belgilang — komissiya oʻzi hisoblanadi.",
+        "s3": "Qaytarilgan toʻlovni alohida belgilang."
+      },
+      "rezervuar": {
+        "what": "Rezervuarlar: hozirgi hajm (har bir sotuv bilan kamayadi), oʻlchovlar va 3D koʻrinish.",
+        "s1": "Rezervuarni oching — hozirgi hajm, oxirgi oʻlchov va undan keyin sotilgani koʻrinadi.",
+        "s2": "Sath yoki bosimni oʻlchab kiriting — hajm oʻzi hisoblanadi.",
+        "s3": "Hisob bilan farq boʻlsa, ogohlantirish chiqadi — qayta oʻlchang."
+      },
+      "qabul": {
+        "what": "Kelgan yoqilgʻi: miqdori, xarid narxi va qaysi rezervuarga quyilgani.",
+        "s1": "Yoqilgʻi kelganda yangi qabul qoʻshing: tur, miqdor, narx.",
+        "s2": "Rezervuarni tanlang — u avtomatik toʻladi.",
+        "s3": "Xarid narxi foyda hisobida (FIFO) ishlatiladi — toʻgʻri kiriting."
+      },
+      "yoqilgi": {
+        "what": "Yoqilgʻi turlari va narxlari.",
+        "s1": "Yangi tur qoʻshing (nomi, birligi, rangi).",
+        "s2": "Narxni oʻzgartiring — yangi narx shu paytdan boshlab ishlaydi.",
+        "s3": "Ishlatilmaydigan turni oʻchirib qoʻying."
+      },
+      "rahbar": {
+        "what": "Rahbar paneli: savdo, sof foyda, xodimlar va kolonkalar bir joyda.",
+        "s1": "Davrni tanlang (bugun, hafta, oy).",
+        "s2": "Sof foyda qanday hisoblanganini koʻring.",
+        "s3": "Kolonka, xodim va narxlarni shu yerdan boshqaring."
+      },
+      "kunlik": {
+        "what": "Kunlik hisobot: kun yakuni, toʻlov turlari, kassa qoldigʻi va kunni yopish.",
+        "s1": "Kunni tanlang — savdo, kirim, xarajat va kassa sxemasi chiqadi.",
+        "s2": "Kassa farqini va ogohlantirishlarni tekshiring.",
+        "s3": "Hammasi toʻgʻri boʻlsa — kunni yoping (raqamlar saqlanadi)."
+      },
+      "hisob": {
+        "what": "Hisob markazi: har bir raqam qayerdan olinadi, qanday qoʻshiladi va panellar mosligini tekshiradi.",
+        "s1": "Kunni tanlang — yuqorida umumiy natija chiqadi.",
+        "s2": "Formulalarda har bir qismning raqamini koʻring; havolani bossangiz — kiritilgan joy ochiladi.",
+        "s3": "Sariq yoki qizil tekshiruv boʻlsa, “Tuzatish” ni bosing."
+      },
+      "kirim": {
+        "what": "Boshqa kirimlar: xizmatlar, ijara va boshqa tushumlar.",
+        "s1": "Yangi kirim qoʻshing: summa, toifa, toʻlov turi.",
+        "s2": "Tez-tez takrorlanadiganini qoida qilib saqlang.",
+        "s3": "Davr boʻyicha jamini koʻring."
+      },
+      "chiqim": {
+        "what": "Xarajatlar: ish haqi, kommunal, yoqilgʻi xaridi va boshqalar.",
+        "s1": "Yangi xarajat qoʻshing: summa, toifa, toʻlov turi.",
+        "s2": "Yoqilgʻi xaridi alohida toifa — foydaga tannarx orqali kiradi.",
+        "s3": "Davr boʻyicha toifalarni solishtiring."
+      },
+      "cash": {
+        "what": "Kassa amallari: kassaga pul qoʻyish, olish (inkassatsiya) va sanash.",
+        "s1": "Kun boshida va oxirida kassani sanang.",
+        "s2": "Bankka topshirilgan yoki olingan pulni yozing.",
+        "s3": "Farq boʻlsa — Kunlik hisobotda koʻrinadi."
+      },
+      "reports": {
+        "what": "Hisobotlar: davr boʻyicha savdo, kirim-chiqim, yoqilgʻi va xodimlar.",
+        "s1": "Davrni tanlang.",
+        "s2": "Grafiklarda kunlarni solishtiring.",
+        "s3": "Kerak boʻlsa Excel'ga yuklab oling."
+      },
+      "employees": {
+        "what": "Xodimlar: maʼlumotlar, oylik va avanslar.",
+        "s1": "Xodim qoʻshing va lavozimini belgilang.",
+        "s2": "Avans va oylikni yozing.",
+        "s3": "Oylik hisobini koʻring."
+      },
+      "shifts": {
+        "what": "Smenalar: kim qachon ishlagan.",
+        "s1": "Smena jadvalini tuzing.",
+        "s2": "Xodim smenani boshlaydi va tugatadi.",
+        "s3": "Kechikish va ishlangan soatni koʻring."
+      },
+      "vazifa": {
+        "what": "Vazifalar: kimga nima topshirilgan va bajarilganmi.",
+        "s1": "Yangi vazifa yarating va xodimga biriktiring.",
+        "s2": "Xodim bajarganini belgilaydi.",
+        "s3": "Muddati oʻtganlarini kuzating."
+      },
+      "ai": {
+        "what": "AI nazorat: gʻayrioddiy holatlar, ogohlantirishlar va savollarga javob.",
+        "s1": "Ogohlantirishlar roʻyxatini koʻring.",
+        "s2": "AI ga savol bering (masalan, “bugungi savdo qancha?”).",
+        "s3": "Muhim ogohlantirishni vazifaga aylantiring."
+      },
+      "nazorat": {
+        "what": "Nazorat: kim nimani oʻzgartirgani, bekor qilingan yozuvlar va muhr.",
+        "s1": "Oʻzgarishlar jurnalini koʻring.",
+        "s2": "Bekor qilingan yozuvlar sababini tekshiring.",
+        "s3": "Muhr zanjiri butunligini tekshiring."
+      },
+      "nosozlik": {
+        "what": "Nosozliklar: kolonka va uskunadagi muammolar.",
+        "s1": "Nosozlikni yozing (rasm bilan).",
+        "s2": "Masʼul xodimga biriktiring.",
+        "s3": "Tuzatilgach yoping."
+      },
+      "cameras": {
+        "what": "Kameralar: zapravkadagi kameralarni koʻrish.",
+        "s1": "Kamerani tanlang.",
+        "s2": "Jonli koʻrinishni oching.",
+        "s3": "Mashina raqami aniqlangan voqealarni koʻring."
+      },
+      "avto": {
+        "what": "Avtomatika: qaysi ish qurilma orqali, qaysi biri qoʻlda bajariladi.",
+        "s1": "Har bir yoʻnalish uchun rejimni tanlang (qurilma yoki qoʻlda).",
+        "s2": "Qurilmalar ulanganini tekshiring.",
+        "s3": "Oxirgi maʼlumot qachon kelganini kuzating."
+      },
+      "excel": {
+        "what": "Excel: maʼlumotlarni yuklab olish va yuklash.",
+        "s1": "Kerakli boʻlimni tanlang.",
+        "s2": "Davrni belgilang va yuklab oling.",
+        "s3": "Namunadagi kabi faylni yuklab, maʼlumot qoʻshing."
+      },
+      "settings": {
+        "what": "Sozlamalar: profil, til, mavzu va xavfsizlik.",
+        "s1": "Ismingiz va telefoningizni yangilang.",
+        "s2": "Til va kunduzgi/tungi mavzuni tanlang.",
+        "s3": "Parol va 2FA ni sozlang."
+      },
+      "yordam": {
+        "what": "Qoʻllanma: har bir panel nima qiladi va qanday ishlatiladi — video bilan.",
+        "s1": "Video boʻlimini tanlang yoki hammasini ketma-ket koʻring.",
+        "s2": "Rolingizni tanlab, kundalik ish tartibini oʻqing.",
+        "s3": "Savolingiz boʻlsa — pastdagi savol-javoblarni oching."
+      }
+    },
+    "faq": {
+      "title": "Koʻp beriladigan savollar",
+      "login": {
+        "q": "Ilova har safar qayta kirishni soʻrayaptimi?",
+        "a": "Yoʻq. Ilovada bir marta kirsangiz, chiqish tugmasini bosmaguncha kirgan holda qolasiz. Saytda esa xavfsizlik uchun uzoq vaqt ishlatilmasa, qayta kirish soʻraladi."
+      },
+      "tank": {
+        "q": "Rezervuardagi yoqilgʻi qanday kamayadi?",
+        "a": "Har bir sotuv avtomatik ayiriladi: hozirgi hajm = oxirgi oʻlchov + keyin kelgani − keyin sotilgani. Kolonka qaysi rezervuarga ulangan boʻlsa — oʻshandan; ulanmagan boʻlsa — sigʻimiga qarab boʻlinadi. Aniq boʻlishi uchun rezervuarni vaqti-vaqti bilan oʻlchab turing."
+      },
+      "cash": {
+        "q": "“Kassada boʻlishi kerak” qanday hisoblanadi?",
+        "a": "Kolonka savdosi − terminal orqali olingani − nasiyaga berilgani + naqd qaytgan qarz. Kun oxiridagi qoldiqqa yana naqd kirim, xarajat va kassadan olingan pul qoʻshiladi. Hisob markazida har bir qismi raqami bilan koʻrinadi."
+      },
+      "profit": {
+        "q": "Sof foyda nega kassadagi puldan farq qiladi?",
+        "a": "Foyda — savdodan yoqilgʻining tannarxi va xarajatlar ayirilgani. Kassadagi pul esa toʻlov turiga bogʻliq (karta, nasiya kassaga tushmaydi) va yoqilgʻi xaridi ham pul sifatida chiqadi."
+      },
+      "mistake": {
+        "q": "Xato kiritib qoʻydim — nima qilaman?",
+        "a": "Yozuvni oching va sababini yozib bekor qiling yoki tuzating. Hammasi nazorat jurnalida saqlanadi. Kun yopilgan boʻlsa, ega yoki admin qayta yopadi."
+      },
+      "offline": {
+        "q": "Internet yoʻq boʻlsa ishlaydimi?",
+        "a": "Yoʻq — maʼlumot buzilmasligi uchun tizim faqat internet bilan ishlaydi. Aloqa uzilsa, ogohlantirish chiqadi va aloqa tiklanguncha hech narsa saqlanmaydi."
+      }
+    }
   }
 }

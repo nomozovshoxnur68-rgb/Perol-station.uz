@@ -279,7 +279,7 @@ export function can(subject: PermissionSubject, module: PermModule, action: Perm
 }
 
 /** Menyu bo'limi → ruxsat bo'limi (sozlamalar — hamma uchun: o'z profili; avtomatika — rahbarlar) */
-const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto' | 'nazorat'>, PermModule> = {
+const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto' | 'nazorat' | 'yordam'>, PermModule> = {
   dashboard: 'dashboard',
   cash: 'cash',
   employees: 'employees',
@@ -297,6 +297,7 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto' | 'nazorat'>, PermM
   qabul: 'fuel',
   yoqilgi: 'fuel',
   kunlik: 'finance',
+  hisob: 'finance',
   kirim: 'finance',
   chiqim: 'finance',
   nasiya: 'credit',
@@ -308,11 +309,12 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto' | 'nazorat'>, PermM
 const AUTOMATION_ROLES: readonly AppRole[] = ['admin', 'owner', 'manager']
 
 /** Butun shoxobcha hisobini ko'rsatadigan bo'limlar: "Hammasini ko'radi" ham kerak */
-const NAV_NEEDS_ALL: readonly NavKey[] = ['kunlik']
+const NAV_NEEDS_ALL: readonly NavKey[] = ['kunlik', 'hisob']
 
 /** Bo'limni ochish mumkinmi (menyu va sahifalar uchun) */
 export function canAccess(subject: PermissionSubject, module: NavKey): boolean {
-  if (module === 'settings') return true
+  // Sozlamalar (o'z profili) va qo'llanma — hamma uchun
+  if (module === 'settings' || module === 'yordam') return true
   if (module === 'avto') return AUTOMATION_ROLES.includes(permissionsOf(subject).role)
   if (module === 'nazorat') return can(subject, 'audit', 'view')
   if (!can(subject, NAV_MODULE[module], 'view')) return false

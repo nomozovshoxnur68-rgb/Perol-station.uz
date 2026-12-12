@@ -41,7 +41,7 @@ export function cashTime(day: string, type: CashType, now: Date): string {
 }
 
 export interface CashStep {
-  code: 'opening' | 'fuel' | 'income' | 'cashIn' | 'expense' | 'cashOut' | 'expected'
+  code: 'opening' | 'fuel' | 'income' | 'credit' | 'cashIn' | 'expense' | 'cashOut' | 'expected'
   value: number
   /** Ustun qayerdan qayergacha (kassadagi pul miqdori) */
   from: number
@@ -49,7 +49,8 @@ export interface CashStep {
 }
 
 /**
- * Kassa sxemasi: kun boshidagi pul → naqd savdo, kirim, xarajat … → kun oxirida bo'lishi kerak.
+ * Kassa sxemasi: kun boshidagi pul → naqd savdo, kirim, qaytgan qarz, xarajat … → kun oxirida
+ * bo'lishi kerak (bazadagi private.cash_state bilan bir xil).
  * Nol bo'lgan bosqichlar tashlanadi. Kun boshi sanalmagan bo'lsa, noldan boshlanadi.
  */
 export function cashSteps(day: FinanceDay): CashStep[] {
@@ -59,6 +60,7 @@ export function cashSteps(day: FinanceDay): CashStep[] {
   const moves: [CashStep['code'], number][] = [
     ['fuel', day.fuel.cash],
     ['income', day.other.cash],
+    ['credit', day.credit.backCash],
     ['cashIn', day.cashIn],
     ['expense', -day.expense.cash],
     ['cashOut', -day.cashOut],

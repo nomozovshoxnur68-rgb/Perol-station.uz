@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal, Switch } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import type { FuelCategory } from '@/features/fuel/types'
+import { useTankOverview } from '@/features/rezervuar/queries'
 import { useLanguage } from '@/i18n/useLanguage'
 import { toAppError } from '@/lib/errors'
 import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
@@ -33,11 +34,14 @@ export function PumpModal({
   const nameId = useId()
   const fuelId = useId()
   const meterId = useId()
+  const tankId = useId()
+  const tanks = useTankOverview(open).data?.tanks ?? []
   const [wasOpen, setWasOpen] = useState(false)
   const [name, setName] = useState('')
   const [fuel, setFuel] = useState('')
   const [hasMeter, setHasMeter] = useState(true)
   const [meter, setMeter] = useState('0')
+  const [tank, setTank] = useState('')
   const [active, setActive] = useState(true)
   const [shown, setShown] = useState(false)
   // Har ochilganda maydonlar tanlangan kolonkadan (yoki bo'sh) to'ldiriladi
@@ -48,11 +52,17 @@ export function PumpModal({
       setFuel(pump?.fuelId ?? fuels.find((item) => item.isActive)?.id ?? '')
       setHasMeter(pump?.hasMeter ?? true)
       setMeter(decimalToInput(pump?.initialMeter ?? 0))
+      setTank(pump?.tankId ?? '')
       setActive(pump?.isActive ?? true)
       setShown(false)
     }
   }
 
+  // Faqat shu yoqilg'idagi faol rezervuarlar (yoqilg'i o'zgarsa — tanlov bekor bo'ladi)
+  const tankOptions = tanks.filter(
+    (item) => item.fuelId === fuel && (item.isActive || item.id === tank),
+  )
+  const tankValue = tankOptions.some((item) => item.id === tank) ? tank : ''
   const trimmed = name.trim()
   const nameError = !trimmed ? 'required' : trimmed.length > 40 ? 'tooLong' : null
   const duplicate = pumps.some(
@@ -73,6 +83,7 @@ export function PumpModal({
           fuelId: fuel,
           hasMeter,
           initialMeter: hasMeter ? (parseDecimal(meter) ?? 0) : 0,
+          tankId: tankValue || null,
           isActive: active,
         },
         existing: pumps,
@@ -153,6 +164,30 @@ export function PumpModal({
             ))}
           </select>
           {shown && fuelError ? <div className="err">{t('validation.required')}</div> : null}
+        </div>
+        <div className="span2">
+          <label className="lbl" htmlFor={tankId}>
+            {t('panels.rahbar.pumps.tank')}
+          </label>
+          <select
+            id={tankId}
+            className="field"
+            value={tankValue}
+            onChange={(event) => setTank(event.target.value)}
+            disabled={tankOptions.length === 0}
+          >
+            <option value="">{t('panels.rahbar.pumps.tankNone')}</option>
+            {tankOptions.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <div className="hint">
+            {tankOptions.length === 0
+              ? t('panels.rahbar.pumps.tankEmpty')
+              : t('panels.rahbar.pumps.tankHint')}
+          </div>
         </div>
         <div className="span2 switch-line">
           <Switch

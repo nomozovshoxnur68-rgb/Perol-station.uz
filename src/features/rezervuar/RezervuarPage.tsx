@@ -251,7 +251,33 @@ function Facts({ tank, fuel }: { tank: Tank; fuel: TankFuel | undefined }) {
       : Math.max(0, (tank.capacity * tank.maxPercent) / 100 - state.volume)
   const shared = (fuel?.tanks ?? 0) > 1
   const rows: [string, string, string?][] = [
-    [t('tank.facts.volume'), qty(state.volume), state.volumeAt ? ago(state.volumeAt) : undefined],
+    [
+      t('tank.facts.volume'),
+      qty(state.volume),
+      state.liveBase === 'book'
+        ? t('tank.facts.fromBook')
+        : state.soldSince !== null
+          ? t('tank.facts.liveHint')
+          : state.volumeAt
+            ? ago(state.volumeAt)
+            : undefined,
+    ],
+    [
+      t('tank.facts.measured'),
+      qty(state.measured),
+      state.volumeAt ? ago(state.volumeAt) : t('tank.facts.neverMeasured'),
+    ],
+    ...(state.soldSince !== null
+      ? ([
+          [
+            t('tank.facts.sinceMeasure'),
+            `−${qty(state.soldSince)}`,
+            (state.cameSince ?? 0) > 0
+              ? t('tank.facts.sinceCame', { value: qty(state.cameSince) })
+              : t('tank.facts.sinceSold'),
+          ],
+        ] satisfies [string, string, string?][])
+      : []),
     [t('tank.facts.capacity'), qty(tank.capacity)],
     [t('tank.facts.room'), qty(room), t('tank.facts.roomHint')],
     [
@@ -282,6 +308,12 @@ function Facts({ tank, fuel }: { tank: Tank; fuel: TankFuel | undefined }) {
     [t('tank.facts.book'), qty(fuel?.book ?? null), shared ? t('tank.facts.allTanks') : undefined],
   ]
   return (
+    <>
+    {state.liveShort ? (
+      <div className="alert" style={{ marginBottom: 10 }}>
+        {t('tank.facts.short')}
+      </div>
+    ) : null}
     <dl className="tk-facts">
       {rows.map(([name, value, hint]) => (
         <div key={name}>
@@ -293,6 +325,7 @@ function Facts({ tank, fuel }: { tank: Tank; fuel: TankFuel | undefined }) {
         </div>
       ))}
     </dl>
+    </>
   )
 }
 

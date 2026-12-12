@@ -38,6 +38,7 @@ export function mapOverview(row: Raw): PumpOverview {
     fuelId: str(row.fuel_category_id),
     hasMeter: row.has_meter === true,
     initialMeter: toNumber(row.initial_meter),
+    tankId: strOrNull(row.tank_id),
     sortOrder: toNumber(row.sort_order),
     isActive: row.is_active !== false,
     deviceKeyHint: strOrNull(row.device_key_hint),

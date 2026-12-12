@@ -22,6 +22,7 @@ function pump(patch: Partial<PumpOverview>): PumpOverview {
     fuelId: 'f',
     hasMeter: true,
     initialMeter: 0,
+    tankId: null,
     sortOrder: 0,
     isActive: true,
     deviceKeyHint: null,

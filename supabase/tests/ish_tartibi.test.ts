@@ -256,7 +256,12 @@ describe('nasiya', () => {
     // Ko'r sanoq: kassir kutilgan naqdni ko'rmaydi, ega ko'radi (M bosqich)
     expect(kassa).toMatchObject({ cash_expected: null, credit: { given: 600_000 } })
     const ownerKassa = await one<Json>(users.owner, 'select public.kassa_day() as v')
-    expect(ownerKassa).toMatchObject({ cash_expected: 1_400_000, credit: { given: 600_000 } })
+    // Q bosqich: kassadagi kutilgan naqd = kunlik hisobotdagi naqd oqimi (naqd qaytgan qarz ham kiradi)
+    expect(ownerKassa).toMatchObject({
+      cash_expected: 1_500_000,
+      terminal_fuel: 0,
+      credit: { given: 600_000, back_cash: 100_000 },
+    })
     const report = await one<{ cash: Json }>(users.owner, 'select public.day_report() as v')
     expect(report.cash).toMatchObject({ flow: 1_500_000, expected: 1_600_000 })
 

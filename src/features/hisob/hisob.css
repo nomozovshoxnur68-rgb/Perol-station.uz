@@ -1,0 +1,310 @@
+/* Hisob markazi: manbalar → formulalar → panellar, formulalar va tekshiruvlar */
+
+.adm .hb-daybar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.adm .hb-daybar strong {
+  min-width: 150px;
+  text-align: center;
+}
+.adm .hb-daybar .field {
+  width: auto;
+  margin-left: auto;
+}
+
+.adm .hb-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--bad);
+}
+
+/* Umumiy natija */
+.adm .hb-summary {
+  --tone: var(--ok);
+  --tone-bg: var(--ok-bg);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-left: 4px solid var(--tone);
+  background: var(--tone-bg);
+}
+.adm .hb-summary.warn,
+.adm .hb-summary.unknown {
+  --tone: var(--warn);
+  --tone-bg: var(--warn-bg);
+}
+.adm .hb-summary.fail {
+  --tone: var(--bad);
+  --tone-bg: var(--bad-bg);
+}
+.adm .hb-summary > svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--tone);
+}
+.adm .hb-summary strong {
+  font-size: 16px;
+}
+.adm .hb-summary p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+
+/* Sxema: uch ustun, telefonda ustma-ust */
+.adm .hb-scheme {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+.adm .hb-col {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.adm .hb-col.mid {
+  border-color: var(--accent);
+}
+.adm .hb-col h3 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.adm .hb-col ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .hb-col li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--card);
+}
+.adm .hb-col li.stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.adm .hb-col li small {
+  color: var(--muted);
+}
+.adm .hb-col li.fail {
+  outline: 2px solid var(--bad);
+}
+.adm .hb-col b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm .hb-col a {
+  color: var(--accent-text);
+}
+.adm .hb-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.adm .hb-arrow svg:last-child {
+  display: none;
+}
+
+/* Formulalar */
+.adm .hb-formulas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.adm .hb-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.adm .hb-formula.fail {
+  border-color: var(--bad);
+}
+.adm .hb-formula h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.adm .hb-formula header p {
+  margin: 4px 0 0;
+}
+.adm .hb-formula ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .hb-formula li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.adm .hb-formula li i {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 700;
+  text-align: center;
+}
+.adm .hb-formula li.minus i,
+.adm .hb-formula li.minus b {
+  color: var(--bad);
+}
+.adm .hb-formula li b {
+  font-variant-numeric: tabular-nums;
+}
+.adm .hb-formula li.total {
+  border-bottom: 0;
+  border-top: 2px solid var(--ink-2);
+  font-weight: 700;
+}
+.adm .hb-formula li a {
+  color: var(--accent-text);
+}
+.adm .hb-formula footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: auto;
+}
+.adm .hb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm .hb-badge svg {
+  width: 16px;
+  height: 16px;
+}
+.adm .hb-badge.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .hb-badge.fail {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+/* Tekshiruvlar */
+.adm .hb-checks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .hb-check {
+  --tone: var(--ok);
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tone);
+  border-radius: 10px;
+}
+.adm .hb-check.warn,
+.adm .hb-check.unknown {
+  --tone: var(--warn);
+}
+.adm .hb-check.fail {
+  --tone: var(--bad);
+}
+.adm .hb-check > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--tone);
+}
+.adm .hb-check p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+.adm .hb-check > a {
+  color: var(--accent-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Yoqilg'i jadvali va atamalar */
+.adm .hb-fuels td,
+.adm .hb-fuels th {
+  white-space: nowrap;
+}
+.adm .hb-fuels td.bad {
+  color: var(--bad);
+  font-weight: 700;
+}
+.adm .hb-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+.adm .hb-glossary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.adm .hb-glossary dt {
+  font-weight: 700;
+}
+.adm .hb-glossary dd {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+}
+
+@media (max-width: 900px) {
+  .adm .hb-scheme {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .hb-arrow svg:first-child {
+    display: none;
+  }
+  .adm .hb-arrow svg:last-child {
+    display: block;
+  }
+  .adm .hb-daybar .field {
+    margin-left: 0;
+  }
+}
+@media (max-width: 560px) {
+  .adm .hb-formulas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .hb-check {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+  .adm .hb-check > a {
+    grid-column: 2;
+  }
+}

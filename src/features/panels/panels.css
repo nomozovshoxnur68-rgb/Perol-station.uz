@@ -223,14 +223,15 @@
 
 /* ── Kassa: naqd pul hisobi ── */
 .adm .cash-formula {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
 }
 .adm .cash-formula > div {
   display: grid;
+  flex: 1 1 110px;
   gap: 2px;
   min-width: 0;
 }
@@ -446,11 +447,8 @@
     flex: 1;
     width: auto;
   }
-  .adm .cash-formula {
-    grid-template-columns: 1fr;
-  }
-  .adm .cash-formula > span {
-    display: none;
+  .adm .cash-formula > div {
+    flex-basis: 40%;
   }
   .adm .day-bars {
     height: 170px;

@@ -158,6 +158,8 @@ export interface DayReport {
   yesterday: { fuel: number; income: number; closing: number | null }
   lastWeek: { fuel: number; income: number }
   profit: number | null
+  /** Hamma savdoning xarid narxi ma'lum (aks holda foyda shu qismsiz) */
+  profitComplete: boolean
   fuels: {
     id: string
     name: { uz: string; ru: string }
