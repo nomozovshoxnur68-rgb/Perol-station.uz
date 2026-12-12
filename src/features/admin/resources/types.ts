@@ -61,8 +61,7 @@ export interface ResourceStat {
 /** Server bilan ishlash. Yo'q amal — tugmasi ham ko'rinmaydi */
 export interface ResourceApi<R> {
   list: () => Promise<R[]>
-  /** 'queued' — internet yo'q, yozuv navbatga qo'yildi (keyin o'zi yuboriladi) */
-  create?: (payload: Record<string, unknown>) => Promise<void | 'queued'>
+  create?: (payload: Record<string, unknown>) => Promise<void>
   update?: (id: string, payload: Record<string, unknown>, row: R) => Promise<void>
   /** reason — bekor qilish sababi (voids bo'lsa so'raladi) */
   remove?: (id: string, row: R, reason: string) => Promise<void>

@@ -1,25 +1,38 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router/dom'
 import { createAppGateway } from '@/features/auth/appGateway'
 import { AuthProvider } from '@/features/auth/AuthProvider'
-import { OfflineLayer } from '@/features/offline/OfflineLayer'
-import { CACHE_MAX_AGE } from '@/lib/queryPersist'
+import { reportNetworkFailure } from '@/features/network/connection'
+import { NetworkGuard } from '@/features/network/NetworkGuard'
+import { toAppError } from '@/lib/errors'
 import { supabaseConfig } from '@/lib/supabase'
 import { useApplyTheme } from '@/lib/theme'
 import { router } from './router'
 
+/** So'rov internet xatosi bilan tugasa — aloqani tekshiramiz (uzilgan bo'lsa sahifa yopiladi) */
+function onRequestError(error: unknown) {
+  if (toAppError(error).code === 'network') reportNetworkFailure()
+}
+
 /**
  * Serverdan keladigan ma'lumotlar keshi (TanStack Query).
- * Supabase so'rovlari shu orqali ishlaydi.
+ * Supabase so'rovlari shu orqali ishlaydi. Tizim faqat internet bilan ishlaydi:
+ * maʼlumotlar brauzer xotirasiga yozib qo'yilmaydi, har doim serverdan o'qiladi.
  */
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onRequestError }),
+  mutationCache: new MutationCache({ onError: onRequestError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000, // 30 soniya ichida qayta so'ramaydi
-      // Internetsiz ochilganda oxirgi ma'lumotlar ko'rinishi uchun xotirada uzoqroq turadi
-      gcTime: CACHE_MAX_AGE,
       retry: 1, // xato bo'lsa 1 marta qayta urinadi
       refetchOnWindowFocus: false,
+    },
+    mutations: {
+      // Saqlash internet yo'q paytda "kutib turmaydi" (keyin o'z-o'zidan yuborilib, eski yoki
+      // ikki marta yozilmasin) — darhol xato beradi va xodim buni ko'radi
+      networkMode: 'always',
+      retry: 0,
     },
   },
 })
@@ -37,7 +50,7 @@ export function App() {
         configProblem={supabaseConfig.ok ? undefined : supabaseConfig.problem}
       >
         <RouterProvider router={router} />
-        <OfflineLayer />
+        <NetworkGuard />
       </AuthProvider>
     </QueryClientProvider>
   )

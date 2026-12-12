@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -72,35 +71,6 @@ function contentSecurityPolicy(supabaseUrl: string | undefined, microsoft: boole
   }
 }
 
-/**
- * Telefon ilovasi (PWA): internetsiz ochilish uchun dist/sw.js yasaydi. Andoza — pwa/sw.js;
- * unga shu versiyaning barcha fayllari ro'yxati (precache) va versiya belgisi qo'yiladi.
- */
-function serviceWorker(): Plugin {
-  return {
-    name: 'zapravka-sw',
-    apply: 'build',
-    generateBundle(_options, bundle) {
-      const files = Object.keys(bundle)
-        .filter((name) => name.startsWith('assets/') && !name.endsWith('.map'))
-        .sort()
-        .map((name) => `/${name}`)
-      const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12)
-      const template = readFileSync(fileURLToPath(new URL('./pwa/sw.js', import.meta.url)), 'utf8')
-      // Aynan shu ikki qator almashtiriladi (izohlardagi so'zlarga tegilmaydi)
-      const versionLine = "const VERSION = '__VERSION__'"
-      const precacheLine = 'const PRECACHE = __PRECACHE__'
-      if (!template.includes(versionLine) || !template.includes(precacheLine)) {
-        throw new Error('pwa/sw.js: VERSION yoki PRECACHE qatori topilmadi')
-      }
-      const source = template
-        .replace(versionLine, `const VERSION = ${JSON.stringify(version)}`)
-        .replace(precacheLine, `const PRECACHE = ${JSON.stringify(files)}`)
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source })
-    },
-  }
-}
-
 // Vite sozlamalari: https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Xavfsizlik: VITE_ bilan boshlangan har bir qiymat brauzer kodiga kiradi.
@@ -122,7 +92,6 @@ export default defineConfig(({ mode }) => {
       tailwindcss(), // Tailwind CSS
       // xavfsizlik qoidasi (faqat build)
       contentSecurityPolicy(env.VITE_SUPABASE_URL, Boolean(env.VITE_MS_CLIENT_ID?.trim())),
-      serviceWorker(), // internetsiz ochilish (faqat build)
     ],
     resolve: {
       alias: {

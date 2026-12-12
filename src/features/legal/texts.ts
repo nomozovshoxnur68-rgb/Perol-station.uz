@@ -24,7 +24,7 @@ export const PRIVACY_PATH = '/maxfiylik'
 export const TERMS_PATH = '/shartlar'
 
 /** Oxirgi o'zgartirilgan sana (YYYY-MM-DD) */
-export const LEGAL_UPDATED = '2026-12-11'
+export const LEGAL_UPDATED = '2026-12-12'
 
 const privacyUz: LegalDoc = {
   title: 'Maxfiylik siyosati',
@@ -96,7 +96,7 @@ const privacyUz: LegalDoc = {
     {
       title: '7. Cookie va brauzer xotirasi',
       paragraphs: [
-        'Tizim reklama yoki kuzatuv cookie’laridan foydalanmaydi. Brauzer xotirasida kirish sessiyasi, tanlangan til, mavzu va oxirgi tanlangan shoxobcha saqlanadi. Internet uzilganda ham ishlash uchun ilova fayllari, oxirgi koʻrilgan maʼlumotlar va hali yuborilmagan sotuvlar ham qurilmada saqlanadi; tizimdan chiqqaningizda koʻrilgan maʼlumotlar oʻchiriladi.',
+        'Tizim reklama yoki kuzatuv cookie’laridan foydalanmaydi. Brauzer xotirasida kirish sessiyasi, tanlangan til, mavzu va oxirgi tanlangan shoxobcha saqlanadi. Ishga oid maʼlumotlar (sotuvlar, hisobotlar va boshqalar) qurilmada saqlab qoʻyilmaydi — har safar serverdan oʻqiladi.',
       ],
     },
     {
@@ -184,7 +184,7 @@ const privacyRu: LegalDoc = {
     {
       title: '7. Cookie и память браузера',
       paragraphs: [
-        'Система не использует рекламные и отслеживающие cookie. В памяти браузера хранятся сессия входа, выбранный язык, тема и последний выбранный филиал. Чтобы работать без интернета, на устройстве также сохраняются файлы приложения, последние просмотренные данные и ещё не отправленные продажи; при выходе из системы просмотренные данные удаляются.',
+        'Система не использует рекламные и отслеживающие cookie. В памяти браузера хранятся сессия входа, выбранный язык, тема и последний выбранный филиал. Рабочие данные (продажи, отчёты и прочее) на устройстве не сохраняются — каждый раз читаются с сервера.',
       ],
     },
     {
@@ -240,7 +240,7 @@ const termsUz: LegalDoc = {
     {
       title: '5. Javobgarlik',
       paragraphs: [
-        'Tizim imkon qadar uzluksiz ishlashi uchun choralar koʻriladi, lekin internet yoki tashqi xizmatlardagi uzilishlar boʻlishi mumkin. Internet uzilganda kiritilgan maʼlumot aloqa tiklangach yuboriladi.',
+        'Tizim imkon qadar uzluksiz ishlashi uchun choralar koʻriladi, lekin internet yoki tashqi xizmatlardagi uzilishlar boʻlishi mumkin. Tizim faqat internet bilan ishlaydi: aloqa uzilganda maʼlumot kiritib boʻlmaydi, aloqa tiklangach ish davom etadi.',
       ],
     },
     {
@@ -290,7 +290,7 @@ const termsRu: LegalDoc = {
     {
       title: '5. Ответственность',
       paragraphs: [
-        'Мы стараемся, чтобы система работала без перерывов, но возможны сбои интернета или внешних сервисов. Данные, внесённые без интернета, отправляются после восстановления связи.',
+        'Мы стараемся, чтобы система работала без перерывов, но возможны сбои интернета или внешних сервисов. Система работает только с интернетом: при обрыве связи вносить данные нельзя, после восстановления работа продолжается.',
       ],
     },
     {

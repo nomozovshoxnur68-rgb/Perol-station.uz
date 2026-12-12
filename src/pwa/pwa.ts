@@ -2,8 +2,11 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * Telefon ilovasi (PWA):
- *  - service worker (dist/sw.js, faqat tayyor saytda) — ilova internetsiz ham ochiladi;
- *  - "Ilovani o'rnatish" taklifi (Chrome / Android / Edge beradigan beforeinstallprompt).
+ *  - "Ilovani o'rnatish" taklifi (Chrome / Android / Edge beradigan beforeinstallprompt);
+ *  - eski versiyadan qolgan internetsiz rejimni tozalash. Tizim endi faqat internet bilan
+ *    ishlaydi: service worker ro'yxatdan o'tkazilmaydi, eskisi o'chiriladi, saqlangan nusxalar
+ *    (sahifa fayllari va maʼlumotlar) brauzer xotirasidan tozalanadi. public/sw.js — eski
+ *    service worker o'rniga keladigan "o'zini o'chiruvchi" fayl.
  */
 
 interface InstallPromptEvent extends Event {
@@ -13,6 +16,8 @@ interface InstallPromptEvent extends Event {
 
 const DISMISS_KEY = 'zapravka.install.dismissed'
 const DISMISS_FOR = 30 * 24 * 60 * 60 * 1000
+/** Eski versiya maʼlumotlarni shu kalit bilan brauzer xotirasida saqlar edi */
+const OLD_CACHE_KEY = 'zapravka.cache.v1'
 
 let deferred: InstallPromptEvent | null = null
 const listeners = new Set<() => void>()
@@ -35,6 +40,29 @@ function dismissedRecently(): boolean {
   }
 }
 
+/** Eski internetsiz rejimdan qolganlar (keyingi so'rovlar to'g'ridan-to'g'ri serverga borsin) */
+function removeOfflineLeftovers() {
+  try {
+    localStorage.removeItem(OLD_CACHE_KEY)
+  } catch {
+    // maxfiy oyna — xotira yopiq
+  }
+  if ('serviceWorker' in navigator) {
+    void navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => Promise.all(registrations.map((item) => item.unregister())))
+      .catch(() => undefined)
+  }
+  if (typeof caches !== 'undefined') {
+    void caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key.startsWith('zapravka-')).map((key) => caches.delete(key))),
+      )
+      .catch(() => undefined)
+  }
+}
+
 /** main.tsx da bir marta, React'dan oldin (hodisa juda erta kelishi mumkin) */
 export function startPwa() {
   if (typeof window === 'undefined') return
@@ -47,11 +75,7 @@ export function startPwa() {
     deferred = null
     emit()
   })
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => undefined)
-    })
-  }
+  removeOfflineLeftovers()
 }
 
 async function install() {

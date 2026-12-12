@@ -101,7 +101,7 @@ export function Header({ sidebarCollapsed, onToggleSidebar }: HeaderProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:flex-1 md:justify-end">
-          <BranchSwitcher className="shrink-0" />
+          <BranchSwitcher className="shrink-0" compact={Boolean(section)} />
           <GlobalSearch />
           <RefreshButton />
           <ThemeToggle className="hidden sm:inline-flex" />

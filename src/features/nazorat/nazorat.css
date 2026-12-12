@@ -131,7 +131,7 @@
   min-width: 200px;
   max-width: 360px;
 }
-@media (max-width: 720px) {
+@container (max-width: 660px) {
   .nz .nz-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -970,12 +970,12 @@
   min-width: 0;
 }
 
-@media (max-width: 900px) {
+@container (max-width: 720px) {
   .adm .jm-journal {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 620px) {
+@container (max-width: 580px) {
   .adm .jm-day {
     --name: 112px;
   }

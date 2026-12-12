@@ -674,14 +674,23 @@ const TERMINAL_SAMPLE = JSON.stringify(
   2,
 )
 
-export function ConnectTab({ isAdmin, canImport }: { isAdmin: boolean; canImport: boolean }) {
+export function ConnectTab({
+  isAdmin,
+  canImport,
+  initialOpenId = null,
+}: {
+  isAdmin: boolean
+  canImport: boolean
+  /** Qurilmalar → Umumiy ko'rinishdan kelinsa — shu manba tanlangan holda ochiladi */
+  initialOpenId?: string | null
+}) {
   const { t } = useTranslation()
   const toast = useToast()
   const sources = useTerminalSources()
   const issue = useIssueTerminalKey()
   const revoke = useRevokeTerminalKey()
   const remove = useDeleteTerminalSource()
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(initialOpenId)
   const [editing, setEditing] = useState<{ source: TerminalSource | null } | null>(null)
   const [deleting, setDeleting] = useState<TerminalSource | null>(null)
   const [importing, setImporting] = useState(false)

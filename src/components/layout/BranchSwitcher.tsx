@@ -16,10 +16,13 @@ import { toAppError } from '@/lib/errors'
 export function BranchSwitcher({
   className,
   size = 'md',
+  compact = false,
 }: {
   className?: string
   /** sm — admin panel va panellarning ixcham yuqori qatori uchun */
   size?: 'md' | 'sm'
+  /** Telefonda faqat belgi (sahifa nomiga joy qolsin); nomi tugma yorlig'ida va ochilgan ro'yxatda */
+  compact?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { state, switchBranch } = useAuth()
@@ -42,13 +45,16 @@ export function BranchSwitcher({
     'flex max-w-36 items-center gap-1.5 rounded-lg border border-line bg-card font-semibold text-ink shadow-card',
     manyStations ? 'sm:max-w-48 xl:max-w-72' : 'sm:max-w-48',
     size === 'sm' ? 'h-8 px-2 text-[13px]' : 'h-9 px-2.5 text-sm',
+    compact && 'max-sm:size-9 max-sm:justify-center max-sm:px-0',
   )
+  // compact: telefonda yozuv yashiriladi (ekran o'quvchi uchun qoladi)
+  const nameClass = cn('min-w-0 truncate', compact && 'max-sm:sr-only')
 
   if (branches.length < 2) {
     return (
       <div className={cn(chipClass, className)} title={t('branch.current', { name })}>
         <Building2 className="size-4 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
-        <span className="min-w-0 truncate">{name}</span>
+        <span className={nameClass}>{name}</span>
       </div>
     )
   }
@@ -74,12 +80,16 @@ export function BranchSwitcher({
         label={t('branch.switch', { name })}
         align="left"
         triggerClassName={cn(chipClass, 'transition-colors hover:bg-panel-3')}
-        panelClassName="max-h-[70dvh] w-64 overflow-y-auto"
+        // Telefonda ro'yxat sarlavha ostida butun kenglikda ochiladi (ekrandan chiqib ketmasin)
+        panelClassName="max-h-[70dvh] w-64 overflow-y-auto max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto"
         trigger={
           <>
             <Building2 className="size-4 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
-            <span className="min-w-0 truncate">{name}</span>
-            <ChevronDown className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            <span className={nameClass}>{name}</span>
+            <ChevronDown
+              className={cn('size-4 shrink-0 text-ink-muted', compact && 'max-sm:hidden')}
+              aria-hidden="true"
+            />
           </>
         }
       >

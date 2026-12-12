@@ -1902,7 +1902,88 @@
       "manage": "Kolonkalarni sozlash",
       "manageHint": "Kameralarni ulash va sozlash — admin panelda",
       "tanks": "Rezervuar sensorlari",
-      "tanksHint": "Har bir rezervuar sensoriga oʻz kaliti beriladi. Sensor ulansa, daraja, bosim, harorat va suv oʻzi keladi, quyilgan yoqilgʻi ham oʻzi aniqlanadi."
+      "tanksHint": "Har bir rezervuar sensoriga oʻz kaliti beriladi. Sensor ulansa, daraja, bosim, harorat va suv oʻzi keladi, quyilgan yoqilgʻi ham oʻzi aniqlanadi.",
+      "overview": "Umumiy koʻrinish",
+      "ov": {
+        "overallOk": "Hammasi joyida — {{count}} ta qurilma ishlayapti",
+        "overallWarn": "{{count}} ta qurilma eʼtibor talab qiladi",
+        "overallIdle": "Hali birorta qurilma ulanmagan",
+        "overallSub": "Ishlayotganlar: {{online}} / {{total}}. Holat har daqiqada oʻzi yangilanadi.",
+        "noneAdded": "Hali qoʻshilmagan",
+        "working": "{{count}} tasi ishlayapti",
+        "laneCount": "{{online}} / {{total}} ishlayapti",
+        "open": "Ochish",
+        "level": "Toʻlganligi",
+        "health": {
+          "online": "Ishlayapti",
+          "stale": "Jim — maʼlumot kelmayapti",
+          "waiting": "Kalit berilgan, maʼlumot kutilmoqda",
+          "none": "Ulanmagan",
+          "off": "Oʻchirilgan"
+        },
+        "healthAgo": {
+          "online": "Ishlayapti · {{ago}}",
+          "stale": "Jim · oxirgisi {{ago}}"
+        },
+        "short": {
+          "online": "{{count}} ishlayapti",
+          "stale": "{{count}} jim",
+          "waiting": "{{count}} kutilmoqda",
+          "none": "{{count}} ulanmagan",
+          "off": "{{count}} oʻchiq"
+        },
+        "why": {
+          "stale": "avval ishlagan, hozir maʼlumot yubormayapti — elektr, internet yoki qurilmani tekshiring",
+          "waiting": "kalit berilgan, lekin qurilma hali birinchi maʼlumotni yubormagan",
+          "none": "qurilmaga kalit berilmagan — maʼlumot faqat qoʻlda kiritiladi",
+          "online": "ishlayapti",
+          "off": "oʻchirib qoʻyilgan"
+        },
+        "lane": {
+          "ok": "Hammasi ishlayapti",
+          "warn": "Bir qismi jim yoki kutilmoqda",
+          "idle": "Ulanmagan"
+        },
+        "flowTitle": "Ulanish sxemasi",
+        "flowSub": "Qurilma oʻz kaliti bilan maʼlumotni internet orqali saytga yuboradi, sayt uni shu shoxobcha bazasiga yozadi va natija panellarda koʻrinadi. Kalitsiz soʻrov qabul qilinmaydi.",
+        "colDevice": "Qurilma",
+        "colSend": "Kalit bilan yuboradi",
+        "colSite": "Sayt va baza",
+        "colResult": "Qayerda koʻrinadi",
+        "sendHint": "HTTPS · Bearer kalit",
+        "siteHint": "Shoxobcha bazasiga yoziladi",
+        "result": {
+          "pumps": "Kolonkalar paneli",
+          "tanks": "Rezervuar paneli",
+          "cameras": "AI nazorat → Mashinalar",
+          "terminals": "Terminal → Avtomatik"
+        },
+        "resultHint": {
+          "pumps": "Quyilgan yoqilgʻi, hisoblagich, bosim; Kassa va AI tekshiruvi",
+          "tanks": "Daraja, bosim, harorat, suv; qabul oʻzi aniqlanadi",
+          "cameras": "Davlat raqami, vaqt, tashriflar; sotuvga raqam oʻzi qoʻyiladi",
+          "terminals": "Har bir toʻlov; Z-hisobot va bank bilan solishtirish"
+        },
+        "mapTitle": "Shoxobcha sxemasi",
+        "mapSub": "Qurilmalar joyida qanday turgani. Rang — yoqilgʻi turi: bir xil rangli rezervuar shu rangdagi kolonkalarni toʻldiradi. Bosilsa — qurilma sozlamasi ochiladi.",
+        "zoneTanks": "Rezervuarlar (yer osti)",
+        "zonePumps": "Kolonkalar oroli",
+        "zoneGates": "Kirish va chiqish kameralari",
+        "zoneKassa": "Kassa — toʻlov terminallari",
+        "zoneEmpty": "Hali qoʻshilmagan",
+        "attnTitle": "Eʼtibor talab qiladi",
+        "attnSub": "Jim qolgan, maʼlumot kutilayotgan yoki ulanmagan qurilmalar",
+        "allGood": "Hamma qurilmalar joyida — maʼlumot yuborib turibdi.",
+        "stepsTitle": "Yangi qurilmani ulash — 4 qadam",
+        "step1": "Qoʻshing",
+        "step1Body": "Kolonka, rezervuar, kamera yoki terminalni shu yerda qoʻshing.",
+        "step2": "Kalit oling",
+        "step2Body": "“Ulash” → “Kalit berish”. Kalit bir marta koʻrsatiladi — nusxa oling.",
+        "step3": "Qurilmaga yozing",
+        "step3Body": "Manzil (POST /api/…) va kalitni qurilma yoki uning dasturiga kiriting.",
+        "step4": "Tekshiring",
+        "step4Body": "Birinchi maʼlumot kelishi bilan holat “Ishlayapti” boʻladi."
+      }
     },
     "stations": {
       "add": "Yangi zapravka",
@@ -3117,7 +3198,6 @@
         "skip": "Kerak emas",
         "running": "Yozilmoqda…",
         "saved": "Saqlandi",
-        "queued": "Internet yoʻq — navbatga qoʻyildi, aloqa tiklanganda yuboriladi",
         "opened": "Ochildi",
         "skipped": "Bekor qilindi",
         "otherBranch": "Bu ish boshqa shoxobcha uchun tayyorlangan edi — yozilmadi. Shu shoxobchada qaytadan soʻrang.",
@@ -4784,20 +4864,23 @@
     "nav": "Huquqiy maʼlumotlar",
     "signIn": "Tizimga kirish"
   },
-  "offline": {
-    "offline": "Internet yoʻq — oxirgi saqlangan maʼlumotlar koʻrsatilmoqda",
-    "offlineQueued": "Internet yoʻq — {{count}} ta sotuv navbatda, aloqa tiklanganda yuboriladi",
-    "sending": "{{count}} ta sotuv yuborilmoqda…",
-    "failed": "{{count}} ta sotuv yuborilmadi",
-    "queued": "Internet yoʻq — sotuv telefonda saqlandi, aloqa tiklanganda yuboriladi",
+  "net": {
+    "title": "Internet aloqasi yoʻq",
+    "body": "Maʼlumotlar toʻgʻri saqlanishi uchun tizim faqat internet bilan ishlaydi. Aloqa tiklanishi bilan sahifa oʻzi davom etadi — kiritayotgan maʼlumotlaringiz oʻchmaydi.",
+    "hint": "Wi‑Fi yoki mobil internet yoqilganini tekshiring.",
+    "checking": "Aloqa tekshirilmoqda…",
+    "retry": "Qayta tekshirish",
+    "back": "Internet tiklandi — maʼlumotlar yangilandi",
+    "leftoverSending": "Internetsiz paytda kiritilgan {{count}} ta sotuv yuborilmoqda…",
+    "leftoverFailed": "{{count}} ta eski sotuvni server qabul qilmadi",
     "show": "Koʻrish",
     "hide": "Yopish",
-    "retry": "Qayta yuborish",
+    "send": "Yuborish",
     "discard": "Oʻchirish",
     "discardConfirm": "Bu sotuv yuborilmaydi va oʻchiriladi. Davom etasizmi?"
   },
   "pwa": {
-    "offer": "Zapravka’ni telefonga ilova qilib oʻrnating — internetsiz ham ochiladi",
+    "offer": "Zapravka’ni telefonga ilova qilib oʻrnating (internet kerak)",
     "install": "Oʻrnatish",
     "later": "Keyinroq"
   }

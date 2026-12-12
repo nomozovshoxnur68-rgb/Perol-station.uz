@@ -1173,14 +1173,17 @@ export function KolonkalarPage() {
  * Admin panel → Qurilmalar → Kolonkalar: kolonka qo'shish va sozlash, qurilmani ulash
  * (kalit) va kim ma'lumot kiritishi. Natijalar (bosim, quyilgan, kassa) — saytdagi Kolonkalar.
  */
-export function PumpDevicesPanel() {
+export function PumpDevicesPanel({ initialOpenId = null }: { initialOpenId?: string | null } = {}) {
   const { t } = useTranslation()
   const language = useLanguage()
   const profile = useCurrentProfile()
   const overview = usePumpOverview()
   const fuels = usePanelFuels()
   const [setup, setSetup] = useState<{ pump: Pump | null } | null>(null)
-  const [opened, setOpened] = useState<{ id: string; tab: SetupTab } | null>(null)
+  // Umumiy ko'rinishdagi sxemadan kelinsa — o'sha kolonkaning "Qurilma" oynasi darhol ochiladi
+  const [opened, setOpened] = useState<{ id: string; tab: SetupTab } | null>(
+    initialOpenId ? { id: initialOpenId, tab: 'device' } : null,
+  )
   const list = overview.data ?? []
   const fuelList = fuels.data ?? []
   const canCreate = can(profile, 'kolonka', 'create')

@@ -34,7 +34,14 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         {collapsed ? <LogoMark className="size-8" /> : <Logo size="sm" />}
       </Link>
 
-      <nav aria-label={t('nav.label')} className="flex-1 overflow-y-auto px-3 pb-3">
+      {/* Yig'ilganda aylantirish chizig'i ko'rinmaydi — belgilar markazda tursin */}
+      <nav
+        aria-label={t('nav.label')}
+        className={cn(
+          'flex-1 overflow-x-hidden overflow-y-auto pb-3',
+          collapsed ? 'px-2 [scrollbar-width:none]' : 'px-3 [scrollbar-width:thin]',
+        )}
+      >
         {groups.map((group) => (
           <div key={group.key}>
             {collapsed ? (
