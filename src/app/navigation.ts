@@ -6,7 +6,9 @@
  * ishlatadigan sahifalar, ish tartibida), qolganlari mavzu bo'yicha, takrorlanmasdan.
  */
 import {
+  BookOpen,
   Bot,
+  Calculator,
   CalendarCheck,
   CalendarClock,
   Cctv,
@@ -53,6 +55,7 @@ export type NavKey =
   | 'qabul'
   | 'yoqilgi'
   | 'kunlik'
+  | 'hisob'
   | 'kirim'
   | 'chiqim'
   | 'nasiya'
@@ -60,6 +63,7 @@ export type NavKey =
   | 'vazifa'
   | 'avto'
   | 'nazorat'
+  | 'yordam'
   | 'settings'
 
 export interface NavItem {
@@ -81,6 +85,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'yoqilgi', path: '/yoqilgi-turlari', icon: Droplets },
   { key: 'rahbar', path: '/rahbar', icon: Crown },
   { key: 'kunlik', path: '/kunlik-hisobot', icon: CalendarCheck },
+  // Hisob markazi: har bir raqam qayerdan olinadi, qanday qo'shiladi, panellar mosmi
+  { key: 'hisob', path: '/hisob-markazi', icon: Calculator },
   { key: 'kirim', path: '/kirimlar', icon: TrendingUp },
   { key: 'chiqim', path: '/xarajatlar', icon: TrendingDown },
   { key: 'cash', path: '/cash', icon: Wallet },
@@ -94,6 +100,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'nosozlik', path: '/nosozliklar', icon: Wrench },
   { key: 'cameras', path: '/cameras', icon: Cctv },
   { key: 'avto', path: '/avtomatika', icon: Bot },
+  // Qo'llanma: har bir panel nima qiladi va qanday ishlatiladi (video bilan) — hamma uchun
+  { key: 'yordam', path: '/qollanma', icon: BookOpen },
   { key: 'excel', path: '/excel', icon: FileSpreadsheet },
   { key: 'settings', path: '/settings', icon: Settings },
 ]
@@ -113,6 +121,7 @@ export const PANEL_KEYS = [
   'qabul',
   'yoqilgi',
   'kunlik',
+  'hisob',
   'kirim',
   'chiqim',
   'cash',
@@ -123,6 +132,7 @@ export const PANEL_KEYS = [
   'vazifa',
   'avto',
   'nazorat',
+  'yordam',
 ] as const
 export type PanelKey = (typeof PANEL_KEYS)[number]
 
@@ -135,10 +145,10 @@ export const NAV_GROUPS: readonly {
 }[] = [
   { key: 'sales', items: ['kassa', 'kolonka', 'sotuv', 'nasiya', 'terminal'] },
   { key: 'fuel', items: ['rezervuar', 'qabul', 'yoqilgi'] },
-  { key: 'money', items: ['rahbar', 'kunlik', 'kirim', 'chiqim', 'cash', 'reports'] },
+  { key: 'money', items: ['rahbar', 'kunlik', 'hisob', 'kirim', 'chiqim', 'cash', 'reports'] },
   { key: 'team', items: ['employees', 'shifts', 'vazifa'] },
   { key: 'control', items: ['ai', 'nazorat', 'nosozlik', 'cameras', 'avto'] },
-  { key: 'tools', items: ['excel', 'settings'] },
+  { key: 'tools', items: ['yordam', 'excel', 'settings'] },
 ]
 
 /**
@@ -152,13 +162,13 @@ export const ROLE_WORK: Record<AppRole, readonly NavKey[]> = {
   // Operator (quyuvchi): kolonkalar, rezervuar o'lchovi, yoqilg'i qabuli, nosozlik, smena
   operator: ['dashboard', 'kolonka', 'rezervuar', 'qabul', 'nosozlik', 'shifts'],
   // Ega: rahbar paneli, kunlik hisobot, nazorat (muhr), AI, vazifalar
-  owner: ['dashboard', 'rahbar', 'kunlik', 'nazorat', 'ai', 'vazifa'],
+  owner: ['dashboard', 'rahbar', 'kunlik', 'hisob', 'nazorat', 'ai', 'vazifa'],
   // Boshqaruvchi: rezervuar, yoqilg'i qabuli, smenalar, vazifalar, nosozliklar (pul bo'limlarisiz)
   manager: ['dashboard', 'rezervuar', 'qabul', 'shifts', 'vazifa', 'nosozlik'],
   // Buxgalter: kunlik hisobot, kirim, xarajat, terminal (banklar), nasiya, hisobotlar
-  accountant: ['dashboard', 'kunlik', 'kirim', 'chiqim', 'terminal', 'nasiya', 'reports'],
+  accountant: ['dashboard', 'kunlik', 'kirim', 'chiqim', 'terminal', 'nasiya', 'reports', 'hisob'],
   // Admin: tizim holati — nazorat, AI, avtomatika, rahbar paneli
-  admin: ['dashboard', 'rahbar', 'nazorat', 'ai', 'avto', 'vazifa'],
+  admin: ['dashboard', 'rahbar', 'nazorat', 'ai', 'avto', 'vazifa', 'hisob'],
 }
 
 /** Admin panel manzili (faqat administratorlar uchun, alohida ko'rinish) */

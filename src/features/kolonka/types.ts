@@ -28,6 +28,8 @@ export interface PumpOverview {
   fuelId: string
   hasMeter: boolean
   initialMeter: number
+  /** Qaysi rezervuardan oladi; null — ulanmagan */
+  tankId: string | null
   sortOrder: number
   isActive: boolean
   /** Faqat admin ko'radi: "zk_…9f3a" */

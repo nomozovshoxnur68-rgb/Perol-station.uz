@@ -116,6 +116,7 @@ export function demoPumpOverview(now: Date, isAdmin: boolean): PumpOverview[] {
       fuelId: pump.fuelId,
       hasMeter: pump.hasMeter,
       initialMeter: pump.initialMeter,
+      tankId: pump.tankId,
       sortOrder: pump.sortOrder,
       isActive: pump.isActive,
       deviceKeyHint: isAdmin && pump.id !== 'demo-p3' ? `zk_…${pump.id.slice(-2)}9f` : null,

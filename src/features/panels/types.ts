@@ -87,8 +87,12 @@ export interface KassaDay {
   salesTotal: number
   /** Terminal: tushgan − qaytarilgan */
   terminalNet: number
+  /** Terminal — faqat yoqilg'i uchun (qarzni terminal orqali qaytarish bu yerga kirmaydi) */
+  terminalFuel: number
+  /** Nasiya: berilgani va qaytarilgani (kun bo'yicha) */
+  credit: { given: number; backCash: number; backCard: number; backTransfer: number }
   /**
-   * Kassada bo'lishi kerak bo'lgan naqd = sotuv − terminal.
+   * Kassada bo'lishi kerak bo'lgan naqd = sotuv − terminal (yoqilg'i) − nasiya + naqd qaytgan qarz.
    * null — ko'r sanoq: kassir kutilgan summani ko'rmaydi, faqat o'zi sanaganini yozadi
    * (faqat "hammasini ko'radi"ganlar — ega, buxgalter — ko'radi)
    */
@@ -230,6 +234,8 @@ export interface Pump {
   fuelId: string
   hasMeter: boolean
   initialMeter: number
+  /** Qaysi rezervuardan oladi (sotuv shu rezervuardan ayiriladi); null — ulanmagan */
+  tankId: string | null
   sortOrder: number
   isActive: boolean
 }
@@ -248,6 +254,7 @@ export interface PumpInput {
   fuelId: string
   hasMeter: boolean
   initialMeter: number
+  tankId: string | null
   isActive: boolean
 }
 

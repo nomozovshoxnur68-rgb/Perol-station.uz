@@ -30,6 +30,7 @@ export type AppErrorCode =
   | 'meterRequired' // kolonka hisoblagichining ko'rsatkichi kiritilmagan
   | 'meterNotIncreased' // yangi ko'rsatkich oldingisidan katta emas
   | 'meterOrder' // kolonkada undan keyingi ko'rsatkich bor
+  | 'pumpTankMismatch' // kolonka boshqa yoqilg'idagi rezervuarga ulanmoqda
   | 'meterHasLater' // faqat kolonkaning eng oxirgi ko'rsatkichini tuzatish mumkin
   | 'pumpUnavailable' // kolonka topilmadi, faol emas yoki boshqa yoqilg'iniki
   | 'reasonRequired' // tuzatish yoki o'chirish sababi yozilmagan
@@ -110,6 +111,7 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('METER_NOT_INCREASED')) return new AppError('meterNotIncreased', message)
   if (message.includes('METER_ORDER')) return new AppError('meterOrder', message)
   if (message.includes('METER_HAS_LATER')) return new AppError('meterHasLater', message)
+  if (message.includes('PUMP_TANK_MISMATCH')) return new AppError('pumpTankMismatch', message)
   if (message.includes('PUMP_')) return new AppError('pumpUnavailable', message)
   if (message.includes('REASON_REQUIRED')) return new AppError('reasonRequired', message)
   if (message === 'NOT_FOUND') return new AppError('notFound', message)

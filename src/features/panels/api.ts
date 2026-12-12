@@ -59,6 +59,16 @@ export function mapKassaDay(raw: Raw): KassaDay {
     today: str(raw.today).slice(0, 10),
     salesTotal: toNumber(raw.sales_total),
     terminalNet: toNumber(raw.terminal_net),
+    terminalFuel:
+      raw.terminal_fuel === undefined || raw.terminal_fuel === null
+        ? toNumber(raw.terminal_net)
+        : toNumber(raw.terminal_fuel),
+    credit: {
+      given: toNumber((raw.credit as Raw | undefined)?.given),
+      backCash: toNumber((raw.credit as Raw | undefined)?.back_cash),
+      backCard: toNumber((raw.credit as Raw | undefined)?.back_card),
+      backTransfer: toNumber((raw.credit as Raw | undefined)?.back_transfer),
+    },
     cashExpected:
       raw.cash_expected === null || raw.cash_expected === undefined
         ? null
@@ -376,6 +386,7 @@ function mapPump(row: Raw): Pump {
     fuelId: str(row.fuel_category_id),
     hasMeter: row.has_meter === true,
     initialMeter: toNumber(row.initial_meter),
+    tankId: strOrNull(row.tank_id),
     sortOrder: toNumber(row.sort_order),
     isActive: row.is_active !== false,
   }
@@ -384,7 +395,7 @@ function mapPump(row: Raw): Pump {
 export async function fetchPumps(): Promise<Pump[]> {
   const { data, error } = await untyped()
     .from('pumps')
-    .select('id, name, fuel_category_id, has_meter, initial_meter, sort_order, is_active')
+    .select('id, name, fuel_category_id, has_meter, initial_meter, tank_id, sort_order, is_active')
     .order('sort_order')
     .order('name')
   if (error) throw toAppError(error)
@@ -414,6 +425,7 @@ export async function savePump(
     fuel_category_id: input.fuelId,
     has_meter: input.hasMeter,
     initial_meter: input.initialMeter,
+    tank_id: input.tankId,
     is_active: input.isActive,
   }
   if (id === null) {

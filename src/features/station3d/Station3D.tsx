@@ -18,6 +18,7 @@ import type { PumpState, StationLive } from '@/features/ish/types'
 import { useLanguage } from '@/i18n/useLanguage'
 import { seriesColor } from '@/lib/chart-colors'
 import { cn } from '@/lib/cn'
+import { TANK_SHAPES, type TankShape } from '@/features/rezervuar/types'
 import { formatNumber, formatUnit } from '@/lib/format'
 import { useResolvedTheme } from '@/lib/theme'
 import type { SceneStation, StationAnchor, StationScene } from './scene'
@@ -77,6 +78,10 @@ export function Station3D({
     const fuel = fuelOf.get(id)
     return fuel ? (language === 'ru' ? fuel.nameRu : fuel.nameUz) : ''
   }
+  const volumeText = (id: string, volume: number) => {
+    const fuel = fuelOf.get(id)
+    return `${formatNumber(volume, 0)} ${fuel ? formatUnit(fuel.unit, language) : ''}`.trim()
+  }
 
   const view: SceneStation = useMemo(() => {
     const nameOf = (id: string) => {
@@ -89,16 +94,30 @@ export function Station3D({
         ? `${formatNumber(fuel.price)} ${t('common.currency')}/${formatUnit(fuel.unit, language)}`
         : ''
     }
+    const shapeOf = (shape: string): TankShape =>
+      TANK_SHAPES.find((item) => item === shape) ?? 'horizontal'
     return {
       title,
-      pumps: live.pumps.map((pump) => ({
-        id: pump.id,
-        name: pump.name,
-        color: seriesColor(fuelOf.get(pump.fuelId)?.colorSlot ?? 1),
-        state: pump.state,
-        screen: [nameOf(pump.fuelId), price(pump.fuelId)].filter(Boolean).join(' · '),
-        stateText: t(`work.live.state.${pump.state}`),
-      })),
+      shopSign: t('work.live.shop'),
+      lcd: {
+        amount: t('work.live.lcd.amount'),
+        volume: t('work.live.lcd.volume'),
+        price: t('work.live.lcd.price'),
+      },
+      pumps: live.pumps.map((pump) => {
+        const fuel = fuelOf.get(pump.fuelId)
+        return {
+          id: pump.id,
+          name: pump.name,
+          color: seriesColor(fuel?.colorSlot ?? 1),
+          state: pump.state,
+          screen: [nameOf(pump.fuelId), price(pump.fuelId)].filter(Boolean).join(' · '),
+          stateText: t(`work.live.state.${pump.state}`),
+          tankId: pump.tankId,
+          price: fuel?.price ?? null,
+          unit: fuel ? formatUnit(fuel.unit, language) : '',
+        }
+      }),
       tanks: live.tanks.map((tank) => ({
         id: tank.id,
         name: tank.name,
@@ -106,6 +125,9 @@ export function Station3D({
         percent: tank.percent,
         low: tank.low,
         cascade: tank.shape === 'cascade',
+        under: tank.placement === 'under',
+        shape: shapeOf(tank.shape),
+        fuelId: tank.fuelId,
       })),
       prices: live.fuels
         .filter((fuel) => fuel.price)
@@ -295,7 +317,13 @@ export function Station3D({
               <small>
                 {tank.percent === null
                   ? t('work.live.noLevel')
-                  : `${formatNumber(tank.percent, 0)}%${tank.percent < tank.low ? ` · ${t('work.live.low')}` : ''}`}
+                  : [
+                      `${formatNumber(tank.percent, 0)}%`,
+                      tank.volume !== null ? volumeText(tank.fuelId, tank.volume) : null,
+                      tank.percent < tank.low ? t('work.live.low') : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
               </small>
             </button>
           ))}

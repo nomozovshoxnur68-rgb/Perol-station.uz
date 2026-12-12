@@ -7,6 +7,9 @@ import type { FinanceDayJson, PaymentMethodEnum } from '@/types/database'
  *   Kirim   = yoqilg'i savdosi + boshqa kirimlar
  *   Natija  = kirim − chiqim
  *   Kassa (naqd) harakati = naqd savdo + naqd kirim − naqd chiqim + kassaga qo'shilgan − olingan
+ *                           + naqd qaytarilgan qarz (bazadagi private.cash_state bilan bir xil)
+ *   Naqd savdo  = savdo − terminal (yoqilg'i uchun) − nasiyaga berilgan (baza o'zi hisoblaydi)
+ *   To'lov turlari: naqd + karta + o'tkazma + nasiya = yoqilg'i savdosi
  *   Kun oxirida kassada bo'lishi kerak = kun boshidagi sanoq + naqd harakat
  *   Farq    = kun oxiridagi sanoq − bo'lishi kerak (+ ortiqcha, − kam)
  */
@@ -21,12 +24,25 @@ export interface Split {
   transfer: number
 }
 
+/** Nasiya: berilgani (pul tushmagan) va qaytarilgani qaysi usulda */
+export interface CreditMoves {
+  given: number
+  backCash: number
+  backCard: number
+  backTransfer: number
+}
+
+export function emptyCredit(): CreditMoves {
+  return { given: 0, backCash: 0, backCard: 0, backTransfer: 0 }
+}
+
 export interface FinanceDay {
   /** "2026-12-08" */
   key: string
   vehicles: number
-  /** Yoqilg'i savdosi */
+  /** Yoqilg'i savdosi (cash/card/transfer — pul tushgani; nasiya — credit.given) */
   fuel: Split
+  credit: CreditMoves
   /** Boshqa kirimlar (ijara, xizmat ...) */
   other: Split
   expense: Split
@@ -56,6 +72,7 @@ export function emptyDay(key: string): FinanceDay {
     key,
     vehicles: 0,
     fuel: emptySplit(),
+    credit: emptyCredit(),
     other: emptySplit(),
     expense: emptySplit(),
     cashIn: 0,
@@ -77,6 +94,12 @@ export function mapFinanceDay(raw: FinanceDayJson): FinanceDay {
     key: String(raw.day).slice(0, 10),
     vehicles: toNumber(raw.vehicles),
     fuel: split('fuel'),
+    credit: {
+      given: toNumber(raw.fuel_credit),
+      backCash: toNumber(raw.credit_cash),
+      backCard: toNumber(raw.credit_card),
+      backTransfer: toNumber(raw.credit_transfer),
+    },
     other: split('income'),
     expense: split('expense'),
     cashIn: toNumber(raw.cash_in),
@@ -99,9 +122,16 @@ export function netResult(day: FinanceDay): number {
   return totalIncome(day) - day.expense.total
 }
 
-/** Kun davomida kassadagi naqd pulning o'zgarishi */
+/** Kun davomida kassadagi naqd pulning o'zgarishi (naqd qaytarilgan qarz ham kassaga tushadi) */
 export function cashFlow(day: FinanceDay): number {
-  return day.fuel.cash + day.other.cash - day.expense.cash + day.cashIn - day.cashOut
+  return (
+    day.fuel.cash +
+    day.other.cash -
+    day.expense.cash +
+    day.cashIn -
+    day.cashOut +
+    day.credit.backCash
+  )
 }
 
 /** Kun oxirida kassada bo'lishi kerak bo'lgan naqd (kun boshidagi sanoq bo'lmasa — noma'lum) */
@@ -123,6 +153,8 @@ export function hasActivity(day: FinanceDay): boolean {
     day.expense.total > 0 ||
     day.cashIn > 0 ||
     day.cashOut > 0 ||
+    day.credit.given > 0 ||
+    day.credit.backCash + day.credit.backCard + day.credit.backTransfer > 0 ||
     day.opening !== null ||
     day.closing !== null
   )
@@ -135,6 +167,7 @@ export interface FinanceTotals {
   activeDays: number
   vehicles: number
   fuel: Split
+  credit: CreditMoves
   other: Split
   income: Split
   expense: Split
@@ -150,6 +183,7 @@ export interface FinanceTotals {
 
 export function sumFinance(days: readonly FinanceDay[]): FinanceTotals {
   let fuel = emptySplit()
+  const credit = emptyCredit()
   let other = emptySplit()
   let expense = emptySplit()
   let vehicles = 0
@@ -160,6 +194,10 @@ export function sumFinance(days: readonly FinanceDay[]): FinanceTotals {
   let worst: FinanceTotals['worst'] = null
   for (const day of days) {
     fuel = addSplit(fuel, day.fuel)
+    credit.given += day.credit.given
+    credit.backCash += day.credit.backCash
+    credit.backCard += day.credit.backCard
+    credit.backTransfer += day.credit.backTransfer
     other = addSplit(other, day.other)
     expense = addSplit(expense, day.expense)
     vehicles += day.vehicles
@@ -178,13 +216,14 @@ export function sumFinance(days: readonly FinanceDay[]): FinanceTotals {
     activeDays,
     vehicles,
     fuel,
+    credit,
     other,
     income,
     expense,
     net,
     cashIn,
     cashOut,
-    cashFlow: income.cash - expense.cash + cashIn - cashOut,
+    cashFlow: income.cash - expense.cash + cashIn - cashOut + credit.backCash,
     averageNet: activeDays > 0 ? net / activeDays : 0,
     best,
     worst,
@@ -204,9 +243,15 @@ export type ClosingState = 'today' | 'open' | 'closed' | 'changed'
 export function sameFigures(a: FinanceDay, b: FinanceDay): boolean {
   const same = (x: Split, y: Split) =>
     x.total === y.total && x.cash === y.cash && x.card === y.card && x.transfer === y.transfer
+  const sameCredit =
+    a.credit.given === b.credit.given &&
+    a.credit.backCash === b.credit.backCash &&
+    a.credit.backCard === b.credit.backCard &&
+    a.credit.backTransfer === b.credit.backTransfer
   return (
     a.vehicles === b.vehicles &&
     same(a.fuel, b.fuel) &&
+    sameCredit &&
     same(a.other, b.other) &&
     same(a.expense, b.expense) &&
     a.cashIn === b.cashIn &&

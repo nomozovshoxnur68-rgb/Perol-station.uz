@@ -86,13 +86,27 @@ function mapTank(row: Raw): Tank {
     keyHint: strOrNull(row.key_hint),
     state: {
       lastAt: strOrNull(state.last_at),
-      volume: toNullableNumber(state.volume),
+      // Hozirgi hajm (sotuvdan keyin o'zi kamayadi); eski baza bo'lsa — oxirgi o'lchov
+      volume: toNullableNumber(state.live_volume !== undefined ? state.live_volume : state.volume),
+      percent: toNullableNumber(
+        state.live_percent !== undefined ? state.live_percent : state.percent,
+      ),
+      liveBase:
+        state.live_base === 'reading' || state.live_base === 'book'
+          ? state.live_base
+          : state.volume !== null && state.volume !== undefined
+            ? 'reading'
+            : null,
+      soldSince: toNullableNumber(state.sold_since),
+      cameSince: toNullableNumber(state.came_since),
+      liveShort: state.live_short === true,
+      measured: toNullableNumber(state.volume),
+      measuredPercent: toNullableNumber(state.percent),
       volumeAt: strOrNull(state.volume_at),
       volumeSource:
         state.volume_source === 'device' || state.volume_source === 'manual'
           ? state.volume_source
           : null,
-      percent: toNullableNumber(state.percent),
       pressure: toNullableNumber(state.pressure),
       pressureAt: strOrNull(state.pressure_at),
       temperature: toNullableNumber(state.temperature),
@@ -119,6 +133,7 @@ function mapFuel(row: Raw): TankFuel {
     gas: row.gas === true,
     capacity: toNullableNumber(row.capacity),
     measured: toNullableNumber(row.measured),
+    live: toNullableNumber(row.live),
     measuredAt: strOrNull(row.measured_at),
     book: toNullableNumber(row.book),
     soldToday: toNumber(row.sold_today),

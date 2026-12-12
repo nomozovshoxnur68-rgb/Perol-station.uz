@@ -71,6 +71,7 @@ function toPump(pump: PumpOverview): Pump {
     fuelId: pump.fuelId,
     hasMeter: pump.hasMeter,
     initialMeter: pump.initialMeter,
+    tankId: pump.tankId,
     sortOrder: pump.sortOrder,
     isActive: pump.isActive,
   }

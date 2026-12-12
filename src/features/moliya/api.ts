@@ -299,6 +299,7 @@ export async function fetchDayReport(day: string): Promise<DayReport> {
     },
     lastWeek: { fuel: toNumber(lastWeek.fuel_total), income: toNumber(lastWeek.income_total) },
     profit: toNullableNumber(obj(row.profit).profit),
+    profitComplete: obj(row.profit).complete !== false,
     fuels: list(row.fuels).map((item) => ({
       id: str(item.id),
       name: { uz: str(item.name_uz), ru: str(item.name_ru) },
