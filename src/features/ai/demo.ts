@@ -5,6 +5,7 @@ import type {
   AiSummary,
   AskResult,
   CameraDevice,
+  ChatResult,
   CameraVisit,
 } from './types'
 
@@ -364,6 +365,42 @@ export function demoQuestions(now: Date): AiQuestion[] {
 }
 
 /** Namuna javob — server va Claude chaqirilmaydi */
+export function demoChat(message: string, lang: 'uz' | 'ru'): Promise<ChatResult> {
+  const reply =
+    lang === 'ru'
+      ? `Это пример ответа (демо-режим). На настоящем сайте Claude ответит на «${message}» и, если вы попросите, подготовит продажу, приход или расход — вы проверите и нажмёте «Выполнить».`
+      : `Bu namuna javob (demo rejim). Haqiqiy saytda Claude “${message}” ga javob beradi va soʻrasangiz sotuv, kirim yoki xarajatni tayyorlab beradi — siz tekshirib, «Bajarish»ni bosasiz.`
+  return new Promise((resolve) =>
+    setTimeout(
+      () =>
+        resolve({
+          ok: true,
+          id: `demo-q-${Date.now()}`,
+          reply,
+          // Raqam aytilgan boʻlsa — namuna sotuv (metan, 4 500 soʻm), aks holda — sahifa
+          actions: /\d/.test(message)
+            ? [
+                {
+                  type: 'sale',
+                  plate: null,
+                  vehicleType: 'car',
+                  fuelId: 'demo-fuel',
+                  fuel: 'Metan',
+                  unit: 'm3',
+                  price: 4500,
+                  quantity: Number(/\d+([.,]\d+)?/.exec(message)?.[0].replace(',', '.') ?? 1),
+                  amount: Number(/\d+([.,]\d+)?/.exec(message)?.[0].replace(',', '.') ?? 1) * 4500,
+                  method: 'cash',
+                },
+              ]
+            : [{ type: 'open', page: 'sotuv' }],
+          branch: null,
+        }),
+      600,
+    ),
+  )
+}
+
 export function demoAnswer(question: string, lang: 'uz' | 'ru'): Promise<AskResult> {
   const answer =
     lang === 'ru'

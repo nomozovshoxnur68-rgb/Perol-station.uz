@@ -21,6 +21,7 @@
   },
   "include": [
     "vite.config.ts",
+    "capacitor.config.ts",
     "api/**/*.ts",
     "supabase/tests/**/*.ts",
     "supabase/sql-editor/**/*.ts"

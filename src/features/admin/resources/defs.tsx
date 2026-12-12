@@ -2,6 +2,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   CalendarClock,
+  Camera,
   Car,
   Cctv,
   Contact,
@@ -12,6 +13,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { recordStockCount } from '@/features/fuel/api'
+import { createVehicleSale } from '@/features/offline/outbox'
 import {
   deleteVehicle,
   listVehicleSales,
@@ -121,12 +123,17 @@ function unitOf(ctx: ResourceCtx, fuelId: unknown): FuelUnit | null {
   return ctx.names.fuelItem(fuelId)?.unit ?? null
 }
 
-function plateBadge(plate: string | null) {
+/** fromCamera — raqamni kamera ko'rib avtomatik qo'ygan (sotuvda yozilmagan edi) */
+function plateBadge(plate: string | null, fromCamera?: { title: string }) {
   return plate ? (
     <span
       className="badge"
       style={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.04em' }}
+      title={fromCamera?.title}
     >
+      {fromCamera ? (
+        <Camera size={12} aria-label={fromCamera.title} style={{ marginRight: 4 }} />
+      ) : null}
       {formatPlate(plate)}
     </span>
   ) : (
@@ -428,6 +435,7 @@ export function salesDef(ctx: ResourceCtx): ResourceDef<SaleRow> {
       type: 'text',
       maxLength: 20,
       placeholder: '01 A 123 BC',
+      hint: t('admin.f.plateCameraHint'),
     },
     {
       name: 'vehicleType',
@@ -496,7 +504,15 @@ export function salesDef(ctx: ResourceCtx): ResourceDef<SaleRow> {
         render: (row) => ctx.when(row.recordedAt),
         nowrap: true,
       },
-      { key: 'plate', label: t('admin.f.plate'), render: (row) => plateBadge(row.plate) },
+      {
+        key: 'plate',
+        label: t('admin.f.plate'),
+        render: (row) =>
+          plateBadge(
+            row.plate,
+            row.plateFromCamera ? { title: t('admin.f.plateFromCamera') } : undefined,
+          ),
+      },
       {
         key: 'type',
         label: t('admin.f.vehicleType'),
@@ -589,6 +605,8 @@ export function salesDef(ctx: ResourceCtx): ResourceDef<SaleRow> {
         id,
         recordedAt: String(payload.recordedAt),
         plate: (payload.plate as string | null) ?? null,
+        plateFromCamera:
+          previous?.plate === payload.plate ? (previous?.plateFromCamera ?? false) : false,
         vehicleType: payload.vehicleType as VehicleTypeEnum,
         categoryId: String(payload.categoryId),
         quantity: Number(payload.quantity),
@@ -613,8 +631,10 @@ export function salesDef(ctx: ResourceCtx): ResourceDef<SaleRow> {
         })
         return page.rows.map((sale) => ({ ...sale, id: sale.rowKey, vehicleId: sale.id }))
       },
+      // Internet bo'lmasa — sotuv telefonda navbatga qo'yiladi va keyin o'zi yuboriladi
       create: async (payload) => {
-        await saveVehicleSale(salePayload(null, payload))
+        const result = await createVehicleSale(salePayload(null, payload))
+        return result === 'queued' ? 'queued' : undefined
       },
       update: async (_id, payload, row) => {
         await saveVehicleSale(salePayload(row.vehicleId, payload))

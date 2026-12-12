@@ -3,6 +3,7 @@ import { Suspense, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { AiChatLauncher } from '@/features/ai/AiChatLauncher'
 import { PANEL_KEYS as QUERY_KEYS } from '@/features/panels/queries'
 import { usePersistentBoolean } from '@/lib/usePersistentBoolean'
 import { BottomNav } from './BottomNav'
@@ -67,7 +68,7 @@ export function AppLayout() {
         <Header sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed(!collapsed)} />
         <main
           id="main"
-          className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-6 lg:pb-10 print:p-0"
+          className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-4 pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-6 lg:pb-24 print:p-0"
         >
           <Suspense fallback={<PageLoader />}>
             <Outlet />
@@ -76,6 +77,7 @@ export function AppLayout() {
       </div>
 
       <BottomNav />
+      <AiChatLauncher />
     </div>
   )
 }

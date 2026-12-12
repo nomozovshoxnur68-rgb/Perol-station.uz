@@ -218,6 +218,7 @@ export async function demoSales(): Promise<SaleRow[]> {
       rowKey: `demo-sale-${index + 1}`,
       recordedAt: ago(index * 47 * 60_000 + 6 * 60_000),
       plate: index % 6 === 5 ? null : plates[index % plates.length],
+      plateFromCamera: index % 6 === 2,
       vehicleType: index % 5 === 1 ? 'taxi' : index % 7 === 3 ? 'minibus' : 'car',
       notes: null,
       categoryId: fuel.id,

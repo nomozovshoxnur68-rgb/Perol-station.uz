@@ -220,6 +220,8 @@ export type VehicleSalesJson = {
     transaction_id: string | null
     recorded_at: string
     plate_number: string | null
+    /** N bosqichdan: raqam qayerdan (eski bazada bo'lmaydi) */
+    plate_source?: 'manual' | 'camera' | null
     vehicle_type: VehicleTypeEnum
     notes: string | null
     fuel_category_id: string | null
@@ -553,6 +555,22 @@ export type Database = {
           p_notes: string | null
         }
         Returns: string
+      }
+      // Internetsiz kiritilgan sotuv: client_ref bilan, qayta yuborilsa ikki marta yozilmaydi
+      save_vehicle_sale_offline: {
+        Args: {
+          p_client_ref: string
+          p_branch_id: string | null
+          p_recorded_at: string
+          p_plate_number: string | null
+          p_vehicle_type: VehicleTypeEnum
+          p_fuel_category_id: string
+          p_quantity: number
+          p_amount: number
+          p_payment_method: PaymentMethodEnum
+          p_notes: string | null
+        }
+        Returns: string | null
       }
       list_vehicle_sales: {
         Args: {

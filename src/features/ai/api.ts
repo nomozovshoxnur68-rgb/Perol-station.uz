@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { isTerminalKind } from '@/features/panels/types'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { AppError, toAppError } from '@/lib/errors'
+import type { FuelUnitEnum, VehicleTypeEnum } from '@/types/database'
 import {
   ALERT_KINDS,
   CAMERA_PLACES,
@@ -13,6 +14,10 @@ import {
   type AlertSeverity,
   type AnalyzeResult,
   type AskResult,
+  CHAT_PAGES,
+  type ChatAction,
+  type ChatMethod,
+  type ChatResult,
   type CameraDevice,
   type CameraInput,
   type CameraPlace,
@@ -297,6 +302,102 @@ export async function askAi(question: string, lang: 'uz' | 'ru'): Promise<AskRes
       id: strOrNull(body.id),
       answer: body.answer,
       ai: strOrNull(body.ai),
+    }
+  }
+  if (response.status === 403) throw new AppError('forbidden')
+  return { ok: false, error: str(body.error) || 'AI_ERROR' }
+}
+
+const VEHICLE_KINDS: readonly VehicleTypeEnum[] = [
+  'car',
+  'taxi',
+  'minibus',
+  'bus',
+  'truck',
+  'motorcycle',
+  'special',
+  'other',
+]
+const UNITS: readonly FuelUnitEnum[] = ['l', 'm3', 'kg']
+const METHODS: readonly ChatMethod[] = ['cash', 'card', 'transfer']
+const positiveNumber = (value: unknown) => {
+  const number = toNumber(value)
+  return number > 0 ? number : null
+}
+
+/** Server tekshirgan taklif — baribir shaklini tekshiramiz (notanish narsa ko'rsatilmaydi) */
+export function mapChatAction(row: Raw): ChatAction | null {
+  const method = METHODS.find((item) => item === row.method) ?? 'cash'
+  if (row.type === 'open') {
+    const page = CHAT_PAGES.find((item) => item === row.page)
+    return page ? { type: 'open', page } : null
+  }
+  if (row.type === 'sale') {
+    const quantity = positiveNumber(row.quantity)
+    const amount = positiveNumber(row.amount)
+    if (!str(row.fuelId) || quantity === null || amount === null) return null
+    return {
+      type: 'sale',
+      plate: strOrNull(row.plate),
+      vehicleType: VEHICLE_KINDS.find((item) => item === row.vehicleType) ?? 'car',
+      fuelId: str(row.fuelId),
+      fuel: str(row.fuel),
+      unit: UNITS.find((item) => item === row.unit) ?? 'l',
+      price: toNumber(row.price),
+      quantity,
+      amount,
+      method,
+    }
+  }
+  if (row.type === 'income' || row.type === 'expense') {
+    const amount = positiveNumber(row.amount)
+    if (!str(row.categoryId) || amount === null) return null
+    return {
+      type: row.type,
+      categoryId: str(row.categoryId),
+      category: str(row.category),
+      amount,
+      method,
+      note: strOrNull(row.note),
+    }
+  }
+  return null
+}
+
+/**
+ * AI bilan suhbat (/api/ai?task=chat): javob va tayyorlangan ishlar. Hech narsa saqlanmaydi —
+ * xodim "Bajarish"ni bossa, odatdagi funksiyalar bilan (o'z ruxsatlari doirasida) yoziladi.
+ */
+export async function chatAi(message: string, lang: 'uz' | 'ru'): Promise<ChatResult> {
+  const client = requireClient()
+  const { data } = await client.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new AppError('reauthenticate')
+  let response: Response
+  try {
+    response = await fetch('/api/ai?task=chat', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, lang }),
+    })
+  } catch (error) {
+    throw toAppError(error)
+  }
+  if (response.status === 404) throw new AppError('serverMissing')
+  if (response.status === 401) throw new AppError('reauthenticate')
+  const body = (await response.json().catch(() => null)) as Raw | null
+  if (!body) throw new AppError(response.status >= 500 ? 'serverMissing' : 'unknown')
+  if (response.ok && typeof body.reply === 'string') {
+    const actions = Array.isArray(body.actions) ? (body.actions as Raw[]) : []
+    return {
+      ok: true,
+      id: strOrNull(body.id),
+      reply: body.reply,
+      actions: actions.flatMap((row) => {
+        const action = row && typeof row === 'object' ? mapChatAction(row) : null
+        return action ? [action] : []
+      }),
+      branch: strOrNull(body.branch),
     }
   }
   if (response.status === 403) throw new AppError('forbidden')

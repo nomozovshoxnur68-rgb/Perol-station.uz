@@ -594,6 +594,7 @@ describe('Tekshiruvlar va AI nazorat', () => {
       explain: async () => [],
       summarize: async () => Promise.reject(new Error('not used')),
       answer: async () => Promise.reject(new Error('not used')),
+      chat: async () => Promise.reject(new Error('not used')),
       tanks: async (context: unknown) => {
         seen.push(context)
         return answer

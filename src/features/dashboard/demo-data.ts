@@ -142,6 +142,7 @@ export function createDemoTodaySales(now: Date, limit = 6): VehicleSalesPage {
       rowKey: `demo-vehicle-${index}`,
       recordedAt: minutesAgo(now, arrival.minutes),
       plate: arrival.plate,
+      plateFromCamera: false,
       vehicleType: 'car' as const,
       notes: null,
       categoryId: fuel.id,

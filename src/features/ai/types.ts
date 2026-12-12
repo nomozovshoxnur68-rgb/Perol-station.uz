@@ -1,4 +1,5 @@
 import type { TerminalKind } from '@/features/panels/types'
+import type { FuelUnitEnum, VehicleTypeEnum } from '@/types/database'
 
 export const ALERT_KINDS = [
   'pump_silent',
@@ -149,6 +150,65 @@ export interface AiQuestion {
 }
 
 /** /api/ai?task=ask natijasi: javob yoki server xato kodi (ASK_LIMIT, AI_NOT_CONFIGURED, …) */
+/** AI suhbatidan ochiladigan sahifalar (api/ai.ts dagi CHAT_PAGES bilan bir xil; navigation.ts kalitlari) */
+export const CHAT_PAGES = [
+  'kassa',
+  'sotuv',
+  'kirim',
+  'chiqim',
+  'cash',
+  'nasiya',
+  'terminal',
+  'kolonka',
+  'rezervuar',
+  'qabul',
+  'kunlik',
+  'reports',
+  'shifts',
+  'vazifa',
+  'nosozlik',
+  'cameras',
+  'nazorat',
+  'ai',
+] as const
+export type ChatPage = (typeof CHAT_PAGES)[number]
+export type ChatMethod = 'cash' | 'card' | 'transfer'
+
+/** AI tayyorlagan ish — server tekshirgan; xodim "Bajarish"ni bosgandagina yoziladi */
+export type ChatAction =
+  | {
+      type: 'sale'
+      plate: string | null
+      vehicleType: VehicleTypeEnum
+      fuelId: string
+      fuel: string
+      unit: FuelUnitEnum
+      price: number
+      quantity: number
+      amount: number
+      method: ChatMethod
+    }
+  | {
+      type: 'income' | 'expense'
+      categoryId: string
+      category: string
+      amount: number
+      method: ChatMethod
+      note: string | null
+    }
+  | { type: 'open'; page: ChatPage }
+
+export type ChatResult =
+  | {
+      ok: true
+      id: string | null
+      reply: string
+      actions: ChatAction[]
+      /** Takliflar qaysi shoxobcha uchun (boshqasiga o'tilsa — bajarilmaydi) */
+      branch: string | null
+    }
+  | { ok: false; error: string }
+
 export type AskResult =
   { ok: true; id: string | null; answer: string; ai: string | null } | { ok: false; error: string }
 

@@ -149,11 +149,17 @@ export function ResourcePage<R extends { id: string }>({
         return
       }
       if (row) await def.api.update?.(row.id, payload, row)
-      else await def.api.create?.(payload)
+      else return def.api.create?.(payload)
     },
-    onSuccess: (_, { row }) => {
+    onSuccess: (result, { row }) => {
       closeForm()
-      toast(row ? t('admin.crud.updated') : t('admin.crud.created'))
+      toast(
+        result === 'queued'
+          ? t('offline.queued')
+          : row
+            ? t('admin.crud.updated')
+            : t('admin.crud.created'),
+      )
       // Bu o'zgarish bosh sahifa, hisobot va boshqa bo'limlarga ham ta'sir qiladi
       if (!demo) void queryClient.invalidateQueries()
     },

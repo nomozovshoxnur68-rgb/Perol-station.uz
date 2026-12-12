@@ -33,6 +33,8 @@ export interface VehicleSale {
   rowKey: string
   recordedAt: string
   plate: string | null
+  /** Raqamni kamera ko'rib avtomatik qo'ygan */
+  plateFromCamera: boolean
   vehicleType: VehicleType
   notes: string | null
   categoryId: string | null
@@ -77,6 +79,7 @@ export function mapVehicleSales(data: VehicleSalesJson): VehicleSalesPage {
       rowKey: row.transaction_id ?? row.id,
       recordedAt: row.recorded_at,
       plate: row.plate_number,
+      plateFromCamera: row.plate_source === 'camera',
       vehicleType: row.vehicle_type,
       notes: row.notes,
       categoryId: row.fuel_category_id,
@@ -123,6 +126,31 @@ export interface VehicleSaleInput {
 export async function saveVehicleSale(input: VehicleSaleInput): Promise<string> {
   const { data, error } = await requireClient().rpc('save_vehicle_sale', {
     p_vehicle_id: input.id,
+    p_recorded_at: input.recordedAt,
+    p_plate_number: input.plate,
+    p_vehicle_type: input.vehicleType,
+    p_fuel_category_id: input.categoryId,
+    p_quantity: input.quantity,
+    p_amount: input.amount,
+    p_payment_method: input.paymentMethod,
+    p_notes: input.notes,
+  })
+  if (error) throw toAppError(error)
+  return data
+}
+
+/**
+ * Yangi sotuv o'z belgisi (ref) bilan: javob yetib kelmay qolib qayta yuborilsa ham bazada
+ * bitta bo'ladi. branchId — sotuv kiritilgan shoxobcha. Bekor qilingan bo'lsa — null.
+ */
+export async function saveVehicleSaleOnce(
+  ref: string,
+  branchId: string | null,
+  input: VehicleSaleInput,
+): Promise<string | null> {
+  const { data, error } = await requireClient().rpc('save_vehicle_sale_offline', {
+    p_client_ref: ref,
+    p_branch_id: branchId,
     p_recorded_at: input.recordedAt,
     p_plate_number: input.plate,
     p_vehicle_type: input.vehicleType,

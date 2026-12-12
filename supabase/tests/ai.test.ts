@@ -792,6 +792,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     let summaries = 0
     const writer = {
       model: 'claude-opus-5-5',
+      chat: async () => {
+        throw new Error('not used')
+      },
       tanks: async () => {
         throw new Error('not used')
       },
@@ -854,6 +857,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     let summaries = 0
     const writer = {
       model: 'claude-opus-5-5',
+      chat: async () => {
+        throw new Error('not used')
+      },
       tanks: async () => {
         throw new Error('not used')
       },
@@ -912,6 +918,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     const seen: { question: string; lang: string; context: { branch?: string } }[] = []
     const writer = {
       model: 'claude-opus-5-5',
+      chat: async () => {
+        throw new Error('not used')
+      },
       tanks: async () => {
         throw new Error('not used')
       },
@@ -972,5 +981,155 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
       [users.owner],
     )
     expect((await call(owner, { question: 'Yana bitta?' })).status).toBe(429)
+  })
+
+  it('/api/ai: AI bilan suhbat ("chat") — takliflar tekshiriladi, summa narxdan hisoblanadi', async () => {
+    const { handleAi } = await import('../../api/ai.ts')
+    type ChatAnswer = import('../../api/ai.ts').ChatAnswer
+    type ChatContext = import('../../api/ai.ts').ChatContext
+    tokens['token-cashier-xxxxxxxxxxxxxx'] = users.cashier
+    tokens['token-accountant-xxxxxxxxxxx'] = users.accountant
+    const expense = await one<string>(
+      users.cashier,
+      "select id as v from public.finance_categories where type = 'expense' and is_active limit 1",
+    )
+    const empty = {
+      plate: null,
+      vehicle_type: null,
+      fuel_id: null,
+      quantity: null,
+      amount: null,
+      method: null,
+      category_id: null,
+      note: null,
+      page: null,
+    }
+    let next: ChatAnswer = { reply: '', actions: [] }
+    const seen: { message: string; lang: string; context: ChatContext }[] = []
+    const writer = {
+      model: 'claude-opus-5-5',
+      explain: async () => [],
+      summarize: async () => Promise.reject(new Error('not used')),
+      answer: async () => Promise.reject(new Error('not used')),
+      tanks: async () => Promise.reject(new Error('not used')),
+      shift: async () => Promise.reject(new Error('not used')),
+      receipt: async () => Promise.reject(new Error('not used')),
+      chat: async (message: string, lang: string, context: ChatContext) => {
+        seen.push({ message, lang, context })
+        return next
+      },
+    }
+    const call = (token: string, body: unknown, withAi = true) =>
+      handleAi(
+        new Request('https://perol-station.test/api/ai?task=chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: JSON.stringify(body),
+        }),
+        env,
+        { fetch: fakeFetch, writer: withAi ? writer : null },
+      )
+    const cashier = 'token-cashier-xxxxxxxxxxxxxx'
+
+    expect((await call(cashier, { message: 'x' })).status).toBe(400)
+    expect((await call(cashier, { message: 'Salom' }, false)).status).toBe(503)
+
+    next = {
+      reply: 'Sotuv va xarajatni tayyorladim, tekshirib tasdiqlang.',
+      actions: [
+        { ...empty, type: 'sale', fuel_id: methaneId, quantity: 20, plate: '01 a 123 bc' },
+        // Notanish yoqilgʻi — tashlanadi
+        { ...empty, type: 'sale', fuel_id: '00000000-0000-4000-8000-000000000000', quantity: 5 },
+        // Faqat summa aytilgan — miqdor narxdan hisoblanadi
+        { ...empty, type: 'sale', fuel_id: methaneId, amount: 50000, method: 'card' },
+        { ...empty, type: 'expense', category_id: expense, amount: 120000, note: 'Elektr' },
+        // 3 tadan ortigʻi tashlanadi
+        { ...empty, type: 'open', page: 'kassa' },
+      ],
+    }
+    const response = await call(cashier, {
+      message: 'Nexia 20 kub, 01A123BC; yana 50 ming karta',
+      lang: 'ru',
+    })
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      reply: string
+      actions: unknown[]
+      branch: string
+      id: string
+    }
+    expect(body.reply).toBe('Sotuv va xarajatni tayyorladim, tekshirib tasdiqlang.')
+    expect(body.actions).toEqual([
+      {
+        type: 'sale',
+        plate: '01A123BC',
+        vehicleType: 'car',
+        fuelId: methaneId,
+        fuel: 'Metan',
+        unit: 'm3',
+        price: 4500,
+        quantity: 20,
+        amount: 90000,
+        method: 'cash',
+      },
+      {
+        type: 'sale',
+        plate: null,
+        vehicleType: 'car',
+        fuelId: methaneId,
+        fuel: 'Metan',
+        unit: 'm3',
+        price: 4500,
+        quantity: 11.111,
+        amount: 50000,
+        method: 'card',
+      },
+      {
+        type: 'expense',
+        categoryId: expense,
+        category: expect.any(String),
+        amount: 120000,
+        method: 'cash',
+        note: 'Elektr',
+      },
+    ])
+    const main = await one<string>(users.cashier, 'select private.main_branch() as v')
+    expect(body.branch).toBe(main)
+    // Kassirga shoxobcha raqamlari berilmaydi; tarix — oʻz xabarlari
+    const context = seen.at(-1)?.context
+    expect(seen.at(-1)?.lang).toBe('ru')
+    expect(context?.can).toEqual({ sale: true, income: true, expense: true, data: false })
+    expect(context?.station).toBeNull()
+    const saved = await rows<{ question: string }>(
+      users.cashier,
+      'select question from public.ai_questions where user_id = auth.uid()',
+    )
+    expect(saved.map((row) => row.question)).toContain('Nexia 20 kub, 01A123BC; yana 50 ming karta')
+
+    // Buxgalter sotuv yoza olmaydi — sotuv taklifi tashlanadi, xarajat qoladi
+    next = {
+      reply: 'Tayyor.',
+      actions: [
+        { ...empty, type: 'sale', fuel_id: methaneId, quantity: 10 },
+        { ...empty, type: 'expense', category_id: expense, amount: 1000 },
+        // Kirim turkumi xarajat oʻrniga — tashlanadi
+        { ...empty, type: 'income', category_id: expense, amount: 1000 },
+      ],
+    }
+    const accountant = (await (
+      await call('token-accountant-xxxxxxxxxxx', { message: 'Xarajat 1000' })
+    ).json()) as { actions: { type: string }[] }
+    expect(accountant.actions.map((action) => action.type)).toEqual(['expense'])
+
+    // Javob ham, taklif ham boʻlmasa — xato; faqat taklif boʻlsa — tayyor matn
+    next = { reply: '  ', actions: [] }
+    expect((await call(cashier, { message: 'Salom' })).status).toBe(502)
+    next = { reply: '', actions: [{ ...empty, type: 'open', page: 'sotuv' }] }
+    const opened = (await (await call(cashier, { message: 'Sotuvlarni och' })).json()) as {
+      reply: string
+      actions: unknown[]
+    }
+    expect(opened.reply).toMatch(/Bajarish/)
+    expect(opened.actions).toEqual([{ type: 'open', page: 'sotuv' }])
   })
 })
