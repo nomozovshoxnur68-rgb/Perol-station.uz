@@ -529,13 +529,13 @@
   font-size: 16px;
 }
 
-@media (max-width: 980px) {
+@container (max-width: 680px) {
   .adm .ml-main,
   .adm .ml-day {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 620px) {
+@container (max-width: 580px) {
   .adm .ml-entries > li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

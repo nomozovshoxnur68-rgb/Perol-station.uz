@@ -47,10 +47,11 @@ export const KOLONKA_KEYS = {
   ],
 }
 
-export function usePumpOverview() {
+export function usePumpOverview(enabled = true) {
   const demo = useDemo()
   const profile = useCurrentProfile()
   return useQuery<PumpOverview[]>({
+    enabled,
     queryKey: KOLONKA_KEYS.overview(demo),
     queryFn: () =>
       import.meta.env.DEV && demo

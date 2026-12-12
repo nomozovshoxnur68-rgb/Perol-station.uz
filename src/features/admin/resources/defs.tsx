@@ -13,7 +13,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { recordStockCount } from '@/features/fuel/api'
-import { createVehicleSale } from '@/features/offline/outbox'
+import { createVehicleSale } from '@/features/network/sales'
 import {
   deleteVehicle,
   listVehicleSales,
@@ -631,10 +631,9 @@ export function salesDef(ctx: ResourceCtx): ResourceDef<SaleRow> {
         })
         return page.rows.map((sale) => ({ ...sale, id: sale.rowKey, vehicleId: sale.id }))
       },
-      // Internet bo'lmasa — sotuv telefonda navbatga qo'yiladi va keyin o'zi yuboriladi
+      // Faqat internet bilan; javob kelmay qolsa ham bazada bitta yozuv bo'ladi
       create: async (payload) => {
-        const result = await createVehicleSale(salePayload(null, payload))
-        return result === 'queued' ? 'queued' : undefined
+        await createVehicleSale(salePayload(null, payload))
       },
       update: async (_id, payload, row) => {
         await saveVehicleSale(salePayload(row.vehicleId, payload))

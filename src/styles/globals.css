@@ -202,11 +202,15 @@
   html {
     color-scheme: light;
     -webkit-tap-highlight-color: transparent;
+    /* Telefonda sahifa hech qachon yon tomonga surilmasin va kichrayib ketmasin: kengligi
+       ekrandan oshgan jadval yoki blok faqat o'z ichida suriladi */
+    overflow-x: clip;
   }
 
   body {
     @apply bg-app font-sans text-ink antialiased;
     min-height: 100dvh;
+    overflow-x: clip;
   }
 
   /* Klaviatura bilan yurganda fokus aniq ko'rinsin */

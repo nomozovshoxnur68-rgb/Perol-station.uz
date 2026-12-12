@@ -77,7 +77,7 @@ export function RecentVehicles({
         />
       ) : (
         <>
-          <div className="hidden overflow-x-auto sm:block">
+          <div className="relative hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-ink-muted">
                 <tr className="border-b border-glass-line">

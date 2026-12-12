@@ -5,8 +5,9 @@ import type { CapacitorConfig } from '@capacitor/cli'
  *
  * Ilova saytning o'zini ochadi (server.url): /api funksiyalari, kirish va yangilanishlar saytdagi
  * kabi ishlaydi — sayt yangilansa, ilova ham o'zi yangilanadi (qayta o'rnatish shart emas).
- * Internet bo'lmasa — sayt ilgari ochilgan bo'lsa, service worker (pwa/sw.js) saqlangan nusxani
- * ochadi; umuman ochilmagan bo'lsa — ilova ichidagi offline.html ko'rsatiladi.
+ * Ilova faqat internet bilan ishlaydi (maʼlumotlar buzilmasligi uchun): ochilishda internet bo'lmasa —
+ * ilova ichidagi offline.html ("Qayta urinish" tugmasi), ishlab turganda uzilsa — saytning o'zi
+ * "Internet aloqasi yo'q" oynasini ko'rsatadi va aloqa tiklanguncha hech narsa saqlanmaydi.
  *
  * Boshqa manzil uchun (masalan, sinov sayti): ZAPRAVKA_APP_URL=https://... npx cap sync android
  * appId keyin o'zgartirilmaydi (Google Play ilovani shu nom bilan taniydi).

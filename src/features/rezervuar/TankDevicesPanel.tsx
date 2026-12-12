@@ -36,14 +36,14 @@ function SensorBadge({ tank }: { tank: Tank }) {
 }
 
 /** Admin → Qurilmalar → Rezervuar sensorlari: har bir rezervuarga o'z kaliti */
-export function TankDevicesPanel() {
+export function TankDevicesPanel({ initialOpenId = null }: { initialOpenId?: string | null } = {}) {
   const { t } = useTranslation()
   const language = useLanguage()
   const isAdmin = useCurrentProfile().role === 'admin'
   const overview = useTankOverview()
   const issue = useIssueTankKey()
   const revoke = useRevokeTankKey()
-  const [openedId, setOpenedId] = useState<string | null>(null)
+  const [openedId, setOpenedId] = useState<string | null>(initialOpenId)
   const tanks = overview.data?.tanks ?? []
   const opened = tanks.find((tank) => tank.id === openedId)
 

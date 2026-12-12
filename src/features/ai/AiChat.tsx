@@ -18,7 +18,7 @@ import { branchLabel, useCurrentBranch } from '@/components/layout/branch'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useTimeAgo } from '@/features/customer/hooks'
 import { saveRecord } from '@/features/finance/api'
-import { createVehicleSale } from '@/features/offline/outbox'
+import { createVehicleSale } from '@/features/network/sales'
 import { useLanguage } from '@/i18n/useLanguage'
 import { isDemoMode } from '@/lib/demo'
 import { toAppError } from '@/lib/errors'
@@ -30,13 +30,13 @@ import type { ChatAction } from './types'
 /**
  * AI bilan suhbat: xodim oddiy tilda yozadi yoki aytadi ("Nexia, 20 kub metan, naqd"),
  * AI javob beradi va ishni tayyorlaydi. Tayyorlangan ish faqat xodim "Bajarish"ni bossa yoziladi —
- * odatdagi funksiyalar bilan, xodimning o'z ruxsatlari doirasida (sotuv internetsiz ham navbatga
- * tushadi). Takliflar oyna yopilib-ochilsa ham turadi, lekin sahifa yangilansa yo'qoladi (eski taklif
+ * odatdagi funksiyalar bilan, xodimning o'z ruxsatlari doirasida (faqat internet bilan).
+ * Takliflar oyna yopilib-ochilsa ham turadi, lekin sahifa yangilansa yo'qoladi (eski taklif
  * bajarilmaydi).
  */
 
 type ActionState =
-  'idle' | 'running' | 'saved' | 'queued' | 'opened' | 'skipped' | { error: string }
+  'idle' | 'running' | 'saved' | 'opened' | 'skipped' | { error: string }
 
 interface Proposal {
   actions: ChatAction[]
@@ -247,11 +247,10 @@ export function AiChat({ variant, onClose }: { variant: 'page' | 'drawer'; onClo
     setState(id, index, 'running')
     try {
       const now = new Date().toISOString()
-      let result: 'saved' | 'queued' = 'saved'
       if (demo) {
-        result = 'saved'
+        // namuna rejimi — hech narsa yozilmaydi
       } else if (action.type === 'sale') {
-        result = await createVehicleSale({
+        await createVehicleSale({
           id: null,
           recordedAt: now,
           plate: action.plate,
@@ -273,7 +272,7 @@ export function AiChat({ variant, onClose }: { variant: 'page' | 'drawer'; onClo
           description: action.note,
         })
       }
-      setState(id, index, result)
+      setState(id, index, 'saved')
       if (!demo) void queryClient.invalidateQueries()
     } catch (failure) {
       setState(id, index, { error: t(`errors.${toAppError(failure).code}`) })
@@ -482,7 +481,7 @@ function ActionCard({
   const { t } = useTranslation()
   const language = useLanguage()
   const money = (value: number) => formatUZS(value, language)
-  const done = state === 'saved' || state === 'queued' || state === 'opened'
+  const done = state === 'saved' || state === 'opened'
   const failed = typeof state === 'object'
 
   return (

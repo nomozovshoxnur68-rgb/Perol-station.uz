@@ -591,12 +591,12 @@
   border-radius: 4px;
 }
 
-@media (max-width: 1100px) {
+@container (max-width: 800px) {
   .adm .tk-main {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 760px) {
+@container (max-width: 700px) {
   .adm .tk-3d {
     height: 340px;
   }

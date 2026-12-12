@@ -311,6 +311,9 @@
   margin-left: var(--side);
   min-width: 0;
   transition: margin-left 0.2s ease;
+  /* Ichidagi bloklar ekran emas, shu maydon kengligiga qarab joylashadi (@container):
+     menyu ochiq yoki yig'ilgan bo'lsa ham to'g'ri chiqadi */
+  container-type: inline-size;
 }
 .topbar {
   position: sticky;
@@ -726,6 +729,8 @@ textarea.field {
 }
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   border-radius: 8px;
   padding: 2px;
   border: 1px solid var(--line);
@@ -896,6 +901,8 @@ textarea.field {
 }
 .modal {
   width: min(480px, 100%);
+  /* ichidagi forma oyna kengligiga qarab (bir yoki ikki ustun) */
+  container-type: inline-size;
   max-height: calc(100dvh - 40px);
   overflow: auto;
   padding: 22px;
@@ -938,6 +945,7 @@ textarea.field {
   right: 0;
   bottom: 0;
   width: min(640px, 100%);
+  container-type: inline-size;
   overflow: auto;
   background: var(--card);
   box-shadow: var(--shadow-lg);
@@ -1879,7 +1887,7 @@ textarea.field {
   font-weight: 650;
   color: var(--ink);
 }
-@media (max-width: 1000px) {
+@container (max-width: 700px) {
   .daily-detail .mini-kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2058,7 +2066,7 @@ textarea.field {
 }
 
 /* ── responsive ── */
-@media (max-width: 1200px) {
+@container (max-width: 900px) {
   .kpis,
   .mini-stats,
   .mini-stats.five {
@@ -2071,12 +2079,13 @@ textarea.field {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 1000px) {
+@container (max-width: 700px) {
   .dash-row.r-main {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 900px) {
+  /* menyu va sarlavha — ekran kengligi bo'yicha */
   .adm-side {
     transform: translateX(-100%);
   }
@@ -2089,13 +2098,6 @@ textarea.field {
   }
   .adm-main {
     margin-left: 0;
-  }
-  .dash-row.r-2,
-  .dash-row.r-3 {
-    grid-template-columns: 1fr;
-  }
-  .dash-row.r-3 > :last-child {
-    grid-column: auto;
   }
   .topbar {
     padding: 0 14px;
@@ -2111,8 +2113,22 @@ textarea.field {
     display: none;
   }
 }
-@media (max-width: 640px) {
-  .form-grid,
+@container (max-width: 720px) {
+  .dash-row.r-2,
+  .dash-row.r-3 {
+    grid-template-columns: 1fr;
+  }
+  .dash-row.r-3 > :last-child {
+    grid-column: auto;
+  }
+}
+/* Forma ichidagi ikki ustun — oyna (modal) yoki sahifa juda tor bo'lsa bitta ustun */
+@container (max-width: 420px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@container (max-width: 600px) {
   .st-links {
     grid-template-columns: 1fr;
   }
@@ -2126,7 +2142,7 @@ textarea.field {
     width: 100%;
   }
 }
-@media (max-width: 520px) {
+@container (max-width: 480px) {
   .kpis,
   .mini-stats,
   .mini-stats.five {
@@ -2152,6 +2168,10 @@ textarea.field {
   }
   .refresh-label,
   .hide-sm {
+    display: none;
+  }
+  /* Telefonda yuqori qatorda shoxobcha nomiga joy qolsin: mavzu — Sozlamalarda */
+  .topbar .theme-seg {
     display: none;
   }
 }
@@ -2258,12 +2278,12 @@ textarea.field {
   gap: 12px;
   margin-top: 12px;
 }
-@media (max-width: 900px) {
+@container (max-width: 720px) {
   .st-kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 520px) {
+@container (max-width: 480px) {
   .st-kv {
     grid-template-columns: 1fr;
   }

@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useQueryPersistence } from '@/lib/queryPersist'
 import type { SupabaseConfigProblem } from '@/lib/supabase-config'
 import {
   AuthContext,
@@ -46,9 +45,6 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
       unsubscribe()
     }
   }, [gateway])
-
-  // Internetsiz ochilish uchun oxirgi ma'lumotlar xotirada (har foydalanuvchiniki alohida)
-  useQueryPersistence(queryClient, userId)
 
   // Foydalanuvchi chiqsa yoki boshqasi kirsa — oldingi foydalanuvchining keshini tozalaymiz
   const previousUserId = useRef<string | null | undefined>(undefined)

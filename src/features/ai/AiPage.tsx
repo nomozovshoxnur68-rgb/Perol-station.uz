@@ -855,7 +855,7 @@ const CAMERA_SAMPLE = JSON.stringify(
  * Admin panel → Qurilmalar → Kameralar: kamera qo'shish, kalit berish, holatini kuzatish.
  * Kameralar o'qigan raqamlar — saytdagi AI nazorat → Mashinalar.
  */
-export function CameraDevicesPanel() {
+export function CameraDevicesPanel({ initialOpenId = null }: { initialOpenId?: string | null } = {}) {
   const { t } = useTranslation()
   const toast = useToast()
   const profile = useCurrentProfile()
@@ -866,7 +866,7 @@ export function CameraDevicesPanel() {
   const issue = useIssueCameraKey()
   const revoke = useRevokeCameraKey()
   const remove = useDeleteCamera()
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(initialOpenId)
   const [editing, setEditing] = useState<{ camera: CameraDevice | null } | null>(null)
   const [deleting, setDeleting] = useState<CameraDevice | null>(null)
   const list = cameras.data ?? []
