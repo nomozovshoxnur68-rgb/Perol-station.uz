@@ -14,6 +14,7 @@ import { Navigate, useSearchParams } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { LegalLinks } from '@/features/legal/LegalPage'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { PasswordField, TextField } from '@/components/ui/Field'
@@ -564,6 +565,7 @@ export function LoginPage() {
               <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {t('auth.noAccount')}
             </p>
+            <LegalLinks className="mt-4 block text-center text-xs text-ink-faint" />
           </div>
         </main>
       </div>

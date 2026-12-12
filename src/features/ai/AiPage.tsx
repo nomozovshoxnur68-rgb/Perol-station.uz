@@ -8,11 +8,9 @@ import {
   CircleGauge,
   Info,
   LoaderCircle,
-  MessageCircleQuestion,
   Pencil,
   Plus,
   ScanSearch,
-  Send,
   Search,
   Settings2,
   Sparkles,
@@ -22,7 +20,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
-import { useId, useState, type CSSProperties, type FormEvent } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
@@ -35,6 +33,7 @@ import { DeviceKeyPanel } from '@/features/panels/components/DeviceKey'
 import { KindBadge, Money } from '@/features/panels/components/shared'
 import { usePumps } from '@/features/panels/queries'
 import { useLanguage } from '@/i18n/useLanguage'
+import { AiChat } from './AiChat'
 import {
   formatDateTime,
   formatTime,
@@ -50,15 +49,12 @@ import { useAlertText } from './alertText'
 import {
   useAcknowledgeAlert,
   useAiAlerts,
-  useAiQuestions,
   useAiSnapshot,
   useAiSummary,
   useAnalyzeNow,
-  useAskAi,
   useCameraDevices,
   useCameraVisits,
   useDeleteCamera,
-  useDeleteQuestion,
   useIssueCameraKey,
   useRevokeCameraKey,
   useRunChecks,
@@ -1035,191 +1031,17 @@ export function CameraDevicesPanel() {
  * AI nazorat: avtomatik tekshiruvlar (har 10 daqiqada), Claude yozgan xulosa va tushuntirishlar,
  * foyda, bosim (havo haroratiga tuzatilgan), terminal solishtiruvi, kamera tashriflari.
  */
-// ── AI ga savol ─────────────────────────────────────────────────────────────
-
-const ASK_SAMPLES = ['profit', 'stock', 'pumps', 'expenses', 'terminal'] as const
-
-/** Claude javobidagi markdown qalin belgilarini olib tashlaydi (matn oddiy ko'rinadi) */
-function plain(text: string): string {
-  return text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '')
-}
-
-function useAskError() {
-  const { t } = useTranslation()
-  return (code: string): string => {
-    switch (code) {
-      case 'QUESTION_INVALID':
-      case 'ASK_LIMIT':
-      case 'AI_REFUSED':
-        return t(`ai.ask.errors.${code}`)
-      case 'AI_NOT_CONFIGURED':
-      case 'AI_KEY_INVALID':
-      case 'AI_RATE_LIMIT':
-        return t(`ai.analyze.${code}`)
-      case 'FORBIDDEN':
-        return t('errors.forbidden')
-      default:
-        return t('ai.analyze.AI_ERROR')
-    }
-  }
-}
+// ── AI bilan suhbat ─────────────────────────────────────────────────────────
 
 /**
- * "AI'dan so'rang": xodim oddiy tilda savol beradi, Claude shu shoxobchaning raqamlari
- * (bugun, 30 kun, qoldiq, ogohlantirishlar) asosida javob yozadi. Kuniga 30 ta savol.
+ * "AIʼdan soʻrang" — endi suhbat: xodim savol beradi yoki ish buyuradi (sotuv, kirim, xarajat,
+ * sahifani ochish), AI tayyorlaydi, xodim tasdiqlaydi. Xuddi shu suhbat har sahifada pastki
+ * o'ng burchakdagi tugma orqali ham ochiladi (AiChatLauncher).
  */
 function AskTab() {
-  const { t } = useTranslation()
-  const language = useLanguage()
-  const profile = useCurrentProfile()
-  const toast = useToast()
-  const ago = useTimeAgo()
-  const questions = useAiQuestions()
-  const ask = useAskAi()
-  const remove = useDeleteQuestion()
-  const askError = useAskError()
-  const [text, setText] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState<string | null>(null)
-  const list = questions.data ?? []
-  const fieldId = useId()
-
-  function send(value: string) {
-    const question = value.trim()
-    if (question.length < 2 || question.length > 1000) {
-      setError(t('ai.ask.errors.QUESTION_INVALID'))
-      return
-    }
-    setError(null)
-    setPending(question)
-    ask.mutate(
-      { question, lang: language },
-      {
-        onSuccess: (result) => {
-          if (result.ok) setText('')
-          else setError(askError(result.error))
-        },
-        onError: (failure) => {
-          const code = toAppError(failure).code
-          setError(code === 'serverMissing' ? t('ai.analyze.serverMissing') : t(`errors.${code}`))
-        },
-        onSettled: () => setPending(null),
-      },
-    )
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    send(text)
-  }
-
   return (
-    <div className="ai-ask">
-      <form className="card ai-ask-form" onSubmit={submit} noValidate>
-        <label className="section-title" htmlFor={fieldId}>
-          <MessageCircleQuestion aria-hidden="true" />
-          {t('ai.ask.title')}
-        </label>
-        <p className="muted sm">{t('ai.ask.sub')}</p>
-        <textarea
-          id={fieldId}
-          className="field"
-          rows={3}
-          maxLength={1000}
-          value={text}
-          placeholder={t('ai.ask.placeholder')}
-          disabled={ask.isPending}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            // Ctrl/Cmd + Enter — yuborish
-            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault()
-              send(text)
-            }
-          }}
-        />
-        <div className="ai-ask-samples" aria-label={t('ai.ask.samples')}>
-          {ASK_SAMPLES.map((key) => (
-            <button
-              key={key}
-              type="button"
-              className="ai-chip"
-              disabled={ask.isPending}
-              onClick={() => {
-                const sample = t(`ai.ask.sample.${key}`)
-                setText(sample)
-                send(sample)
-              }}
-            >
-              {t(`ai.ask.sample.${key}`)}
-            </button>
-          ))}
-        </div>
-        {error ? (
-          <div className="alert" role="alert">
-            {error}
-          </div>
-        ) : null}
-        <div className="ai-ask-foot">
-          <span className="muted sm">{t('ai.ask.limit')}</span>
-          <button type="submit" className="btn btn-primary" disabled={ask.isPending}>
-            {ask.isPending ? (
-              <LoaderCircle className="animate-spin" aria-hidden="true" />
-            ) : (
-              <Send aria-hidden="true" />
-            )}
-            {ask.isPending ? t('ai.ask.thinking') : t('ai.ask.send')}
-          </button>
-        </div>
-      </form>
-
-      <div className="ai-ask-list" aria-live="polite">
-        {pending ? (
-          <article className="card ai-qa pending">
-            <div className="ai-q">{pending}</div>
-            <div className="ai-a muted">
-              <LoaderCircle className="animate-spin" aria-hidden="true" />
-              {t('ai.ask.thinking')}
-            </div>
-          </article>
-        ) : null}
-        {questions.isPending ? (
-          <Skel height={120} />
-        ) : questions.isError ? (
-          <div className="alert">{t(`errors.${toAppError(questions.error).code}`)}</div>
-        ) : list.length === 0 && !pending ? (
-          <div className="card ai-empty">
-            <Sparkles aria-hidden="true" />
-            <p>{t('ai.ask.empty')}</p>
-          </div>
-        ) : (
-          list.map((item) => (
-            <article key={item.id} className="card ai-qa">
-              <div className="ai-q">{item.question}</div>
-              <div className="ai-a">{plain(item.answer)}</div>
-              <div className="ai-qa-foot muted sm">
-                <span>{ago(item.createdAt)}</span>
-                {item.userId === profile.id ? (
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={remove.isPending}
-                    onClick={() =>
-                      remove.mutate(item.id, {
-                        onError: (failure) => toast(t(`errors.${toAppError(failure).code}`), true),
-                      })
-                    }
-                    aria-label={t('ai.ask.delete')}
-                    title={t('ai.ask.delete')}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </button>
-                ) : null}
-              </div>
-            </article>
-          ))
-        )}
-      </div>
+    <div className="card overflow-hidden p-0">
+      <AiChat variant="page" />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import {
   acknowledgeAlert,
   analyzeNow,
   askAi,
+  chatAi,
   deleteCamera,
   deleteQuestion,
   fetchAlerts,
@@ -29,6 +30,7 @@ import type {
   AskResult,
   CameraDevice,
   CameraInput,
+  ChatResult,
   CameraVisit,
 } from './types'
 
@@ -89,6 +91,37 @@ export function useAskAi() {
             answer: result.answer,
             lang,
             model: result.ai ?? 'demo',
+            createdAt: new Date().toISOString(),
+          },
+          ...(list ?? []),
+        ])
+        return
+      }
+      void queryClient.invalidateQueries({ queryKey: AI_KEYS.questions(false) })
+    },
+  })
+}
+
+/** AI bilan suhbat: xabar saqlanadi (savollar ro'yxatiga), takliflar javobda qaytadi */
+export function useChatAi() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<ChatResult, Error, { message: string; lang: 'uz' | 'ru' }>({
+    mutationFn: ({ message, lang }) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoChat(message, lang))
+        : chatAi(message, lang),
+    onSuccess: (result, { message, lang }) => {
+      if (!result.ok) return
+      if (import.meta.env.DEV && demo) {
+        queryClient.setQueryData<AiQuestion[]>(AI_KEYS.questions(true), (list) => [
+          {
+            id: result.id ?? `demo-q-${Date.now()}`,
+            userId: 'demo-user',
+            question: message,
+            answer: result.reply,
+            lang,
+            model: 'demo',
             createdAt: new Date().toISOString(),
           },
           ...(list ?? []),

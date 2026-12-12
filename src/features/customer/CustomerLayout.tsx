@@ -22,6 +22,7 @@ import { useAdminPrefs } from '@/features/admin/prefs'
 import { initial, useToast } from '@/features/admin/toast'
 import '@/features/panels/panels.css'
 import { useAuth, useCurrentCustomer } from '@/features/auth/useAuth'
+import { LegalLinks } from '@/features/legal/LegalPage'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { useLanguage } from '@/i18n/useLanguage'
 import { cn } from '@/lib/cn'
@@ -372,7 +373,7 @@ export function CustomerLayout() {
             </div>
           </div>
           <div className="cu-wrap cu-copy">
-            © {year} Zapravka · {t('customer.site.rights')}
+            © {year} Zapravka · {t('customer.site.rights')} · <LegalLinks />
           </div>
         </footer>
 

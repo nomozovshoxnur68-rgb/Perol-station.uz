@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_MS_CLIENT_ID?: string
   /** Ixtiyoriy: faqat bitta tashkilot akkauntlari (tenant ID). Bo'sh — "common" (har qanday akkaunt) */
   readonly VITE_MS_TENANT?: string
+  /** Ixtiyoriy: maxfiylik sahifasidagi aloqa (email yoki telefon) — hammaga ochiq ko'rinadi */
+  readonly VITE_PRIVACY_CONTACT?: string
 }
 
 interface ImportMeta {

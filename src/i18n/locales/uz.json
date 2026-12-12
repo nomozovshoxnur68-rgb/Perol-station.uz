@@ -1346,7 +1346,9 @@
       "correctedHint": "Kamera xato oʻqigan boʻlsa",
       "source": "Manba",
       "salePrice": "Sotuv narxi (soʻm)",
-      "salePriceHint": "Shu partiya 1 birligi qanchadan sotiladi — partiya foydasi uchun"
+      "salePriceHint": "Shu partiya 1 birligi qanchadan sotiladi — partiya foydasi uchun",
+      "plateCameraHint": "Yozmasangiz — shu vaqtda kamera koʻrgan raqam avtomatik qoʻyiladi",
+      "plateFromCamera": "Raqamni kamera koʻrib avtomatik qoʻydi"
     },
     "enums": {
       "shift": {
@@ -2698,7 +2700,7 @@
       "overview": "Umumiy holat",
       "cars": "Mashinalar",
       "cameras": "Kameralar",
-      "ask": "AIʼdan soʻrang"
+      "ask": "AI bilan suhbat"
     },
     "status": {
       "ok": "Hammasi joyida — muammo topilmadi",
@@ -3072,6 +3074,54 @@
         "QUESTION_INVALID": "Savolni yozing (2 dan 1000 belgigacha).",
         "ASK_LIMIT": "Bugungi 30 ta savol tugadi. Ertaga yana soʻrashingiz mumkin.",
         "AI_REFUSED": "AI bu savolga javob bermadi. Savolni boshqacha yozib koʻring."
+      }
+    },
+    "chat": {
+      "title": "AI yordamchi",
+      "open": "AI yordamchini ochish",
+      "close": "Yopish",
+      "branch": "Shoxobcha: {{name}}",
+      "sub": "Savol bering yoki ish buyuring — AI tayyorlaydi, siz tasdiqlaysiz",
+      "empty": "Salom! Oddiy tilda yozing yoki mikrofonni bosib ayting: savol bering yoki sotuv, kirim, xarajatni yozdiring. Men tayyorlayman — siz tekshirib, «Bajarish»ni bosasiz.",
+      "samples": "Namunalar",
+      "sample": {
+        "sale": "Nexia, 20 kub metan, naqd",
+        "expense": "Elektr uchun 350 ming xarajat yoz",
+        "today": "Bugun nechta sotuv qildim?",
+        "open": "Kassani och"
+      },
+      "placeholder": "Yozing yoki ayting…",
+      "listening": "Gapiring…",
+      "listen": "Ovoz bilan aytish",
+      "stopListening": "Toʻxtatish",
+      "send": "Yuborish",
+      "thinking": "AI oʻylayapti…",
+      "limit": "Kuniga 60 ta xabar · Enter — yuborish, Shift+Enter — yangi qator",
+      "delete": "Xabarni oʻchirish",
+      "errors": {
+        "QUESTION_INVALID": "Xabarni yozing (2 dan 1000 belgigacha).",
+        "ASK_LIMIT": "Bugungi 60 ta xabar tugadi. Ertaga yana yozishingiz mumkin.",
+        "AI_REFUSED": "AI bunga javob bermadi. Boshqacha yozib koʻring."
+      },
+      "action": {
+        "sale": "Sotuv",
+        "income": "Kirim",
+        "expense": "Xarajat",
+        "open": "Sahifani ochish",
+        "price": "Narxi",
+        "plate": "Davlat raqami",
+        "plateCamera": "kamera qoʻyadi",
+        "total": "Jami",
+        "run": "Bajarish",
+        "go": "Ochish",
+        "skip": "Kerak emas",
+        "running": "Yozilmoqda…",
+        "saved": "Saqlandi",
+        "queued": "Internet yoʻq — navbatga qoʻyildi, aloqa tiklanganda yuboriladi",
+        "opened": "Ochildi",
+        "skipped": "Bekor qilindi",
+        "otherBranch": "Bu ish boshqa shoxobcha uchun tayyorlangan edi — yozilmadi. Shu shoxobchada qaytadan soʻrang.",
+        "noPage": "Bu sahifa sizga ochiq emas."
       }
     }
   },
@@ -4725,5 +4775,30 @@
       "gray": "Kulrang"
     },
     "pickBank": "Bank terminali"
+  },
+  "legal": {
+    "updated": "Oxirgi oʻzgarish: {{date}}",
+    "contactTitle": "Aloqa",
+    "contactBody": "Shaxsiy maʼlumotlar boʻyicha savol yoki soʻrov uchun: {{contact}}.",
+    "contactGeneric": "Shaxsiy maʼlumotlar boʻyicha savol yoki soʻrov boʻlsa, zapravka maʼmuriyatiga murojaat qiling (kassada yoki administrator orqali).",
+    "nav": "Huquqiy maʼlumotlar",
+    "signIn": "Tizimga kirish"
+  },
+  "offline": {
+    "offline": "Internet yoʻq — oxirgi saqlangan maʼlumotlar koʻrsatilmoqda",
+    "offlineQueued": "Internet yoʻq — {{count}} ta sotuv navbatda, aloqa tiklanganda yuboriladi",
+    "sending": "{{count}} ta sotuv yuborilmoqda…",
+    "failed": "{{count}} ta sotuv yuborilmadi",
+    "queued": "Internet yoʻq — sotuv telefonda saqlandi, aloqa tiklanganda yuboriladi",
+    "show": "Koʻrish",
+    "hide": "Yopish",
+    "retry": "Qayta yuborish",
+    "discard": "Oʻchirish",
+    "discardConfirm": "Bu sotuv yuborilmaydi va oʻchiriladi. Davom etasizmi?"
+  },
+  "pwa": {
+    "offer": "Zapravka’ni telefonga ilova qilib oʻrnating — internetsiz ham ochiladi",
+    "install": "Oʻrnatish",
+    "later": "Keyinroq"
   }
 }
