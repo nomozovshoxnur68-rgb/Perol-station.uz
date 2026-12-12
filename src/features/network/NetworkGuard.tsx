@@ -1,21 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle2,
-  Download,
   RefreshCw,
   Trash2,
   TriangleAlert,
   WifiOff,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/useAuth'
 import { useLanguage } from '@/i18n/useLanguage'
 import { formatDateTime } from '@/lib/dates'
 import { formatUZS } from '@/lib/format'
-import { useInstallPrompt } from '@/pwa/pwa'
 import { checkConnection, useConnection, useConnectionChecking } from './connection'
 import {
   discardLeftover,
@@ -165,9 +163,10 @@ function LeftoverSales({ userId }: { userId: string }) {
  * Butun ilova (sayt, panellar, admin, mijoz sahifalari va telefon ilovasi) uchun:
  *  - internet yo'q — sahifa yopiladi ("Internet aloqasi yo'q" oynasi);
  *  - aloqa tiklandi — barcha raqamlar serverdan qayta o'qiladi va qisqa xabar chiqadi;
- *  - eski versiyada internetsiz kiritilgan sotuvlar bo'lsa — yuboriladi (takrorlanmaydi).
+ *  - eski versiyada internetsiz kiritilgan sotuvlar bo'lsa — yuboriladi (takrorlanmaydi);
+ *  - children — pastdagi qo'shimcha taklif (telefon ilovasini yuklab olish), shu ustunda turadi.
  */
-export function NetworkGuard() {
+export function NetworkGuard({ children }: { children?: ReactNode }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const connection = useConnection()
@@ -175,7 +174,6 @@ export function NetworkGuard() {
   const profile = state.status === 'signed-in' ? state.profile : null
   const userId = profile?.id ?? null
   const branchId = profile?.branchId ?? null
-  const installer = useInstallPrompt()
   const [restored, setRestored] = useState(false)
   const previous = useRef(connection)
 
@@ -218,28 +216,7 @@ export function NetworkGuard() {
               <span className="min-w-0 flex-1">{t('net.back')}</span>
             </div>
           ) : null}
-          {installer ? (
-            <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-line bg-panel px-3 py-2 text-sm text-ink shadow-lg">
-              <Download className="size-4 shrink-0 text-accent" aria-hidden="true" />
-              <span className="min-w-0 flex-1">{t('pwa.offer')}</span>
-              <button
-                type="button"
-                className="shrink-0 rounded-lg bg-brand px-3 py-1.5 font-medium text-white hover:bg-brand-hover"
-                onClick={() => void installer.install()}
-              >
-                {t('pwa.install')}
-              </button>
-              <button
-                type="button"
-                className="shrink-0 rounded-lg p-1.5 text-ink-muted hover:bg-panel-3"
-                aria-label={t('pwa.later')}
-                title={t('pwa.later')}
-                onClick={installer.dismiss}
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
+          {children}
           {userId ? <LeftoverSales userId={userId} /> : null}
         </div>
       </div>

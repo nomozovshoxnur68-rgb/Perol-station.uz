@@ -23,6 +23,7 @@ import { initial, useToast } from '@/features/admin/toast'
 import '@/features/panels/panels.css'
 import { useAuth, useCurrentCustomer } from '@/features/auth/useAuth'
 import { LegalLinks } from '@/features/legal/LegalPage'
+import { AppDownloadLink } from '@/features/app-download/AppDownloadLink'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { useLanguage } from '@/i18n/useLanguage'
 import { cn } from '@/lib/cn'
@@ -373,7 +374,8 @@ export function CustomerLayout() {
             </div>
           </div>
           <div className="cu-wrap cu-copy">
-            © {year} Zapravka · {t('customer.site.rights')} · <LegalLinks />
+            © {year} Zapravka · {t('customer.site.rights')} · <LegalLinks /> ·{' '}
+            <AppDownloadLink />
           </div>
         </footer>
 

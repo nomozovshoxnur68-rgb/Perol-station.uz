@@ -15,6 +15,7 @@ import { Logo } from '@/components/brand/Logo'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { LegalLinks } from '@/features/legal/LegalPage'
+import { AppDownloadLink } from '@/features/app-download/AppDownloadLink'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { PasswordField, TextField } from '@/components/ui/Field'
@@ -566,6 +567,9 @@ export function LoginPage() {
               {t('auth.noAccount')}
             </p>
             <LegalLinks className="mt-4 block text-center text-xs text-ink-faint" />
+            <p className="mt-3 text-center text-xs">
+              <AppDownloadLink className="font-medium text-accent" />
+            </p>
           </div>
         </main>
       </div>

@@ -8,6 +8,7 @@ import { Alert } from '@/components/ui/Alert'
 import { Sheet } from '@/components/ui/Sheet'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { UserAvatar } from '@/features/auth/UserAvatar'
+import { AppDownloadLink } from '@/features/app-download/AppDownloadLink'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { useQuickActions } from '@/features/dashboard/quick-actions'
 import { cn } from '@/lib/cn'
@@ -231,6 +232,8 @@ export function BottomNav() {
               </ul>
             </section>
           ))}
+
+          <AppDownloadLink variant="menu" onClick={closeMenu} />
 
           <section>
             <SectionLabel>{t('theme.label')}</SectionLabel>
