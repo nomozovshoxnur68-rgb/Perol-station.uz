@@ -1,5 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 import { RouterProvider } from 'react-router/dom'
+import { AppDownloadOffer } from '@/features/app-download/AppDownloadOffer'
 import { createAppGateway } from '@/features/auth/appGateway'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { reportNetworkFailure } from '@/features/network/connection'
@@ -40,6 +42,21 @@ const queryClient = new QueryClient({
 /** Kirish tizimi: Supabase (yoki ishlab chiqishda ?demo=1 bo'lsa — namuna) */
 const authGateway = createAppGateway()
 
+/** Hozirgi sahifa manzili (NetworkGuard marshrutlardan tashqarida turadi) */
+function useRouterPath(): string {
+  return useSyncExternalStore(
+    (listener) => router.subscribe(() => listener()),
+    () => router.state.location.pathname,
+    () => '/',
+  )
+}
+
+/** "Telefon ilovasini yuklab oling" taklifi — hamma sahifalarda (kirmasdan ham) */
+function AppOffer() {
+  const pathname = useRouterPath()
+  return <AppDownloadOffer pathname={pathname} navigate={(to) => void router.navigate(to)} />
+}
+
 export function App() {
   // Yorug' / qorong'i mavzu — butun sayt va admin panel uchun
   useApplyTheme()
@@ -50,7 +67,9 @@ export function App() {
         configProblem={supabaseConfig.ok ? undefined : supabaseConfig.problem}
       >
         <RouterProvider router={router} />
-        <NetworkGuard />
+        <NetworkGuard>
+          <AppOffer />
+        </NetworkGuard>
       </AuthProvider>
     </QueryClientProvider>
   )

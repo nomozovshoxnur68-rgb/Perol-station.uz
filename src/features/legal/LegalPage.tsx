@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { AppDownloadLink } from '@/features/app-download/AppDownloadLink'
 import { useLanguage } from '@/i18n/useLanguage'
 import { dateFromKey, formatLongDate } from '@/lib/dates'
 import { LEGAL_DOCS, LEGAL_UPDATED, PRIVACY_PATH, TERMS_PATH, type LegalKind } from './texts'
@@ -97,6 +98,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
           <Link className="text-accent hover:underline" to="/login">
             {t('legal.signIn')}
           </Link>
+          <AppDownloadLink className="text-accent" />
         </nav>
       </footer>
     </div>
