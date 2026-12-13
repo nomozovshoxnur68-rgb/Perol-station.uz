@@ -6,6 +6,12 @@ import type {
   CameraWatch,
   Employee,
   EmployeePersonal,
+  CheckSeverity,
+  PayAiReport,
+  PayCheck,
+  PayChecks,
+  PayDay,
+  PayDetail,
   PayRate,
   PayRow,
   Payroll,
@@ -15,6 +21,9 @@ import type {
   ShiftBoard,
   ShiftReport,
   ShiftTemplate,
+  Tabel,
+  TabelCell,
+  TabelRow,
   WorkLog,
 } from './types'
 
@@ -160,17 +169,95 @@ export function demoPhotos(): Record<string, string> {
 }
 
 const RATES: Record<string, Omit<RateInput, 'note'>> = {
-  'demo-emp-1': { kind: 'month', amount: 4_500_000, salesPercent: 0.2, startsOn: '2026-01-01' },
-  'demo-emp-2': { kind: 'shift', amount: 180_000, salesPercent: 0, startsOn: '2026-01-01' },
-  'demo-emp-3': { kind: 'month', amount: 4_000_000, salesPercent: 0.2, startsOn: '2025-09-01' },
-  'demo-emp-4': { kind: 'shift', amount: 150_000, salesPercent: 0, startsOn: '2026-10-01' },
-  'demo-emp-5': { kind: 'month', amount: 2_800_000, salesPercent: 0, startsOn: '2025-01-01' },
+  'demo-emp-1': {
+    kind: 'month',
+    amount: 4_500_000,
+    salesPercent: 0.2,
+    overtimeRate: 0,
+    startsOn: '2026-01-01',
+  },
+  'demo-emp-2': {
+    kind: 'shift',
+    amount: 180_000,
+    salesPercent: 0,
+    overtimeRate: 20_000,
+    startsOn: '2026-01-01',
+  },
+  'demo-emp-3': {
+    kind: 'month',
+    amount: 4_000_000,
+    salesPercent: 0.2,
+    overtimeRate: 0,
+    startsOn: '2025-09-01',
+  },
+  'demo-emp-4': {
+    kind: 'hour',
+    amount: 14_000,
+    salesPercent: 0,
+    overtimeRate: 6_000,
+    startsOn: '2026-10-01',
+  },
+  'demo-emp-5': {
+    kind: 'month',
+    amount: 2_800_000,
+    salesPercent: 0,
+    overtimeRate: 0,
+    startsOn: '2025-01-01',
+  },
 }
 
 export function demoRates(employeeId: string): PayRate[] {
   const rate = RATES[employeeId]
   return rate ? [{ ...rate, id: `${employeeId}-rate`, note: null }] : []
 }
+
+/** Bitta xodimning oydagi yopilgan smenalari va har birining puli (baza: private.pay_shift_rows) */
+function demoPayDays(employeeId: string, month: string, now: Date): PayDay[] {
+  const today = toDateKey(now)
+  const last = toDateKey(addDays(dateFromKey(monthStartKey(dateFromKey(month), -1)), -1))
+  if (month > today) return []
+  const rate = RATES[employeeId] ?? null
+  return demoShifts(month, last < today ? last : today, now)
+    .filter((shift) => shift.employeeId === employeeId && shift.state === 'done')
+    .map((shift): PayDay => {
+      const hours = Math.round((shift.hours ?? 0) * 100) / 100
+      const planned = shift.plannedHours
+      const overtime = planned === null ? 0 : Math.max(0, Math.round((hours - planned) * 100) / 100)
+      const pay = !rate
+        ? 0
+        : rate.kind === 'shift'
+          ? rate.amount
+          : rate.kind === 'hour'
+            ? Math.round(rate.amount * hours)
+            : 0
+      return {
+        shiftId: shift.id,
+        day: shiftDayKey(shift),
+        openedAt: shift.openedAt as string,
+        closedAt: shift.closedAt as string,
+        scheduledStart: shift.scheduledStart,
+        scheduledEnd: shift.scheduledEnd,
+        breakMinutes: shift.breakMinutes,
+        hours,
+        planned,
+        overtime,
+        kind: rate?.kind ?? null,
+        amount: rate?.amount ?? null,
+        overtimeRate: rate?.overtimeRate || null,
+        pay,
+        overtimePay: Math.round(overtime * (rate?.overtimeRate ?? 0)),
+        lateMinutes: shift.lateMinutes,
+        earlyMinutes: shift.earlyMinutes,
+        fixed: shift.fixedAt !== null,
+        fixReason: shift.fixReason,
+        openSource: shift.openSource,
+        closeSource: shift.closeSource,
+      }
+    })
+}
+
+const shiftDayKey = (shift: Shift) =>
+  toDateKey(new Date(shift.scheduledStart ?? shift.openedAt ?? Date.now()))
 
 export function demoPayroll(month: string, now: Date): Payroll {
   const today = toDateKey(now)
@@ -182,43 +269,53 @@ export function demoPayroll(month: string, now: Date): Payroll {
     .filter((employee) => employee.isActive)
     .map((employee, index): PayRow => {
       const rate = RATES[employee.id] ?? null
-      const shifts = rate ? Math.round(passed / 2) : 0
-      const full = Math.round(days / 2)
-      const baseFull = rate ? (rate.kind === 'month' ? rate.amount : rate.amount * full) : 0
-      const baseNow = rate
-        ? rate.kind === 'month'
-          ? Math.round((rate.amount * passed) / days / 1000) * 1000
-          : rate.amount * shifts
-        : 0
-      const sales = rate && rate.salesPercent > 0 ? shifts * 31_400_000 : 0
+      const list = demoPayDays(employee.id, month, now)
+      const shiftPay = list.reduce((total, day) => total + day.pay, 0)
+      const overtimePay = list.reduce((total, day) => total + day.overtimePay, 0)
+      const monthFull = rate?.kind === 'month' ? rate.amount : 0
+      const monthNow = Math.round((monthFull * passed) / days)
+      const sales =
+        rate && rate.salesPercent > 0
+          ? demoShifts(month, today < next ? today : next, now)
+              .filter((shift) => shift.employeeId === employee.id)
+              .reduce((total, shift) => total + shift.salesAmount, 0)
+          : 0
       const percent = Math.round((sales * (rate?.salesPercent ?? 0)) / 100)
       const bonus = index === 0 ? 300_000 : 0
       const fine = index === 3 ? 50_000 : 0
-      const extra = percent + bonus - fine
-      const paid = running ? (index < 3 ? 1_000_000 : 0) : baseFull + extra
+      const extra = shiftPay + overtimePay + percent + bonus - fine
+      const totalNow = monthNow + extra
+      const totalFull = monthFull + extra
+      const paid = running ? (index < 3 ? 1_000_000 : 0) : totalFull
       return {
         employeeId: employee.id,
         fullName: employee.fullName,
         position: employee.position,
         jobTitle: employee.jobTitle,
         isActive: true,
-        mine: false,
+        mine: employee.id === 'demo-emp-1',
         rate,
-        shifts,
-        hours: shifts * 12,
-        late: index === 3 ? 2 : 0,
-        baseNow,
-        baseFull,
+        shifts: list.length,
+        hours: Math.round(list.reduce((total, day) => total + day.hours, 0) * 100) / 100,
+        late: list.filter((day) => day.lateMinutes !== null).length,
+        overtimeHours: Math.round(list.reduce((total, day) => total + day.overtime, 0) * 100) / 100,
+        overtimePay,
+        openShifts: running && CREW.some((crew) => crew.employee === index + 1) ? 1 : 0,
+        monthNow,
+        monthFull,
+        shiftPay,
+        baseNow: monthNow + shiftPay,
+        baseFull: monthFull + shiftPay,
         sales,
         percent,
         bonus,
         allowance: 0,
         fine,
-        totalNow: baseNow + extra,
-        totalFull: baseFull + extra,
+        totalNow,
+        totalFull,
         paid,
-        leftNow: baseNow + extra - paid,
-        leftFull: baseFull + extra - paid,
+        leftNow: totalNow - paid,
+        leftFull: totalFull - paid,
         items: [
           ...(bonus
             ? [
@@ -258,6 +355,228 @@ export function demoPayroll(month: string, now: Date): Payroll {
       }
     })
   return { month, today, all: true, rows }
+}
+
+export function demoPayDetail(employeeId: string, month: string, now: Date): PayDetail {
+  const employee = demoEmployees(now).find((item) => item.id === employeeId)
+  const pay = demoPayroll(month, now).rows.find((row) => row.employeeId === employeeId) ?? null
+  const open = demoShifts(toDateKey(addDays(now, -1)), toDateKey(now), now).filter(
+    (shift) => shift.employeeId === employeeId && shift.state === 'now',
+  )
+  return {
+    month,
+    today: toDateKey(now),
+    employeeId,
+    fullName: employee?.fullName ?? '',
+    position: employee?.position ?? 'other',
+    jobTitle: employee?.jobTitle ?? null,
+    hiredOn: employee?.hiredOn ?? null,
+    leftOn: employee?.leftOn ?? null,
+    pay,
+    rates: demoRates(employeeId),
+    days: demoPayDays(employeeId, month, now),
+    open: open.map((shift) => ({
+      id: shift.id,
+      openedAt: shift.openedAt as string,
+      hours: shift.hours ?? 0,
+    })),
+  }
+}
+
+export function demoTabel(month: string, now: Date): Tabel {
+  const today = toDateKey(now)
+  const next = monthStartKey(dateFromKey(month), -1)
+  const last = toDateKey(addDays(dateFromKey(next), -1))
+  const days = Number(last.slice(8))
+  const shifts = month > today ? [] : demoShifts(month, last, now)
+  const rows = demoEmployees(now)
+    .filter((employee) => employee.isActive)
+    .map((employee): TabelRow => {
+      const cells: Record<number, TabelCell> = {}
+      for (const shift of shifts.filter((item) => item.employeeId === employee.id)) {
+        const day = Number(shiftDayKey(shift).slice(8))
+        const state =
+          shift.state === 'now'
+            ? 'open'
+            : shift.state === 'done'
+              ? 'work'
+              : shift.state === 'absent'
+                ? 'absent'
+                : 'plan'
+        cells[day] = {
+          state,
+          hours: shift.hours === null ? null : Math.round(shift.hours * 100) / 100,
+          planned: shift.plannedHours,
+          late: shift.lateMinutes,
+          early: shift.earlyMinutes,
+          fixed: shift.fixedAt !== null,
+          count: 1,
+          shiftId: shift.id,
+        }
+      }
+      const list = Object.values(cells)
+      const worked = list.filter((cell) => cell.state === 'work' || cell.state === 'open')
+      return {
+        employeeId: employee.id,
+        fullName: employee.fullName,
+        position: employee.position,
+        jobTitle: employee.jobTitle,
+        isActive: true,
+        mine: employee.id === 'demo-emp-1',
+        cells,
+        totals: {
+          days: worked.length,
+          hours: Math.round(worked.reduce((total, cell) => total + (cell.hours ?? 0), 0) * 100) / 100,
+          planned: list.reduce((total, cell) => total + (cell.planned ?? 0), 0),
+          late: list.filter((cell) => cell.late !== null).length,
+          lateMinutes: list.reduce((total, cell) => total + (cell.late ?? 0), 0),
+          early: list.filter((cell) => cell.early !== null).length,
+          absent: list.filter((cell) => cell.state === 'absent').length,
+          open: list.filter((cell) => cell.state === 'open').length,
+        },
+      }
+    })
+  return { month, today, days, all: true, rows }
+}
+
+export function demoChecks(month: string, now: Date): PayChecks {
+  const tabel = demoTabel(month, now)
+  const people = demoEmployees(now)
+  const name = (id: string) => people.find((person) => person.id === id)?.fullName ?? ''
+  const items: PayCheck[] = []
+  const add = (item: Omit<PayCheck, 'fullName' | 'hours' | 'reason'> & Partial<PayCheck>) =>
+    items.push({ hours: null, reason: null, fullName: name(item.employeeId), ...item })
+  for (const row of tabel.rows) {
+    const cells = Object.entries(row.cells)
+    for (const [day, cell] of cells) {
+      const key = `${month.slice(0, 8)}${day.padStart(2, '0')}`
+      if (cell.state === 'absent') {
+        add({
+          employeeId: row.employeeId,
+          kind: 'absent',
+          severity: 'warn',
+          count: 1,
+          minutes: null,
+          amount: null,
+          shiftId: cell.shiftId,
+          day: key,
+        })
+      }
+      if (cell.fixed) {
+        add({
+          employeeId: row.employeeId,
+          kind: 'fixed',
+          severity: 'info',
+          count: 1,
+          minutes: null,
+          amount: null,
+          shiftId: cell.shiftId,
+          day: key,
+          reason: 'Kartani unutgan — kamera boʻyicha',
+        })
+      }
+    }
+    if (row.totals.late > 0) {
+      add({
+        employeeId: row.employeeId,
+        kind: 'late',
+        severity: 'info',
+        count: row.totals.late,
+        minutes: row.totals.lateMinutes,
+        amount: null,
+        shiftId: cells.find(([, cell]) => cell.late !== null)?.[1].shiftId ?? null,
+        day: null,
+      })
+    }
+  }
+  add({
+    employeeId: 'demo-emp-6',
+    kind: 'no_rate',
+    severity: 'warn',
+    count: 1,
+    minutes: null,
+    amount: null,
+    shiftId: null,
+    day: null,
+  })
+  if (month <= toDateKey(now)) {
+    add({
+      employeeId: 'demo-emp-2',
+      kind: 'camera_absent',
+      severity: 'info',
+      count: 1,
+      minutes: 55,
+      amount: null,
+      shiftId: `demo-shift-2-${toDateKey(addDays(now, -2))}`,
+      day: toDateKey(addDays(now, -2)),
+    })
+    add({
+      employeeId: 'demo-emp-3',
+      kind: 'sales_no_shift',
+      severity: 'warn',
+      count: 2,
+      minutes: null,
+      amount: 380_000,
+      shiftId: null,
+      day: toDateKey(addDays(now, -3)),
+    })
+  }
+  const order = { critical: 0, warn: 1, info: 2 }
+  items.sort((a, b) => order[a.severity] - order[b.severity] || a.fullName.localeCompare(b.fullName))
+  const count = (severity: CheckSeverity) => items.filter((item) => item.severity === severity).length
+  return {
+    month,
+    today: toDateKey(now),
+    all: true,
+    employees: tabel.rows.length,
+    shifts: tabel.rows.reduce((total, row) => total + Object.keys(row.cells).length, 0),
+    counts: { critical: count('critical'), warn: count('warn'), info: count('info') },
+    items,
+  }
+}
+
+export function demoPayAi(month: string, now: Date): PayAiReport | null {
+  if (month > toDateKey(now)) return null
+  const people = {
+    X1: { employeeId: 'demo-emp-4', fullName: 'Jasur Andozayev' },
+    X2: { employeeId: 'demo-emp-3', fullName: 'Dilnoza Sinovova' },
+    X3: { employeeId: 'demo-emp-2', fullName: 'Bahrom Misolov' },
+  }
+  return {
+    id: 'demo-pay-ai',
+    status: 'warn',
+    model: 'gpt-6.1-terra',
+    createdAt: new Date(now.getTime() - 3 * HOUR).toISOString(),
+    people,
+    uz: {
+      title: 'Davomat yaxshi, ikki joyni tekshirish kerak',
+      summary:
+        'Xodimlarning koʻpchiligi rejadagi soatni toʻliq ishlagan. Bitta xodim tez-tez kechikmoqda, bittasining nomidan smenasiz paytda sotuv yozilgan.',
+      people: [
+        { code: 'X1', status: 'warn', text: 'Bu oy bir necha marta kechikib kelgan — sababini soʻrang.' },
+        { code: 'X2', status: 'warn', text: 'Smena ochilmagan paytda 2 ta sotuv yozilgan: smena ochishni unutgan boʻlishi mumkin.' },
+        { code: 'X3', status: 'ok', text: 'Rejadan ortiq ishlagan soatlari ustama bilan hisoblangan.' },
+      ],
+      actions: [
+        'Smenasiz sotuvlar uchun kassirdan izoh soʻrang va kerak boʻlsa vaqtni tuzating.',
+        'Stavkasi yoʻq xodimga stavka belgilang — aks holda oyligi hisoblanmaydi.',
+      ],
+    },
+    ru: {
+      title: 'Посещаемость хорошая, два момента стоит проверить',
+      summary:
+        'Большинство сотрудников отработали плановые часы полностью. Один сотрудник часто опаздывает, на другого записаны продажи вне смены.',
+      people: [
+        { code: 'X1', status: 'warn', text: 'В этом месяце несколько раз опоздал — уточните причину.' },
+        { code: 'X2', status: 'warn', text: 'Две продажи записаны, когда смена не была открыта: возможно, забыл открыть смену.' },
+        { code: 'X3', status: 'ok', text: 'Сверхплановые часы посчитаны с надбавкой.' },
+      ],
+      actions: [
+        'Попросите кассира объяснить продажи вне смены и при необходимости исправьте время.',
+        'Назначьте ставку сотруднику без ставки — иначе зарплата не считается.',
+      ],
+    },
+  }
 }
 
 // ── Smenalar ────────────────────────────────────────────────────────────────
@@ -305,8 +624,17 @@ function demoShifts(from: string, to: string, now: Date): Shift[] {
         const time = now.getTime()
         // 4-xodim bugun hali kelmagan, qolganlari vaqtida kelgan
         const missing = crew.employee === 4 && day === today
-        const opened = time >= start && !missing ? start + (crew.employee - 2) * 3 * MINUTE : null
-        const closed = opened !== null && time >= end ? end + 4 * MINUTE : null
+        const date = Number(day.slice(8))
+        // 4-xodim har 7 kunda bir marta 35 daqiqa kechikadi; 2-xodim har 5 kunda 1,5 soat ko'p ishlaydi
+        const lateBy = crew.employee === 4 && date % 7 === 3 ? 35 * MINUTE : 0
+        const opened =
+          time >= start && !missing ? start + (crew.employee - 2) * 3 * MINUTE + lateBy : null
+        const stay = crew.employee === 2 && date % 5 === 0 ? 90 * MINUTE : 4 * MINUTE
+        const closed = opened !== null && time >= end + stay ? end + stay : null
+        const pause = crew.post === 'cashbox' ? 30 : crew.post === 'pumps' ? 20 : 0
+        // 2-xodim hozir tanaffusda (smenaning 5-soatidan keyin)
+        const onBreak =
+          crew.employee === 2 && opened !== null && closed === null && time > start + 5 * HOUR
         const state =
           opened !== null
             ? closed !== null
@@ -317,7 +645,11 @@ function demoShifts(from: string, to: string, now: Date): Shift[] {
               : time > start + 15 * MINUTE
                 ? 'late'
                 : 'planned'
-        const hours = opened === null ? null : ((closed ?? time) - opened) / HOUR
+        const breakMinutes = closed !== null ? pause : 0
+        const hours =
+          opened === null ? null : Math.max(0, ((closed ?? time) - opened) / HOUR - breakMinutes / 60)
+        const planned = Math.round(((end - start) / HOUR) * 100) / 100
+        const fixed = crew.employee === 5 && date % 9 === 4 && closed !== null
         return {
           id: `demo-shift-${crew.employee}-${day}`,
           employeeId: employee.id,
@@ -333,9 +665,26 @@ function demoShifts(from: string, to: string, now: Date): Shift[] {
           closedAt: closed === null ? null : new Date(closed).toISOString(),
           notes: null,
           state,
-          lateMinutes: state === 'late' ? Math.floor((time - start) / MINUTE) : null,
+          lateMinutes:
+            state === 'late'
+              ? Math.floor((time - start) / MINUTE)
+              : lateBy > 0 && opened !== null
+                ? 35
+                : null,
           earlyMinutes: null,
           hours,
+          plannedHours: planned,
+          overtimeHours:
+            closed !== null && hours !== null
+              ? Math.max(0, Math.round((hours - planned) * 100) / 100)
+              : null,
+          breakMinutes,
+          breakStartedAt: onBreak ? new Date(time - 12 * MINUTE).toISOString() : null,
+          openSource: opened === null ? null : fixed ? 'manager' : 'self',
+          closeSource: closed === null ? null : fixed ? 'manager' : 'self',
+          fixedAt: fixed ? new Date(end + HOUR).toISOString() : null,
+          fixedBy: fixed ? 'Rustam Karimov' : null,
+          fixReason: fixed ? 'Kartani unutgan — kamera boʻyicha' : null,
           salesCount: crew.post === 'cashbox' && hours ? Math.round(hours * 14) : 0,
           salesAmount: crew.post === 'cashbox' && hours ? Math.round(hours * 2_600) * 1000 : 0,
           incomeAmount: crew.post === 'cashbox' && hours ? Math.round(hours * 45) * 1000 : 0,

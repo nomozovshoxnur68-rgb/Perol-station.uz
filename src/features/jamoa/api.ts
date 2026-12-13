@@ -5,6 +5,7 @@ import { toAppError } from '@/lib/errors'
 import { voidRecord } from '@/lib/void'
 import {
   ACTIVITIES,
+  CHECK_KINDS,
   DOC_TYPES,
   PAY_ITEM_KINDS,
   POSITIONS,
@@ -12,10 +13,18 @@ import {
   RATE_KINDS,
   type Account,
   type Activity,
+  type AttendanceFix,
   type CameraWatch,
+  type CheckSeverity,
   type Employee,
   type EmployeeInput,
   type EmployeePersonal,
+  type PayAiReport,
+  type PayAiText,
+  type PayCheck,
+  type PayChecks,
+  type PayDay,
+  type PayDetail,
   type PayItemKind,
   type PayRate,
   type PayRow,
@@ -24,6 +33,7 @@ import {
   type Position,
   type Post,
   type RateInput,
+  type RateKind,
   type Shift,
   type ShiftBoard,
   type ShiftEdit,
@@ -31,6 +41,11 @@ import {
   type ShiftReportText,
   type ShiftState,
   type ShiftTemplate,
+  type Tabel,
+  type TabelCell,
+  type TabelRow,
+  type TabelState,
+  type TimeSource,
   type WorkLog,
 } from './types'
 
@@ -176,12 +191,13 @@ const rateValues = (rate: RateInput) => ({
   kind: rate.kind,
   amount: rate.amount,
   sales_percent: rate.salesPercent,
+  overtime_rate: rate.overtimeRate > 0 ? rate.overtimeRate : null,
   note: rate.note,
 })
 
 const method = (value: unknown) => pick(['cash', 'card', 'transfer'] as const, value, 'cash')
 
-function mapPayRow(row: Raw): PayRow {
+export function mapPayRow(row: Raw): PayRow {
   const rate = row.rate ? obj(row.rate) : null
   return {
     employeeId: str(row.employee_id),
@@ -194,11 +210,18 @@ function mapPayRow(row: Raw): PayRow {
       kind: pick(RATE_KINDS, rate.kind, 'month'),
       amount: toNumber(rate.amount),
       salesPercent: toNumber(rate.sales_percent),
+      overtimeRate: toNumber(rate.overtime_rate),
       startsOn: str(rate.starts_on),
     },
     shifts: toNumber(row.shifts),
     hours: toNumber(row.hours),
     late: toNumber(row.late),
+    overtimeHours: toNumber(row.overtime_hours),
+    overtimePay: toNumber(row.overtime_pay),
+    openShifts: toNumber(row.open_shifts),
+    monthNow: toNumber(row.month_now),
+    monthFull: toNumber(row.month_full),
+    shiftPay: toNumber(row.shift_pay),
     baseNow: toNumber(row.base_now),
     baseFull: toNumber(row.base_full),
     sales: toNumber(row.sales),
@@ -284,7 +307,7 @@ export const deletePayItem = (id: string) => removeRow('pay_items', id)
 export async function fetchRates(employeeId: string): Promise<PayRate[]> {
   const { data, error } = await untyped()
     .from('pay_rates')
-    .select('id, starts_on, kind, amount, sales_percent, note')
+    .select('id, starts_on, kind, amount, sales_percent, overtime_rate, note')
     .eq('employee_id', employeeId)
     .order('starts_on', { ascending: false })
   if (error) throw toAppError(error)
@@ -294,6 +317,7 @@ export async function fetchRates(employeeId: string): Promise<PayRate[]> {
     kind: pick(RATE_KINDS, row.kind, 'month'),
     amount: toNumber(row.amount),
     salesPercent: toNumber(row.sales_percent),
+    overtimeRate: toNumber(row.overtime_rate),
     note: strOrNull(row.note),
   }))
 }
@@ -309,6 +333,8 @@ export const deleteRate = (id: string) => removeRow('pay_rates', id)
 // ── Smenalar ────────────────────────────────────────────────────────────────
 
 const STATES: readonly ShiftState[] = ['planned', 'late', 'now', 'done', 'absent', 'cancelled']
+const timeSource = (value: unknown): TimeSource | null =>
+  value === 'self' || value === 'manager' || value === 'auto' ? value : null
 
 export function mapShift(row: Raw): Shift {
   return {
@@ -329,6 +355,15 @@ export function mapShift(row: Raw): Shift {
     lateMinutes: toNullableNumber(row.late_minutes),
     earlyMinutes: toNullableNumber(row.early_minutes),
     hours: toNullableNumber(row.hours),
+    plannedHours: toNullableNumber(row.planned_hours),
+    overtimeHours: toNullableNumber(row.overtime_hours),
+    breakMinutes: toNumber(row.break_minutes),
+    breakStartedAt: strOrNull(row.break_started_at),
+    openSource: timeSource(row.open_source),
+    closeSource: timeSource(row.close_source),
+    fixedAt: strOrNull(row.fixed_at),
+    fixedBy: strOrNull(row.fixed_by),
+    fixReason: strOrNull(row.fix_reason),
     salesCount: toNumber(row.sales_count),
     salesAmount: toNumber(row.sales_amount),
     incomeAmount: toNumber(row.income_amount),
@@ -418,8 +453,6 @@ export async function updateShift(id: string, input: ShiftEdit): Promise<void> {
       post: input.post,
       scheduled_start: input.scheduledStart,
       scheduled_end: input.scheduledEnd,
-      opened_at: input.openedAt,
-      closed_at: input.closedAt,
       notes: input.notes,
     })
     .eq('id', id)
@@ -580,3 +613,250 @@ export async function saveCameraWatch(input: {
   if (error) throw toAppError(error)
   ensureAffected(data)
 }
+
+// ── Davomat: tanaffus va rahbar tuzatishi ──────────────────────────────────
+
+/** Tanaffus: on = true — boshlandi, false — tugadi */
+export async function shiftBreak(input: { id: string; on: boolean }): Promise<void> {
+  const { error } = await untyped().rpc('shift_break', { p_shift: input.id, p_on: input.on })
+  if (error) throw toAppError(error)
+}
+
+/** Kelish-ketish vaqtini sabab bilan tuzatish yoki yozilmagan ishni qo'shish */
+export async function fixAttendance(input: AttendanceFix): Promise<string> {
+  const { data, error } = await untyped().rpc('shift_fix', {
+    p_shift: input.shiftId,
+    p_opened: input.openedAt,
+    p_closed: input.closedAt,
+    p_break: input.breakMinutes,
+    p_reason: input.reason,
+    p_employee: input.employeeId,
+  })
+  if (error) throw toAppError(error)
+  return str(data)
+}
+
+// ── Oylik paneli ────────────────────────────────────────────────────────────
+
+const rateKind = (value: unknown): RateKind | null =>
+  RATE_KINDS.find((kind) => kind === value) ?? null
+
+export function mapPayDetail(raw: unknown): PayDetail {
+  const row = obj(raw)
+  const pay = row.pay ? obj(row.pay) : null
+  return {
+    month: str(row.month),
+    today: str(row.today),
+    employeeId: str(row.employee_id),
+    fullName: str(row.full_name),
+    position: position(row.position_key),
+    jobTitle: strOrNull(row.job_title),
+    hiredOn: strOrNull(row.hired_on),
+    leftOn: strOrNull(row.left_on),
+    pay: pay
+      ? mapPayRow({
+          ...pay,
+          full_name: row.full_name,
+          position_key: row.position_key,
+          job_title: row.job_title,
+          is_active: true,
+        })
+      : null,
+    rates: list(row.rates).map((item) => ({
+      id: str(item.id),
+      startsOn: str(item.starts_on),
+      kind: rateKind(item.kind) ?? 'month',
+      amount: toNumber(item.amount),
+      salesPercent: toNumber(item.sales_percent),
+      overtimeRate: toNumber(item.overtime_rate),
+      note: strOrNull(item.note),
+    })),
+    days: list(row.rows).map(
+      (item): PayDay => ({
+        shiftId: str(item.shift_id),
+        day: str(item.day),
+        openedAt: str(item.opened_at),
+        closedAt: str(item.closed_at),
+        scheduledStart: strOrNull(item.scheduled_start),
+        scheduledEnd: strOrNull(item.scheduled_end),
+        breakMinutes: toNumber(item.break_minutes),
+        hours: toNumber(item.hours),
+        planned: toNullableNumber(item.planned),
+        overtime: toNumber(item.overtime),
+        kind: rateKind(item.kind),
+        amount: toNullableNumber(item.amount),
+        overtimeRate: toNullableNumber(item.overtime_rate),
+        pay: toNumber(item.pay),
+        overtimePay: toNumber(item.overtime_pay),
+        lateMinutes: toNullableNumber(item.late_minutes),
+        earlyMinutes: toNullableNumber(item.early_minutes),
+        fixed: item.fixed === true,
+        fixReason: strOrNull(item.fix_reason),
+        openSource: timeSource(item.open_source),
+        closeSource: timeSource(item.close_source),
+      }),
+    ),
+    open: list(row.open).map((item) => ({
+      id: str(item.id),
+      openedAt: str(item.opened_at),
+      hours: toNumber(item.hours),
+    })),
+  }
+}
+
+export async function fetchPayDetail(employeeId: string, month: string): Promise<PayDetail> {
+  const { data, error } = await untyped().rpc('payroll_detail', {
+    p_employee: employeeId,
+    p_month: month,
+  })
+  if (error) throw toAppError(error)
+  return mapPayDetail(data)
+}
+
+const TABEL_STATES: readonly TabelState[] = ['work', 'open', 'absent', 'plan']
+
+export function mapTabel(raw: unknown): Tabel {
+  const row = obj(raw)
+  return {
+    month: str(row.month),
+    today: str(row.today),
+    days: toNumber(row.days),
+    all: row.all === true,
+    rows: list(row.rows).map((item): TabelRow => {
+      const totals = obj(item.totals)
+      const cells: Record<number, TabelCell> = {}
+      for (const [day, value] of Object.entries(obj(item.cells))) {
+        const cell = obj(value)
+        cells[Number(day)] = {
+          state: TABEL_STATES.find((state) => state === cell.s) ?? null,
+          hours: toNullableNumber(cell.h),
+          planned: toNullableNumber(cell.p),
+          late: toNullableNumber(cell.late),
+          early: toNullableNumber(cell.early),
+          fixed: cell.fixed === true,
+          count: toNumber(cell.n),
+          shiftId: strOrNull(cell.id),
+        }
+      }
+      return {
+        employeeId: str(item.employee_id),
+        fullName: str(item.full_name),
+        position: position(item.position_key),
+        jobTitle: strOrNull(item.job_title),
+        isActive: item.is_active === true,
+        mine: item.mine === true,
+        cells,
+        totals: {
+          days: toNumber(totals.days),
+          hours: toNumber(totals.hours),
+          planned: toNumber(totals.planned),
+          late: toNumber(totals.late),
+          lateMinutes: toNumber(totals.late_minutes),
+          early: toNumber(totals.early),
+          absent: toNumber(totals.absent),
+          open: toNumber(totals.open),
+        },
+      }
+    }),
+  }
+}
+
+export async function fetchTabel(month: string): Promise<Tabel> {
+  const { data, error } = await untyped().rpc('attendance_month', { p_month: month })
+  if (error) throw toAppError(error)
+  return mapTabel(data)
+}
+
+const SEVERITIES: readonly CheckSeverity[] = ['critical', 'warn', 'info']
+
+export function mapPayChecks(raw: unknown): PayChecks {
+  const row = obj(raw)
+  const counts = obj(row.counts)
+  const checked = obj(row.checked)
+  return {
+    month: str(row.month),
+    today: str(row.today),
+    all: row.all === true,
+    employees: toNumber(checked.employees),
+    shifts: toNumber(checked.shifts),
+    counts: {
+      critical: toNumber(counts.critical),
+      warn: toNumber(counts.warn),
+      info: toNumber(counts.info),
+    },
+    items: list(row.items).flatMap((item): PayCheck[] => {
+      const kind = CHECK_KINDS.find((value) => value === item.kind)
+      if (!kind) return []
+      const params = obj(item.params)
+      return [
+        {
+          employeeId: str(item.employee_id),
+          fullName: str(item.full_name),
+          kind,
+          severity: pick(SEVERITIES, item.severity, 'info'),
+          count: toNumber(item.count),
+          minutes: toNullableNumber(item.minutes),
+          amount: toNullableNumber(item.amount),
+          shiftId: strOrNull(item.shift_id),
+          day: strOrNull(item.day),
+          hours: toNullableNumber(params.hours),
+          reason: strOrNull(params.reason),
+        },
+      ]
+    }),
+  }
+}
+
+export async function fetchPayChecks(month: string): Promise<PayChecks> {
+  const { data, error } = await untyped().rpc('payroll_checks', { p_month: month })
+  if (error) throw toAppError(error)
+  return mapPayChecks(data)
+}
+
+const AI_STATUSES = ['ok', 'info', 'warn', 'critical'] as const
+
+function mapAiText(raw: unknown): PayAiText {
+  const row = obj(raw)
+  return {
+    title: str(row.title),
+    summary: str(row.summary),
+    people: list(row.people).map((item) => ({
+      code: str(item.code),
+      status: pick(AI_STATUSES, item.status, 'info'),
+      text: str(item.text),
+    })),
+    actions: (Array.isArray(row.actions) ? row.actions : []).filter(
+      (item): item is string => typeof item === 'string',
+    ),
+  }
+}
+
+export function mapPayAi(raw: unknown): PayAiReport | null {
+  if (!raw || typeof raw !== 'object') return null
+  const row = obj(raw)
+  const content = obj(row.content)
+  const people: PayAiReport['people'] = {}
+  for (const [code, value] of Object.entries(obj(row.people))) {
+    const person = obj(value)
+    people[code] = { employeeId: str(person.employee_id), fullName: str(person.full_name) }
+  }
+  return {
+    id: str(row.id),
+    status: pick(AI_STATUSES, content.status, 'info'),
+    uz: mapAiText(content.uz),
+    ru: mapAiText(content.ru),
+    model: strOrNull(row.model),
+    createdAt: str(row.created_at),
+    people,
+  }
+}
+
+export async function fetchPayAi(month: string): Promise<PayAiReport | null> {
+  const { data, error } = await untyped().rpc('payroll_ai_last', { p_month: month })
+  if (error) throw toAppError(error)
+  return mapPayAi(data)
+}
+
+/** AI oyni tekshirib xulosa yozadi (server: /api/ai?task=payroll) */
+export const writePayAi = (month: string): Promise<AiTaskResult<unknown>> =>
+  runAiTask('payroll', { month })

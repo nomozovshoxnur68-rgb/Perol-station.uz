@@ -10,6 +10,9 @@ import type {
   Account,
   CameraWatch,
   Employee,
+  PayAiReport,
+  PayChecks,
+  PayDetail,
   PayRate,
   Payroll,
   PlanItem,
@@ -18,6 +21,7 @@ import type {
   ShiftEdit,
   ShiftReport,
   ShiftTemplate,
+  Tabel,
   WorkLog,
 } from './types'
 
@@ -78,6 +82,60 @@ export function usePayroll(month: string, enabled = true) {
         ? demoModule().then((module) => module.demoPayroll(month, new Date()))
         : api.fetchPayroll(month),
     placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+/** Bitta xodimning oyi kunma-kun */
+export function usePayDetail(employeeId: string, month: string, enabled = true) {
+  const demo = useDemo()
+  return useQuery<PayDetail>({
+    queryKey: key('pay-detail', employeeId, month, mode(demo)),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoPayDetail(employeeId, month, new Date()))
+        : api.fetchPayDetail(employeeId, month),
+    enabled,
+  })
+}
+
+/** Oy bo'yicha tabel (xodim × kun) */
+export function useTabel(month: string, enabled = true) {
+  const demo = useDemo()
+  return useQuery<Tabel>({
+    queryKey: key('tabel', month, mode(demo)),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoTabel(month, new Date()))
+        : api.fetchTabel(month),
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+/** Smena va oylik tekshiruvi */
+export function usePayChecks(month: string, enabled = true) {
+  const demo = useDemo()
+  return useQuery<PayChecks>({
+    queryKey: key('checks', month, mode(demo)),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoChecks(month, new Date()))
+        : api.fetchPayChecks(month),
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+/** Oxirgi AI xulosasi */
+export function usePayAi(month: string, enabled = true) {
+  const demo = useDemo()
+  return useQuery<PayAiReport | null>({
+    queryKey: key('pay-ai', month, mode(demo)),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoPayAi(month, new Date()))
+        : api.fetchPayAi(month),
     enabled,
   })
 }
@@ -193,6 +251,9 @@ export const useCopyWeek = () =>
     return items.length > 0 ? api.planShifts(items) : null
   })
 export const useStartShift = () => useTeamMutation(api.startShift)
+export const useShiftBreak = () => useTeamMutation(api.shiftBreak)
+export const useFixAttendance = () => useTeamMutation(api.fixAttendance)
+export const useWritePayAi = () => useTeamMutation(api.writePayAi)
 export const useFinishShift = () => useTeamMutation(api.finishShift)
 export const useUpdateShift = () =>
   useTeamMutation(({ id, input }: { id: string; input: ShiftEdit }) => api.updateShift(id, input))

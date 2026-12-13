@@ -309,22 +309,22 @@ function Facts({ tank, fuel }: { tank: Tank; fuel: TankFuel | undefined }) {
   ]
   return (
     <>
-    {state.liveShort ? (
-      <div className="alert" style={{ marginBottom: 10 }}>
-        {t('tank.facts.short')}
-      </div>
-    ) : null}
-    <dl className="tk-facts">
-      {rows.map(([name, value, hint]) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <dd>
-            {value}
-            {hint ? <small>{hint}</small> : null}
-          </dd>
+      {state.liveShort ? (
+        <div className="alert" style={{ marginBottom: 10 }}>
+          {t('tank.facts.short')}
         </div>
-      ))}
-    </dl>
+      ) : null}
+      <dl className="tk-facts">
+        {rows.map(([name, value, hint]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>
+              {value}
+              {hint ? <small>{hint}</small> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </>
   )
 }
@@ -631,6 +631,8 @@ function RefillBanner({
 
 // ── AI ──────────────────────────────────────────────────────────────────────
 
+/** Kalit, pul yoki model xatosi — AI sahifasidagi matn bilan */
+const ENGINE_ERRORS = ['AI_KEY_INVALID', 'AI_NO_CREDIT', 'AI_MODEL_INVALID'] as const
 const AI_ERRORS = [
   'AI_NOT_CONFIGURED',
   'AI_TANK_LIMIT',
@@ -684,7 +686,8 @@ function AiControl({ data }: { data: TankOverview }) {
     ai.mutate(undefined, {
       onSuccess: (result) => {
         if (result.ok) return toast(t('tank.ai.done'))
-        if (result.error === 'AI_KEY_INVALID') return toast(t('ai.analyze.AI_KEY_INVALID'), true)
+        const engine = ENGINE_ERRORS.find((item) => item === result.error)
+        if (engine) return toast(t(`ai.analyze.${engine}`), true)
         const code = AI_ERRORS.find((item) => item === result.error) ?? 'AI_FAILED'
         toast(t(`tank.ai.errors.${code}`), true)
       },

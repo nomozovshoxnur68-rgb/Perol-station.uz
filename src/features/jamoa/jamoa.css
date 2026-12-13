@@ -425,6 +425,197 @@
   width: auto;
 }
 
+/* ── Davomat: kim qachon keldi-ketdi ─────────────────────────────────── */
+.adm .jm-src {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 11px;
+  font-weight: 650;
+  vertical-align: 1px;
+}
+.adm .jm-src.auto {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.adm .jm-att-sum {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.adm .jm-att-sum li {
+  display: grid;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .jm-att-sum b {
+  font-size: 19px;
+}
+.adm .jm-att-sum small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .jm-att-sum .warn b {
+  color: var(--warn);
+}
+.adm .jm-att-sum .bad b {
+  color: var(--bad);
+}
+.adm .jm-att {
+  display: grid;
+}
+.adm .jm-att-row {
+  display: grid;
+  grid-template-columns:
+    minmax(190px, 1.6fr) minmax(90px, 0.8fr) minmax(90px, 0.9fr) minmax(90px, 0.9fr)
+    minmax(70px, 0.7fr) minmax(100px, 1fr) minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.adm .jm-att-row:last-child {
+  border-bottom: 0;
+}
+.adm .jm-att-row.head {
+  padding-top: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.adm .jm-att-row.absent {
+  background: linear-gradient(90deg, var(--bad-bg), transparent 60%);
+}
+.adm .jm-att-row > span {
+  min-width: 0;
+}
+.adm .jm-att-row small {
+  display: block;
+  font-size: 11.5px;
+}
+.adm .jm-att-row .flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.adm .jm-att-row .act {
+  text-align: right;
+}
+.adm .jm-over {
+  color: var(--ok);
+}
+.adm .jm-on-break {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--warn);
+  font-weight: 650;
+}
+.adm .jm-on-break svg {
+  width: 14px;
+  height: 14px;
+}
+.adm .jm-fix-log {
+  margin-top: 12px;
+}
+.adm .jm-fix-log strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.adm .jm-fix-total {
+  display: grid;
+  align-content: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .jm-fix-total small {
+  color: var(--muted);
+}
+.adm .jm-fix-total b {
+  font-size: 17px;
+}
+.adm .jm-fix-plan {
+  margin: 0;
+}
+.adm .jm-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.adm .jm-me .btn-row {
+  flex-wrap: wrap;
+}
+@media (max-width: 900px) {
+  .adm .jm-att-row.head {
+    display: none;
+  }
+  .adm .jm-att-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 4px;
+  }
+  .adm .jm-att-row .who {
+    grid-column: 1 / -1;
+  }
+  .adm .jm-att-row > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+  .adm .jm-att-row .act {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
+@media (max-width: 520px) {
+  .adm .jm-att-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.adm .jm-more {
+  margin-top: 12px;
+}
+.adm .jm-card-month {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .jm-card-month li {
+  display: grid;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--card-2);
+  text-align: center;
+}
+.adm .jm-card-month b {
+  font-size: 15px;
+}
+.adm .jm-card-month small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.adm .jm-card-month .warn b {
+  color: var(--warn);
+}
+.adm .jm-card-month .bad b {
+  color: var(--bad);
+}
+
 /* Hozir ishlayotganlar */
 .adm .jm-duties {
   display: grid;

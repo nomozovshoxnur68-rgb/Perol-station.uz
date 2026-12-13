@@ -591,6 +591,7 @@ describe('Tekshiruvlar va AI nazorat', () => {
     const seen: unknown[] = []
     const writer = {
       model: 'claude-opus-5-5',
+      payroll: async () => Promise.reject(new Error('not used')),
       explain: async () => [],
       summarize: async () => Promise.reject(new Error('not used')),
       answer: async () => Promise.reject(new Error('not used')),

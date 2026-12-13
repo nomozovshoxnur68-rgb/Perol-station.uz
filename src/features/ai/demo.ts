@@ -1,4 +1,5 @@
 import type {
+  AiEngineInfo,
   AiAlert,
   AiQuestion,
   AiSnapshot,
@@ -408,5 +409,33 @@ export function demoAnswer(question: string, lang: 'uz' | 'ru'): Promise<AskResu
       : `Bu namuna javob (demo rejim). Haqiqiy saytda Claude “${question}” savoliga shu shoxobchaning raqamlari asosida javob beradi: sotuv, xarajat, foyda, kolonkalar, yoqilgʻi qoldigʻi va AI ogohlantirishlari.`
   return new Promise((resolve) =>
     setTimeout(() => resolve({ ok: true, id: null, answer, ai: 'demo' }), 600),
+  )
+}
+
+/** Namuna: ChatGPT asosiy, Claude zaxira (server chaqirilmaydi) */
+export function demoEngines(test: boolean): Promise<AiEngineInfo[]> {
+  return new Promise((resolve) =>
+    setTimeout(
+      () =>
+        resolve([
+          {
+            provider: 'openai',
+            model: 'gpt-6.1-terra',
+            fast: 'gpt-6-luna',
+            primary: true,
+            ok: test ? true : null,
+            error: null,
+          },
+          {
+            provider: 'claude',
+            model: 'claude-opus-5-5',
+            fast: 'claude-haiku-5-5',
+            primary: false,
+            ok: test ? true : null,
+            error: null,
+          },
+        ]),
+      test ? 700 : 0,
+    ),
   )
 }

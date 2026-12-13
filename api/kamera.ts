@@ -9,17 +9,18 @@
  *        { "plate": "01A123BC", "time": "2026-12-15T10:42:00+05:00", "confidence": 97, "id": "evt-77" }
  *      (bitta yozuv, roʻyxat yoki { "events": [...] } — bir martada 50 tagacha)
  *
- *   2) Kamera faqat rasm yuboradi — raqamni Claude (Haiku 5.5) oʻqiydi:
+ *   2) Kamera faqat rasm yuboradi — raqamni AI oʻqiydi (ChatGPT, zaxirada Claude Haiku 5.5):
  *        Content-Type: image/jpeg   (tanada rasmning oʻzi)
  *      yoki JSON: { "image": "<base64>", "media_type": "image/jpeg", "time": "...", "id": "..." }
  *
- *   3) Kamera ish joyiga biriktirilgan boʻlsa (Smenalar → Ish jurnali), oʻsha rasmning oʻzidan Claude
+ *   3) Kamera ish joyiga biriktirilgan boʻlsa (Smenalar → Ish jurnali), oʻsha rasmning oʻzidan AI
  *      xodim nima ish qilayotganini ham yozadi. Necha daqiqada bir marta — kamera sozlamasida; navbatda
  *      odam boʻlmasa soʻralmaydi. Yuz tanilmaydi: kim ekanini baza smena jadvalidan oladi.
  *
- * Rasmni oʻqish uchun Vercel sozlamasida ANTHROPIC_API_KEY boʻlishi kerak (VITE_ siz —
- * brauzerga chiqmaydi). Rasm bazada saqlanmaydi: faqat raqam yoki ish turi, vaqt va ishonch darajasi.
- * Kalit Claude'ga uzatishdan OLDIN tekshiriladi — begona odam pullik soʻrov yubora olmaydi.
+ * Rasmni oʻqish uchun Vercel sozlamasida OPENAI_API_KEY (ChatGPT) yoki ANTHROPIC_API_KEY (Claude)
+ * boʻlishi kerak (VITE_ siz — brauzerga chiqmaydi). Ikkalasi boʻlsa — ChatGPT asosiy, Claude zaxira.
+ * Rasm bazada saqlanmaydi: faqat raqam yoki ish turi, vaqt va ishonch darajasi.
+ * Kalit AI'ga uzatishdan OLDIN tekshiriladi — begona odam pullik soʻrov yubora olmaydi.
  */
 
 import Anthropic from '@anthropic-ai/sdk'
@@ -109,7 +110,7 @@ const STATUS: Record<CameraErrorCode, number> = {
 const MESSAGES: Record<CameraErrorCode, string> = {
   NOT_CONFIGURED: 'Server is not configured (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY).',
   AI_NOT_CONFIGURED:
-    'Plate reading from images needs ANTHROPIC_API_KEY in the Vercel settings. Send "plate" text instead.',
+    'Plate reading from images needs OPENAI_API_KEY or ANTHROPIC_API_KEY in the Vercel settings. Send "plate" text instead.',
   KEY_MISSING: 'Send the camera key: "Authorization: Bearer kz_…" or "X-Kamera-Key: kz_…".',
   CAMERA_KEY_INVALID: 'Unknown or revoked camera key.',
   CAMERA_INACTIVE: 'This camera is switched off in the panel.',
@@ -340,6 +341,182 @@ export function claudeWorkReader(apiKey: string): WorkReader {
   }
 }
 
+// ─── ChatGPT (OpenAI) bilan oʻqish — OPENAI_API_KEY boʻlsa asosiy, Claude zaxirada ────────────
+
+/** Rasm oʻqish — tez va arzon model (Vercel'da OPENAI_FAST_MODEL bilan almashtirsa boʻladi) */
+export const OPENAI_FAST_MODEL = 'gpt-6-luna'
+
+/** OpenAI "strict" JSON sxemasi: har bir obyektda hamma maydon majburiy, ortiqchasi yoʻq */
+function strictSchema(schema: z.ZodType): Record<string, unknown> {
+  const fix = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(fix)
+    if (!node || typeof node !== 'object') return node
+    const out: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(node)) if (key !== '$schema') out[key] = fix(value)
+    if (out.type === 'object' && out.properties && typeof out.properties === 'object') {
+      out.required = Object.keys(out.properties)
+      out.additionalProperties = false
+    }
+    return out
+  }
+  return fix(z.toJSONSchema(schema)) as Record<string, unknown>
+}
+
+/** Bitta rasm + savol → sxema boʻyicha javob; rad etsa yoki tushunarsiz boʻlsa null */
+async function openaiVision<T>(
+  options: { apiKey: string; model: string; doFetch: Fetch },
+  ask: { system: string; text: string; name: string; schema: z.ZodType<T> },
+  image: { data: string; mediaType: ImageType },
+): Promise<T | null> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 25_000)
+  let response: Response
+  try {
+    response = await options.doFetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${options.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: options.model,
+        instructions: ask.system,
+        input: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'input_image',
+                image_url: `data:${image.mediaType};base64,${image.data}`,
+                detail: 'high',
+              },
+              { type: 'input_text', text: ask.text },
+            ],
+          },
+        ],
+        max_output_tokens: 2048,
+        store: false,
+        reasoning: { effort: 'low' },
+        text: {
+          format: {
+            type: 'json_schema',
+            name: ask.name,
+            schema: strictSchema(ask.schema),
+            strict: true,
+          },
+        },
+      }),
+      signal: controller.signal,
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!response.ok) throw new Error(`OPENAI_${response.status}`)
+  const body = (await response.json()) as {
+    output?: { type?: string; content?: { type?: string; text?: string }[] }[]
+  }
+  const text = (body.output ?? [])
+    .filter((item) => item.type === 'message')
+    .flatMap((item) => item.content ?? [])
+    .flatMap((block) => (block.type === 'output_text' && block.text ? [block.text] : []))
+    .join('')
+  if (!text) return null
+  try {
+    const checked = ask.schema.safeParse(JSON.parse(text))
+    return checked.success ? checked.data : null
+  } catch {
+    return null
+  }
+}
+
+export function openaiPlateReader(apiKey: string, model: string, doFetch: Fetch): PlateReader {
+  return async (image) => {
+    const output = await openaiVision(
+      { apiKey, model, doFetch },
+      {
+        system: PLATE_PROMPT,
+        text: 'Read the licence plate of the main vehicle.',
+        name: 'plate',
+        schema: PlateSchema,
+      },
+      image,
+    )
+    return {
+      plate: output ? normalizePlate(output.plate) : null,
+      confidence: output ? Math.max(0, Math.min(100, Math.round(output.confidence))) : 0,
+      vehicleType: output?.vehicle_type ?? 'other',
+      model,
+    }
+  }
+}
+
+export function openaiWorkReader(apiKey: string, model: string, doFetch: Fetch): WorkReader {
+  return async (image, post) => {
+    const output = await openaiVision(
+      { apiKey, model, doFetch },
+      {
+        system: WORK_PROMPT,
+        text: `This camera watches ${POSTS[post]}. What work is going on?`,
+        name: 'work',
+        schema: WorkSchema,
+      },
+      image,
+    )
+    return {
+      activity: output?.activity ?? 'other',
+      people: output ? Math.max(0, Math.min(100, Math.round(output.people))) : 0,
+      confidence: output ? Math.max(0, Math.min(100, Math.round(output.confidence))) : 0,
+      noteUz: (output?.note_uz ?? '').trim().slice(0, 300),
+      noteRu: (output?.note_ru ?? '').trim().slice(0, 300),
+      model,
+    }
+  }
+}
+
+/** Birinchisi xato bersa (kalit, pul tugagan, band) — keyingisi oʻqiydi */
+export function firstOf<A extends unknown[], R>(
+  readers: ((...args: A) => Promise<R>)[],
+): ((...args: A) => Promise<R>) | null {
+  if (readers.length === 0) return null
+  return async (...args) => {
+    let failure: unknown = new Error('AI')
+    for (const read of readers) {
+      try {
+        return await read(...args)
+      } catch (error) {
+        failure = error
+      }
+    }
+    throw failure
+  }
+}
+
+/** Qaysi AI oʻqiydi: AI_PROVIDER=claude boʻlsa Claude birinchi; aks holda ChatGPT (kaliti boʻlsa) */
+export function readersFrom(
+  env: Env,
+  doFetch: Fetch,
+): { readPlate: PlateReader | null; readWork: WorkReader | null } {
+  const openKey = (env.OPENAI_API_KEY ?? '').trim()
+  const claudeKey = (env.ANTHROPIC_API_KEY ?? '').trim()
+  const model = (env.OPENAI_FAST_MODEL ?? '').trim() || OPENAI_FAST_MODEL
+  const open = openKey
+    ? [
+        {
+          plate: openaiPlateReader(openKey, model, doFetch),
+          work: openaiWorkReader(openKey, model, doFetch),
+        },
+      ]
+    : []
+  const claude = claudeKey
+    ? [{ plate: claudePlateReader(claudeKey), work: claudeWorkReader(claudeKey) }]
+    : []
+  const list =
+    (env.AI_PROVIDER ?? '').trim().toLowerCase() === 'claude'
+      ? [...claude, ...open]
+      : [...open, ...claude]
+  return {
+    readPlate: firstOf(list.map((item) => item.plate)),
+    readWork: firstOf(list.map((item) => item.work)),
+  }
+}
+
 interface ImageInput {
   data: string
   mediaType: ImageType
@@ -386,7 +563,7 @@ function parseBody(
 
 export interface CameraDeps {
   fetch: Fetch
-  /** null — ANTHROPIC_API_KEY yoʻq */
+  /** null — na OPENAI_API_KEY, na ANTHROPIC_API_KEY yoʻq */
   readPlate: PlateReader | null
   readWork: WorkReader | null
 }
@@ -547,10 +724,6 @@ export function GET(): Response {
 
 export function POST(request: Request): Promise<Response> {
   const values = env()
-  const apiKey = (values.ANTHROPIC_API_KEY ?? '').trim()
-  return handleCamera(request, values, {
-    fetch: (input, init) => fetch(input, init),
-    readPlate: apiKey ? claudePlateReader(apiKey) : null,
-    readWork: apiKey ? claudeWorkReader(apiKey) : null,
-  })
+  const doFetch: Fetch = (input, init) => fetch(input, init)
+  return handleCamera(request, values, { fetch: doFetch, ...readersFrom(values, doFetch) })
 }

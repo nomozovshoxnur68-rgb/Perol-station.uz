@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useLanguage } from '@/i18n/useLanguage'
 import { dateFromKey, formatDayMonth, formatShortMonth, formatTime } from '@/lib/dates'
 import { formatNumber } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
 import type { Employee, PayRow, Shift } from './types'
 
 /** "2 yil 3 oy" */
@@ -65,6 +66,9 @@ export function useRateText() {
       rate.salesPercent > 0
         ? t('team.rate.text.percent', { n: formatNumber(rate.salesPercent, 2) })
         : '',
+      rate.overtimeRate > 0
+        ? t('team.rate.text.overtime', { amount: formatNumber(rate.overtimeRate) })
+        : '',
     ].filter(Boolean)
     return parts.length > 0 ? parts.join(' + ') : t('team.rate.none')
   }
@@ -74,4 +78,31 @@ export function useRateText() {
 export function useMonthText() {
   const language = useLanguage()
   return (month: string) => `${formatShortMonth(dateFromKey(month), language)} ${month.slice(0, 4)}`
+}
+
+/** "Bugun 6 soat 20 daqiqa ishladingiz · tanaffus 30 daqiqa" (tanaffus ayirilgan) */
+export function useWorkedToday() {
+  const { t } = useTranslation()
+  const minutesText = useMinutesText()
+  const now = useNow()
+  return (shift: {
+    openedAt: string | null
+    breakMinutes: number
+    breakStartedAt: string | null
+  }) => {
+    if (!shift.openedAt) return null
+    const pause =
+      shift.breakMinutes +
+      (shift.breakStartedAt ? (now.getTime() - Date.parse(shift.breakStartedAt)) / 60_000 : 0)
+    const worked = Math.max(0, (now.getTime() - Date.parse(shift.openedAt)) / 60_000 - pause)
+    return [
+      t('team.me.worked', { time: minutesText(worked) }),
+      pause >= 1 ? t('team.me.breakTotal', { time: minutesText(pause) }) : null,
+      shift.breakStartedAt
+        ? t('team.me.onBreakSince', { time: formatTime(new Date(shift.breakStartedAt)) })
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
 }

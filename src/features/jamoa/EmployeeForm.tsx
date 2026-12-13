@@ -247,6 +247,7 @@ export function EmployeeForm({
                 kind: draft.rateKind,
                 amount: amount ?? 0,
                 salesPercent: percent,
+                overtimeRate: 0,
                 note: null,
               }
             : null,

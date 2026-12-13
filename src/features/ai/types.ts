@@ -257,3 +257,18 @@ export interface CameraVisit {
   deviceAmount: number | null
   sale: { quantity: number; amount: number; fuelId: string; soldAt: string } | null
 }
+
+// ── AI ulanishi ─────────────────────────────────────────────────────────────
+
+export type AiProvider = 'openai' | 'claude'
+
+/** /api/ai?task=status: ulangan AI (kalitning oʻzi hech qachon kelmaydi) */
+export interface AiEngineInfo {
+  provider: AiProvider
+  model: string
+  fast: string
+  primary: boolean
+  /** Tekshirilmagan boʻlsa null */
+  ok: boolean | null
+  error: string | null
+}

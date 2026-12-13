@@ -197,3 +197,15 @@ export function birthDateFromPinfl(pinfl: string): string | null {
   const key = `${Number(century) <= 4 ? '19' : '20'}${year}-${month}-${day}`
   return isDateKey(key) ? key : null
 }
+
+/** Kelish-ketish vaqtini tuzatish mumkinmi: boshlangan, kelmagan yoki kechikayotgan smena */
+export const canFixTimes = (shift: Pick<Shift, 'openedAt' | 'state'>) =>
+  shift.openedAt !== null || shift.state === 'absent' || shift.state === 'late'
+
+/** Tanaffus daqiqalari: hozir tanaffusda bo'lsa — boshlangandan beri o'tgani ham qo'shiladi */
+export function breakNow(shift: Pick<Shift, 'breakMinutes' | 'breakStartedAt'>, now: Date) {
+  if (!shift.breakStartedAt) return shift.breakMinutes
+  return (
+    shift.breakMinutes + Math.max(0, (now.getTime() - Date.parse(shift.breakStartedAt)) / 60_000)
+  )
+}

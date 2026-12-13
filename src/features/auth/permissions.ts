@@ -284,6 +284,7 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto' | 'nazorat' | 'yord
   cash: 'cash',
   employees: 'employees',
   shifts: 'shifts',
+  oylik: 'payroll',
   reports: 'reports',
   excel: 'excel',
   cameras: 'cameras',

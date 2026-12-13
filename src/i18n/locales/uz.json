@@ -85,7 +85,8 @@
     "avto": "Avtomatika",
     "nazorat": "Nazorat",
     "hisob": "Hisob markazi",
-    "yordam": "Qoʻllanma"
+    "yordam": "Qoʻllanma",
+    "oylik": "Oylik"
   },
   "navShort": {
     "dashboard": "Ishim",
@@ -117,7 +118,8 @@
     "avto": "Avto",
     "nazorat": "Nazorat",
     "hisob": "Hisob",
-    "yordam": "Qoʻllanma"
+    "yordam": "Qoʻllanma",
+    "oylik": "Oylik"
   },
   "header": {
     "newCount": "{{count}} ta yangi",
@@ -507,7 +509,12 @@
     "creditLinked": "Bu toʻlov nasiyaga bogʻlangan — uni Nasiya boʻlimida bekor qiling.",
     "bankKind": "Tanlangan bank bu karta turini qabul qilmaydi. Bankni yoki karta turini almashtiring.",
     "hasHistory": "Buning pul yoki oʻlchov tarixi bor — oʻchirib boʻlmaydi. Oʻrniga faolsizlantiring.",
-    "pumpTankMismatch": "Rezervuar boshqa yoqilgʻi turida — kolonka bilan bir xil yoqilgʻidagi rezervuarni tanlang."
+    "pumpTankMismatch": "Rezervuar boshqa yoqilgʻi turida — kolonka bilan bir xil yoqilgʻidagi rezervuarni tanlang.",
+    "shiftTimesLocked": "Kelgan-ketgan vaqtni oʻzgartirib boʻlmaydi. Xato boʻlsa, rahbar sababini yozib tuzatadi.",
+    "timesInvalid": "Vaqt notoʻgʻri: ketgan vaqti kelganidan keyin, kelajakda emas va smena 36 soatdan oshmasin.",
+    "breakInvalid": "Tanaffus ish vaqtidan uzun boʻlmaydi.",
+    "breakState": "Tanaffus holati oʻzgargan. Sahifani yangilang.",
+    "shiftCancelled": "Bekor qilingan smenani tuzatib boʻlmaydi."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -2859,17 +2866,19 @@
     "sub": "Sunʼiy intellekt butun zapravkani kuzatadi: pul, foyda, kolonkalar, bosim, havo harorati va mashinalar",
     "checkNow": "Hozir tekshirish",
     "checked": "Tekshirildi: {{n}} ta muammo ({{fresh}} tasi yangi)",
-    "analyzeHint": "Claude bugungi raqamlarni oʻqib, qisqa xulosa va tavsiyalar yozadi",
+    "analyzeHint": "AI bugungi raqamlarni oʻqib, qisqa xulosa va tavsiyalar yozadi",
     "analyzing": "Tahlil qilinmoqda…",
     "analyze": {
       "button": "AI tahlil",
-      "SAVED": "Claude bugungi kun xulosasini yozdi",
+      "SAVED": "AI bugungi kun xulosasini yozdi",
       "TOO_SOON": "Xulosa yaqinda yozilgan — 10 daqiqadan keyin qayta urinib koʻring",
-      "AI_NOT_CONFIGURED": "AI kaliti oʻrnatilmagan. Vercel → Settings → Environment Variables boʻlimiga ANTHROPIC_API_KEY qoʻshing.",
-      "AI_KEY_INVALID": "AI kaliti notoʻgʻri. Vercel’dagi ANTHROPIC_API_KEY ni tekshiring.",
+      "AI_NOT_CONFIGURED": "AI kaliti oʻrnatilmagan. Vercel → Settings → Environment Variables boʻlimiga OPENAI_API_KEY (ChatGPT) yoki ANTHROPIC_API_KEY (Claude) qoʻshing.",
+      "AI_KEY_INVALID": "AI kaliti notoʻgʻri. Vercel’dagi OPENAI_API_KEY yoki ANTHROPIC_API_KEY ni tekshiring.",
       "AI_RATE_LIMIT": "AI hozir band (limit). Birozdan keyin qayta urinib koʻring.",
       "AI_ERROR": "AI javob bermadi. Birozdan keyin qayta urinib koʻring.",
-      "serverMissing": "AI server qismi (/api/ai) topilmadi. U sayt Vercel’ga chiqqandan keyin ishlaydi."
+      "serverMissing": "AI server qismi (/api/ai) topilmadi. U sayt Vercel’ga chiqqandan keyin ishlaydi.",
+      "AI_NO_CREDIT": "AI hisobida pul tugagan. platform.openai.com → Billing (yoki Claude Console) da hisobni toʻldiring.",
+      "AI_MODEL_INVALID": "AI modeli topilmadi. Vercel’dagi OPENAI_MODEL ni oʻchiring yoki toʻgʻrilang."
     },
     "tabs": {
       "overview": "Umumiy holat",
@@ -2899,7 +2908,7 @@
     },
     "summary": {
       "title": "AI xulosasi",
-      "sub": "Claude har kuni 21:00 dan keyin kun xulosasini yozadi",
+      "sub": "AI har kuni 21:00 dan keyin kun xulosasini yozadi",
       "written": "{{when}} · {{model}}",
       "empty": "Hali xulosa yoʻq. «AI tahlil» tugmasini bosing yoki kechqurun kuting."
     },
@@ -3194,7 +3203,7 @@
       "first": "birinchi marta",
       "nth": "{{n}}-marta (jami {{total}})",
       "byDevice": "(kolonka)",
-      "note": "Raqamni Claude Haiku oʻqiydi. Aniqlik 60% dan past boʻlsa — raqamni qoʻlda tekshiring."
+      "note": "Raqamni AI oʻqiydi. Aniqlik 60% dan past boʻlsa — raqamni qoʻlda tekshiring."
     },
     "cameras": {
       "title": "Kameralar",
@@ -3226,11 +3235,11 @@
       "notConnected": "Ulanmagan",
       "deviceSub": "Ulash kaliti va sozlash",
       "imageTitle": "Rasm yuborish (AI oʻqiydi)",
-      "imageBody": "Kamera JPEG/PNG rasmni toʻgʻridan-toʻgʻri yuborsa (Content-Type: image/jpeg), Claude raqamni oʻzi oʻqiydi. Raqamni oʻzi taniydigan kamera esa yuqoridagi JSON’ni yuborishi mumkin."
+      "imageBody": "Kamera JPEG/PNG rasmni toʻgʻridan-toʻgʻri yuborsa (Content-Type: image/jpeg), AI raqamni oʻzi oʻqiydi. Raqamni oʻzi taniydigan kamera esa yuqoridagi JSON’ni yuborishi mumkin."
     },
     "ask": {
       "title": "AIʼdan soʻrang",
-      "sub": "Shoxobcha haqida oddiy tilda soʻrang — Claude shu shoxobchaning raqamlari (bugun, oxirgi 30 kun, qoldiq, ogohlantirishlar) asosida javob beradi.",
+      "sub": "Shoxobcha haqida oddiy tilda soʻrang — AI shu shoxobchaning raqamlari (bugun, oxirgi 30 kun, qoldiq, ogohlantirishlar) asosida javob beradi.",
       "placeholder": "Masalan: bu hafta foyda nega kamaydi?",
       "samples": "Namuna savollar",
       "sample": {
@@ -3297,6 +3306,32 @@
         "otherBranch": "Bu ish boshqa shoxobcha uchun tayyorlangan edi — yozilmadi. Shu shoxobchada qaytadan soʻrang.",
         "noPage": "Bu sahifa sizga ochiq emas."
       }
+    },
+    "engine": {
+      "title": "AI ulanishi",
+      "sub": "Qaysi AI javob yozadi. Kalitlar faqat serverda (Vercel) saqlanadi.",
+      "test": "Tekshirish",
+      "testing": "Tekshirilmoqda…",
+      "primary": "Asosiy",
+      "backup": "Zaxira",
+      "main": "Model: {{model}}",
+      "fast": "Chek va raqam: {{model}}",
+      "ok": "Ishlayapti",
+      "unknown": "Tekshirilmagan",
+      "none": "Hali hech qanday AI ulanmagan.",
+      "howTitle": "Kalitni qayerga qoʻyish kerak",
+      "how1": "Vercel → perol-station.uz loyihasi → Settings → Environment Variables",
+      "how2": "Name: OPENAI_API_KEY (ChatGPT) yoki ANTHROPIC_API_KEY (Claude), Value: kalit, Environment: Production → Save",
+      "how3": "Deployments → oxirgisi → Redeploy. Kalitni hech kimga yubormang va saytga (VITE_) yozmang.",
+      "credit": "ChatGPT Plus obunasi API uchun pul emas: kalit ishlashi uchun platform.openai.com → Billing’da hisobni toʻldirish kerak.",
+      "provider": {
+        "openai": "ChatGPT (OpenAI)",
+        "claude": "Claude (Anthropic)"
+      },
+      "fallbackHint": "Biri ishlamasa (pul tugagan, band), soʻrov avtomatik ikkinchisiga oʻtadi.",
+      "failed": "Ishlamayapti",
+      "allOk": "AI ishlayapti",
+      "someFailed": "{{n}} ta AI ishlamayapti — sababini kartada koʻring"
     }
   },
   "branch": {
@@ -3507,7 +3542,7 @@
       "actions": "Nima qilish kerak",
       "written": "Yozildi: {{ago}}",
       "errors": {
-        "AI_NOT_CONFIGURED": "AI ulanmagan: administrator Vercel sozlamasiga ANTHROPIC_API_KEY qoʻshishi kerak.",
+        "AI_NOT_CONFIGURED": "AI ulanmagan: administrator Vercel sozlamasiga OPENAI_API_KEY yoki ANTHROPIC_API_KEY qoʻshishi kerak.",
         "AI_TANK_LIMIT": "Bugungi 10 ta AI tekshiruvi tugadi. Ertaga yana ishlaydi.",
         "TANKS_EMPTY": "Tekshirish uchun faol rezervuar yoʻq.",
         "AI_BUSY": "AI hozir band. Bir daqiqadan keyin qayta bosing.",
@@ -3674,7 +3709,7 @@
     "receipt": {
       "title": "Chekni suratga oling — AI oʻqiydi",
       "hint": "Summa, toifa va sana oʻzi toʻladi. Rasm saqlanmaydi.",
-      "reading": "Claude chekni oʻqiyapti…",
+      "reading": "AI chekni oʻqiyapti…",
       "filled": "Chekdan toʻldirildi. Saqlashdan oldin summani tekshiring.",
       "unsure": "Chek xira — AI ishonchi past. Summani chek bilan solishtiring.",
       "notFound": "Rasmda summa topilmadi. Oʻzingiz yozing yoki yaqinroqdan suratga oling."
@@ -4034,7 +4069,8 @@
       "pay": "Oylik",
       "now": "Bugun",
       "plan": "Jadval",
-      "journal": "AI kamera jurnali"
+      "journal": "AI kamera jurnali",
+      "attendance": "Davomat"
     },
     "empty": {
       "title": "Hali xodim qoʻshilmagan",
@@ -4116,7 +4152,8 @@
         "month": "{{amount}} / oy",
         "shift": "{{amount}} / smena",
         "hour": "{{amount}} / soat",
-        "percent": "savdodan {{n}}%"
+        "percent": "savdodan {{n}}%",
+        "overtime": "ortiqcha soat {{amount}}/soat"
       },
       "percent": "Savdodan foiz, %",
       "percentHint": "Oʻz smenasida sotilgan summadan qoʻshiladi. Kerak boʻlmasa, boʻsh qoldiring.",
@@ -4127,7 +4164,10 @@
       "newSub": "Eski oylar eski ish haqi bilan qoladi",
       "startsOn": "Qachondan",
       "startsOnHint": "Shu kundan boshlab yangi ish haqi hisoblanadi",
-      "added": "Yangi ish haqi saqlandi"
+      "added": "Yangi ish haqi saqlandi",
+      "overtime": "Ortiqcha soat uchun, soʻm/soat",
+      "overtimeHint": "Rejadagidan koʻp ishlagan har bir soatga qoʻshiladi. Kerak boʻlmasa, boʻsh qoldiring.",
+      "overtimeHintMonth": "Rejadagidan koʻp ishlagan har bir soatga qoʻshiladi. Bu oylikda 1 soat ≈ {{amount}} soʻm (26 kun × 12 soat)."
     },
     "pay": {
       "title": "{{month}}: oyliklar",
@@ -4193,7 +4233,16 @@
       "deleteBody": "“{{name}}” oʻchiriladi va oylik qayta hisoblanadi.",
       "mine": "Mening oyligim",
       "mineSub": "Faqat oʻzingiz va rahbariyat koʻradi",
-      "mineEmpty": "Bu oy uchun hisob yoʻq."
+      "mineEmpty": "Bu oy uchun hisob yoʻq.",
+      "monthPart": "Oylik maosh",
+      "shiftPart": "Smenalar uchun",
+      "hourPart": "Soatlar uchun",
+      "hourHint": "{{hours}} soat (tanaffussiz)",
+      "shiftHint": "{{n}} ta yopilgan smena",
+      "overtime": "Ortiqcha soat ustamasi",
+      "overtimeHint": "Rejadan {{hours}} soat ortiq × {{amount}} soʻm",
+      "openShifts": "{{n}} ta smena hali yopilmagan — ketgan vaqti yozilgach oylikka qoʻshiladi.",
+      "openPanel": "Kunma-kun va tekshiruv — Oylik panelida"
     },
     "shift": {
       "start": "Boshlash",
@@ -4241,7 +4290,14 @@
       "next": "Jadvalda: {{hours}} · {{post}}",
       "noPlan": "Bugun jadvalda smenangiz yoʻq",
       "start": "Ishni boshladim",
-      "finish": "Ishni tugatdim"
+      "finish": "Ishni tugatdim",
+      "breakStart": "Tanaffus",
+      "breakEnd": "Ishga qaytdim",
+      "breakStarted": "Tanaffus boshlandi — bu vaqt ish soatiga kirmaydi",
+      "breakEnded": "Tanaffus tugadi, ish davom etyapti",
+      "worked": "Bugun {{time}} ishladingiz",
+      "breakTotal": "tanaffus {{time}}",
+      "onBreakSince": "{{time}} dan beri tanaffusda"
     },
     "strip": {
       "title": "Hozir ishda",
@@ -4354,9 +4410,9 @@
       "title": "AI xulosasi",
       "write": "Xulosa yozish",
       "again": "Qayta yozish",
-      "writing": "Claude yozmoqda…",
+      "writing": "AI yozmoqda…",
       "ready": "Xulosa tayyor",
-      "empty": "Claude smenadagi savdo, vaqt va ish jurnalini qisqa xulosa qilib beradi.",
+      "empty": "AI smenadagi savdo, vaqt va ish jurnalini qisqa xulosa qilib beradi.",
       "done": "Qilingan ishlar",
       "attention": "Eʼtibor bering",
       "at": "Yozilgan vaqti: {{time}}. AI xato qilishi mumkin — tekshiring.",
@@ -4364,17 +4420,96 @@
       "listSub": "Ochib koʻrish uchun smenani bosing",
       "has": "Xulosa bor",
       "hasNot": "Xulosa yoʻq"
-    }
+    },
+    "att": {
+      "title": "Davomat: kim qachon keldi va ketdi",
+      "sub": "Har bir smena: reja, kelgan va ketgan vaqti, tanaffus, ishlagan soati. Xato boʻlsa — sababini yozib tuzating.",
+      "add": "Qoʻlda qoʻshish",
+      "filter": {
+        "all": "Hammasi",
+        "issues": "Muammolilar"
+      },
+      "sum": {
+        "came": "kishi keldi",
+        "late": "kechikdi",
+        "absent": "kelmadi",
+        "hours": "soat ishlandi"
+      },
+      "empty": "Bu kunda smena yoʻq.",
+      "noIssues": "Bu kunda muammo yoʻq: hamma vaqtida kelib-ketgan.",
+      "plan": "Reja",
+      "came": "Keldi",
+      "left": "Ketdi",
+      "break": "Tanaffus",
+      "worked": "Ishladi",
+      "status": "Holati",
+      "noPlan": "Rejasiz",
+      "working": "Hali ishlayapti",
+      "lateShort": "{{time}} kechikdi",
+      "earlyShort": "{{time}} erta ketdi",
+      "overtime": "+{{time}} ortiqcha",
+      "overtimeTitle": "Rejadan ortiq",
+      "onBreak": "Tanaffusda",
+      "fixed": "Tuzatilgan",
+      "fixedBy": "{{name}} tuzatgan. Sababi: {{reason}}",
+      "noReason": "yozilmagan",
+      "fix": "Tuzatish",
+      "fixTime": "Vaqtni tuzatish",
+      "editHint": "Kelgan-ketgan vaqt bu yerda emas — “Vaqtni tuzatish” tugmasi orqali, sababi bilan oʻzgartiriladi.",
+      "source": {
+        "self": "Oʻzi",
+        "manager": "Rahbar",
+        "auto": "Avtomatik"
+      },
+      "sourceHint": {
+        "self": "Xodimning oʻzi bosgan",
+        "manager": "Rahbar yozgan yoki tuzatgan",
+        "auto": "Ketgan vaqti yozilmagani uchun smenani tizim oʻzi yopgan — haqiqiy vaqtni tekshiring"
+      },
+      "fixTitle": "Kelish-ketish vaqtini tuzatish",
+      "fixSub": "{{name}} · Oʻzgarish sababi bilan tarixda saqlanadi",
+      "addTitle": "Ish vaqtini qoʻlda yozish",
+      "addSub": "Smena ochilmagan boʻlsa ham, ishlagan vaqtini yozing — oylik shunga qarab hisoblanadi",
+      "planWas": "Reja boʻyicha: {{time}}",
+      "pick": "Xodimni tanlang",
+      "openedAt": "Kelgan vaqti",
+      "closedAt": "Ketgan vaqti",
+      "stillOpen": "Hali ishlayapti (ketgan vaqti yoʻq)",
+      "breakMinutes": "Tanaffus, daqiqa",
+      "breakHint": "Ish soatidan ayiriladi",
+      "reason": "Sababi",
+      "reasonHint": "Kim, qachon va nima uchun tuzatgani tarixda qoladi",
+      "reasons": {
+        "forgot": "Smenani ochishni unutgan",
+        "camera": "Kamera boʻyicha tekshirildi",
+        "phone": "Telefoni oʻchib qolgan",
+        "mistake": "Xato bosilgan"
+      },
+      "err": {
+        "tooLong": "Smena {{n}} soatdan uzun boʻlmaydi",
+        "breakTooLong": "Tanaffus ish vaqtidan uzun",
+        "reason": "Sababini yozing (kamida 3 ta belgi)"
+      },
+      "saved": "Vaqt tuzatildi",
+      "added": "Ish vaqti yozildi",
+      "monthDays": "kun",
+      "monthHours": "soat",
+      "monthLate": "kechikdi",
+      "monthAbsent": "kelmadi"
+    },
+    "monthAtt": "Shu oydagi davomat"
   },
   "aiTask": {
-    "AI_NOT_CONFIGURED": "Claude hali ulanmagan: Vercel sozlamalariga ANTHROPIC_API_KEY qoʻshilishi kerak.",
-    "AI_KEY_INVALID": "Claude kaliti notoʻgʻri yoki muddati tugagan.",
+    "AI_NOT_CONFIGURED": "AI hali ulanmagan: Vercel sozlamalariga OPENAI_API_KEY (ChatGPT) yoki ANTHROPIC_API_KEY (Claude) qoʻshilishi kerak.",
+    "AI_KEY_INVALID": "AI kaliti notoʻgʻri yoki oʻchirilgan. Vercel sozlamalaridagi kalitni tekshiring.",
     "AI_TASK_LIMIT": "Bugungi AI limiti tugadi. Ertaga davom eting yoki oʻzingiz yozing.",
-    "AI_BUSY": "Claude hozir band. Bir daqiqadan keyin qayta urinib koʻring.",
-    "AI_REFUSED": "Claude bu soʻrovga javob bermadi.",
+    "AI_BUSY": "AI hozir band. Bir daqiqadan keyin qayta urinib koʻring.",
+    "AI_REFUSED": "AI bu soʻrovga javob bermadi.",
     "SHIFT_NOT_OPEN": "Smena hali boshlanmagan — xulosa uchun maʼlumot yoʻq.",
     "IMAGE_INVALID": "Rasm oʻqilmadi. Boshqa rasm tanlang.",
-    "AI_FAILED": "Claude javob bermadi. Qayta urinib koʻring."
+    "AI_FAILED": "AI javob bermadi. Qayta urinib koʻring.",
+    "AI_NO_CREDIT": "AI hisobida pul yoʻq. ChatGPT Plus obunasi API uchun ishlamaydi: platform.openai.com → Billing boʻlimida hisobni toʻldiring.",
+    "AI_MODEL_INVALID": "Tanlangan AI modeli topilmadi. Vercel sozlamalaridagi OPENAI_MODEL ni oʻchiring yoki toʻgʻrilang."
   },
   "work": {
     "open": "Ochish",
@@ -5401,7 +5536,7 @@
         "what": "Smenalar: kim qachon ishlagan.",
         "s1": "Smena jadvalini tuzing.",
         "s2": "Xodim smenani boshlaydi va tugatadi.",
-        "s3": "Kechikish va ishlangan soatni koʻring."
+        "s3": "“Davomat” boʻlimida kim qachon kelib-ketganini koʻring, xatoni sababi bilan tuzating."
       },
       "vazifa": {
         "what": "Vazifalar: kimga nima topshirilgan va bajarilganmi.",
@@ -5456,6 +5591,12 @@
         "s1": "Video boʻlimini tanlang yoki hammasini ketma-ket koʻring.",
         "s2": "Rolingizni tanlab, kundalik ish tartibini oʻqing.",
         "s3": "Savolingiz boʻlsa — pastdagi savol-javoblarni oching."
+      },
+      "oylik": {
+        "what": "Oylik paneli: har bir xodimga qancha hisoblangani, tabel (kim qaysi kuni necha soat ishlagani) va tekshiruv.",
+        "s1": "“Stavkalar”da har bir xodimga oylik, smenaga yoki soatbay ish haqi va ortiqcha soat ustamasini belgilang.",
+        "s2": "“Hisob-kitob”da kimga qancha chiqqanini koʻring, “Berish” bilan pul bering — xarajat oʻzi yoziladi.",
+        "s3": "“Tekshiruv”da sariq va qizil muammolarni “Tuzatish” bilan hal qiling, “AI tekshirsin” bilan xulosa oling."
       }
     },
     "faq": {
@@ -5484,6 +5625,196 @@
         "q": "Internet yoʻq boʻlsa ishlaydimi?",
         "a": "Yoʻq — maʼlumot buzilmasligi uchun tizim faqat internet bilan ishlaydi. Aloqa uzilsa, ogohlantirish chiqadi va aloqa tiklanguncha hech narsa saqlanmaydi."
       }
+    }
+  },
+  "oylik": {
+    "sub": "Har bir xodimga qancha hisoblangani: oylik, smena yoki soatbay, ortiqcha soat, foiz, mukofot va jarima. Tabel, stavkalar va tekshiruv.",
+    "som": "soʻm",
+    "tabs": {
+      "pay": "Hisob-kitob",
+      "tabel": "Tabel",
+      "rates": "Stavkalar",
+      "checks": "Tekshiruv"
+    },
+    "sum": {
+      "now": "Bugungacha hisoblandi",
+      "total": "Oy uchun hisoblandi",
+      "monthEnd": "Oy oxirigacha kutilyapti: {{amount}} soʻm",
+      "paidShare": "Berilgan qismi",
+      "people": "xodim",
+      "hours": "soat ishlandi · {{shifts}} smena",
+      "overtime": "soat ortiqcha · {{amount}} soʻm",
+      "issues": "tekshirish kerak — koʻrish",
+      "clean": "muammo yoʻq"
+    },
+    "part": {
+      "base": "asosiy",
+      "overtime": "ustama",
+      "percent": "foiz",
+      "extra": "mukofot",
+      "fine": "jarima"
+    },
+    "overtimeShort": "+{{hours}} soat ortiqcha",
+    "openShort": "{{n}} ochiq smena",
+    "filter": {
+      "all": "Hammasi",
+      "unpaid": "Berilmagan",
+      "issues": "Muammoli"
+    },
+    "pay": {
+      "title": "Hisob-kitob",
+      "sub": "Smena, soat va savdo boʻyicha oʻzi hisoblanadi. “Berish” bosilsa, xarajat ham oʻzi yoziladi.",
+      "totalRow": "Jami: {{n}} xodim"
+    },
+    "rates": {
+      "title": "Stavkalar",
+      "sub": "Har bir xodimga qanday ish haqi belgilangan: oylik, smenaga yoki soatbay",
+      "missing": "{{n}} ta xodimga ish haqi belgilanmagan — ularning oyligi hisoblanmaydi.",
+      "overtime": "Ortiqcha soat",
+      "percent": "Savdodan",
+      "set": "Belgilash",
+      "note": "Yangi stavka tanlangan kundan boshlab hisoblanadi. Eski oylar eski stavka bilan qoladi."
+    },
+    "xl": {
+      "overtimeHours": "Ortiqcha soat",
+      "shiftPay": "Smena / soat puli"
+    },
+    "how": "Qanday hisoblandi",
+    "chip": {
+      "shifts": "smena",
+      "hours": "soat",
+      "overtime": "soat ortiqcha",
+      "late": "kechikish"
+    },
+    "days": {
+      "title": "Kunma-kun",
+      "empty": "Bu oyda yopilgan smena yoʻq.",
+      "monthly": "Oylik maoshda kunlik pul alohida hisoblanmaydi — faqat ortiqcha soat ustamasi koʻrsatiladi.",
+      "day": "Kun",
+      "time": "Keldi–ketdi",
+      "over": "Ortiqcha",
+      "pay": "Puli",
+      "total": "Jami: {{n}} smena",
+      "openNow": "Hozir ishlayapti: {{time}} dan beri, {{hours}} soat. Ketgan vaqti yozilgach oylikka qoʻshiladi."
+    },
+    "slip": {
+      "button": "Hisob varaqasi",
+      "sheet": "Hisob varaqasi",
+      "days": "Kunma-kun",
+      "item": "Nomi",
+      "value": "Summa"
+    },
+    "tabel": {
+      "title": "{{month}}: tabel",
+      "sub": "Har bir kun necha soat ishlagani (tanaffussiz). Katakni bossangiz — xodimning oyligi ochiladi.",
+      "legend": "Belgilar",
+      "state": {
+        "work": "Ishladi",
+        "open": "Hozir ishda",
+        "absent": "Kelmadi",
+        "plan": "Rejada"
+      },
+      "lateMark": "Kechikkan",
+      "hours": "{{n}} soat ishladi",
+      "planned": "rejada {{n}} soat",
+      "count": "{{n}} ta smena",
+      "days": "Kun",
+      "plan": "Reja",
+      "late": "Kech.",
+      "absent": "Kelm.",
+      "total": "Jami",
+      "empty": "Bu oyda smena yoʻq."
+    },
+    "check": {
+      "title": "Tekshiruv",
+      "sub": "{{people}} xodim, {{shifts}} smena tekshirildi",
+      "subLoading": "Tekshirilyapti…",
+      "clean": "Hammasi joyida",
+      "cleanText": "Davomat va oylikda muammo topilmadi.",
+      "open": "Koʻrish",
+      "sev": {
+        "critical": "Shoshilinch",
+        "warn": "Tekshirish kerak",
+        "info": "Maʼlumot uchun"
+      },
+      "open_long": {
+        "title": "{{name}}: ketgan vaqti yozilmagan",
+        "text": "{{day}} kuni kelgan, {{time}} oʻtdi, smena hali ochiq. Ketgan vaqtini tuzating — aks holda oylik notoʻgʻri chiqadi."
+      },
+      "absent": {
+        "title": "{{name}}: kelmadi",
+        "text": "{{day}} kuni rejada smena bor edi, lekin kelmagan. Kelgan boʻlsa — vaqtini yozing."
+      },
+      "long_shift": {
+        "title": "{{name}}: juda uzun smena",
+        "text": "{{day}}: {{hours}} soat. Ketgan vaqti toʻgʻri yozilganini tekshiring."
+      },
+      "short_shift": {
+        "title": "{{name}}: juda qisqa smena",
+        "text": "{{day}}: {{time}}. Xato bosilgan boʻlishi mumkin."
+      },
+      "break_long": {
+        "title": "{{name}}: uzun tanaffus",
+        "text": "{{day}}: tanaffus {{time}}."
+      },
+      "fixed": {
+        "title": "{{name}}: vaqt tuzatilgan",
+        "text": "{{day}}. Sababi: {{reason}}"
+      },
+      "fixed_no_reason": {
+        "title": "{{name}}: vaqt sababsiz oʻzgartirilgan",
+        "text": "{{day}} kungi vaqt toʻgʻridan-toʻgʻri oʻzgartirilgan, sababi yozilmagan."
+      },
+      "late": {
+        "title": "{{name}}: {{count}} marta kechikdi",
+        "text": "Jami {{time}} kechikish (15 daqiqadan koʻpi hisoblandi)."
+      },
+      "early": {
+        "title": "{{name}}: {{count}} marta erta ketdi",
+        "text": "Jami {{time}} erta ketgan."
+      },
+      "unplanned": {
+        "title": "{{name}}: rejasiz {{count}} smena",
+        "text": "Jadvalda yoʻq kunlarda ishlagan. Kerakli ish boʻlsa — hammasi joyida."
+      },
+      "week_hours": {
+        "title": "{{name}}: haftada {{hours}} soat",
+        "text": "{{day}} dan boshlangan haftada 60 soatdan koʻp ishlagan — charchoq va xatolarga eʼtibor bering."
+      },
+      "camera_absent": {
+        "title": "{{name}}: kamerada {{time}} koʻrinmagan",
+        "text": "{{day}} kungi smenada AI kamera xodimni oʻz joyida {{time}} koʻrmagan."
+      },
+      "sales_no_shift": {
+        "title": "{{name}}: smenasiz {{count}} ta sotuv",
+        "text": "Smena ochilmagan paytda {{amount}} soʻmlik sotuv yozilgan. Smenani ochishni unutgan boʻlishi mumkin."
+      },
+      "no_rate": {
+        "title": "{{name}}: ish haqi belgilanmagan",
+        "text": "Stavka boʻlmasa oylik hisoblanmaydi. “Stavkalar” boʻlimida belgilang."
+      },
+      "overpaid": {
+        "title": "{{name}}: hisoblanganidan koʻp berilgan",
+        "text": "{{amount}} soʻm ortiqcha. Avans boʻlsa — keyingi oyda hisobga oling."
+      }
+    },
+    "ai": {
+      "title": "AI xulosasi",
+      "sub": "AI butun oyni koʻrib chiqadi: kim qancha ishladi, nimaga eʼtibor berish kerak",
+      "run": "AI tekshirsin",
+      "again": "Qayta tekshirish",
+      "running": "AI oʻylayapti…",
+      "done": "AI xulosasi tayyor",
+      "empty": "Hali tekshirilmagan. “AI tekshirsin” ni bosing — ismlar AI ga yuborilmaydi, faqat raqamlar.",
+      "status": {
+        "ok": "Yaxshi",
+        "info": "Eʼtibor bering",
+        "warn": "Tekshirish kerak",
+        "critical": "Shoshilinch"
+      },
+      "actions": "Nima qilish kerak",
+      "meta": "{{ago}} · {{model}}",
+      "note": "AI faqat maslahat beradi, pulni odam tasdiqlaydi"
     }
   }
 }

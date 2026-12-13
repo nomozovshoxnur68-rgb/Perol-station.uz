@@ -6,6 +6,7 @@
  * ishlatadigan sahifalar, ish tartibida), qolganlari mavzu bo'yicha, takrorlanmasdan.
  */
 import {
+  Banknote,
   BookOpen,
   Bot,
   Calculator,
@@ -42,6 +43,7 @@ export type NavKey =
   | 'cash'
   | 'employees'
   | 'shifts'
+  | 'oylik'
   | 'reports'
   | 'excel'
   | 'cameras'
@@ -93,6 +95,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'reports', path: '/reports', icon: ChartColumn },
   { key: 'employees', path: '/employees', icon: Users },
   { key: 'shifts', path: '/shifts', icon: CalendarClock },
+  // Oylik paneli: hisob-kitob, tabel (kim qancha ishladi), stavkalar, tekshiruv va AI xulosasi
+  { key: 'oylik', path: '/oylik', icon: Banknote },
   { key: 'vazifa', path: '/vazifalar', icon: ClipboardCheck },
   { key: 'ai', path: '/ai', icon: Sparkles },
   // Nazorat: muhr (o'zgarishlar zanjiri) va bekor qilingan yozuvlar
@@ -127,6 +131,7 @@ export const PANEL_KEYS = [
   'cash',
   'employees',
   'shifts',
+  'oylik',
   'nasiya',
   'nosozlik',
   'vazifa',
@@ -146,7 +151,7 @@ export const NAV_GROUPS: readonly {
   { key: 'sales', items: ['kassa', 'kolonka', 'sotuv', 'nasiya', 'terminal'] },
   { key: 'fuel', items: ['rezervuar', 'qabul', 'yoqilgi'] },
   { key: 'money', items: ['rahbar', 'kunlik', 'hisob', 'kirim', 'chiqim', 'cash', 'reports'] },
-  { key: 'team', items: ['employees', 'shifts', 'vazifa'] },
+  { key: 'team', items: ['employees', 'shifts', 'oylik', 'vazifa'] },
   { key: 'control', items: ['ai', 'nazorat', 'nosozlik', 'cameras', 'avto'] },
   { key: 'tools', items: ['yordam', 'excel', 'settings'] },
 ]
@@ -166,7 +171,17 @@ export const ROLE_WORK: Record<AppRole, readonly NavKey[]> = {
   // Boshqaruvchi: rezervuar, yoqilg'i qabuli, smenalar, vazifalar, nosozliklar (pul bo'limlarisiz)
   manager: ['dashboard', 'rezervuar', 'qabul', 'shifts', 'vazifa', 'nosozlik'],
   // Buxgalter: kunlik hisobot, kirim, xarajat, terminal (banklar), nasiya, hisobotlar
-  accountant: ['dashboard', 'kunlik', 'kirim', 'chiqim', 'terminal', 'nasiya', 'reports', 'hisob'],
+  accountant: [
+    'dashboard',
+    'kunlik',
+    'kirim',
+    'chiqim',
+    'terminal',
+    'nasiya',
+    'reports',
+    'hisob',
+    'oylik',
+  ],
   // Admin: tizim holati — nazorat, AI, avtomatika, rahbar paneli
   admin: ['dashboard', 'rahbar', 'nazorat', 'ai', 'avto', 'vazifa', 'hisob'],
 }

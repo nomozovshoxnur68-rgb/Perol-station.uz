@@ -48,6 +48,10 @@ export interface MyShift {
   openedAt: string | null
   scheduledStart: string | null
   scheduledEnd: string | null
+  /** Yopilgan tanaffuslar, daqiqa */
+  breakMinutes: number
+  /** Hozir tanaffusda bo'lsa — qachondan */
+  breakStartedAt: string | null
 }
 
 export interface SetupState {

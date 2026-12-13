@@ -1,5 +1,6 @@
 import {
   BellRing,
+  Bot,
   Camera,
   Car,
   CheckCheck,
@@ -9,6 +10,7 @@ import {
   Info,
   LoaderCircle,
   Pencil,
+  PlugZap,
   Plus,
   ScanSearch,
   Search,
@@ -40,6 +42,7 @@ import {
   getTashkentDayRange,
   getTashkentLastDaysRange,
 } from '@/lib/dates'
+import { AI_TASK_ERRORS } from '@/lib/ai-task'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatPlate } from '@/lib/format'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
@@ -49,6 +52,7 @@ import { useAlertText } from './alertText'
 import {
   useAcknowledgeAlert,
   useAiAlerts,
+  useAiEngines,
   useAiSnapshot,
   useAiSummary,
   useAnalyzeNow,
@@ -59,10 +63,12 @@ import {
   useRevokeCameraKey,
   useRunChecks,
   useSaveCamera,
+  useTestAiEngines,
 } from './queries'
 import {
   CAMERA_PLACES,
   type AiAlert,
+  type AiEngineInfo,
   type AiSnapshot,
   type AlertSeverity,
   type CameraDevice,
@@ -358,6 +364,132 @@ function TerminalCheckCard({ snapshot }: { snapshot: AiSnapshot }) {
   )
 }
 
+/** AI xatosi → tushunarli matn (aiTask.*) */
+function engineError(code: string | null) {
+  const known = code === 'AI_RATE_LIMIT' ? 'AI_BUSY' : code
+  return AI_TASK_ERRORS.find((item) => item === known) ?? 'AI_FAILED'
+}
+
+function EngineRow({ engine }: { engine: AiEngineInfo }) {
+  const { t } = useTranslation()
+  return (
+    <li className={`ai-engine-row${engine.ok === false ? 'bad' : ''}`}>
+      <span className={`ai-engine-ico ${engine.provider}`} aria-hidden="true">
+        {engine.provider === 'openai' ? <Bot /> : <Sparkles />}
+      </span>
+      <div className="ai-engine-main">
+        <div className="ai-engine-head">
+          <strong>{t(`ai.engine.provider.${engine.provider}`)}</strong>
+          <span className={`badge ${engine.primary ? 'badge-info' : ''}`}>
+            {engine.primary ? t('ai.engine.primary') : t('ai.engine.backup')}
+          </span>
+        </div>
+        <div className="muted sm ai-engine-models">
+          <span>{t('ai.engine.main', { model: engine.model })}</span>
+          <span>{t('ai.engine.fast', { model: engine.fast })}</span>
+        </div>
+        {engine.ok === false ? (
+          <div className="ai-engine-error sm">{t(`aiTask.${engineError(engine.error)}`)}</div>
+        ) : null}
+      </div>
+      <span
+        className={`badge ${engine.ok === true ? 'badge-ok' : engine.ok === false ? 'badge-bad' : ''}`}
+      >
+        {engine.ok === true ? (
+          <CircleCheck aria-hidden="true" />
+        ) : engine.ok === false ? (
+          <CircleAlert aria-hidden="true" />
+        ) : null}
+        {engine.ok === true
+          ? t('ai.engine.ok')
+          : engine.ok === false
+            ? t('ai.engine.failed')
+            : t('ai.engine.unknown')}
+      </span>
+    </li>
+  )
+}
+
+/** Qaysi AI ulangan, ishlayaptimi va kalitni qayerga qoʻyish (faqat AI'ni boshqaradiganlarga) */
+function AiEngineCard() {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const engines = useAiEngines(true)
+  const test = useTestAiEngines()
+  const list = engines.data ?? []
+
+  function runTest() {
+    test.mutate(undefined, {
+      onSuccess: (result) => {
+        const broken = result.filter((engine) => engine.ok === false).length
+        toast(
+          broken > 0 ? t('ai.engine.someFailed', { n: broken }) : t('ai.engine.allOk'),
+          broken > 0,
+        )
+      },
+      onError: (error) => {
+        const code = toAppError(error).code
+        toast(code === 'serverMissing' ? t('ai.analyze.serverMissing') : t(`errors.${code}`), true)
+      },
+    })
+  }
+
+  const loadError = engines.isError ? toAppError(engines.error).code : null
+  return (
+    <div className="card ai-engine">
+      <div className="section-head">
+        <div>
+          <h2 className="section-title">{t('ai.engine.title')}</h2>
+          <div className="muted sm">{t('ai.engine.sub')}</div>
+        </div>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={runTest}
+          disabled={test.isPending || list.length === 0}
+        >
+          {test.isPending ? (
+            <LoaderCircle className="animate-spin" aria-hidden="true" />
+          ) : (
+            <PlugZap aria-hidden="true" />
+          )}
+          {test.isPending ? t('ai.engine.testing') : t('ai.engine.test')}
+        </button>
+      </div>
+      {engines.isPending ? (
+        <Skel height={72} />
+      ) : loadError ? (
+        <div className="empty">
+          {loadError === 'serverMissing' ? t('ai.analyze.serverMissing') : t(`errors.${loadError}`)}
+        </div>
+      ) : list.length === 0 ? (
+        <div className="ai-engine-none">
+          <CircleAlert aria-hidden="true" />
+          <span>{t('ai.engine.none')}</span>
+        </div>
+      ) : (
+        <ul className="ai-engines">
+          {list.map((engine) => (
+            <EngineRow key={engine.provider} engine={engine} />
+          ))}
+        </ul>
+      )}
+      {list.length > 1 ? (
+        <p className="muted sm ai-engine-note">{t('ai.engine.fallbackHint')}</p>
+      ) : null}
+      <details className="ai-engine-how" open={!engines.isPending && list.length === 0}>
+        <summary>{t('ai.engine.howTitle')}</summary>
+        <ol>
+          <li>{t('ai.engine.how1')}</li>
+          <li>{t('ai.engine.how2')}</li>
+          <li>{t('ai.engine.how3')}</li>
+        </ol>
+        <p className="ai-engine-credit sm">{t('ai.engine.credit')}</p>
+      </details>
+    </div>
+  )
+}
+
 function OverviewTab({ canAck }: { canAck: boolean }) {
   const { t } = useTranslation()
   const language = useLanguage()
@@ -491,7 +623,7 @@ function OverviewTab({ canAck }: { canAck: boolean }) {
                   {summary.data
                     ? t('ai.summary.written', {
                         when: formatDateTime(new Date(summary.data.createdAt), language, now),
-                        model: summary.data.model ?? 'Claude',
+                        model: summary.data.model ?? 'AI',
                       })
                     : t('ai.summary.sub')}
                 </div>
@@ -855,7 +987,9 @@ const CAMERA_SAMPLE = JSON.stringify(
  * Admin panel → Qurilmalar → Kameralar: kamera qo'shish, kalit berish, holatini kuzatish.
  * Kameralar o'qigan raqamlar — saytdagi AI nazorat → Mashinalar.
  */
-export function CameraDevicesPanel({ initialOpenId = null }: { initialOpenId?: string | null } = {}) {
+export function CameraDevicesPanel({
+  initialOpenId = null,
+}: { initialOpenId?: string | null } = {}) {
   const { t } = useTranslation()
   const toast = useToast()
   const profile = useCurrentProfile()
@@ -1073,6 +1207,8 @@ export function AiPage() {
           'TOO_SOON',
           'AI_NOT_CONFIGURED',
           'AI_KEY_INVALID',
+          'AI_NO_CREDIT',
+          'AI_MODEL_INVALID',
           'AI_RATE_LIMIT',
         ] as const
         const key = known.find((item) => item === result.summary) ?? 'AI_ERROR'
@@ -1146,7 +1282,10 @@ export function AiPage() {
       />
 
       {tab === 'overview' ? (
-        <OverviewTab canAck={canAck} />
+        <>
+          <OverviewTab canAck={canAck} />
+          {canAck ? <AiEngineCard /> : null}
+        </>
       ) : tab === 'ask' ? (
         <AskTab />
       ) : (

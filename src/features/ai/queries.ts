@@ -10,6 +10,7 @@ import {
   chatAi,
   deleteCamera,
   deleteQuestion,
+  fetchAiEngines,
   fetchAlerts,
   fetchCameras,
   fetchCameraVisits,
@@ -23,6 +24,7 @@ import {
 } from './api'
 import type {
   AiAlert,
+  AiEngineInfo,
   AiQuestion,
   AiSnapshot,
   AiSummary,
@@ -58,6 +60,35 @@ export const AI_KEYS = {
   ],
   cameras: (demo: boolean) => [...PANEL_KEYS.all, 'ai', 'cameras', mode(demo)],
   questions: (demo: boolean) => [...PANEL_KEYS.all, 'ai', 'questions', mode(demo)],
+  engines: (demo: boolean) => ['ai', 'engines', mode(demo)],
+}
+
+/** Ulangan AI'lar (holat). Server chaqiruvi bepul: kalitning oʻzi qaytmaydi */
+export function useAiEngines(enabled: boolean) {
+  const demo = useDemo()
+  return useQuery<AiEngineInfo[]>({
+    queryKey: AI_KEYS.engines(demo),
+    enabled,
+    staleTime: 10 * 60_000,
+    retry: false,
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoEngines(false))
+        : fetchAiEngines(false),
+  })
+}
+
+/** Har bir AI'ga kichik soʻrov yuborib tekshiradi (kalit, pul, model) */
+export function useTestAiEngines() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<AiEngineInfo[], Error, void>({
+    mutationFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoEngines(true))
+        : fetchAiEngines(true),
+    onSuccess: (list) => queryClient.setQueryData(AI_KEYS.engines(demo), list),
+  })
 }
 
 export function useAiQuestions() {

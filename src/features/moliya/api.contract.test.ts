@@ -15,13 +15,16 @@ import {
   fetchAccounts,
   fetchCameraWatch,
   fetchEmployees,
+  fetchPayChecks,
   fetchPayroll,
   fetchPhotos,
   fetchRates,
   fetchShiftBoard,
   fetchShiftReport,
+  fetchTabel,
   fetchWorkLogs,
   finishShift,
+  fixAttendance,
   paySalary,
   planShifts,
   saveCameraWatch,
@@ -129,7 +132,14 @@ const employee = (profileId: string | null): EmployeeInput => ({
     emergencyPhone: '+998901112233',
   },
   photo: PHOTO,
-  rate: { startsOn: month, kind: 'month', amount: 3_000_000, salesPercent: 1, note: null },
+  rate: {
+    startsOn: month,
+    kind: 'month',
+    amount: 3_000_000,
+    salesPercent: 1,
+    overtimeRate: 0,
+    note: null,
+  },
 })
 
 describe('xodimlar va smenalar sahifalari ↔ baza', () => {
@@ -162,6 +172,7 @@ describe('xodimlar va smenalar sahifalari ↔ baza', () => {
       kind: 'hour',
       amount: 20_000,
       salesPercent: 0,
+      overtimeRate: 5_000,
       note: 'Keyin',
     })
     const rates = await fetchRates(id)
@@ -264,10 +275,22 @@ describe('xodimlar va smenalar sahifalari ↔ baza', () => {
       post: 'office',
       scheduledStart: null,
       scheduledEnd: null,
-      openedAt: at(-2 * HOUR),
-      closedAt: at(-HOUR),
       notes: 'Tuzatildi',
     })
+    // Kelish-ketish vaqti — faqat sabab bilan
+    await fixAttendance({
+      shiftId,
+      employeeId: null,
+      openedAt: at(-2 * HOUR),
+      closedAt: at(-HOUR),
+      breakMinutes: 10,
+      reason: 'Kartani unutgan',
+    })
+    expect(
+      (await fetchShiftBoard(today, today)).shifts.find((shift) => shift.id === shiftId),
+    ).toMatchObject({ breakMinutes: 10, openSource: 'manager', fixReason: 'Kartani unutgan' })
+    expect((await fetchTabel(month)).rows.length).toBeGreaterThan(0)
+    expect((await fetchPayChecks(month)).items.some((item) => item.kind === 'fixed')).toBe(true)
     const report = { uz: { title: 'Smena', summary: 'Tinch', done: ['Tozalash'], attention: [] } }
     await session.db?.query(
       'insert into data.shift_reports (shift_id, branch_id, content) select id, branch_id, $2 from data.shifts where id = $1',

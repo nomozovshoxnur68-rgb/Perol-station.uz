@@ -1,12 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isTerminalKind } from '@/features/panels/types'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
+import { runAiTask } from '@/lib/ai-task'
 import { AppError, toAppError } from '@/lib/errors'
 import type { FuelUnitEnum, VehicleTypeEnum } from '@/types/database'
 import {
   ALERT_KINDS,
   CAMERA_PLACES,
   type AiAlert,
+  type AiEngineInfo,
   type AiQuestion,
   type AiSnapshot,
   type AiSummary,
@@ -504,4 +506,28 @@ export async function issueCameraKey(id: string): Promise<string> {
 export async function revokeCameraKey(id: string): Promise<void> {
   const { error } = await untyped().rpc('camera_key_revoke', { p_camera_id: id })
   if (error) throw toAppError(error)
+}
+
+// ── AI ulanishi ─────────────────────────────────────────────────────────────
+
+/** Qaysi AI ulangan; test — har biriga kichik soʻrov yuborib tekshiradi */
+export async function fetchAiEngines(test: boolean): Promise<AiEngineInfo[]> {
+  const result = await runAiTask<{ providers?: unknown }>('status', { test })
+  if (!result.ok) throw new AppError('unknown')
+  const list = Array.isArray(result.data.providers) ? result.data.providers : []
+  return list.flatMap((value): AiEngineInfo[] => {
+    const row = obj(value) ?? {}
+    const provider = row.provider
+    if (provider !== 'openai' && provider !== 'claude') return []
+    return [
+      {
+        provider,
+        model: str(row.model),
+        fast: str(row.fast),
+        primary: row.primary === true,
+        ok: typeof row.ok === 'boolean' ? row.ok : null,
+        error: strOrNull(row.error),
+      },
+    ]
+  })
 }

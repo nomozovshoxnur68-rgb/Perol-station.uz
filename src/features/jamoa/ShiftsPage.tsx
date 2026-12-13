@@ -34,6 +34,7 @@ import {
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
+import { AttendanceTab } from './Attendance'
 import { Avatar } from './Avatar'
 import { dayKeys, shiftDay, sumActivities } from './calc'
 import './jamoa.css'
@@ -53,7 +54,7 @@ import {
 } from './types'
 import { ActivityBars, WorkLogList } from './WorkLog'
 
-type Tab = 'now' | 'plan' | 'journal'
+type Tab = 'now' | 'attendance' | 'plan' | 'journal'
 
 const colorOf = (shift: Shift, templates: readonly ShiftTemplate[]) => {
   const template = templates.find((item) => item.id === shift.templateId)
@@ -748,7 +749,13 @@ export function ShiftsPage({ admin = false }: { admin?: boolean }) {
   const profile = useCurrentProfile()
   const today = toDateKey(useNow())
   const canEdit = can(profile, 'shifts', 'edit')
-  const [tab, setTab] = useState<Tab>('now')
+  // Davomat: kim qachon keldi-ketdi — rahbar va hammasini ko'radigan xodim uchun
+  const seesAttendance = canEdit || can(profile, 'shifts', 'all')
+  const [tab, setTab] = useState<Tab>(() =>
+    new URLSearchParams(window.location.search).get('tab') === 'attendance' && seesAttendance
+      ? 'attendance'
+      : 'now',
+  )
   const [week, setWeek] = useState(() => weekStartKey(dateFromKey(today)))
   const board = useShiftBoard(today, today)
   const weekBoard = useShiftBoard(week, toDateKey(addDays(dateFromKey(week), 6)), tab === 'plan')
@@ -790,11 +797,22 @@ export function ShiftsPage({ admin = false }: { admin?: boolean }) {
         onChange={setTab}
         options={[
           { value: 'now', label: t('team.tabs.now') },
+          ...(seesAttendance
+            ? [{ value: 'attendance' as const, label: t('team.tabs.attendance') }]
+            : []),
           { value: 'plan', label: t('team.tabs.plan') },
           ...(canEdit ? [{ value: 'journal' as const, label: t('team.tabs.journal') }] : []),
         ]}
       />
-      {tab === 'journal' && canEdit ? (
+      {tab === 'attendance' && seesAttendance ? (
+        <AttendanceTab
+          today={today}
+          onOpen={(shift) => {
+            setOther(shift)
+            setOpenId(shift.id)
+          }}
+        />
+      ) : tab === 'journal' && canEdit ? (
         <JournalTab
           today={today}
           onOpen={(shift) => {
