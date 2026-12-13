@@ -1,14 +1,42 @@
-import { LogIn, LogOut } from 'lucide-react'
+import { Coffee, LogIn, LogOut, Play } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { Field } from '@/features/panels/components/Field'
+import { cn } from '@/lib/cn'
 import { formatTime } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
-import { useFinishShift, useStartShift } from './queries'
-import { shiftHours } from './texts'
+import { useFinishShift, useShiftBreak, useStartShift } from './queries'
+import { shiftHours, useWorkedToday } from './texts'
 import { POSTS, type Post, type ShiftBoard } from './types'
+
+/** Tanaffus: bosilsa boshlanadi, yana bosilsa tugaydi — ish vaqtidan ayiriladi */
+export function BreakButton({ shiftId, since }: { shiftId: string; since: string | null }) {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const pause = useShiftBreak()
+  const on = since !== null
+  return (
+    <button
+      type="button"
+      className={cn('btn', on && 'btn-primary')}
+      disabled={pause.isPending}
+      onClick={() =>
+        pause.mutate(
+          { id: shiftId, on: !on },
+          {
+            onSuccess: () => toast(t(on ? 'team.me.breakEnded' : 'team.me.breakStarted')),
+            onError: (error) => toast(t(`errors.${toAppError(error).code}`), true),
+          },
+        )
+      }
+    >
+      {on ? <Play aria-hidden="true" /> : <Coffee aria-hidden="true" />}
+      {t(on ? 'team.me.breakEnd' : 'team.me.breakStart')}
+    </button>
+  )
+}
 
 /** Smenani tugatish oynasi: kun davomida nima bo'lgani ixtiyoriy yoziladi */
 export function FinishModal({
@@ -82,6 +110,7 @@ export function MyShift({ board }: { board: ShiftBoard }) {
   const start = useStartShift()
   const [post, setPost] = useState<Post | ''>('')
   const [finishing, setFinishing] = useState(false)
+  const workedToday = useWorkedToday()
   const { me } = board
   if (!me) return null
   const open = board.shifts.find((shift) => shift.id === me.openShift)
@@ -103,12 +132,16 @@ export function MyShift({ board }: { board: ShiftBoard }) {
               ? t('team.me.next', { hours: shiftHours(next), post: t(`team.post.${next.post}`) })
               : t('team.me.noPlan')}
         </span>
+        {open ? <span className="muted sm">{workedToday(open)}</span> : null}
       </div>
       {me.openShift ? (
-        <button type="button" className="btn" onClick={() => setFinishing(true)}>
-          <LogOut aria-hidden="true" />
-          {t('team.me.finish')}
-        </button>
+        <div className="btn-row">
+          <BreakButton shiftId={me.openShift} since={open?.breakStartedAt ?? null} />
+          <button type="button" className="btn" onClick={() => setFinishing(true)}>
+            <LogOut aria-hidden="true" />
+            {t('team.me.finish')}
+          </button>
+        </div>
       ) : (
         <div className="btn-row">
           {next ? null : (

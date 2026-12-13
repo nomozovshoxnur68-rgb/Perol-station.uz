@@ -61,6 +61,7 @@ import {
   RezervuarSection,
   SettingsPage,
   ShiftsPage,
+  OylikPage,
   TasksPage,
   TerminalPage,
   WorkHomePage,
@@ -315,6 +316,14 @@ const panelRoutes: RouteObject[] = [
     element: (
       <RequirePanel panel="shifts">
         <ShiftsPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/oylik',
+    element: (
+      <RequirePanel panel="oylik">
+        <OylikPage />
       </RequirePanel>
     ),
   },

@@ -5,6 +5,8 @@ import { AppError, toAppError } from './errors'
 export const AI_TASK_ERRORS = [
   'AI_NOT_CONFIGURED',
   'AI_KEY_INVALID',
+  'AI_NO_CREDIT',
+  'AI_MODEL_INVALID',
   'AI_TASK_LIMIT',
   'AI_BUSY',
   'AI_REFUSED',
@@ -16,9 +18,9 @@ export type AiTaskError = (typeof AI_TASK_ERRORS)[number]
 
 export type AiTaskResult<T> = { ok: true; data: T } | { ok: false; error: AiTaskError }
 
-/** Claude ishlatadigan server vazifasi (/api/ai?task=…) — odamning o'z tokeni bilan */
+/** AI (ChatGPT yoki Claude) ishlatadigan server vazifasi (/api/ai?task=…) — odamning o'z tokeni bilan */
 export async function runAiTask<T>(
-  task: 'shift' | 'receipt',
+  task: 'shift' | 'receipt' | 'payroll' | 'status',
   body: Record<string, unknown>,
 ): Promise<AiTaskResult<T>> {
   const { data } = await requireClient().auth.getSession()

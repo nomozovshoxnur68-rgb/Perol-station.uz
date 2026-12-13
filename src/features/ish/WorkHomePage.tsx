@@ -22,7 +22,8 @@ import { useToast } from '@/features/admin/toast'
 import { can, canAccess, canSeeAll } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useQuickActions } from '@/features/dashboard/quick-actions'
-import { FinishModal } from '@/features/jamoa/MyShift'
+import { BreakButton, FinishModal } from '@/features/jamoa/MyShift'
+import { useWorkedToday } from '@/features/jamoa/texts'
 import type { Post } from '@/features/jamoa/types'
 import { useStartShift } from '@/features/jamoa/queries'
 import { Station3D } from '@/features/station3d/Station3D'
@@ -238,6 +239,7 @@ function ShiftCard({ work }: { work: MyWork }) {
   const toast = useToast()
   const start = useStartShift()
   const [finishing, setFinishing] = useState(false)
+  const workedToday = useWorkedToday()
   const { shift, employee } = work
   const open = shift?.status === 'open'
   const time = (value: string | null) => (value ? formatTime(new Date(value)) : '')
@@ -266,12 +268,16 @@ function ShiftCard({ work }: { work: MyWork }) {
             {t('work.shift.until', { time: time(shift.scheduledEnd) })}
           </div>
         ) : null}
+        {open ? <div className="muted sm">{workedToday(shift)}</div> : null}
       </div>
       {open ? (
-        <button type="button" className="btn" onClick={() => setFinishing(true)}>
-          <LogOut aria-hidden="true" />
-          {t('team.me.finish')}
-        </button>
+        <div className="btn-row">
+          <BreakButton shiftId={shift.id} since={shift.breakStartedAt} />
+          <button type="button" className="btn" onClick={() => setFinishing(true)}>
+            <LogOut aria-hidden="true" />
+            {t('team.me.finish')}
+          </button>
+        </div>
       ) : (
         <button
           type="button"

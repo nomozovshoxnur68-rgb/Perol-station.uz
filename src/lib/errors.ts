@@ -54,6 +54,11 @@ export type AppErrorCode =
   | 'shiftAlreadyOpen' // bu xodimning smenasi allaqachon boshlangan
   | 'shiftNotOpen' // smena boshlanmagan yoki yopilgan
   | 'shiftOverlap' // xodimning shu vaqtda boshqa smenasi bor
+  | 'shiftTimesLocked' // kelish-ketish vaqtini faqat rahbar sabab bilan tuzatadi
+  | 'timesInvalid' // ketgan vaqti kelganidan oldin, kelajakda yoki 36 soatdan uzun
+  | 'breakInvalid' // tanaffus ish vaqtidan uzun
+  | 'breakState' // tanaffus allaqachon boshlangan yoki boshlanmagan
+  | 'shiftCancelled' // bekor qilingan smenani tuzatib bo'lmaydi
   | 'serviceUnavailable' // xizmat topilmadi yoki o'chirilgan
   | 'draftDone' // takrorlanadigan yozuv allaqachon tasdiqlangan yoki o'tkazib yuborilgan
   | 'creditLimit' // nasiya limiti yetmaydi (rahbar limitni oshirishi yoki ruxsat berishi kerak)
@@ -146,6 +151,15 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('SHIFT_ALREADY_OPEN')) return new AppError('shiftAlreadyOpen', message)
   if (message.includes('SHIFT_NOT_OPEN')) return new AppError('shiftNotOpen', message)
   if (message.includes('SHIFT_OVERLAP')) return new AppError('shiftOverlap', message)
+  // Davomat (20261225120000_davomat.sql)
+  if (message.includes('SHIFT_TIMES_LOCKED')) return new AppError('shiftTimesLocked', message)
+  if (message.includes('TIMES_INVALID')) return new AppError('timesInvalid', message)
+  if (message.includes('BREAK_INVALID')) return new AppError('breakInvalid', message)
+  if (message.includes('BREAK_ALREADY') || message.includes('BREAK_NOT_STARTED')) {
+    return new AppError('breakState', message)
+  }
+  if (message.includes('SHIFT_CANCELLED')) return new AppError('shiftCancelled', message)
+  if (message.includes('SHIFT_NOT_FOUND')) return new AppError('notFound', message)
   if (message.includes('SHIFT_TEMPLATE_NOT_FOUND') || message.includes('CATEGORY_NOT_FOUND')) {
     return new AppError('notFound', message)
   }

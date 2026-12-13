@@ -75,6 +75,8 @@ export interface RateInput {
   kind: RateKind
   amount: number
   salesPercent: number
+  /** Rejadan ortiq har bir soat uchun qo'shimcha, so'm (0 — yo'q) */
+  overtimeRate: number
   note: string | null
 }
 export interface PayRate extends RateInput {
@@ -127,8 +129,18 @@ export interface PayRow {
   mine: boolean
   rate: Omit<RateInput, 'note'> | null
   shifts: number
+  /** Tanaffussiz ishlagan soat (yopilgan smenalar) */
   hours: number
   late: number
+  /** Rejadan ortiq soat va uning ustamasi */
+  overtimeHours: number
+  overtimePay: number
+  /** Hali yopilmagan smenalar — ketgan vaqti yozilgach oylikka tushadi */
+  openShifts: number
+  /** Oylik maosh qismi (bugungacha / oy oxirigacha) va smena/soat qismi */
+  monthNow: number
+  monthFull: number
+  shiftPay: number
   /** Stavka bo'yicha: bugungacha va oy oxirigacha */
   baseNow: number
   baseFull: number
@@ -159,6 +171,9 @@ export interface Payroll {
 
 export type ShiftState = 'planned' | 'late' | 'now' | 'done' | 'absent' | 'cancelled'
 
+/** Kelgan/ketgan vaqtini kim yozdi: xodimning o'zi, rahbar yoki tizim */
+export type TimeSource = 'self' | 'manager' | 'auto'
+
 export interface Shift {
   id: string
   employeeId: string
@@ -176,7 +191,19 @@ export interface Shift {
   state: ShiftState
   lateMinutes: number | null
   earlyMinutes: number | null
+  /** Tanaffussiz ishlagan soat */
   hours: number | null
+  plannedHours: number | null
+  overtimeHours: number | null
+  breakMinutes: number
+  /** Hozir tanaffusda bo'lsa — qachondan */
+  breakStartedAt: string | null
+  openSource: TimeSource | null
+  closeSource: TimeSource | null
+  /** Rahbar tuzatgan bo'lsa: qachon, kim, nima sababdan */
+  fixedAt: string | null
+  fixedBy: string | null
+  fixReason: string | null
   salesCount: number
   salesAmount: number
   incomeAmount: number
@@ -232,8 +259,6 @@ export interface ShiftEdit {
   post: Post
   scheduledStart: string | null
   scheduledEnd: string | null
-  openedAt: string | null
-  closedAt: string | null
   notes: string | null
 }
 
@@ -272,4 +297,159 @@ export interface CameraWatch {
   post: Post | null
   every: number
   isActive: boolean
+}
+
+// ── Davomat va oylik paneli (baza: 20261225120000_davomat.sql) ──────────────
+
+/** Rahbar kelish-ketish vaqtini tuzatadi (sabab bilan) yoki yozilmagan ishni qo'shadi */
+export interface AttendanceFix {
+  /** null — yangi yozuv (employeeId kerak) */
+  shiftId: string | null
+  employeeId: string | null
+  openedAt: string
+  /** null — hali ishlayapti */
+  closedAt: string | null
+  breakMinutes: number
+  reason: string
+}
+
+/** Bitta smenaning puli (oylik batafsili) */
+export interface PayDay {
+  shiftId: string
+  day: string
+  openedAt: string
+  closedAt: string
+  scheduledStart: string | null
+  scheduledEnd: string | null
+  breakMinutes: number
+  hours: number
+  planned: number | null
+  overtime: number
+  kind: RateKind | null
+  amount: number | null
+  overtimeRate: number | null
+  pay: number
+  overtimePay: number
+  lateMinutes: number | null
+  earlyMinutes: number | null
+  fixed: boolean
+  fixReason: string | null
+  openSource: TimeSource | null
+  closeSource: TimeSource | null
+}
+
+export interface PayDetail {
+  month: string
+  today: string
+  employeeId: string
+  fullName: string
+  position: Position
+  jobTitle: string | null
+  hiredOn: string | null
+  leftOn: string | null
+  pay: PayRow | null
+  rates: PayRate[]
+  days: PayDay[]
+  open: { id: string; openedAt: string; hours: number }[]
+}
+
+export type TabelState = 'work' | 'open' | 'absent' | 'plan'
+export interface TabelCell {
+  state: TabelState | null
+  hours: number | null
+  planned: number | null
+  late: number | null
+  early: number | null
+  fixed: boolean
+  count: number
+  shiftId: string | null
+}
+export interface TabelTotals {
+  days: number
+  hours: number
+  planned: number
+  late: number
+  lateMinutes: number
+  early: number
+  absent: number
+  open: number
+}
+export interface TabelRow {
+  employeeId: string
+  fullName: string
+  position: Position
+  jobTitle: string | null
+  isActive: boolean
+  mine: boolean
+  /** Kalit — oy kuni (1…31) */
+  cells: Record<number, TabelCell>
+  totals: TabelTotals
+}
+export interface Tabel {
+  month: string
+  today: string
+  days: number
+  all: boolean
+  rows: TabelRow[]
+}
+
+export const CHECK_KINDS = [
+  'open_long',
+  'absent',
+  'long_shift',
+  'short_shift',
+  'break_long',
+  'fixed',
+  'fixed_no_reason',
+  'late',
+  'early',
+  'unplanned',
+  'week_hours',
+  'camera_absent',
+  'sales_no_shift',
+  'no_rate',
+  'overpaid',
+] as const
+export type CheckKind = (typeof CHECK_KINDS)[number]
+export type CheckSeverity = 'critical' | 'warn' | 'info'
+
+export interface PayCheck {
+  employeeId: string
+  fullName: string
+  kind: CheckKind
+  severity: CheckSeverity
+  count: number
+  minutes: number | null
+  amount: number | null
+  shiftId: string | null
+  day: string | null
+  hours: number | null
+  reason: string | null
+}
+export interface PayChecks {
+  month: string
+  today: string
+  all: boolean
+  employees: number
+  shifts: number
+  counts: Record<CheckSeverity, number>
+  items: PayCheck[]
+}
+
+/** AI xulosasi: har bir fikr ikki tilda; odamlar X1, X2 kodlari bilan, saytda ismga qaytadi */
+export interface PayAiText {
+  title: string
+  summary: string
+  people: { code: string; status: CheckSeverity | 'ok'; text: string }[]
+  actions: string[]
+}
+export interface PayAiReport {
+  id: string
+  status: CheckSeverity | 'ok'
+  uz: PayAiText
+  ru: PayAiText
+  model: string | null
+  createdAt: string
+  /** Kod → xodim */
+  people: Record<string, { employeeId: string; fullName: string }>
 }

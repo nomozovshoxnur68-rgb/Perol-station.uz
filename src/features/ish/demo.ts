@@ -188,6 +188,8 @@ export function demoMyWork(role: AppRole, now: Date): MyWork {
           openedAt: role === 'accountant' ? null : start.toISOString(),
           scheduledStart: start.toISOString(),
           scheduledEnd: end.toISOString(),
+          breakMinutes: 0,
+          breakStartedAt: null,
         }
       : null,
     checks: demoChecks(role),

@@ -325,31 +325,61 @@ export function PayItemModal({
   )
 }
 
-function RateModal({ employeeId, onClose }: { employeeId: string; onClose: () => void }) {
+export function RateModal({
+  employeeId,
+  name,
+  current = null,
+  onClose,
+}: {
+  employeeId: string
+  name?: string
+  /** Hozirgi stavka — maydonlar shu bilan to'ladi */
+  current?: PayRow['rate']
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const toast = useToast()
   const add = useAddRate()
   const now = useNow()
-  const [kind, setKind] = useState<RateKind>('month')
-  const [amount, setAmount] = useState('')
-  const [percent, setPercent] = useState('')
+  const [kind, setKind] = useState<RateKind>(current?.kind ?? 'month')
+  const [amount, setAmount] = useState(() => (current?.amount ? decimalToInput(current.amount) : ''))
+  const [percent, setPercent] = useState(() =>
+    current?.salesPercent ? decimalToInput(current.salesPercent) : '',
+  )
+  const [overtime, setOvertime] = useState(() =>
+    current?.overtimeRate ? decimalToInput(current.overtimeRate) : '',
+  )
   const [startsOn, setStartsOn] = useState(() => toDateKey(now))
   const [shown, setShown] = useState(false)
   const value = parseDecimal(amount) ?? 0
   const share = parseDecimal(percent) ?? 0
+  const extra = parseDecimal(overtime) ?? 0
   const errors = {
     amount:
       validateDecimal(amount, { required: false, max: 1_000_000_000, decimals: 2 }) ??
       (value === 0 && share === 0 ? 'required' : null),
     percent: validateDecimal(percent, { required: false, max: 20, decimals: 2 }),
+    overtime: validateDecimal(overtime, { required: false, max: 10_000_000, decimals: 2 }),
     startsOn: startsOn ? null : ('required' as const),
   }
+  // Oylik maoshda soatlik narx: ortiqcha soat ustamasini tanlashga yordam
+  const hourly = kind === 'month' && value > 0 ? Math.round(value / 26 / 12) : null
 
   function submit() {
     setShown(true)
-    if (errors.amount || errors.percent || errors.startsOn) return
+    if (errors.amount || errors.percent || errors.overtime || errors.startsOn) return
     add.mutate(
-      { employeeId, rate: { startsOn, kind, amount: value, salesPercent: share, note: null } },
+      {
+        employeeId,
+        rate: {
+          startsOn,
+          kind,
+          amount: value,
+          salesPercent: share,
+          overtimeRate: extra,
+          note: null,
+        },
+      },
       {
         onSuccess: () => {
           toast(t('team.rate.added'))
@@ -365,7 +395,7 @@ function RateModal({ employeeId, onClose }: { employeeId: string; onClose: () =>
       open
       onClose={onClose}
       title={t('team.rate.newTitle')}
-      sub={t('team.rate.newSub')}
+      sub={name ? `${name} · ${t('team.rate.newSub')}` : t('team.rate.newSub')}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
@@ -422,6 +452,27 @@ function RateModal({ employeeId, onClose }: { employeeId: string; onClose: () =>
           )}
         </Field>
         <Field
+          label={t('team.rate.overtime')}
+          hint={
+            hourly
+              ? t('team.rate.overtimeHintMonth', { amount: formatNumber(hourly) })
+              : t('team.rate.overtimeHint')
+          }
+          span
+          error={shown && errors.overtime ? t(`validation.${errors.overtime}`) : null}
+        >
+          {(id) => (
+            <input
+              id={id}
+              className="field"
+              inputMode="decimal"
+              placeholder="0"
+              value={overtime}
+              onChange={(event) => setOvertime(event.target.value)}
+            />
+          )}
+        </Field>
+        <Field
           label={t('team.rate.startsOn')}
           hint={t('team.rate.startsOnHint')}
           required
@@ -446,7 +497,16 @@ function RateModal({ employeeId, onClose }: { employeeId: string; onClose: () =>
 // ── Bitta xodimning oyligi ──────────────────────────────────────────────────
 
 /** Hisob qanday chiqqani: stavka + foiz + bonus − ushlab qolish − berilgani */
-export function PaySheet({ row, month }: { row: PayRow; month: string }) {
+export function PaySheet({
+  row,
+  month,
+  showOpen = true,
+}: {
+  row: PayRow
+  month: string
+  /** "N ta smena yopilmagan" eslatmasi (oylik panelida o'rniga batafsili chiqadi) */
+  showOpen?: boolean
+}) {
   const { t } = useTranslation()
   const language = useLanguage()
   const toast = useToast()
@@ -471,12 +531,50 @@ export function PaySheet({ row, month }: { row: PayRow; month: string }) {
   // To'lov xarajatlar jadvalida turadi — o'sha bo'limning ruxsati kerak
   const canDeletePayment = can(profile, 'finance', 'delete')
 
+  const rate = row.rate
+  const monthly = row.monthFull > 0 || rate?.kind === 'month'
+  const perShift = row.shiftPay > 0 || rate?.kind === 'shift' || rate?.kind === 'hour'
   const lines: { name: string; value: number; hint?: string; tone?: 'plus' | 'minus' }[] = [
-    {
-      name: t('team.pay.base'),
-      value: running ? row.baseNow : row.baseFull,
-      hint: running ? t('team.pay.baseFull', { amount: formatNumber(row.baseFull) }) : undefined,
-    },
+    // Oylik maosh — kunlar bo'yicha; smena/soat puli — yopilgan smenalar bo'yicha
+    ...(monthly
+      ? [
+          {
+            name: t('team.pay.monthPart'),
+            value: running ? row.monthNow : row.monthFull,
+            hint: running
+              ? t('team.pay.baseFull', { amount: formatNumber(row.monthFull) })
+              : undefined,
+          },
+        ]
+      : []),
+    ...(perShift
+      ? [
+          {
+            name: t(rate?.kind === 'hour' ? 'team.pay.hourPart' : 'team.pay.shiftPart'),
+            value: row.shiftPay,
+            hint:
+              rate?.kind === 'hour'
+                ? t('team.pay.hourHint', { hours: formatNumber(row.hours, 2) })
+                : t('team.pay.shiftHint', { n: row.shifts }),
+          },
+        ]
+      : []),
+    ...(!monthly && !perShift
+      ? [{ name: t('team.pay.base'), value: running ? row.baseNow : row.baseFull }]
+      : []),
+    ...(row.overtimePay > 0 || (rate?.overtimeRate ?? 0) > 0
+      ? [
+          {
+            name: t('team.pay.overtime'),
+            value: row.overtimePay,
+            hint: t('team.pay.overtimeHint', {
+              hours: formatNumber(row.overtimeHours, 2),
+              amount: formatNumber(rate?.overtimeRate ?? 0),
+            }),
+            tone: 'plus' as const,
+          },
+        ]
+      : []),
     ...(row.percent > 0 || (row.rate?.salesPercent ?? 0) > 0
       ? [
           {
@@ -560,6 +658,9 @@ export function PaySheet({ row, month }: { row: PayRow; month: string }) {
           late: row.late,
         })}
       </p>
+      {showOpen && row.openShifts > 0 ? (
+        <div className="alert info">{t('team.pay.openShifts', { n: row.openShifts })}</div>
+      ) : null}
       {row.rate ? null : <div className="alert warn">{t('team.pay.noRate')}</div>}
 
       {canAdd ? (
@@ -649,7 +750,12 @@ export function PaySheet({ row, month }: { row: PayRow; month: string }) {
       {paying ? <PayModal row={row} month={month} onClose={() => setPaying(false)} /> : null}
       {adding ? <PayItemModal row={row} month={month} onClose={() => setAdding(false)} /> : null}
       {rateOpen ? (
-        <RateModal employeeId={row.employeeId} onClose={() => setRateOpen(false)} />
+        <RateModal
+          employeeId={row.employeeId}
+          name={row.fullName}
+          current={row.rate}
+          onClose={() => setRateOpen(false)}
+        />
       ) : null}
       <ConfirmModal
         open={deleting !== null && deleting.kind !== 'payment'}

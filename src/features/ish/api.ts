@@ -135,6 +135,8 @@ export function mapMyWork(value: unknown): MyWork {
           openedAt: strOrNull(shift.opened_at),
           scheduledStart: strOrNull(shift.scheduled_start),
           scheduledEnd: strOrNull(shift.scheduled_end),
+          breakMinutes: toNumber(shift.break_minutes),
+          breakStartedAt: strOrNull(shift.break_started_at),
         }
       : null,
     checks: Object.fromEntries(

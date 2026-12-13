@@ -1,4 +1,6 @@
 import {
+  ArrowRight,
+  Banknote,
   Cake,
   Contact,
   Download,
@@ -13,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { CloseButton, ConfirmModal, Drawer, Seg, Skel, Tabs } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { can } from '@/features/auth/permissions'
@@ -27,10 +30,10 @@ import { ageOn, employeeWarnings, formatPhone, spanBetween, type EmployeeWarning
 import { EmployeeForm } from './EmployeeForm'
 import './jamoa.css'
 import { MonthNav, PayrollTab, PaySheet } from './Payroll'
-import { useDeleteEmployee, useEmployees, usePayroll, useShiftBoard } from './queries'
+import { useDeleteEmployee, useEmployees, usePayroll, useShiftBoard, useTabel } from './queries'
 import { ShiftLine } from './ShiftLine'
 import { useDateText, usePositionText, useSpanText } from './texts'
-import { POSITIONS, type Employee, type Position, type Shift } from './types'
+import { POSITIONS, type Employee, type Position, type Shift, type TabelTotals } from './types'
 
 type Tab = 'people' | 'pay'
 type DrawerTab = 'info' | 'pay' | 'shifts'
@@ -78,12 +81,15 @@ function Warnings({ list }: { list: readonly EmployeeWarning[] }) {
 function PersonCard({
   employee,
   shift,
+  month,
   today,
   seesDocs,
   onOpen,
 }: {
   employee: Employee
   shift: Shift | undefined
+  /** Shu oydagi davomat (tabeldan) */
+  month: TabelTotals | undefined
   today: string
   seesDocs: boolean
   onOpen: () => void
@@ -111,6 +117,26 @@ function PersonCard({
           <span className="muted sm">{facts.join(' · ') || '—'}</span>
         </span>
       </button>
+      {month && month.days + month.absent > 0 ? (
+        <ul className="jm-card-month" aria-label={t('team.monthAtt')}>
+          <li>
+            <b className="num">{formatNumber(month.days)}</b>
+            <small>{t('team.att.monthDays')}</small>
+          </li>
+          <li>
+            <b className="num">{formatNumber(month.hours, 0)}</b>
+            <small>{t('team.att.monthHours')}</small>
+          </li>
+          <li className={month.late > 0 ? 'warn' : undefined}>
+            <b className="num">{formatNumber(month.late)}</b>
+            <small>{t('team.att.monthLate')}</small>
+          </li>
+          <li className={month.absent > 0 ? 'bad' : undefined}>
+            <b className="num">{formatNumber(month.absent)}</b>
+            <small>{t('team.att.monthAbsent')}</small>
+          </li>
+        </ul>
+      ) : null}
       <div className="jm-card-foot">
         {!employee.isActive ? (
           <span className="badge">{t('team.left')}</span>
@@ -285,7 +311,18 @@ function EmployeeDrawer({
             payroll.isPending ? (
               <Skel height={260} />
             ) : row ? (
-              <PaySheet key={month} row={row} month={month} />
+              <>
+                <PaySheet key={month} row={row} month={month} />
+                {can(profile, 'payroll', 'view') ? (
+                  <Link
+                    className="btn btn-sm jm-more"
+                    to={`/oylik?employee=${employee.id}&month=${month}`}
+                  >
+                    {t('team.pay.openPanel')}
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                ) : null}
+              </>
             ) : (
               <p className="muted">{t('team.pay.mineEmpty')}</p>
             )
@@ -317,7 +354,12 @@ export function EmployeesPage({ admin = false }: { admin?: boolean }) {
   const employees = useEmployees()
   const seesShifts = can(profile, 'shifts', 'view')
   const board = useShiftBoard(today, today, seesShifts)
+  // Kartalarda shu oyning davomati: necha kun, soat, kechikish
+  const tabel = useTabel(monthStartKey(now), seesShifts)
+  const monthOf = new Map((tabel.data?.rows ?? []).map((row) => [row.employeeId, row.totals]))
   const remove = useDeleteEmployee()
+  // Oylik ruxsati borlar uchun oyliklar alohida "Oylik" sahifasida; qolganlar — o'zinikini shu yerda
+  const seesPayroll = can(profile, 'payroll', 'view')
   const [tab, setTab] = useState<Tab>('people')
   const [search, setSearch] = useState('')
   const [position, setPosition] = useState<Position | 'all'>('all')
@@ -451,6 +493,12 @@ export function EmployeesPage({ admin = false }: { admin?: boolean }) {
           </div>
         </div>
         <div className="btn-row">
+          {seesPayroll ? (
+            <Link className="btn" to="/oylik">
+              <Banknote aria-hidden="true" />
+              {t('nav.oylik')}
+            </Link>
+          ) : null}
           {canEdit ? (
             <button
               type="button"
@@ -481,14 +529,11 @@ export function EmployeesPage({ admin = false }: { admin?: boolean }) {
         onChange={setTab}
         options={[
           { value: 'people', label: t('team.tabs.people'), count: active.length },
-          {
-            value: 'pay',
-            label: t(can(profile, 'payroll', 'view') ? 'team.tabs.pay' : 'team.pay.mine'),
-          },
+          ...(seesPayroll ? [] : [{ value: 'pay' as const, label: t('team.pay.mine') }]),
         ]}
       />
 
-      {tab === 'pay' ? (
+      {tab === 'pay' && !seesPayroll ? (
         <PayrollTab onOpen={(id, at) => open(id, 'pay', at)} />
       ) : employees.isPending ? (
         <Skel height={360} />
@@ -561,6 +606,7 @@ export function EmployeesPage({ admin = false }: { admin?: boolean }) {
                   key={employee.id}
                   employee={employee}
                   shift={shiftOf.get(employee.id)}
+                  month={monthOf.get(employee.id)}
                   today={today}
                   seesDocs={seesDocs}
                   onOpen={() => open(employee.id)}

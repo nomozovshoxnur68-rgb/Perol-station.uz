@@ -156,6 +156,11 @@ export const ShiftsPage = lazy(() =>
   import('@/features/jamoa/ShiftsPage').then((module) => ({ default: module.ShiftsPage })),
 )
 
+// Oylik paneli: hisob-kitob, tabel, stavkalar, tekshiruv va AI xulosasi
+export const OylikPage = lazy(() =>
+  import('@/features/oylik/OylikPage').then((module) => ({ default: module.OylikPage })),
+)
+
 export const MoneyPage = lazy(() =>
   import('@/features/moliya/MoneyPage').then((module) => ({ default: module.MoneyPage })),
 )

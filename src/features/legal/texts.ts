@@ -24,7 +24,7 @@ export const PRIVACY_PATH = '/maxfiylik'
 export const TERMS_PATH = '/shartlar'
 
 /** Oxirgi o'zgartirilgan sana (YYYY-MM-DD) */
-export const LEGAL_UPDATED = '2026-12-12'
+export const LEGAL_UPDATED = '2026-12-13'
 
 const privacyUz: LegalDoc = {
   title: 'Maxfiylik siyosati',
@@ -59,7 +59,7 @@ const privacyUz: LegalDoc = {
       items: [
         'Supabase — maʼlumotlar bazasi va tizimga kirish.',
         'Vercel — sayt joylashgan server.',
-        'Anthropic (Claude AI) — hisobotlarni tahlil qilish, kamera rasmidan davlat raqamini oʻqish va AI yordamchi. Xodimlarning ismi AIʼga yuborilmaydi; rasm faqat oʻqish uchun yuboriladi va saqlanmaydi; AI yordamchiga xodimning oʻz xabari va unga ruxsat berilgan raqamlar boradi.',
+        'OpenAI (ChatGPT) va Anthropic (Claude AI) — hisobotlarni, smena va oylikni tahlil qilish, chek va kamera rasmidan davlat raqamini oʻqish va AI yordamchi (bittasi asosiy, ikkinchisi zaxira). Xodimlarning ismi AIʼga yuborilmaydi; rasm faqat oʻqish uchun yuboriladi va saqlanmaydi; AI yordamchiga xodimning oʻz xabari va unga ruxsat berilgan raqamlar boradi.',
         'Ovoz bilan aytish (AI yordamchida, ixtiyoriy) — brauzerning nutqni tanish xizmati (masalan, Chrome’da Google). Ovoz bizda saqlanmaydi, faqat matni yuboriladi.',
         'Google — faqat “Google orqali kirish” tanlanganda.',
         'Microsoft — faqat Excel Online ulanganda: fayllar foydalanuvchining oʻz OneDrive’ida saqlanadi.',
@@ -147,7 +147,7 @@ const privacyRu: LegalDoc = {
       items: [
         'Supabase — база данных и вход в систему.',
         'Vercel — сервер, на котором размещён сайт.',
-        'Anthropic (Claude AI) — анализ отчётов, чтение госномера по снимку камеры и AI-помощник. Имена сотрудников в AI не передаются; снимок отправляется только для чтения и не хранится; AI-помощник получает сообщение сотрудника и только те цифры, которые ему разрешено видеть.',
+        'OpenAI (ChatGPT) и Anthropic (Claude AI) — анализ отчётов, смен и зарплаты, чтение чеков и госномера по снимку камеры и AI-помощник (один основной, второй запасной). Имена сотрудников в AI не передаются; снимок отправляется только для чтения и не хранится; AI-помощник получает сообщение сотрудника и только те цифры, которые ему разрешено видеть.',
         'Голосовой ввод (в AI-помощнике, по желанию) — служба распознавания речи браузера (например, Google в Chrome). Голос у нас не хранится, отправляется только текст.',
         'Google — только если выбран «Вход через Google».',
         'Microsoft — только при подключении Excel Online: файлы хранятся в собственном OneDrive пользователя.',

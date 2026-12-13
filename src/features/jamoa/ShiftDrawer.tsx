@@ -1,4 +1,4 @@
-import { Ban, LogIn, LogOut, Pencil, Sparkles, Trash2 } from 'lucide-react'
+import { Ban, LogIn, LogOut, Pencil, PencilLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CloseButton, ConfirmModal, Drawer, Modal, Skel } from '@/features/admin/kit'
@@ -16,7 +16,10 @@ import {
   toTashkentInputValue,
 } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
+import { useNow } from '@/lib/useNow'
 import { formatNumber } from '@/lib/format'
+import { AttendanceFixModal } from './Attendance'
+import { breakNow, canFixTimes } from './calc'
 import { Avatar } from './Avatar'
 import { shiftDay, sumActivities } from './calc'
 import { FinishModal } from './MyShift'
@@ -34,10 +37,10 @@ import { shiftHours, useMinutesText, usePositionText } from './texts'
 import { POSTS, type Post, type Shift } from './types'
 import { ActivityBars, WorkLogList, WorkNoteForm } from './WorkLog'
 
-type TimeKey = 'scheduledStart' | 'scheduledEnd' | 'openedAt' | 'closedAt'
+type TimeKey = 'scheduledStart' | 'scheduledEnd'
 const toInput = (iso: string | null) => (iso ? toTashkentInputValue(new Date(iso)) : '')
 
-/** Vaqti yoki joyi noto'g'ri yozilgan smenani tuzatish */
+/** Smenaning rejasi, joyi va izohi. Kelish-ketish vaqti — alohida, sabab bilan (AttendanceFixModal) */
 function ShiftEditModal({ shift, onClose }: { shift: Shift; onClose: () => void }) {
   const { t } = useTranslation()
   const toast = useToast()
@@ -46,19 +49,15 @@ function ShiftEditModal({ shift, onClose }: { shift: Shift; onClose: () => void 
   const [times, setTimes] = useState<Record<TimeKey, string>>({
     scheduledStart: toInput(shift.scheduledStart),
     scheduledEnd: toInput(shift.scheduledEnd),
-    openedAt: toInput(shift.openedAt),
-    closedAt: toInput(shift.closedAt),
   })
   const [notes, setNotes] = useState(shift.notes ?? '')
   const [shown, setShown] = useState(false)
 
-  // Boshlanmagan smenada haqiqiy vaqt, rejasiz ochilganida reja yo'q — faqat borlari chiqadi
+  // Rejasiz ochilgan smenada reja maydoni chiqmaydi
   const fields = (
     [
       { key: 'scheduledStart', label: t('team.shift.planStart'), after: null },
       { key: 'scheduledEnd', label: t('team.shift.planEnd'), after: 'scheduledStart' },
-      { key: 'openedAt', label: t('team.shift.opened'), after: null },
-      { key: 'closedAt', label: t('team.shift.closed'), after: 'openedAt' },
     ] as { key: TimeKey; label: string; after: TimeKey | null }[]
   ).filter((field) => shift[field.key] !== null)
   const errorOf = (field: (typeof fields)[number]) => {
@@ -83,8 +82,6 @@ function ShiftEditModal({ shift, onClose }: { shift: Shift; onClose: () => void 
           post,
           scheduledStart: toIso('scheduledStart'),
           scheduledEnd: toIso('scheduledEnd'),
-          openedAt: toIso('openedAt'),
-          closedAt: toIso('closedAt'),
           notes: notes.trim() || null,
         },
       },
@@ -121,6 +118,7 @@ function ShiftEditModal({ shift, onClose }: { shift: Shift; onClose: () => void 
       }
     >
       <div className="form-grid">
+        {shift.openedAt ? <p className="span2 muted sm">{t('team.att.editHint')}</p> : null}
         {fields.map((field) => (
           <Field key={field.key} label={field.label} error={shown ? errorOf(field) : null}>
             {(id) => (
@@ -244,6 +242,7 @@ export function ShiftDrawer({ shift, onClose }: { shift: Shift; onClose: () => v
   const profile = useCurrentProfile()
   const minutesText = useMinutesText()
   const positionText = usePositionText()
+  const now = useNow()
   const canEdit = can(profile, 'shifts', 'edit')
   // Jurnalni rahbar va xodimning o'zi ko'radi
   const seesWork = canEdit || shift.mine
@@ -254,6 +253,7 @@ export function ShiftDrawer({ shift, onClose }: { shift: Shift; onClose: () => v
   const remove = useDeleteShift()
   const [finishing, setFinishing] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [fixing, setFixing] = useState(false)
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null)
   const day = shiftDay(shift)
   const waiting = shift.state === 'planned' || shift.state === 'late'
@@ -270,6 +270,15 @@ export function ShiftDrawer({ shift, onClose }: { shift: Shift; onClose: () => v
     ],
     [t('team.shift.actual'), span(shift.openedAt, shift.closedAt) ?? '—'],
     [t('team.shift.worked'), shift.hours === null ? '—' : minutesText(shift.hours * 60)],
+    ...(shift.breakMinutes > 0 || shift.breakStartedAt
+      ? ([[t('team.att.break'), minutesText(breakNow(shift, now))]] as [string, string][])
+      : []),
+    ...(shift.overtimeHours
+      ? ([[t('team.att.overtimeTitle'), minutesText(shift.overtimeHours * 60)]] as [
+          string,
+          string,
+        ][])
+      : []),
     [
       t('team.shift.sales'),
       shift.salesCount > 0
@@ -321,6 +330,12 @@ export function ShiftDrawer({ shift, onClose }: { shift: Shift; onClose: () => v
             {t('team.shift.finish')}
           </button>
         ) : null}
+        {canEdit && canFixTimes(shift) ? (
+          <button type="button" className="btn btn-sm" onClick={() => setFixing(true)}>
+            <PencilLine aria-hidden="true" />
+            {t('team.att.fixTime')}
+          </button>
+        ) : null}
         {canEdit && shift.state !== 'cancelled' ? (
           <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>
             <Pencil aria-hidden="true" />
@@ -349,6 +364,18 @@ export function ShiftDrawer({ shift, onClose }: { shift: Shift; onClose: () => v
         <div className="alert warn">
           {t('team.shift.lateBy', { time: minutesText(shift.lateMinutes) })}
         </div>
+      ) : null}
+      {shift.fixedAt ? (
+        <div className="alert info">
+          <ShieldCheck aria-hidden="true" />
+          {t('team.att.fixedBy', {
+            name: shift.fixedBy ?? '—',
+            reason: shift.fixReason ?? t('team.att.noReason'),
+          })}
+        </div>
+      ) : null}
+      {shift.closeSource === 'auto' ? (
+        <div className="alert warn">{t('team.att.sourceHint.auto')}</div>
       ) : null}
       <div className="kv">
         {facts.map(([name, value]) => (
@@ -389,6 +416,7 @@ export function ShiftDrawer({ shift, onClose }: { shift: Shift; onClose: () => v
         <FinishModal shiftId={shift.id} name={shift.employee} onClose={() => setFinishing(false)} />
       ) : null}
       {editing ? <ShiftEditModal shift={shift} onClose={() => setEditing(false)} /> : null}
+      {fixing ? <AttendanceFixModal shift={shift} onClose={() => setFixing(false)} /> : null}
       <ConfirmModal
         open={confirm !== null}
         title={t(confirm === 'delete' ? 'team.shift.deleteTitle' : 'team.shift.cancelTitle')}

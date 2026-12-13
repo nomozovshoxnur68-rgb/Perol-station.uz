@@ -558,6 +558,7 @@ describe('Server (soxta Claude)', () => {
           fetch: fakeFetch,
           writer: {
             model: 'claude-opus-5-5',
+            payroll: unused,
             explain: unused,
             summarize: unused,
             answer: unused,

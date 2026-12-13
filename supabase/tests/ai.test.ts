@@ -792,6 +792,7 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     let summaries = 0
     const writer = {
       model: 'claude-opus-5-5',
+      payroll: async () => Promise.reject(new Error('not used')),
       chat: async () => {
         throw new Error('not used')
       },
@@ -857,6 +858,7 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     let summaries = 0
     const writer = {
       model: 'claude-opus-5-5',
+      payroll: async () => Promise.reject(new Error('not used')),
       chat: async () => {
         throw new Error('not used')
       },
@@ -918,6 +920,7 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     const seen: { question: string; lang: string; context: { branch?: string } }[] = []
     const writer = {
       model: 'claude-opus-5-5',
+      payroll: async () => Promise.reject(new Error('not used')),
       chat: async () => {
         throw new Error('not used')
       },
@@ -1008,6 +1011,7 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     const seen: { message: string; lang: string; context: ChatContext }[] = []
     const writer = {
       model: 'claude-opus-5-5',
+      payroll: async () => Promise.reject(new Error('not used')),
       explain: async () => [],
       summarize: async () => Promise.reject(new Error('not used')),
       answer: async () => Promise.reject(new Error('not used')),
