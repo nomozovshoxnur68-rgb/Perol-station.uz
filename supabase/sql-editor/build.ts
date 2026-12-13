@@ -18,16 +18,17 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-/** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-12 da qo'shildi, xatosiz). */
-export const LIVE_MIGRATION = '20261224120000_hisob.sql'
+/** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-13 da qo'shildi, xatosiz). */
+export const LIVE_MIGRATION = '20261225120000_davomat.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
-const LIVE_MARKER = "to_regprocedure('public.calc_audit(date)')"
+const LIVE_MARKER = "to_regprocedure('public.attendance_month(date)')"
 /**
  * Fayldagi oxirgi migratsiya yaratadigan obyekt: bazada bor bo'lsa — fayl allaqachon qo'shilgan,
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
  * o'shaning obyektiga almashtiring.)
  */
-export const APPLIED_MARKER = "to_regprocedure('public.attendance_month(date)')"
+export const APPLIED_MARKER =
+  "(select 1 from pg_proc where oid = to_regprocedure('private.ai_snapshot_one(text, date)') and prosrc like '%= q.plate%')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

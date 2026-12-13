@@ -1137,3 +1137,31 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
     expect(opened.actions).toEqual([{ type: 'open', page: 'sotuv' }])
   })
 })
+
+// Jonli bazada (PostgreSQL 17) "Bugungi holat" shu hisob tufayli ochilmagan edi (42803) —
+// migratsiya 20261226120000_moslik.sql. Natija oldingi bilan bir xil boʻlishi shart.
+describe('Bugungi holat: kamera raqamlari', () => {
+  it('qaytib kelgan mashina — bugun ham, avval ham koʻrilgan raqam', async () => {
+    const cameras = () =>
+      one<{ cars_seen: number; unique_plates: number; returning_plates: number }>(
+        users.owner,
+        "select public.ai_snapshot(null) -> 'cameras' as v",
+      )
+    const before = await cameras()
+    // Bir xil raqam: bugun ikki marta, 3 kun oldin bir marta; boshqa raqam faqat bugun
+    await db.query(
+      `insert into public.camera_events
+         select (jsonb_populate_record(null::public.camera_events, to_jsonb(e) || jsonb_build_object(
+           'id', gen_random_uuid(), 'device_ref', null, 'corrected_plate', null,
+           'detected_plate', v.plate, 'occurred_at', now() - v.back, 'status', 'new',
+           'event_type', 'vehicle_arrival'))).*
+         from (select * from public.camera_events limit 1) e,
+           (values ('77Q777QQ', interval '0'), ('77Q777QQ', interval '1 minute'),
+                   ('77Q777QQ', interval '3 days'), ('78Q778QQ', interval '0')) v(plate, back)`,
+    )
+    const after = await cameras()
+    expect(after.cars_seen - before.cars_seen).toBe(3)
+    expect(after.unique_plates - before.unique_plates).toBe(2)
+    expect(after.returning_plates - before.returning_plates).toBe(1)
+  })
+})
