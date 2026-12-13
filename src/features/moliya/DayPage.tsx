@@ -178,7 +178,9 @@ function MethodSplit({ report }: { report: DayReport }) {
         {parts.map((part) => (
           <li key={part.key}>
             <i className="dot" style={{ background: part.color }} />
-            {part.key === 'credit' ? t('money.scheme.creditGiven') : t(`paymentMethods.${part.key}`)}
+            {part.key === 'credit'
+              ? t('money.scheme.creditGiven')
+              : t(`paymentMethods.${part.key}`)}
             <b className="num">{formatNumber(part.value)}</b>
             <small className="muted">{Math.round((part.value / total) * 100)}%</small>
           </li>

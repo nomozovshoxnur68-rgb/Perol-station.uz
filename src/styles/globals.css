@@ -282,3 +282,8 @@
     break-inside: avoid;
   }
 }
+
+/* Oyna (modal) ochiq bo'lsa, AI tugmasi uning tugmalari va maydonlari ustiga chiqmaydi */
+body:has(.modal-backdrop) .ai-launcher {
+  display: none;
+}

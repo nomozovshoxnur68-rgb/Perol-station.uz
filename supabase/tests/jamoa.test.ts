@@ -595,20 +595,44 @@ describe('Server (soxta Claude)', () => {
       method: 'card' as const,
       category_id: 'a',
       description: ' Hudud elektr ',
+      recipient: ' Hududiy elektr tarmoqlari ',
+      time: '09:30',
       confidence: 93.4,
     }
     expect(cleanReceipt(answer, context)).toEqual({
       ...answer,
       amount: 125000,
       description: 'Hudud elektr',
+      recipient: 'Hududiy elektr tarmoqlari',
       confidence: 93,
     })
+    // Kartaga o'tkazma: to'liq karta raqami ko'rinib qolsa — faqat oxirgi 4 raqam qoladi;
+    // noto'g'ri soat tashlanadi
     expect(
       cleanReceipt(
-        { ...answer, amount: -5, date: '2027-01-01', category_id: 'b', description: ' ' },
+        { ...answer, recipient: 'ALISHER K. 8600 1234 5678 9012', time: '25:61' },
         context,
       ),
-    ).toMatchObject({ amount: null, date: null, category_id: null, description: null })
+    ).toMatchObject({ recipient: 'ALISHER K. •••• 9012', time: null })
+    expect(
+      cleanReceipt(
+        {
+          ...answer,
+          amount: -5,
+          date: '2027-01-01',
+          category_id: 'b',
+          description: ' ',
+          recipient: ' ',
+        },
+        context,
+      ),
+    ).toMatchObject({
+      amount: null,
+      date: null,
+      category_id: null,
+      description: null,
+      recipient: null,
+    })
     expect(receiptImage('data:image/jpeg;base64,/9j/4AAQ')).toMatchObject({
       mediaType: 'image/jpeg',
     })

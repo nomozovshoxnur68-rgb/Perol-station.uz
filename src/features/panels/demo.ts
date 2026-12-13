@@ -160,6 +160,7 @@ export function demoKassaDay(day: string | null, now: Date): KassaDay {
       notes: null,
       editReason: null,
       createdByName: 'Dilnoza (kassir)',
+      createdAt: new Date(dateFromKey(key).getTime() + 3 * 3_600_000 + 7 * 60_000).toISOString(),
     })
     pump.lastMeter += quantity
   }
@@ -178,6 +179,7 @@ export function demoKassaDay(day: string | null, now: Date): KassaDay {
     notes: 'Kunduzgi smena',
     editReason: key === today ? null : 'Miqdor kolonka chekiga moslab tuzatildi',
     createdByName: 'Dilnoza (kassir)',
+    createdAt: new Date(dateFromKey(key).getTime() + 2 * 3_600_000 + 12 * 60_000).toISOString(),
   })
 
   const payments = demoPayments(key, key)

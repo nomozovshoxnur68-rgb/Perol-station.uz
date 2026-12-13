@@ -29,7 +29,7 @@ export function AiChatLauncher() {
     <>
       <button
         type="button"
-        className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[60] flex size-12 items-center justify-center rounded-full bg-brand text-white shadow-lg hover:bg-brand-hover lg:right-6 lg:bottom-6 print:hidden"
+        className="ai-launcher fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[60] flex size-12 items-center justify-center rounded-full bg-brand text-white shadow-lg hover:bg-brand-hover lg:right-6 lg:bottom-6 print:hidden"
         aria-label={t('ai.chat.open')}
         title={t('ai.chat.open')}
         aria-expanded={open}

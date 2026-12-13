@@ -13,6 +13,7 @@ import {
 } from '@/features/finance/demo'
 import { demoBoard } from '@/features/jamoa/demo'
 import { DEMO_FUEL_NAMES } from '@/features/panels/demo'
+import type { AiTaskResult } from '@/lib/ai-task'
 import { addDays, dateFromKey, toDateKey } from '@/lib/dates'
 import type {
   DayCategory,
@@ -22,6 +23,7 @@ import type {
   MoneyKind,
   MoneyPanel,
   MoneySource,
+  Receipt,
 } from './types'
 
 /** Namuna rejimi (?demo=1, faqat dev). Yozuvlar finance/demo.ts dagi bilan bir xil — sahifalar mos keladi. */
@@ -38,6 +40,13 @@ const NOTES: Record<string, string> = {
   'demo-utilities': 'Suv va chiqindi',
   'demo-repair': 'Kolonka filtri almashtirildi',
   'demo-other-exp': 'Xoʻjalik mollari',
+}
+/** Xarajat kimga berilgan (namuna) */
+const RECIPIENTS: Record<string, string> = {
+  'demo-power': 'Hududiy elektr tarmoqlari',
+  'demo-utilities': 'Suvsoz MCHJ',
+  'demo-repair': 'Usta Botir · •••• 4417',
+  'demo-other-exp': 'Mahalla doʻkoni',
 }
 
 export async function demoMoney(
@@ -63,8 +72,66 @@ export async function demoMoney(
       source,
       employee: salary ? 'Akmal Namunov' : null,
       author: source === 'manual' || source === 'service' ? 'Namuna Kassir' : null,
+      recipient: kind === 'expense' ? (RECIPIENTS[record.categoryId] ?? null) : null,
+      hasReceipt: kind === 'expense' && record.method !== 'cash' && index % 2 === 0,
     }
   })
+}
+
+/** Namuna rejimida "AI o'qigani" (bir oz kutib) */
+export async function demoReceipt(kind: MoneyKind): Promise<AiTaskResult<Receipt>> {
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  const today = toDateKey(new Date())
+  return {
+    ok: true,
+    data:
+      kind === 'expense'
+        ? {
+            amount: 250_000,
+            date: today,
+            time: '09:05',
+            recipient: 'Usta Botir · •••• 4417',
+            method: 'card',
+            categoryId: 'demo-repair',
+            description: 'Kolonka filtri almashtirildi',
+            confidence: 92,
+          }
+        : {
+            amount: 120_000,
+            date: today,
+            time: null,
+            recipient: null,
+            method: 'cash',
+            categoryId: null,
+            description: 'Salon tozalash',
+            confidence: 88,
+          },
+  }
+}
+
+/** Namuna chek rasmi: brauzerning o'zida chiziladi */
+export function demoReceiptImage(): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = 360
+  canvas.height = 520
+  const context = canvas.getContext('2d')
+  if (!context) return ''
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, 360, 520)
+  context.fillStyle = '#1f2937'
+  context.font = 'bold 22px sans-serif'
+  context.fillText('Oʻtkazma bajarildi', 28, 60)
+  context.font = '16px sans-serif'
+  const lines = [
+    'Qabul qiluvchi: Usta Botir',
+    'Karta: 8600 •••• 4417',
+    'Summa: 250 000 soʻm',
+    'Vaqt: 14:05',
+  ]
+  lines.forEach((line, index) => context.fillText(line, 28, 120 + index * 40))
+  context.fillStyle = '#16a34a'
+  context.fillRect(28, 300, 304, 6)
+  return canvas.toDataURL('image/jpeg', 0.8)
 }
 
 export function demoMoneyPanel(now: Date): MoneyPanel {

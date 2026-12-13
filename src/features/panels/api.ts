@@ -112,6 +112,7 @@ export function mapKassaDay(raw: Raw): KassaDay {
       notes: strOrNull(entry.notes),
       editReason: strOrNull(entry.edit_reason),
       createdByName: strOrNull(entry.created_by_name),
+      createdAt: strOrNull(entry.created_at),
     })),
     terminal: list(raw.terminal).map((line) => ({
       kind: kindOf(line.kind),
@@ -145,6 +146,8 @@ export async function recordDailySale(input: SaleInput): Promise<void> {
     p_day: input.day,
     p_unit_price: input.unitPrice,
     p_note: input.note,
+    // Faqat summa bilan kiritilganda yuboriladi (miqdor bilan kiritish eski bazada ham ishlaydi)
+    ...(input.amount != null ? { p_amount: input.amount } : {}),
   })
   if (error) throw toAppError(error)
 }

@@ -83,7 +83,9 @@ class TableQuery implements PromiseLike<Result> {
   private action: 'select' | 'insert' | 'update' | 'delete' = 'select'
   private columns = '*'
   private values: Row = {}
-  private single = false
+  private oneRow = false
+  /** insert dan keyin .select() — qo'shilgan qatorlar qaytariladi */
+  private returning = false
   private sort = ''
   private readonly links: string[] = []
   private readonly filters: [string, '=' | '>=' | '<', unknown][] = []
@@ -93,6 +95,7 @@ class TableQuery implements PromiseLike<Result> {
     this.table = table
   }
   select(columns: string) {
+    if (this.action === 'insert') this.returning = true
     // "creator:profiles!...(full_name)" kabi bog'langan jadvallarni PostgREST qo'shadi —
     // bu yerda faqat bog'lanish nomi bazada borligi tekshiriladi
     this.columns = columns.replace(/,\s*\w+:\w+!(\w+)\([^)]*\)/g, (_, link: string) => {
@@ -135,7 +138,11 @@ class TableQuery implements PromiseLike<Result> {
     return this
   }
   maybeSingle() {
-    this.single = true
+    this.oneRow = true
+    return this
+  }
+  single() {
+    this.oneRow = true
     return this
   }
   then<A = Result, B = never>(
@@ -166,6 +173,7 @@ class TableQuery implements PromiseLike<Result> {
     switch (this.action) {
       case 'insert':
         sql = `insert into ${target} (${names.join(', ')}) values (${names.map((name) => bind(this.values[name])).join(', ')})`
+        if (this.returning) sql += ` returning ${this.columns}`
         break
       case 'update':
         sql = `update ${target} set ${names.map((name) => `${name} = ${bind(this.values[name])}`).join(', ')}`
@@ -178,18 +186,36 @@ class TableQuery implements PromiseLike<Result> {
         sql = `select ${this.columns} from ${target}${where()}${this.sort}`
         break
     }
-    return execute(sql, params, this.single ? (rows) => rows[0] ?? null : undefined)
+    return execute(sql, params, this.oneRow ? (rows) => rows[0] ?? null : undefined)
   }
 }
 
 export const pgClient = {
   from: (table: string) => new TableQuery(table),
-  rpc: (name: string, args: Row = {}) => {
+  rpc: async (name: string, args: Row = {}) => {
     const names = Object.keys(args)
     const list = names.map((key, index) => `${key} => $${index + 1}`).join(', ')
+    // PostgREST JSON ro'yxatni parametr turiga qarab o'giradi: uuid[] / text[] — Postgres massivi,
+    // jsonb — JSON. Bu yerda ham shunday: massiv turidagi parametrlar bazadan so'raladi
+    const arrays = new Set<string>()
+    if (names.some((key) => Array.isArray(args[key]))) {
+      const found = await session.db?.query(
+        `select u.arg from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]) as u (arg, type)
+         join pg_type t on t.oid = u.type
+         where p.proname = $1 and p.pronamespace = 'public'::regnamespace and t.typcategory = 'A'`,
+        [name],
+      )
+      for (const row of found?.rows ?? []) arrays.add(String(row.arg))
+    }
+    const value = (key: string) => {
+      const item = args[key]
+      if (!arrays.has(key) || !Array.isArray(item)) return param(item)
+      const quote = (part: unknown) => `"${String(part).replace(/["\\]/g, (char) => `\\${char}`)}"`
+      return `{${item.map(quote).join(',')}}`
+    }
     return execute(
       `select * from public.${name}(${list})`,
-      names.map((key) => param(args[key])),
+      names.map(value),
       // Bitta qiymat qaytarsa — ustun nomi funksiyaniki; jadval qaytarsa — qatorlar ro'yxati
       (rows) => (rows[0] && name in rows[0] ? rows[0][name] : rows),
     )

@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { closeDay } from '@/features/finance/api'
 import type { Span } from '@/features/finance/queries'
 import { PANEL_KEYS, refreshPanelData } from '@/features/panels/queries'
+import { addDays, dateFromKey, toDateKey } from '@/lib/dates'
 import { isDemoMode } from '@/lib/demo'
 import { AppError } from '@/lib/errors'
 import * as api from './api'
@@ -24,9 +25,10 @@ const demoModule = () => import('./demo')
 /** Kalitlar "panels" ostida — Yangilash tugmasi va avtomatik yangilanish ularni ham qamraydi */
 const key = (...parts: string[]) => [...PANEL_KEYS.all, 'moliya', ...parts]
 
-export function useMoney(kind: MoneyKind, span: Span) {
+export function useMoney(kind: MoneyKind, span: Span, enabled = true) {
   const demo = useDemo()
   return useQuery<MoneyEntry[]>({
+    enabled,
     queryKey: key('entries', kind, span.from, span.to, mode(demo)),
     queryFn: () =>
       import.meta.env.DEV && demo
@@ -88,8 +90,49 @@ export const useDeleteMoney = (kind: MoneyKind) =>
   useMoneyMutation(({ id, reason }: { id: string; reason: string }) =>
     api.deleteMoney(kind, id, reason),
   )
-export const useReadReceipt = (kind: MoneyKind) =>
-  useMoneyMutation((image: string) => api.readReceipt(kind, image), false)
+/**
+ * Xarajat oynasi uchun "Kimga" takliflari: oxirgi 60 kunda kimlarga pul berilgan
+ * (ko'p berilgani birinchi). Kassir faqat o'zi yozganlarini ko'radi.
+ */
+export function useRecipients(enabled: boolean, today: string): string[] {
+  const from = toDateKey(addDays(dateFromKey(today), -60))
+  const entries = useMoney('expense', { from, to: today }, enabled)
+  const counts = new Map<string, number>()
+  for (const entry of entries.data ?? []) {
+    for (const name of [entry.recipient, entry.employee]) {
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 40)
+    .map(([name]) => name)
+}
+
+/** Bitta xarajatning chek rasmi (oyna ochilganda yuklanadi) */
+export function useExpenseReceipt(id: string | null) {
+  const demo = useDemo()
+  return useQuery<string | null>({
+    queryKey: key('receipt', id ?? '', mode(demo)),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoReceiptImage())
+        : api.fetchExpenseReceipt(id ?? ''),
+    enabled: id !== null,
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useReadReceipt(kind: MoneyKind) {
+  const demo = useDemo()
+  return useMutation({
+    // Namuna rejimida AI chaqirilmaydi: oyna qanday to'lishini ko'rsatish uchun namuna javob
+    mutationFn: (image: string) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoReceipt(kind))
+        : api.readReceipt(kind, image),
+  })
+}
 
 export const useSellService = () => useMoneyMutation(api.sellService)
 export const useSaveService = () =>

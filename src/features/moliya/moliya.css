@@ -263,6 +263,224 @@
   margin-top: 4px;
 }
 
+/* Pul qanday berildi: katta, barmoq bilan bosiladigan tugmalar */
+.adm .ml-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.adm .ml-methods button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.adm .ml-methods button:hover {
+  background: var(--hover);
+}
+.adm .ml-methods button svg {
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+.adm .ml-methods button.on {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.adm .ml-methods button.on svg {
+  color: var(--accent-text);
+}
+.adm .ml-cash-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.adm .ml-cash-note svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ok);
+}
+
+/* Chek / o'tkazma rasmi */
+.adm .ml-photo-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.adm .ml-photo-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px dashed var(--accent-line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.adm .ml-photo-main:hover {
+  border-color: var(--accent-text);
+}
+.adm .ml-photo-main:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.adm .ml-photo-main > svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--accent-text);
+}
+.adm .ml-photo-main > span {
+  display: grid;
+  gap: 2px;
+}
+.adm .ml-photo-pick > .btn {
+  height: auto;
+}
+.adm .ml-photo-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.adm .ml-photo-card img {
+  flex: none;
+  width: 76px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.adm .ml-photo-card > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.adm .ml-photo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.adm .ml-photo-status svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.adm .ml-photo-status.ok {
+  color: var(--ok);
+}
+.adm .ml-photo-status.warn {
+  color: var(--warn);
+}
+.adm .ml-photo-empty {
+  display: grid;
+  place-items: center;
+  height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+.adm .ml-time {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.adm .ml-time .field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Ro'yxatda: kimga, qanday, chek */
+.adm .ml-whom {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+.adm .ml-whom svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.adm .ml-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.adm .ml-method svg {
+  width: 13px;
+  height: 13px;
+}
+.adm .ml-method.m-card,
+.adm .ml-method.m-transfer {
+  color: var(--info);
+}
+.adm .ml-receipt-btn svg {
+  color: var(--accent-text);
+}
+.adm .ml-receipt-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.adm .ml-receipt-img {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+.adm .ml-receipt-img img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+}
+.adm .ml-receipt-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.adm .ml-receipt-facts dt {
+  color: var(--muted);
+}
+.adm .ml-receipt-facts dd {
+  margin: 0;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
 /* Ro'yxat va toifalar */
 .adm .ml-main {
   display: grid;
@@ -536,6 +754,12 @@
   }
 }
 @container (max-width: 580px) {
+  .adm .ml-receipt-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .ml-photo-pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .adm .ml-entries > li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
