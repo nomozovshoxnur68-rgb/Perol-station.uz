@@ -180,6 +180,10 @@
   margin-bottom: 8px;
   flex-wrap: wrap;
 }
+.adm .entry-head .seg button {
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
 .adm .entry-pump {
   display: inline-flex;
   align-items: center;

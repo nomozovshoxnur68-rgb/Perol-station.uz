@@ -514,7 +514,9 @@
     "timesInvalid": "Vaqt notoʻgʻri: ketgan vaqti kelganidan keyin, kelajakda emas va smena 36 soatdan oshmasin.",
     "breakInvalid": "Tanaffus ish vaqtidan uzun boʻlmaydi.",
     "breakState": "Tanaffus holati oʻzgargan. Sahifani yangilang.",
-    "shiftCancelled": "Bekor qilingan smenani tuzatib boʻlmaydi."
+    "shiftCancelled": "Bekor qilingan smenani tuzatib boʻlmaydi.",
+    "amountRequired": "Summani kiriting (0 dan katta).",
+    "quantityOrAmount": "Miqdor yoki summadan bittasini yozing. Hisoblagichli kolonkada — hisoblagich koʻrsatkichini."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -2196,7 +2198,7 @@
       "onlyToday": "Faqat bugungi kun",
       "pastNote": "Oʻtgan kun ochilgan. Bu kunga kiritilgan sotuv kun oxiri vaqti bilan saqlanadi.",
       "enterTitle": "Sotuvni kiritish",
-      "enterSub": "Kolonka hisoblagichining hozirgi koʻrsatkichini yoki sotilgan miqdorni yozing — summa avtomatik hisoblanadi",
+      "enterSub": "Kunlik jami: hisoblagich koʻrsatkichi, miqdor yoki summa — qolganini sayt oʻzi hisoblaydi",
       "noFuels": "Faol yoqilgʻi turi yoʻq. Ega Yoqilgʻi boʻlimida tur qoʻshsin.",
       "pricePer": "1 {{unit}} — {{price}} soʻm",
       "byQuantity": "Miqdor boʻyicha",
@@ -2233,7 +2235,7 @@
         "quantity": "Miqdor",
         "price": "Narx",
         "amount": "Summa",
-        "by": "Kim kiritdi"
+        "by": "Kim va qachon kiritdi"
       },
       "editTitle": "Sotuvni tuzatish",
       "editSub": "{{fuel}}: {{quantity}} — {{amount}} soʻm",
@@ -2246,7 +2248,11 @@
       "terminalFuel": "Terminal (yoqilgʻi uchun)",
       "creditGiven": "Nasiyaga berildi",
       "creditBackCash": "Qarz qaytdi (naqd)",
-      "creditCardNote": "Terminal orqali qaytarilgan qarz ({{amount}} soʻm) yoqilgʻi savdosiga kirmaydi — u terminal jamida bor, lekin bu yerda ayirilmaydi."
+      "creditCardNote": "Terminal orqali qaytarilgan qarz ({{amount}} soʻm) yoqilgʻi savdosiga kirmaydi — u terminal jamida bor, lekin bu yerda ayirilmaydi.",
+      "modeLabel": "Nima yoziladi",
+      "amountInput": "Summa, soʻm",
+      "amountHint": "Kunlik tushumni yozing — necha litr ekanini sayt oʻzi hisoblaydi",
+      "byAmount": "Summa boʻyicha"
     },
     "terminal": {
       "sub": "Karta terminali va QR orqali kelgan har bir toʻlov — sana va vaqti bilan",
@@ -3704,7 +3710,12 @@
       "saveMore": "Saqlab, yana qoʻshish",
       "autoEdit": "Bu yozuvni tizim oʻzi qoʻshgan",
       "salaryNote": "Oylikni shu yerdan bering — kimga qancha qolgani oʻzi hisoblanadi:",
-      "fuelNote": "Yoqilgʻi kelgan boʻlsa, uni qabul boʻlimida yozing — rezervuar ham toʻladi:"
+      "fuelNote": "Yoqilgʻi kelgan boʻlsa, uni qabul boʻlimida yozing — rezervuar ham toʻladi:",
+      "howGiven": "Pul qanday berildi",
+      "recipient": "Kimga berildi",
+      "recipientHint": "Odam yoki tashkilot. Avval yozilganlar roʻyxatdan chiqadi",
+      "recipientPlaceholder": "Masalan: Usta Botir yoki “Suvsoz” MCHJ",
+      "setNow": "Hozir"
     },
     "receipt": {
       "title": "Chekni suratga oling — AI oʻqiydi",
@@ -3822,7 +3833,8 @@
       "auto": "Tizim yozgan",
       "empty": "Hozircha yozuv yoʻq.",
       "noMatch": "Bu filtrga mos yozuv topilmadi.",
-      "more": "Yana koʻrsatish (qoldi: {{n}})"
+      "more": "Yana koʻrsatish (qoldi: {{n}})",
+      "by": "kiritdi: {{name}}"
     },
     "groups": {
       "title": "Toifalar boʻyicha",
@@ -3967,6 +3979,23 @@
       "equal": "Mos keldi",
       "short": "Kamomad",
       "over": "Ortiqcha"
+    },
+    "quickExpense": "Xarajat yozish",
+    "photo": {
+      "title": "Chek yoki oʻtkazma rasmi",
+      "take": "Rasmga olish",
+      "takeHint": "Chek yoki telefondagi oʻtkazma — AI summani, kimga va vaqtni oʻzi yozadi",
+      "gallery": "Galereyadan",
+      "retake": "Qayta olish",
+      "remove": "Rasmni olib tashlash",
+      "attached": "Rasm biriktirildi",
+      "alt": "Xarajat cheki",
+      "cashNote": "Naqd berildi — rasm shart emas.",
+      "addAnyway": "Chek boʻlsa, rasmini qoʻshish",
+      "failed": "Xarajat saqlandi, lekin rasm saqlanmadi. Yozuvni ochib, rasmni qayta qoʻshing.",
+      "open": "Chek rasmini koʻrish",
+      "viewTitle": "Xarajat cheki",
+      "missing": "Rasm topilmadi."
     }
   },
   "team": {

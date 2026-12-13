@@ -63,6 +63,8 @@ export interface KassaEntry {
   /** Ega/admin tuzatgan bo'lsa — sababi */
   editReason: string | null
   createdByName: string | null
+  /** Qachon kiritilgan (UTC ISO). soldAt — qaysi kunning savdosi */
+  createdAt: string | null
 }
 
 export interface TerminalLine {
@@ -110,6 +112,8 @@ export interface SaleInput {
   fuelId: string
   /** Hisoblagichsiz: miqdor */
   quantity: number | null
+  /** Hisoblagichsiz, summa bilan: miqdorni server hisoblaydi (summa ÷ narx) */
+  amount?: number | null
   pumpId: string | null
   /** Hisoblagichli kolonka: oxirgi ko'rsatkich */
   meterEnd: number | null

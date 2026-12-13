@@ -16,16 +16,24 @@ import { useId, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getNavItem } from '@/app/navigation'
-import { Skel } from '@/features/admin/kit'
+import { Seg, Skel } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { can, canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useTimeAgo } from '@/features/customer/hooks'
 import { TeamStrip } from '@/features/jamoa/TeamStrip'
+import { QuickExpense } from '@/features/moliya/QuickExpense'
 import { QuickIncome } from '@/features/moliya/QuickIncome'
 import { TankStrip } from '@/features/rezervuar/TankStrip'
 import { useLanguage } from '@/i18n/useLanguage'
-import { addDays, dateFromKey, formatLongDate, formatTime, toDateKey } from '@/lib/dates'
+import {
+  addDays,
+  dateFromKey,
+  formatDateTime,
+  formatLongDate,
+  formatTime,
+  toDateKey,
+} from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -39,7 +47,10 @@ function amountOf(quantity: number, price: number): number {
   return roundTo(roundTo(quantity, 3) * price, 2)
 }
 
-/** Bitta kiritish qatori: hisoblagichli kolonka yoki miqdor */
+/** Hisoblagichsiz qatorda nima yoziladi: miqdor (litr / m³) yoki summa (so'm) */
+type EntryMode = 'quantity' | 'amount'
+
+/** Bitta kiritish qatori: hisoblagichli kolonka, miqdor yoki summa */
 function EntryRow({
   fuel,
   pump,
@@ -65,20 +76,39 @@ function EntryRow({
   const [value, setValue] = useState('')
   const [price, setPrice] = useState('')
   const [shown, setShown] = useState(false)
+  const [mode, setMode] = useState<EntryMode>('quantity')
   const unit = formatUnit(fuel.unit, language)
   const meter = pump?.hasMeter === true
+  // Summa bilan: kassir tushumni yozadi, necha litr ekanini sayt hisoblaydi
+  const byAmount = !meter && mode === 'amount'
 
   const number = parseDecimal(value)
   const customPrice = manager && price.trim() ? parseDecimal(price) : null
   const usedPrice = customPrice ?? fuel.price
-  const quantity = number === null ? null : meter && pump ? number - pump.lastMeter : number
-  const valueError = validateDecimal(value, { positive: true, max: 1e11, decimals: 3 })
+  const quantity =
+    number === null || usedPrice <= 0
+      ? null
+      : meter && pump
+        ? number - pump.lastMeter
+        : byAmount
+          ? roundTo(number / usedPrice, 3)
+          : number
+  const valueError = validateDecimal(value, {
+    positive: true,
+    max: 1e11,
+    decimals: byAmount ? 2 : 3,
+  })
   const priceError = manager
     ? validateDecimal(price, { required: false, positive: true, decimals: 2 })
     : null
   const meterError = meter && quantity !== null && quantity <= 0 ? 'meterNotIncreased' : null
   const error = valueError ?? meterError ?? priceError
-  const amount = quantity !== null && quantity > 0 ? amountOf(quantity, usedPrice) : null
+  const amount =
+    quantity === null || quantity <= 0
+      ? null
+      : byAmount && number !== null
+        ? roundTo(number, 2)
+        : amountOf(quantity, usedPrice)
   const ago = useTimeAgo()
   // Qurilma ma'lumoti faqat yangi bo'lsa taklif qilinadi: hisoblagich oldingisidan katta yoki yangi hajm bor
   const offered = !pump || !device ? null : meter ? device.meter : device.volume
@@ -91,7 +121,8 @@ function EntryRow({
     record.mutate(
       {
         fuelId: fuel.id,
-        quantity: meter ? null : quantity,
+        quantity: meter || byAmount ? null : quantity,
+        amount: byAmount ? amount : null,
         pumpId: pump?.id ?? null,
         meterEnd: meter ? number : null,
         day,
@@ -124,25 +155,51 @@ function EntryRow({
             {pump.name}
           </span>
         ) : (
-          <span className="entry-pump">{t('panels.kassa.byQuantity')}</span>
+          <span className="entry-pump">
+            {t(byAmount ? 'panels.kassa.byAmount' : 'panels.kassa.byQuantity')}
+          </span>
         )}
         {meter && pump ? (
           <span className="muted sm">
             {t('panels.kassa.previous')}: <b className="num">{formatNumber(pump.lastMeter, 3)}</b>
           </span>
-        ) : null}
+        ) : (
+          <Seg<EntryMode>
+            label={t('panels.kassa.modeLabel')}
+            value={mode}
+            onChange={(next) => {
+              setMode(next)
+              setValue('')
+              setShown(false)
+            }}
+            options={[
+              { value: 'quantity', label: unit },
+              { value: 'amount', label: t('panels.som') },
+            ]}
+          />
+        )}
       </div>
       <div className="entry-inputs">
         <div className="entry-field">
           <label className="sr-only" htmlFor={inputId}>
-            {meter ? t('panels.kassa.meterNow') : t('panels.kassa.quantity', { unit })}
+            {meter
+              ? t('panels.kassa.meterNow')
+              : byAmount
+                ? t('panels.kassa.amountInput')
+                : t('panels.kassa.quantity', { unit })}
           </label>
           <input
             id={inputId}
             className="field"
             inputMode="decimal"
             autoComplete="off"
-            placeholder={meter ? t('panels.kassa.meterNow') : t('panels.kassa.quantity', { unit })}
+            placeholder={
+              meter
+                ? t('panels.kassa.meterNow')
+                : byAmount
+                  ? t('panels.kassa.amountInput')
+                  : t('panels.kassa.quantity', { unit })
+            }
             value={value}
             disabled={disabled || record.isPending}
             aria-invalid={shown && Boolean(valueError ?? meterError)}
@@ -207,16 +264,27 @@ function EntryRow({
               : t(`validation.${error}`)}
           </span>
         ) : amount !== null && quantity !== null ? (
-          <span>
-            = <b className="num">{formatQuantity(quantity, fuel.unit, language)}</b> ×{' '}
-            {formatNumber(usedPrice, 2)} ={' '}
-            <b className="num accent">
-              {formatNumber(amount)} {t('panels.som')}
-            </b>
-          </span>
+          byAmount ? (
+            <span>
+              {formatNumber(amount)} ÷ {formatNumber(usedPrice, 2)} ={' '}
+              <b className="num accent">{formatQuantity(quantity, fuel.unit, language)}</b>
+            </span>
+          ) : (
+            <span>
+              = <b className="num">{formatQuantity(quantity, fuel.unit, language)}</b> ×{' '}
+              {formatNumber(usedPrice, 2)} ={' '}
+              <b className="num accent">
+                {formatNumber(amount)} {t('panels.som')}
+              </b>
+            </span>
+          )
         ) : (
           <span className="muted">
-            {meter ? t('panels.kassa.meterHint') : t('panels.kassa.quantityHint')}
+            {meter
+              ? t('panels.kassa.meterHint')
+              : byAmount
+                ? t('panels.kassa.amountHint')
+                : t('panels.kassa.quantityHint')}
           </span>
         )}
       </div>
@@ -501,6 +569,11 @@ function EntriesTable({ data, manager }: { data: KassaDay; manager: boolean }) {
                   </td>
                   <td className="sm">
                     {entry.createdByName ?? '—'}
+                    {entry.createdAt ? (
+                      <div className="muted num">
+                        {formatDateTime(new Date(entry.createdAt), language)}
+                      </div>
+                    ) : null}
                     {entry.editReason ? (
                       <div className="muted" title={entry.editReason}>
                         {t('panels.reason.short')}: {entry.editReason}
@@ -752,6 +825,7 @@ export function KassaPage() {
           </div>
         </div>
         <div className="btn-row">
+          {isPast ? null : <QuickExpense />}
           {manager ? (
             <>
               <button

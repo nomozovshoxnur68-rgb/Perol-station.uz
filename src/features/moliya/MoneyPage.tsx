@@ -1,8 +1,12 @@
 import {
+  ArrowLeftRight,
+  ArrowRight,
+  Banknote,
   Bot,
   Check,
   CreditCard,
   Download,
+  Image as ImageIcon,
   Pencil,
   Plus,
   Repeat,
@@ -40,6 +44,7 @@ import { useNow } from '@/lib/useNow'
 import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
 import { autoShare } from './calc'
 import { MoneyForm } from './MoneyForm'
+import { ReceiptView } from './ReceiptView'
 import { RulesModal, ServicesModal, SourcesModal } from './MoneySetup'
 import './moliya.css'
 import { useDeleteMoney, useMoney, useMoneyPanel, useResolveDraft } from './queries'
@@ -151,6 +156,7 @@ function DraftRow({ draft, category }: { draft: MoneyDraft; category: string }) 
 }
 
 const SOURCE_ICON = { service: Bot, rule: Repeat, terminal: CreditCard, payroll: Bot } as const
+const METHOD_ICON = { cash: Banknote, card: CreditCard, transfer: ArrowLeftRight } as const
 
 /** Kirimlar yoki Xarajatlar: tez yozish, avtomatik yozuvlar, ro'yxat va toifalar bo'yicha tahlil */
 export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: boolean }) {
@@ -177,6 +183,7 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
   )
   const [setup, setSetup] = useState<'services' | 'rules' | 'sources' | null>(null)
   const [deleting, setDeleting] = useState<MoneyEntry | null>(null)
+  const [viewing, setViewing] = useState<MoneyEntry | null>(null)
   const categories = (allCategories.data ?? []).filter((item) => item.type === kind)
   const categoryName = useCategoryName(categories)
   const canAdd = can(profile, 'finance', 'create')
@@ -193,7 +200,7 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
       (!method || entry.method === method) &&
       (!origin || (entry.source === 'manual') === (origin === 'manual')) &&
       (!query ||
-        `${entry.description ?? ''} ${categoryName(entry.categoryId)} ${entry.employee ?? ''} ${entry.author ?? ''} ${entry.amount}`
+        `${entry.description ?? ''} ${categoryName(entry.categoryId)} ${entry.employee ?? ''} ${entry.recipient ?? ''} ${entry.author ?? ''} ${entry.amount}`
           .toLowerCase()
           .includes(query)),
   )
@@ -219,6 +226,7 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
             columns: [
               { header: t('money.form.time'), width: 18 },
               { header: t('money.form.category'), width: 24 },
+              ...(kind === 'expense' ? [{ header: t('money.form.recipient'), width: 28 }] : []),
               { header: t('money.form.description'), width: 36 },
               { header: t('money.form.method'), width: 12 },
               { header: t('money.form.amount'), width: 16, numFmt: '#,##0' },
@@ -228,7 +236,10 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
             rows: shown.map((entry) => [
               formatDateTime(new Date(entry.at), language),
               categoryName(entry.categoryId),
-              [entry.employee, entry.description].filter(Boolean).join(' · ') || null,
+              ...(kind === 'expense' ? [entry.recipient ?? entry.employee] : []),
+              (kind === 'expense'
+                ? entry.description
+                : [entry.employee, entry.description].filter(Boolean).join(' · ')) || null,
               t(`paymentMethods.${entry.method}`),
               entry.amount,
               t(`money.source.${entry.source}`),
@@ -463,18 +474,22 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
               <ul className="ml-entries">
                 {shown.slice(0, limit).map((entry) => {
                   const Auto = entry.source === 'manual' ? null : SOURCE_ICON[entry.source]
+                  const whom = entry.recipient ?? entry.employee
+                  const MethodIcon = METHOD_ICON[entry.method]
                   return (
                     <li key={entry.id}>
                       <span>
                         <strong>{categoryName(entry.categoryId)}</strong>
-                        {entry.employee || entry.description ? (
-                          <span>
-                            {[entry.employee, entry.description].filter(Boolean).join(' · ')}
+                        {whom ? (
+                          <span className="ml-whom">
+                            <ArrowRight aria-hidden="true" />
+                            {whom}
                           </span>
                         ) : null}
+                        {entry.description ? <span>{entry.description}</span> : null}
                         <span className="muted sm">
                           {formatDateTime(new Date(entry.at), language)}
-                          {entry.author ? ` · ${entry.author}` : ''}
+                          {entry.author ? ` · ${t('money.list.by', { name: entry.author })}` : ''}
                         </span>
                       </span>
                       {Auto ? (
@@ -488,10 +503,24 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
                           {kind === 'income' ? '+' : '−'}
                           {formatNumber(entry.amount)}
                         </b>
-                        <span className="muted sm">{t(`paymentMethods.${entry.method}`)}</span>
+                        <span className={`ml-method m-${entry.method}`}>
+                          <MethodIcon aria-hidden="true" />
+                          {t(`paymentMethods.${entry.method}`)}
+                        </span>
                       </span>
-                      {canEdit || canDelete ? (
+                      {entry.hasReceipt || canEdit || canDelete ? (
                         <span className="actions">
+                          {entry.hasReceipt ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon ml-receipt-btn"
+                              onClick={() => setViewing(entry)}
+                              aria-label={t('money.photo.open')}
+                              title={t('money.photo.open')}
+                            >
+                              <ImageIcon aria-hidden="true" />
+                            </button>
+                          ) : null}
                           {canEdit ? (
                             <button
                               type="button"
@@ -592,6 +621,11 @@ export function MoneyPage({ kind, admin = false }: { kind: MoneyKind; admin?: bo
           onClose={() => setSetup(null)}
         />
       ) : null}
+      <ReceiptView
+        entry={viewing}
+        category={viewing ? categoryName(viewing.categoryId) : ''}
+        onClose={() => setViewing(null)}
+      />
       <ReasonModal
         open={deleting !== null}
         title={t('void.title')}

@@ -19,6 +19,7 @@ import {
   type MoneyInput,
   type MoneyKind,
   type MoneyPanel,
+  type MoneySaveResult,
   type Receipt,
   type RuleInput,
   type ServiceInput,
@@ -48,7 +49,7 @@ const method = (value: unknown): Method => pick(METHODS, value, 'cash')
 
 const TABLE = {
   income: { table: 'income', time: 'received_at', person: '' },
-  expense: { table: 'expenses', time: 'spent_at', person: ', employee_id' },
+  expense: { table: 'expenses', time: 'spent_at', person: ', employee_id, recipient' },
 } as const
 
 // ── Yozuvlar ────────────────────────────────────────────────────────────────
@@ -73,6 +74,10 @@ export async function fetchMoney(kind: MoneyKind, from: string, to: string): Pro
   ])
   if (rows.error) throw toAppError(rows.error)
   const names = new Map(list(people.data).map((row) => [str(row.id), str(row.full_name)]))
+  const withReceipt =
+    kind === 'expense'
+      ? await receiptIds(list(rows.data).map((row) => str(row.id)))
+      : new Set<string>()
   return list(rows.data).map((row) => ({
     id: str(row.id),
     kind,
@@ -84,14 +89,31 @@ export async function fetchMoney(kind: MoneyKind, from: string, to: string): Pro
     source: pick(MONEY_SOURCES, row.source, 'manual'),
     employee: names.get(str(row.employee_id)) ?? null,
     author: strOrNull(obj(row.creator).full_name),
+    recipient: strOrNull(row.recipient),
+    hasReceipt: withReceipt.has(str(row.id)),
   }))
+}
+
+/** Qaysi xarajatlarning chek rasmi bor (belgi uchun; xato bo'lsa — ro'yxat baribir ochiladi) */
+async function receiptIds(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  const { data, error } = await untyped().rpc('expense_receipt_ids', { p_ids: ids })
+  if (error) return new Set()
+  return new Set((Array.isArray(data) ? data : []).map((id: unknown) => str(id)))
+}
+
+/** Bitta xarajatning chek rasmi (data URL); yo'q bo'lsa — null */
+export async function fetchExpenseReceipt(id: string): Promise<string | null> {
+  const { data, error } = await untyped().rpc('expense_receipt', { p_expense_id: id })
+  if (error) throw toAppError(error)
+  return typeof data === 'string' && data !== '' ? data : null
 }
 
 export async function saveMoney(
   kind: MoneyKind,
   id: string | null,
   input: MoneyInput,
-): Promise<void> {
+): Promise<MoneySaveResult> {
   const { table, time } = TABLE[kind]
   const values = {
     category_id: input.categoryId,
@@ -99,16 +121,33 @@ export async function saveMoney(
     payment_method: input.method,
     [time]: input.at,
     description: input.description,
+    ...(kind === 'expense' && input.recipient !== undefined ? { recipient: input.recipient } : {}),
   }
+  const image = kind === 'expense' ? input.receiptImage : undefined
+  let savedId = id
   if (id === null) {
-    // Kassir boshqa xodim yozgan xarajatni o'qiy olmaydi — javobda qator so'ralmaydi
-    const { error } = await untyped().from(table).insert(values)
+    if (image === undefined || image === null) {
+      // Kassir boshqa xodim yozgan xarajatni o'qiy olmaydi — javobda qator so'ralmaydi
+      const { error } = await untyped().from(table).insert(values)
+      if (error) throw toAppError(error)
+      return { receiptFailed: false }
+    }
+    // Rasm bor: yangi yozuvning id si kerak (o'zi yozganini kassir ham ko'radi)
+    const { data, error } = await untyped().from(table).insert(values).select('id').single()
     if (error) throw toAppError(error)
-    return
+    savedId = str(obj(data).id)
+  } else {
+    const { data, error } = await untyped().from(table).update(values).eq('id', id).select('id')
+    if (error) throw toAppError(error)
+    ensureAffected(data)
   }
-  const { data, error } = await untyped().from(table).update(values).eq('id', id).select('id')
-  if (error) throw toAppError(error)
-  ensureAffected(data)
+  if (image === undefined || savedId === null || savedId === '') return { receiptFailed: false }
+  // Xarajat saqlandi; rasm saqlanmasa — qayta yozilmaydi (ikki marta yozilib qolmasin), xabar beriladi
+  const { error } = await untyped().rpc('expense_receipt_save', {
+    p_expense_id: savedId,
+    p_image: image ?? '',
+  })
+  return { receiptFailed: Boolean(error) }
 }
 
 async function removeRow(table: string, id: string): Promise<void> {
@@ -121,7 +160,7 @@ async function removeRow(table: string, id: string): Promise<void> {
 export const deleteMoney = (kind: MoneyKind, id: string, reason: string) =>
   voidRecord(TABLE[kind].table, id, reason)
 
-/** Claude chek rasmidan summani, sanani va toifani o'qiydi (rasm saqlanmaydi) */
+/** AI chek rasmidan summani, sanani, vaqtni, kimga to'langanini va toifani o'qiydi */
 export async function readReceipt(kind: MoneyKind, image: string): Promise<AiTaskResult<Receipt>> {
   const result = await runAiTask<Raw>('receipt', { type: kind, image })
   if (!result.ok) return result
@@ -131,6 +170,8 @@ export async function readReceipt(kind: MoneyKind, image: string): Promise<AiTas
     data: {
       amount: toNullableNumber(row.amount),
       date: strOrNull(row.date),
+      time: strOrNull(row.time),
+      recipient: strOrNull(row.recipient),
       method: METHODS.find((item) => item === row.method) ?? null,
       categoryId: strOrNull(row.category_id),
       description: strOrNull(row.description),

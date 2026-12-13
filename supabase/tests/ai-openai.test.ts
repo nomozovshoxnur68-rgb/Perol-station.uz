@@ -86,6 +86,8 @@ describe('openaiEngine', () => {
           method: 'card',
           category_id: null,
           description: 'Benzin',
+          recipient: 'MCHJ Neft · 8600 1234 5678 9012',
+          time: '14:05',
           confidence: 90,
         }),
       ),
@@ -98,6 +100,7 @@ describe('openaiEngine', () => {
       categories: [],
     })
     expect(receipt.amount).toBe(125000)
+    expect(receipt).toMatchObject({ recipient: 'MCHJ Neft · 8600 1234 5678 9012', time: '14:05' })
     expect(writer.model).toBe(OPENAI_FAST_MODEL)
     const [request] = sent
     expect(request?.url).toBe('https://api.openai.com/v1/responses')

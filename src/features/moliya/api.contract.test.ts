@@ -35,7 +35,9 @@ import {
 } from '@/features/jamoa/api'
 import type { EmployeeInput } from '@/features/jamoa/types'
 import { closeDay } from '@/features/finance/api'
+import { fetchKassaDay, recordDailySale } from '@/features/panels/api'
 import { getTashkentDayRange, monthStartKey, toDateKey } from '@/lib/dates'
+import { voidRecord } from '@/lib/void'
 import { openTestDb, pgClient, session } from '@/test/pgClient'
 import {
   addCash,
@@ -44,6 +46,7 @@ import {
   deleteRule,
   deleteService,
   fetchDayReport,
+  fetchExpenseReceipt,
   fetchMoney,
   fetchMoneyPanel,
   resolveDraft,
@@ -391,6 +394,70 @@ describe('kirim, xarajat va kunlik hisobot sahifalari ↔ baza', () => {
     await deleteMoney('expense', saved?.id ?? '', 'Sinov tozalash')
   }, 120_000)
 
+  it('xarajat: kimga berildi va chek rasmi (kassir ham saqlaydi)', async () => {
+    session.actor = cashier
+    const entry = {
+      categoryId: category.expense,
+      amount: 250_000,
+      method: 'card' as const,
+      at: earlier(90_000),
+      description: 'Filtr',
+      recipient: 'Usta Botir · •••• 4417',
+      receiptImage: PHOTO,
+    }
+    expect(await saveMoney('expense', null, entry)).toEqual({ receiptFailed: false })
+    const mine = (await fetchMoney('expense', today, today)).find(
+      (item) => item.description === 'Filtr',
+    )
+    expect(mine).toMatchObject({ recipient: 'Usta Botir · •••• 4417', hasReceipt: true })
+    expect(await fetchExpenseReceipt(mine?.id ?? '')).toBe(PHOTO)
+    // Rasmsiz yozuv: eski yo'l (javobda qator so'ralmaydi)
+    expect(
+      await saveMoney('expense', null, { ...entry, method: 'cash', receiptImage: undefined }),
+    ).toEqual({ receiptFailed: false })
+
+    session.actor = admin
+    // Tahrirda rasm olib tashlanadi, "kimga" o'zgaradi
+    await saveMoney('expense', mine?.id ?? '', {
+      ...entry,
+      recipient: 'Usta Botir',
+      receiptImage: null,
+    })
+    const edited = (await fetchMoney('expense', today, today)).find((item) => item.id === mine?.id)
+    expect(edited).toMatchObject({ recipient: 'Usta Botir', hasReceipt: false })
+    expect(await fetchExpenseReceipt(mine?.id ?? '')).toBeNull()
+    for (const item of await fetchMoney('expense', today, today)) {
+      if (item.description === 'Filtr') await deleteMoney('expense', item.id, 'Sinov tozalash')
+    }
+  }, 120_000)
+
+  it('kassa: kunlik savdo summa bilan, kim va qachon kiritgani', async () => {
+    const fuel = await session.db?.query(
+      `insert into public.fuel_categories (kind, name_uz, name_ru, unit, price_per_unit, sort_order)
+       values ('propane', 'Propan', 'Пропан', 'l', 6500, 1) returning id`,
+    )
+    const fuelId = String(fuel?.rows[0]?.id ?? '')
+    session.actor = cashier
+    const sale = { fuelId, pumpId: null, meterEnd: null, day: null, unitPrice: null, note: null }
+    await recordDailySale({ ...sale, quantity: null, amount: 1_000_000 })
+    await recordDailySale({ ...sale, quantity: 10, amount: null })
+    const entries = (await fetchKassaDay(today)).entries.filter((item) => item.fuelId === fuelId)
+    expect(entries.map((item) => [item.quantity, item.amount]).sort()).toEqual([
+      [10, 65_000],
+      [153.846, 1_000_000],
+    ])
+    for (const item of entries) {
+      expect(item.createdByName).toBe('Kassir')
+      expect(Date.parse(item.createdAt ?? '')).toBeGreaterThan(Date.now() - HOUR)
+    }
+    // Keyingi testdagi kunlik hisobot o'zgarmasin: sotuvlar bekor qilinadi, yoqilg'i o'chiriladi
+    session.actor = admin
+    for (const item of entries) await voidRecord('fuel_transactions', item.id, 'Sinov tozalash')
+    await session.db?.query('update public.fuel_categories set is_active = false where id = $1', [
+      fuelId,
+    ])
+  }, 120_000)
+
   it('kunlik hisobot, kassani sanash va kunni yopish', async () => {
     session.actor = cashier
     await addCash({
@@ -427,7 +494,7 @@ describe('kirim, xarajat va kunlik hisobot sahifalari ↔ baza', () => {
     )
     await session.db?.query(
       `insert into public.fuel_transactions (fuel_category_id, quantity, unit_price, amount, payment_method, sold_at)
-       select id, 30, 10000, 300000, 'cash', $1 from public.fuel_categories`,
+       select id, 30, 10000, 300000, 'cash', $1 from public.fuel_categories where is_active`,
       [`${yesterday}T14:20:00+05:00`],
     )
     await closeDay(yesterday, 'Hammasi joyida')

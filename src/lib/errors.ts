@@ -49,6 +49,8 @@ export type AppErrorCode =
   | 'deliveryLevels' // qabuldan keyingi hajm oldingisidan katta bo'lishi kerak
   | 'refillDone' // sensor topgan qabul allaqachon yozilgan yoki yopilgan
   | 'imageInvalid' // rasm o'qilmadi yoki juda katta
+  | 'amountRequired' // kunlik sotuv summasi 0 dan katta bo'lishi kerak
+  | 'quantityOrAmount' // miqdor yoki summadan faqat bittasi (hisoblagichli kolonkada — ko'rsatkich)
   | 'employeeNotFound' // xodim topilmadi yoki ishdan bo'shagan
   | 'employeeNotLinked' // akkaunt xodim kartasiga bog'lanmagan
   | 'shiftAlreadyOpen' // bu xodimning smenasi allaqachon boshlangan
@@ -111,6 +113,12 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('ONLY_TODAY')) return new AppError('onlyToday', message)
   if (message.includes('FUTURE_DAY')) return new AppError('futureDay', message)
   if (message.includes('QUANTITY_REQUIRED')) return new AppError('quantityRequired', message)
+  // Kassa: summa bilan kiritish va xarajat cheki (20261227120000_kassa_xarajat.sql)
+  if (message.includes('QUANTITY_OR_AMOUNT')) return new AppError('quantityOrAmount', message)
+  if (message.includes('AMOUNT_REQUIRED')) return new AppError('amountRequired', message)
+  if (message.includes('IMAGE_INVALID') || message.includes('expense_receipts_image_check')) {
+    return new AppError('imageInvalid', message)
+  }
   if (message.includes('NO_PRICE')) return new AppError('noPrice', message)
   if (message.includes('METER_REQUIRED')) return new AppError('meterRequired', message)
   if (message.includes('METER_NOT_INCREASED')) return new AppError('meterNotIncreased', message)

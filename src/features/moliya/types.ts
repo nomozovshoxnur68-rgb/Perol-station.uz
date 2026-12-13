@@ -25,6 +25,10 @@ export interface MoneyEntry {
   employee: string | null
   /** Kim yozgan (tizim yozgan bo'lsa — null) */
   author: string | null
+  /** Xarajat: pul kimga berildi (odam yoki tashkilot) */
+  recipient: string | null
+  /** Xarajat: chek / o'tkazma rasmi saqlanganmi */
+  hasReceipt: boolean
 }
 
 export interface MoneyInput {
@@ -33,6 +37,15 @@ export interface MoneyInput {
   method: Method
   at: string
   description: string | null
+  /** Faqat xarajatda: pul kimga berildi */
+  recipient?: string | null
+  /** Faqat xarajatda: undefined — rasmga tegilmaydi, null — o'chiriladi, matn — saqlanadi */
+  receiptImage?: string | null
+}
+
+/** Saqlash natijasi: xarajat saqlandi, lekin rasmi saqlanmagan bo'lishi mumkin */
+export interface MoneySaveResult {
+  receiptFailed: boolean
 }
 
 export interface ServiceInput {
@@ -96,10 +109,14 @@ export interface MoneyPanel {
   sources: TerminalIncomeSource[]
 }
 
-/** Claude chekdan o'qigani (hammasi taxmin — odam tekshiradi) */
+/** AI chekdan o'qigani (hammasi taxmin — odam tekshiradi) */
 export interface Receipt {
   amount: number | null
   date: string | null
+  /** To'lov vaqti HH:MM */
+  time: string | null
+  /** Pul kimga borgani (do'kon, tashkilot yoki odam; karta oxiri) */
+  recipient: string | null
   method: Method | null
   categoryId: string | null
   description: string | null

@@ -72,3 +72,31 @@ export async function toDocumentImage(file: Blob, longest = 1600): Promise<strin
     bitmap.close()
   }
 }
+
+/**
+ * Xarajat cheki yoki o'tkazma skrinshoti — saqlash uchun: matni o'qiladi, hajmi bazadagi
+ * chegaradan (400 000 belgi) kichik. Avval o'lcham, keyin sifat kamaytiriladi.
+ */
+export async function toReceiptImage(file: Blob): Promise<string> {
+  const bitmap = await loadBitmap(file)
+  try {
+    for (const longest of [1400, 1100, 900]) {
+      const scale = Math.min(1, longest / Math.max(bitmap.width, bitmap.height))
+      const width = Math.max(1, Math.round(bitmap.width * scale))
+      const height = Math.max(1, Math.round(bitmap.height * scale))
+      for (const quality of [0.8, 0.65, 0.5]) {
+        const image = draw(
+          bitmap,
+          { x: 0, y: 0, width: bitmap.width, height: bitmap.height },
+          width,
+          height,
+          quality,
+        )
+        if (image.length <= 380_000) return image
+      }
+    }
+    throw new AppError('imageInvalid')
+  } finally {
+    bitmap.close()
+  }
+}
