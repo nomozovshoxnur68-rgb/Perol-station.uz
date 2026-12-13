@@ -75,8 +75,10 @@ const MESSAGES: Record<IngestErrorCode, string> = {
 
 /** Saytning oʻz sozlamalari — maxfiy (service_role / sb_secret_) kalit qabul qilinmaydi */
 export function configFrom(env: Env): IngestConfig | null {
-  const rawUrl = (env.SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? '').trim()
-  const key = (env.SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim()
+  // Sayt oʻzi ishlatadigan VITE_ sozlamalari birinchi: Vercel'da eski SUPABASE_URL boshqa
+  // manzilni koʻrsatib qolgan va server funksiyalari bazaga ulana olmagan (2026-12-13)
+  const rawUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim()
+  const key = (env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || '').trim()
   if (!rawUrl || !key || key.startsWith('sb_secret_')) return null
   try {
     const url = new URL(rawUrl)
