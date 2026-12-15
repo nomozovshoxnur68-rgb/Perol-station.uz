@@ -35,7 +35,7 @@ import {
 } from '@/features/jamoa/api'
 import type { EmployeeInput } from '@/features/jamoa/types'
 import { closeDay } from '@/features/finance/api'
-import { fetchKassaDay, recordDailySale } from '@/features/panels/api'
+import { fetchKassaDay, recordDailySale, unlockDailySale } from '@/features/panels/api'
 import { getTashkentDayRange, monthStartKey, toDateKey } from '@/lib/dates'
 import { voidRecord } from '@/lib/void'
 import { openTestDb, pgClient, session } from '@/test/pgClient'
@@ -432,16 +432,34 @@ describe('kirim, xarajat va kunlik hisobot sahifalari ↔ baza', () => {
   }, 120_000)
 
   it('kassa: kunlik savdo summa bilan, kim va qachon kiritgani', async () => {
-    const fuel = await session.db?.query(
-      `insert into public.fuel_categories (kind, name_uz, name_ru, unit, price_per_unit, sort_order)
-       values ('propane', 'Propan', 'Пропан', 'l', 6500, 1) returning id`,
+    // Har yoqilg'iga kuniga bitta yozuv (T bosqich): summa — propanga, miqdor — benzinga
+    const fuels = await session.db?.query(
+      `insert into public.fuel_categories (kind, name_uz, name_ru, unit, price_per_unit, sort_order) values
+         ('propane', 'Sinov propan', 'Тест пропан', 'l', 6500, 1),
+         ('petrol', 'Sinov benzin', 'Тест бензин', 'l', 6500, 2)
+       returning id`,
     )
-    const fuelId = String(fuel?.rows[0]?.id ?? '')
+    const [byAmount, byQuantity] = (fuels?.rows ?? []).map((row) => String(row.id))
+    // Kunlik sotuv faqat smenada kiritiladi: rahbar ochgan smena
+    const shift = await session.db?.query(
+      `insert into public.shifts (employee_id, status, opened_at, open_source, post)
+       select id, 'open', now() - interval '1 hour', 'manager', 'cashbox'
+       from public.employees where profile_id = $1 limit 1
+       returning id`,
+      [cashier],
+    )
+    const shiftId = String(shift?.rows[0]?.id ?? '')
     session.actor = cashier
-    const sale = { fuelId, pumpId: null, meterEnd: null, day: null, unitPrice: null, note: null }
-    await recordDailySale({ ...sale, quantity: null, amount: 1_000_000 })
-    await recordDailySale({ ...sale, quantity: 10, amount: null })
-    const entries = (await fetchKassaDay(today)).entries.filter((item) => item.fuelId === fuelId)
+    const sale = { pumpId: null, meterEnd: null, day: null, unitPrice: null, note: null }
+    await recordDailySale({ ...sale, fuelId: byAmount ?? '', quantity: null, amount: 1_000_000 })
+    await recordDailySale({ ...sale, fuelId: byQuantity ?? '', quantity: 10, amount: null })
+    // Ikkinchi marta — qulflangan
+    await expect(
+      recordDailySale({ ...sale, fuelId: byQuantity ?? '', quantity: 5, amount: null }),
+    ).rejects.toMatchObject({ code: 'dayLocked' })
+    const entries = (await fetchKassaDay(today)).entries.filter(
+      (item) => item.fuelId === byAmount || item.fuelId === byQuantity,
+    )
     expect(entries.map((item) => [item.quantity, item.amount]).sort()).toEqual([
       [10, 65_000],
       [153.846, 1_000_000],
@@ -450,12 +468,23 @@ describe('kirim, xarajat va kunlik hisobot sahifalari ↔ baza', () => {
       expect(item.createdByName).toBe('Kassir')
       expect(Date.parse(item.createdAt ?? '')).toBeGreaterThan(Date.now() - HOUR)
     }
-    // Keyingi testdagi kunlik hisobot o'zgarmasin: sotuvlar bekor qilinadi, yoqilg'i o'chiriladi
+    await finishShift({ id: shiftId, note: null })
+    // Keyingi testdagi kunlik hisobot o'zgarmasin: sinov smenasi olib tashlanadi, rahbar qulfni
+    // ochib, sotuvlarni bekor qiladi, yoqilg'i o'chiriladi
+    await session.db?.query('delete from data.shifts where id = $1', [shiftId])
     session.actor = admin
-    for (const item of entries) await voidRecord('fuel_transactions', item.id, 'Sinov tozalash')
-    await session.db?.query('update public.fuel_categories set is_active = false where id = $1', [
-      fuelId,
-    ])
+    for (const item of entries) {
+      const daily = await session.db?.query(
+        'select id from data.daily_sales where transaction_id = $1',
+        [item.id],
+      )
+      await unlockDailySale(String(daily?.rows[0]?.id ?? ''), 'Sinov tozalash')
+      await voidRecord('fuel_transactions', item.id, 'Sinov tozalash')
+    }
+    await session.db?.query(
+      'update public.fuel_categories set is_active = false where id = any($1::uuid[])',
+      [[byAmount, byQuantity]],
+    )
   }, 120_000)
 
   it('kunlik hisobot, kassani sanash va kunni yopish', async () => {

@@ -1,4 +1,4 @@
-import { Wallet } from 'lucide-react'
+import { Plus, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '@/features/auth/permissions'
@@ -7,8 +7,18 @@ import { useFinanceCategories } from '@/features/finance/queries'
 import { MoneyForm } from './MoneyForm'
 import './moliya.css'
 
-/** Kassir panelida: "Xarajat yozish" — xarajatlar bo'limiga o'tmasdan, shu yerning o'zida */
-export function QuickExpense() {
+/** Kunlik sotuvda: "Xarajat yozish" — xarajatlar bo'limiga o'tmasdan, shu yerning o'zida */
+export function QuickExpense({
+  label,
+  className = 'btn btn-sm',
+  plus = false,
+}: {
+  /** Tugma matni (bo'lmasa — "Xarajat yozish") */
+  label?: string
+  className?: string
+  /** Belgi: + (Kunlik sotuvdagi "+ Xarajat") yoki hamyon */
+  plus?: boolean
+} = {}) {
   const { t } = useTranslation()
   const profile = useCurrentProfile()
   const [open, setOpen] = useState(false)
@@ -17,9 +27,9 @@ export function QuickExpense() {
   if (!allowed) return null
   return (
     <>
-      <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>
-        <Wallet aria-hidden="true" />
-        {t('money.quickExpense')}
+      <button type="button" className={className} onClick={() => setOpen(true)}>
+        {plus ? <Plus aria-hidden="true" /> : <Wallet aria-hidden="true" />}
+        {label ?? t('money.quickExpense')}
       </button>
       {open ? (
         <MoneyForm

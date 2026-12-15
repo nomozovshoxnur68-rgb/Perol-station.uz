@@ -10,8 +10,12 @@ import {
   type BankArrival,
   type BankArrivalInput,
   type Correction,
+  type DailyMode,
+  type DailyRow,
+  type DailySaleInput,
   type FuelBatch,
   type KassaDay,
+  type KunlikDay,
   type PaymentInput,
   type Pump,
   type PumpInput,
@@ -127,6 +131,122 @@ export function mapKassaDay(raw: Raw): KassaDay {
       zCount: toNullableNumber(z.z_count),
     })),
   }
+}
+
+const DAILY_MODES = ['meter', 'quantity', 'amount'] as const
+const dailyMode = (value: unknown): DailyMode =>
+  DAILY_MODES.includes(value as DailyMode) ? (value as DailyMode) : 'quantity'
+const SHIFT_STATES = ['open', 'scheduled', 'none', 'manager'] as const
+
+export function mapDailyRow(raw: Raw): DailyRow {
+  return {
+    id: str(raw.id),
+    day: str(raw.day).slice(0, 10),
+    fuelId: str(raw.fuel_category_id),
+    pumpId: strOrNull(raw.pump_id),
+    mode: dailyMode(raw.mode),
+    visible: raw.visible !== false,
+    prevReading: toNullableNumber(raw.prev_reading),
+    currReading: toNullableNumber(raw.curr_reading),
+    quantity: toNullableNumber(raw.quantity),
+    unitPrice: toNumber(raw.unit_price),
+    amount: toNullableNumber(raw.amount),
+    soldAt: str(raw.sold_at),
+    transactionId: strOrNull(raw.transaction_id),
+    shiftId: strOrNull(raw.shift_id),
+    mine: raw.mine === true,
+    isLocked: raw.is_locked !== false,
+    lockedAt: strOrNull(raw.locked_at),
+    lockedByName: strOrNull(raw.locked_by_name),
+    unlockedAt: strOrNull(raw.unlocked_at),
+    unlockedByName: strOrNull(raw.unlocked_by_name),
+    unlockReason: strOrNull(raw.unlock_reason),
+    unlockCount: toNumber(raw.unlock_count),
+    employeeName: strOrNull(raw.employee_name),
+    createdByName: strOrNull(raw.created_by_name),
+    createdAt: strOrNull(raw.created_at),
+    note: strOrNull(raw.note),
+  }
+}
+
+export function mapKunlikDay(raw: Raw): KunlikDay {
+  const shift = (raw.shift ?? {}) as Raw
+  const expenses = (raw.expenses ?? {}) as Raw
+  const state = SHIFT_STATES.find((item) => item === shift.state) ?? 'none'
+  return {
+    ...mapKassaDay(raw),
+    lines: list(raw.lines).map((line) => ({
+      key: str(line.key),
+      fuelId: str(line.fuel_category_id),
+      pumpId: strOrNull(line.pump_id),
+      pumpName: strOrNull(line.pump_name),
+      hasMeter: line.has_meter === true,
+      isActive: line.is_active !== false,
+      prevReading: toNullableNumber(line.prev_reading),
+      hasLater: line.has_later === true,
+      row: line.row && typeof line.row === 'object' ? mapDailyRow(line.row as Raw) : null,
+    })),
+    manager: raw.manager === true,
+    seeAll: raw.see_all === true,
+    canCreate: raw.can_create === true,
+    canEnter: raw.can_enter === true,
+    shift: {
+      state,
+      id: strOrNull(shift.id),
+      employeeName: strOrNull(shift.employee_name),
+      scheduledStart: strOrNull(shift.scheduled_start),
+      scheduledEnd: strOrNull(shift.scheduled_end),
+      openedAt: strOrNull(shift.opened_at),
+      nextStart: strOrNull(shift.next_start),
+    },
+    expenses: {
+      cash: toNumber(expenses.cash),
+      other: toNumber(expenses.other),
+      count: toNumber(expenses.count),
+    },
+    cashInTill: toNullableNumber(raw.cash_in_till),
+  }
+}
+
+/** Kunlik sotuv sahifasi: bitta kunning hammasi (day = null — bugun) */
+export async function fetchKunlikSotuv(day: string | null): Promise<KunlikDay> {
+  const { data, error } = await untyped().rpc('kunlik_sotuv', { p_day: day })
+  if (error) throw toAppError(error)
+  return mapKunlikDay((data ?? {}) as Raw)
+}
+
+/** Kunlik yozuvni saqlash — server hisoblaydi va darhol qulflaydi */
+export async function saveDailySale(input: DailySaleInput): Promise<DailyRow> {
+  const { data, error } = await untyped().rpc('daily_sale_save', {
+    p_fuel_category_id: input.fuelId,
+    p_pump_id: input.pumpId,
+    p_value: input.value,
+    p_mode: input.mode,
+    p_day: input.day,
+    p_unit_price: input.unitPrice,
+    p_note: null,
+  })
+  if (error) throw toAppError(error)
+  return mapDailyRow((data ?? {}) as Raw)
+}
+
+/** Administrator / Rahbar: qulfni sabab bilan vaqtincha ochish */
+export async function unlockDailySale(id: string, reason: string): Promise<void> {
+  const { error } = await untyped().rpc('daily_sale_unlock', { p_id: id, p_reason: reason })
+  if (error) throw toAppError(error)
+}
+
+/** Administrator / Rahbar: ochilgan yozuvni o'zgartirmasdan yana qulflash */
+export async function lockDailySale(id: string): Promise<void> {
+  const { error } = await untyped().rpc('daily_sale_lock', { p_id: id })
+  if (error) throw toAppError(error)
+}
+
+/** Jadvaldagi smenasi vaqti kelgan kassir: smenani boshlaydi (smenada bo'lmasa — null) */
+export async function openKassaShift(): Promise<string | null> {
+  const { data, error } = await untyped().rpc('kassa_shift_open')
+  if (error) throw toAppError(error)
+  return strOrNull(data)
 }
 
 /** Bitta kunning hisobi (day = null — bugun) */

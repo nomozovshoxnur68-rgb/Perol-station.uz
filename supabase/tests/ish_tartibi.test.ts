@@ -243,7 +243,19 @@ describe('nasiya', () => {
     await db.query(
       `insert into public.cash_records (record_type, amount, recorded_at) values ('opening', 100000, now())`,
     )
+    // Kunlik sotuv faqat smenada (T bosqich): rahbar ochgan smena, yozilgach yopiladi
+    const employee = await raw<string>(
+      `insert into public.employees (full_name, position_key, profile_id)
+       values ('Kassir Opa', 'cashier', $1) returning id as v`,
+      [users.cashier],
+    )
+    const shift = await raw<string>(
+      `insert into public.shifts (employee_id, status, opened_at, open_source, post)
+       values ($1, 'open', now() - interval '1 hour', 'manager', 'cashbox') returning id as v`,
+      [employee],
+    )
     await rows(users.cashier, 'select public.record_daily_sale($1, null, $2, 1500)', [gas, pump])
+    await rows(users.cashier, 'select public.shift_finish($1)', [shift])
     const [before] = await day()
     // Savdo 2 000 000, nasiya 600 000, naqd qaytgani 100 000
     expect(before).toMatchObject({

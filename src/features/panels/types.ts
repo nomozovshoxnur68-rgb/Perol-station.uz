@@ -108,6 +108,104 @@ export interface KassaDay {
   zreports: ZReport[]
 }
 
+/** Kunlik sotuv qatori qanday kiritilgan: hisoblagich, litr (m³) yoki so'm */
+export type DailyMode = 'meter' | 'quantity' | 'amount'
+
+/**
+ * Kunlik sotuv: bitta kolonka (yoki kolonkasiz yoqilg'i) uchun shu kunning BITTA yozuvi.
+ * Saqlanganda qulflanadi; narx shu paytda yoziladi va keyin o'zgarmaydi.
+ */
+export interface DailyRow {
+  id: string
+  day: string
+  fuelId: string
+  pumpId: string | null
+  mode: DailyMode
+  /** false — boshqa xodimning yozuvi: ko'rsatkich, miqdor va summa yashirilgan */
+  visible: boolean
+  prevReading: number | null
+  currReading: number | null
+  quantity: number | null
+  /** Saqlangan paytdagi 1 birlik narxi (keyin narx o'zgarsa ham shu qoladi) */
+  unitPrice: number
+  amount: number | null
+  soldAt: string
+  transactionId: string | null
+  shiftId: string | null
+  /** Shu odam (yoki uning hozirgi smenasi) kiritgan */
+  mine: boolean
+  isLocked: boolean
+  lockedAt: string | null
+  lockedByName: string | null
+  unlockedAt: string | null
+  unlockedByName: string | null
+  /** Rahbar / admin ochganda yozgan sabab */
+  unlockReason: string | null
+  unlockCount: number
+  employeeName: string | null
+  createdByName: string | null
+  createdAt: string | null
+  note: string | null
+}
+
+/** Kiritish qatori: kolonka yoki kolonkasiz yoqilg'i */
+export interface DailyLine {
+  /** Kolonka id (kolonkasizda — yoqilg'i id) */
+  key: string
+  fuelId: string
+  pumpId: string | null
+  pumpName: string | null
+  hasMeter: boolean
+  isActive: boolean
+  /** Hisoblagichli kolonka: oldingi ko'rsatkich (avvalgi kunning hozirgi ko'rsatkichi) */
+  prevReading: number | null
+  /** Keyingi kunning ko'rsatkichi bor — bu kunga yozib ham, ochib ham bo'lmaydi */
+  hasLater: boolean
+  row: DailyRow | null
+}
+
+/** open — smenada; scheduled — smena vaqti keldi, hali boshlanmagan; none — smenada emas */
+export type ShiftState = 'open' | 'scheduled' | 'none' | 'manager'
+
+export interface KassaShift {
+  state: ShiftState
+  id: string | null
+  employeeName: string | null
+  scheduledStart: string | null
+  scheduledEnd: string | null
+  openedAt: string | null
+  /** Smenada bo'lmasa — keyingi rejadagi smenasi qachon boshlanadi */
+  nextStart: string | null
+}
+
+/** kunlik_sotuv(): kassa_day + kunlik qatorlar, smena holati va kassa hisobi */
+export interface KunlikDay extends KassaDay {
+  lines: DailyLine[]
+  /** Administrator yoki Rahbar: smenasiz kiritadi, qulfni sabab bilan ochadi */
+  manager: boolean
+  seeAll: boolean
+  canCreate: boolean
+  /** Shu kunga kirita oladimi (kassir — faqat bugun va smenada) */
+  canEnter: boolean
+  shift: KassaShift
+  /** Shu kungi xarajatlar: naqd (kassadan) va boshqa */
+  expenses: { cash: number; other: number; count: number }
+  /** Kassada naqd = kassada bo'lishi kerak − naqd xarajat. null — ko'r sanoq */
+  cashInTill: number | null
+}
+
+export interface DailySaleInput {
+  fuelId: string
+  pumpId: string | null
+  /** Hisoblagichli — hozirgi ko'rsatkich; aks holda litr yoki so'm */
+  value: number
+  mode: DailyMode
+  /** null — bugun */
+  day: string | null
+  /** null — joriy narx (boshqa narx — faqat rahbar) */
+  unitPrice: number | null
+}
+
 export interface SaleInput {
   fuelId: string
   /** Hisoblagichsiz: miqdor */

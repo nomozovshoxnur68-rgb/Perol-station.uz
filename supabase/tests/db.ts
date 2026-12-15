@@ -150,3 +150,38 @@ export async function queryAs<T = Record<string, unknown>>(
     throw error
   }
 }
+
+/**
+ * Kunlik sotuv faqat smenada kiritiladi (T bosqich): kassirni xodimga bog'laydi (bog'langan
+ * bo'lsa — o'sha xodim) va unga hozir ochiq smena beradi. Qaytaradi: smena id.
+ */
+export async function openCashierShift(
+  db: PGlite,
+  ownerId: string,
+  profileId: string,
+  fullName = 'Kassir',
+): Promise<string> {
+  const linked = await db.query<{ id: string }>(
+    'select id from public.employees where profile_id = $1 limit 1',
+    [profileId],
+  )
+  let employeeId = linked.rows[0]?.id
+  if (!employeeId) {
+    const created = await queryAs<{ v: string }>(
+      db,
+      ownerId,
+      'select public.employee_save(null, $1::jsonb, null, null, null) as v',
+      [JSON.stringify({ full_name: fullName, position_key: 'cashier', profile_id: profileId })],
+    )
+    employeeId = created.rows[0]?.v
+  }
+  const shift = await db.query<{ id: string }>(
+    `insert into public.shifts (employee_id, status, scheduled_start, scheduled_end, opened_at, post)
+     values ($1, 'open', now() - interval '1 hour', now() + interval '12 hours', now() - interval '1 hour', 'cashbox')
+     returning id`,
+    [employeeId],
+  )
+  const id = shift.rows[0]?.id
+  if (!id) throw new Error('shift was not created')
+  return id
+}

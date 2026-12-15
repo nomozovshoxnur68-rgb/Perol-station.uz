@@ -23,13 +23,18 @@ import {
   fetchCorrections,
   fetchFuelBatches,
   fetchKassaDay,
+  fetchKunlikSotuv,
   fetchPumpMeters,
   fetchPumps,
   fetchRahbarDays,
   fetchTerminalDays,
   fetchTerminalPayments,
+  lockDailySale,
+  openKassaShift,
   recordDailySale,
   saveBankArrival,
+  saveDailySale,
+  unlockDailySale,
   savePump,
   saveZReport,
   updateTerminalPayment,
@@ -38,8 +43,11 @@ import type {
   BankArrival,
   BankArrivalInput,
   Correction,
+  DailyRow,
+  DailySaleInput,
   FuelBatch,
   KassaDay,
+  KunlikDay,
   PaymentInput,
   Pump,
   PumpInput,
@@ -67,6 +75,7 @@ const mode = (demo: boolean) => (demo ? 'demo' : 'live')
 export const PANEL_KEYS = {
   all: ['panels'] as const,
   kassa: (day: string | null, demo: boolean) => ['panels', 'kassa', day ?? 'today', mode(demo)],
+  kunlik: (day: string | null, demo: boolean) => ['panels', 'kunlik', day ?? 'today', mode(demo)],
   payments: (span: Span, demo: boolean) => ['panels', 'payments', span.from, span.to, mode(demo)],
   terminalDays: (span: Span, demo: boolean) => [
     'panels',
@@ -233,6 +242,57 @@ export function useRahbarDays(span: Span) {
     placeholderData: keepPreviousData,
   })
 }
+
+/** Kunlik sotuv sahifasi: kunlik qatorlar, smena va kassa hisobi (day = null — bugun) */
+export function useKunlikSotuv(day: string | null) {
+  const demo = useDemo()
+  return useQuery<KunlikDay>({
+    queryKey: PANEL_KEYS.kunlik(day, demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoKunlikDay(day, new Date()))
+        : fetchKunlikSotuv(day),
+    placeholderData: keepPreviousData,
+  })
+}
+
+type DemoModule = Awaited<ReturnType<typeof demoModule>>
+
+/** Kunlik sotuv o'zgarishlari: namuna rejimida ham ishlaydi (sahifa xotirasida) */
+function useKunlikMutation<V, R>(
+  live: (variables: V) => Promise<R>,
+  fake: (module: DemoModule, variables: V) => R,
+) {
+  const queryClient = useQueryClient()
+  const demo = useDemo()
+  return useMutation<R, Error, V>({
+    mutationFn: (variables) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => fake(module, variables))
+        : live(variables),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
+
+export const useSaveDailySale = () =>
+  useKunlikMutation<DailySaleInput, DailyRow>(saveDailySale, (module, input) =>
+    module.demoSaveDaily(input, new Date()),
+  )
+export const useUnlockDailySale = () =>
+  useKunlikMutation<{ id: string; reason: string }, void>(
+    ({ id, reason }) => unlockDailySale(id, reason),
+    (module, { id, reason }) => module.demoUnlockDaily(id, reason, new Date()),
+  )
+export const useLockDailySale = () =>
+  useKunlikMutation<string, void>(lockDailySale, (module, id) =>
+    module.demoLockDaily(id, new Date()),
+  )
+/** Jadvaldagi smenasi vaqti kelgan kassir: smena boshlanadi */
+export const useOpenKassaShift = () =>
+  useKunlikMutation<void, string | null>(
+    () => openKassaShift(),
+    () => 'demo-shift',
+  )
 
 /** Namuna rejimida yozish ishlamaydi — tushunarli xato */
 function guardDemo(demo: boolean): void {

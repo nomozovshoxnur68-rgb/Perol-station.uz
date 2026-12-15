@@ -67,7 +67,7 @@
       "money": "Pul va hisobot",
       "control": "Nazorat"
     },
-    "kassa": "Kassir paneli",
+    "kassa": "Kunlik sotuv",
     "terminal": "Terminal",
     "rahbar": "Rahbar paneli",
     "kolonka": "Kolonkalar",
@@ -100,7 +100,7 @@
     "excel": "Excel",
     "cameras": "Kamera",
     "settings": "Sozlamalar",
-    "kassa": "Kassir",
+    "kassa": "Sotuv",
     "terminal": "Terminal",
     "rahbar": "Rahbar",
     "kolonka": "Kolonka",
@@ -516,7 +516,12 @@
     "breakState": "Tanaffus holati oʻzgargan. Sahifani yangilang.",
     "shiftCancelled": "Bekor qilingan smenani tuzatib boʻlmaydi.",
     "amountRequired": "Summani kiriting (0 dan katta).",
-    "quantityOrAmount": "Miqdor yoki summadan bittasini yozing. Hisoblagichli kolonkada — hisoblagich koʻrsatkichini."
+    "quantityOrAmount": "Miqdor yoki summadan bittasini yozing. Hisoblagichli kolonkada — hisoblagich koʻrsatkichini.",
+    "dayLocked": "Bu kolonka uchun shu kunning yozuvi saqlangan va qulflangan. Oʻzgartirish uchun rahbar sabab bilan ochadi.",
+    "notOnShift": "Bugun sizning smenangiz emas, faqat oʻz smenangiz kunida kassa ochiladi.",
+    "otherShift": "Bu yozuvni boshqa smena kiritgan — uni oʻsha xodim yoki rahbar oʻzgartiradi.",
+    "pumpRequired": "Bu yoqilgʻi kolonkalar orqali kiritiladi — kolonka koʻrsatkichini yozing.",
+    "useUnlock": "Bu sotuv kunlik yozuvga bogʻlangan. Oʻzgartirish uchun “Kunlik sotuv” → “Smena yozuvlari”da qulfni sabab bilan oching."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -1571,7 +1576,7 @@
         "excel": "Excel",
         "cameras": "Kameralar",
         "audit": "Oʻzgarishlar jurnali",
-        "kassa": "Kassir paneli (kunlik sotuv)",
+        "kassa": "Kunlik sotuv (kolonka hisoblagichi)",
         "terminal": "Terminal toʻlovlari",
         "rahbar": "Rahbar paneli",
         "branches": "Filiallar",
@@ -2253,6 +2258,131 @@
       "amountInput": "Summa, soʻm",
       "amountHint": "Kunlik tushumni yozing — necha litr ekanini sayt oʻzi hisoblaydi",
       "byAmount": "Summa boʻyicha"
+    },
+    "kunlik": {
+      "saved": "{{n}} ta yozuv saqlandi va qulflandi",
+      "failed": "{{n}} ta yozuv saqlanmadi — sababi qatorning oʻzida yozilgan",
+      "pastNote": "Oʻtgan kun ochilgan. Bu kunga yozuv kun oxiri vaqti bilan saqlanadi; narxni oʻzgartirmasangiz — joriy narx olinadi.",
+      "kpi": {
+        "sales": "Kunlik sotuv",
+        "salesSub": "{{done}} / {{total}} kolonka kiritildi",
+        "terminal": "Terminal (karta, QR)",
+        "cash": "Kassada boʻlishi kerak (naqd)",
+        "cashSub": "Sotuv − terminal − naqd xarajat",
+        "cashBlind": "Koʻr sanoq: summani rahbar koʻradi",
+        "state": "Smena holati",
+        "open": "Faol / Ochiq",
+        "locked": "Yopilgan / Qulflangan",
+        "empty": "Kolonka yoʻq",
+        "lockedOf": "{{done}} / {{total}} qulflangan",
+        "reopened": "{{n}} ta yozuv qayta ochilgan"
+      },
+      "shift": {
+        "open": "Smena: {{name}} · Ochiq",
+        "scheduled": "Smena: {{name}} · {{time}} da boshlanadi",
+        "start": "Smenani boshlash",
+        "manager": "Rahbar rejimi · smenasiz kiritadi",
+        "none": "Smenada emas",
+        "blockedTitle": "Bugun sizning smenangiz emas",
+        "blockedText": "Faqat oʻz smenangiz kunida kassa ochiladi. Hozir sahifani faqat koʻrishingiz mumkin.",
+        "next": "Keyingi smenangiz: {{when}}"
+      },
+      "counter": {
+        "title": "Kunlik hisoblagich",
+        "once": "1 marta kiritiladi",
+        "sub": "Har kolonka uchun kun oxiridagi koʻrsatkichni yozing — litr va summani sayt oʻzi hisoblaydi. Saqlangach yozuv qulflanadi.",
+        "subManager": "Administrator / Rahbar: smenasiz kiritasiz, oʻtgan kunni ham ochasiz. Qulflangan yozuvni “Smena yozuvlari”da sabab bilan ochasiz.",
+        "noLines": "Faol yoqilgʻi yoki kolonka yoʻq. Ega Yoqilgʻi va Kolonkalar boʻlimida qoʻshsin.",
+        "noPump": "Kolonkasiz",
+        "pricePer": "1 {{unit}} =",
+        "status": {
+          "locked": "Qulflangan",
+          "reopened": "Qayta ochilgan",
+          "new": "Kiritilmagan",
+          "waiting": "Kiritilmagan"
+        },
+        "readings": "Koʻrsatkich",
+        "enteredAs": "Kiritildi",
+        "mode": {
+          "meter": "Hisoblagich",
+          "quantity": "Miqdor",
+          "amount": "Summa"
+        },
+        "soldShort": "Sotildi",
+        "amount": "Summa",
+        "hidden": "Boshqa smena yozuvi — raqamlarni rahbar koʻradi",
+        "otherShift": "Qulf ochilgan — uni oʻsha smena xodimi yoki rahbar qayta kiritadi.",
+        "hasLater": "Keyingi kunning koʻrsatkichi kiritilgan — bu yozuvni ochib boʻlmaydi.",
+        "reopenedNote": "{{name}} qulfni ochdi: “{{reason}}”. Toʻgʻri raqamni yozib, qayta saqlang.",
+        "modeLabel": "Nima yoziladi",
+        "prev": "Oldingi koʻrsatkich",
+        "priceLabel": "1 birlik narxi",
+        "curr": "Hozirgi koʻrsatkich",
+        "amountInput": "Kunlik tushum, soʻm",
+        "quantityInput": "Sotilgan, {{unit}}",
+        "price": "Narx",
+        "priceHint": "Boshqa narx (boʻsh qolsa — joriy narx)",
+        "meterBelowPrev": "Hozirgi koʻrsatkich oldingisidan ({{prev}}) kichik boʻlishi mumkin emas",
+        "soldLine": "Sotildi: {{quantity}} · {{amount}} soʻm",
+        "readOnly": "Faqat koʻrish",
+        "meterHint": "Hisoblagichdagi oxirgi raqamni yozing",
+        "quantityHint": "Kun davomida sotilgan miqdorni yozing",
+        "amountHint": "Kunlik tushumni yozing — litrini sayt oʻzi hisoblaydi",
+        "readyN": "Saqlashga tayyor: {{n}} ta",
+        "saveHint": "Koʻrsatkichni yozing — summa shu zahoti hisoblanadi",
+        "save": "Saqlash va qulflash"
+      },
+      "confirm": {
+        "title": "Saqlash va qulflash",
+        "sub": "Raqamlarni yana bir bor tekshiring. Saqlangach yozuv qulflanadi — oʻzgartirish uchun Administrator yoki Rahbar sabab yozib ochadi.",
+        "ok": "Ha, saqlash va qulflash",
+        "total": "Jami"
+      },
+      "cash": {
+        "title": "Kassa hisobi",
+        "sub": "Kassadagi naqd pul oʻzi hisoblanadi",
+        "sales": "Jami sotuv",
+        "terminal": "Terminal (karta, QR)",
+        "expenses": "Xarajatlar (naqd)",
+        "creditGiven": "Nasiyaga berildi",
+        "creditBackCash": "Qarz qaytdi (naqd)",
+        "result": "Kassada naqd pul",
+        "negative": "Ayiriladigan summa sotuvdan koʻp. Terminal va xarajatlarni tekshiring.",
+        "addTerminal": "Terminal",
+        "addExpense": "Xarajat",
+        "otherExpenses": "Karta yoki oʻtkazma bilan xarajat: {{amount}} soʻm — kassadagi naqdga taʼsir qilmaydi.",
+        "formula": "Kassada naqd = jami sotuv − terminal − naqd xarajat",
+        "terminalTitle": "Terminal toʻlovi",
+        "terminalSub": "Karta yoki QR orqali tushgan pul — kassadagi naqddan ayiriladi"
+      },
+      "log": {
+        "title": "Smena yozuvlari",
+        "sub": "Har kolonkaga kuniga bitta yozuv. Saqlangan yozuv qulflanadi; xato boʻlsa — rahbarga ayting.",
+        "subManager": "Qulfni ochish uchun sabab yozish shart — u jurnalda saqlanadi.",
+        "empty": "Bu kunga hali yozuv yoʻq.",
+        "time": "Vaqt",
+        "pump": "Kolonka / Mahsulot",
+        "prev": "Oldingi koʻrsatkich",
+        "curr": "Yangi koʻrsatkich",
+        "quantity": "Hajm",
+        "amount": "Summa",
+        "status": "Holat",
+        "by": "Kim",
+        "legacy": "Oldingi usul",
+        "legacyHint": "Kunlik hisoblagichdan oldin mashina boʻyicha kiritilgan yozuv",
+        "locked": "Qulflangan",
+        "open": "Ochiq",
+        "times": "{{n}} marta ochilgan",
+        "lockedBy": "Qulfladi: {{name}}",
+        "unlock": "Ochish",
+        "lock": "Qulflash",
+        "relocked": "Yozuv qulflandi"
+      },
+      "unlock": {
+        "title": "Yozuvni ochish",
+        "sub": "{{pump}}: yozuv qayta kiritish uchun ochiladi. Sabab jurnalda saqlanadi.",
+        "done": "Yozuv ochildi — endi qayta kiritish mumkin"
+      }
     },
     "terminal": {
       "sub": "Karta terminali va QR orqali kelgan har bir toʻlov — sana va vaqti bilan",
@@ -5232,7 +5362,7 @@
       "panels": "Panellar (qayerda koʻrinadi)"
     },
     "source": {
-      "kassa": "Kassir paneli (kolonka hisoblagichi)",
+      "kassa": "Kunlik sotuv (kolonka hisoblagichi)",
       "device": "Kolonka qurilmasi (avtomatik)",
       "vehicles": "Mashina raqami bilan sotuv",
       "terminal": "Terminal (yoqilgʻi uchun)",
@@ -5262,7 +5392,7 @@
       "kassa": {
         "title": "Kassada boʻlishi kerak (kassir)",
         "short": "kassir naqdi",
-        "how": "Kassir paneli: kolonka savdosidan terminal orqali olingani va nasiyaga berilgani ayiriladi, naqd qaytgan qarz qoʻshiladi."
+        "how": "Kunlik sotuv: kolonka savdosidan terminal orqali olingani va nasiyaga berilgani ayiriladi, naqd qaytgan qarz qoʻshiladi."
       },
       "cash": {
         "title": "Kun oxiridagi naqd pul",
@@ -5276,7 +5406,7 @@
       }
     },
     "term": {
-      "kassa": "Kassir paneli",
+      "kassa": "Kunlik sotuv",
       "device": "Kolonka qurilmasi",
       "vehicles": "Mashina raqami bilan",
       "cash": "Naqd",
@@ -5432,7 +5562,7 @@
       "chaptersLabel": "Video boʻlimlari",
       "chapters": {
         "start": "Boshlash: menyu, shoxobcha, til va jonli zapravka",
-        "kassa": "Kassir paneli: kunlik savdo va kassani sanash",
+        "kassa": "Kunlik sotuv: kolonka hisoblagichi va kassani sanash",
         "kolonka": "Kolonkalar: hisoblagich, bosim va qurilma",
         "rezervuar": "Rezervuar: hozirgi hajm, oʻlchov va 3D",
         "qabul": "Yoqilgʻi qabuli: kelgan yoqilgʻini kiritish",
@@ -5466,7 +5596,7 @@
         "s3": "Bugungi raqamlar va vazifalarni koʻrib chiqing."
       },
       "kassa": {
-        "what": "Kassir paneli: kolonka hisoblagichi boʻyicha kunlik savdo, terminal va kassani sanash.",
+        "what": "Kunlik sotuv: kolonka hisoblagichi boʻyicha kuniga bir marta, terminal va kassani sanash.",
         "s1": "Kolonkani tanlang va hisoblagichning hozirgi koʻrsatkichini kiriting — miqdor va summa oʻzi hisoblanadi.",
         "s2": "Karta orqali olingan pulni Terminal boʻlimida yozing, nasiyani Nasiya boʻlimida.",
         "s3": "Kun oxirida kassadagi naqd pulni sanang: “Kassada boʻlishi kerak” bilan solishtiriladi."

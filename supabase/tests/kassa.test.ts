@@ -1,13 +1,14 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type Actor, createAuthUser, createTestDatabase, queryAs } from './db.ts'
+import { type Actor, createAuthUser, createTestDatabase, openCashierShift, queryAs } from './db.ts'
 
 /**
  * B-bosqich: Kassa, Terminal va Rahbar panellari.
  *   - panellarga faqat kassir, ega va admin kiradi (Rahbar — faqat ega va admin);
- *   - kunlik sotuv: kassir jami miqdorni yoki kolonka hisoblagichini kiritadi,
- *     summani server hisoblaydi; kassir keyin o'zgartira olmaydi;
- *   - ega/admin sabab bilan tuzatadi yoki o'chiradi (audit jurnalida qoladi);
+ *   - kunlik sotuv: kassir (smenada) jami miqdorni yoki kolonka hisoblagichini kiritadi,
+ *     summani server hisoblaydi; yozuv qulflanadi — kolonka/yoqilg'iga kuniga bitta (T bosqich);
+ *   - ega/admin qulfni sabab bilan ochadi, kassir qayta kiritadi (audit jurnalida qoladi);
+ *     kunlik usulgacha kiritilgan yozuvni ega avvalgidek sabab bilan o'chiradi;
  *   - terminal to'lovlari sana-vaqti bilan, Z-hisobot, bank tushumi va komissiya;
  *   - yoqilg'i partiyalari (FIFO): qoldiq, tugagan vaqti, tushum va foyda.
  *
@@ -22,6 +23,12 @@ let pumpId = ''
 
 async function one<T>(actor: Actor, sql: string, params: unknown[] = []): Promise<T> {
   const result = await queryAs<{ v: T }>(db, actor, sql, params)
+  return result.rows[0]?.v as T
+}
+
+/** Superfoydalanuvchi nomidan (RLS'siz) — tekshiruv uchun */
+async function raw<T>(sql: string, params: unknown[] = []): Promise<T> {
+  const result = await db.query<{ v: T }>(sql, params)
   return result.rows[0]?.v as T
 }
 
@@ -89,6 +96,8 @@ beforeAll(async () => {
   )
   propaneId = fuels.rows.find((row) => row.kind === 'propane')?.id ?? ''
   petrolId = fuels.rows.find((row) => row.kind === 'petrol')?.id ?? ''
+  // Kunlik sotuv faqat smenada kiritiladi
+  await openCashierShift(db, users.owner, users.cashier)
 }, 300_000)
 
 afterAll(async () => {
@@ -218,8 +227,9 @@ describe('kunlik sotuv: miqdor bilan', () => {
     await expect(recordSale(users.owner, { quantity: 5, day: await daysAgo(-1) })).rejects.toThrow(
       /FUTURE_DAY/,
     )
-    await expect(recordSale(users.cashier, { quantity: 0 })).rejects.toThrow(/QUANTITY_REQUIRED/)
-    await expect(recordSale(users.cashier, {})).rejects.toThrow(/QUANTITY_REQUIRED/)
+    // Bir kunda bir yoqilg'iga bitta yozuv: saqlangani qulflangan
+    await expect(recordSale(users.cashier, { quantity: 5 })).rejects.toThrow(/DAY_LOCKED/)
+    await expect(recordSale(users.cashier, { fuel: petrolId })).rejects.toThrow(/QUANTITY_REQUIRED/)
   })
 
   it('narxi yoʻq yoqilgʻi uchun sotuv kiritilmaydi', async () => {
@@ -274,16 +284,26 @@ describe('kunlik sotuv: miqdor bilan', () => {
     expect(updated.rows).toHaveLength(0)
   })
 
-  it('ega sababsiz tuzata olmaydi; sabab bilan tuzatadi — jurnalda qoladi', async () => {
+  it('ega sababsiz ocha olmaydi; sabab bilan ochadi, kassir qayta kiritadi — jurnalda qoladi', async () => {
+    // Kunlik yozuvdagi sotuvni to'g'ridan-to'g'ri tuzatib bo'lmaydi — faqat qulfni ochib
     await expect(
-      queryAs(db, users.owner, "select public.correct_daily_sale($1, ' ', 100)", [saleId]),
+      queryAs(db, users.owner, "select public.correct_daily_sale($1, 'tuzatish', 100)", [saleId]),
+    ).rejects.toThrow(/USE_UNLOCK/)
+    const dailyId = await raw<string>(
+      'select id as v from data.daily_sales where transaction_id = $1',
+      [saleId],
+    )
+    await expect(
+      queryAs(db, users.owner, "select public.daily_sale_unlock($1, ' ')", [dailyId]),
     ).rejects.toThrow(/REASON_REQUIRED/)
     await queryAs(
       db,
       users.owner,
-      "select public.correct_daily_sale($1, 'Kassir 20 litr ortiq yozgan', 100.5)",
-      [saleId],
+      "select public.daily_sale_unlock($1, 'Kassir 20 litr ortiq yozgan')",
+      [dailyId],
     )
+    // Qayta kiritilganda o'sha sotuv yozuvi yangilanadi (yangisi qo'shilmaydi)
+    expect(await recordSale(users.cashier, { quantity: 100.5 })).toBe(saleId)
     const row = await db.query<Record<string, string>>(
       'select quantity, amount, edit_reason, created_by from public.fuel_transactions where id = $1',
       [saleId],
@@ -301,8 +321,15 @@ describe('kunlik sotuv: miqdor bilan', () => {
       [saleId],
     )
     expect(audit.rows).toEqual([
-      { actor_id: users.owner, reason: 'Kassir 20 litr ortiq yozgan', old_amount: '783250.00' },
+      { actor_id: users.cashier, reason: 'Kassir 20 litr ortiq yozgan', old_amount: '783250.00' },
     ])
+    const unlocked = await db.query<{ actor_id: string }>(
+      `select actor_id from public.audit_logs
+       where table_name = 'daily_sales' and record_id = $1 and action = 'update'
+         and new_data ->> 'unlock_reason' = 'Kassir 20 litr ortiq yozgan'`,
+      [dailyId],
+    )
+    expect(unlocked.rows[0]?.actor_id).toBe(users.owner)
   })
 
   it('ega oʻtgan kun uchun va boshqa narx bilan kirita oladi (23:59 ga yoziladi)', async () => {
@@ -318,7 +345,16 @@ describe('kunlik sotuv: miqdor bilan', () => {
   })
 
   it('ega sabab bilan bekor qiladi: yozuv sababi bilan joyida qoladi, hisobga kirmaydi', async () => {
-    const id = await recordSale(users.cashier, { quantity: 3 })
+    // Kunlik yozuvdagi sotuvni o'chirib bo'lmaydi
+    await expect(
+      queryAs(db, users.owner, "select public.delete_daily_sale($1, 'xato yozuv')", [saleId]),
+    ).rejects.toThrow(/USE_UNLOCK/)
+    // Kunlik usulgacha (mashina bo'yicha) kiritilgan eski yozuv — avvalgidek o'chiriladi
+    const id = await raw<string>(
+      `insert into public.fuel_transactions (fuel_category_id, quantity, unit_price, amount, payment_method, sold_at)
+       values ($1, 3, 6500, 19500, 'mixed', now() - interval '3 days') returning id as v`,
+      [propaneId],
+    )
     await expect(
       queryAs(db, users.owner, "select public.delete_daily_sale($1, '')", [id]),
     ).rejects.toThrow(/REASON_REQUIRED/)
@@ -364,8 +400,12 @@ describe('kunlik sotuv: kolonka hisoblagichi bilan', () => {
     expect(pumpId).toBeTruthy()
   })
 
-  it('kassir oxirgi koʻrsatkichni kiritadi — miqdor = farq', async () => {
-    const first = await recordSale(users.cashier, { pump: pumpId, meterEnd: 1100 })
+  it('kassir oxirgi koʻrsatkichni kiritadi — miqdor = farq (keyingi kun oldingisidan boshlanadi)', async () => {
+    const first = await recordSale(users.owner, {
+      pump: pumpId,
+      meterEnd: 1100,
+      day: await daysAgo(1),
+    })
     const second = await recordSale(users.cashier, { pump: pumpId, meterEnd: 1150.25 })
     const rows = await db.query<Record<string, string>>(
       `select meter_start, meter_end, quantity, amount from public.fuel_transactions
@@ -379,7 +419,19 @@ describe('kunlik sotuv: kolonka hisoblagichi bilan', () => {
   })
 
   it('koʻrsatkich oshmasa, boʻsh boʻlsa yoki kolonka boshqa yoqilgʻiniki boʻlsa — xato', async () => {
-    await expect(recordSale(users.cashier, { pump: pumpId, meterEnd: 1150.25 })).rejects.toThrow(
+    // Bugungi yozuv qulflangan — ikkinchi marta kiritilmaydi
+    await expect(recordSale(users.cashier, { pump: pumpId, meterEnd: 1170 })).rejects.toThrow(
+      /DAY_LOCKED/,
+    )
+    const todayRow = await raw<string>(
+      'select id as v from data.daily_sales where pump_id = $1 and day = private.tashkent_date(now())',
+      [pumpId],
+    )
+    await queryAs(db, users.owner, "select public.daily_sale_unlock($1, 'qayta sanash')", [
+      todayRow,
+    ])
+    // Oldingi ko'rsatkich (kechagi 1100) dan kichik — rad etiladi
+    await expect(recordSale(users.cashier, { pump: pumpId, meterEnd: 1099 })).rejects.toThrow(
       /METER_NOT_INCREASED/,
     )
     await expect(recordSale(users.cashier, { pump: pumpId })).rejects.toThrow(/METER_REQUIRED/)
@@ -388,7 +440,7 @@ describe('kunlik sotuv: kolonka hisoblagichi bilan', () => {
     ).rejects.toThrow(/PUMP_FUEL_MISMATCH/)
     // O'tgan kunga ko'rsatkich: undan keyin yozuv bor — tartib buziladi
     await expect(
-      recordSale(users.owner, { pump: pumpId, meterEnd: 1300, day: await daysAgo(1) }),
+      recordSale(users.owner, { pump: pumpId, meterEnd: 1300, day: await daysAgo(2) }),
     ).rejects.toThrow(/METER_ORDER/)
   })
 
@@ -398,14 +450,22 @@ describe('kunlik sotuv: kolonka hisoblagichi bilan', () => {
       [pumpId],
     )
     const [older, latest] = rows.rows.map((row) => row.id)
+    // Kunlik yozuvdagi sotuv — faqat qulfni ochib
     await expect(
-      queryAs(db, users.owner, "select public.correct_daily_sale($1, 'tuzatish', null, 1090)", [
-        older,
+      queryAs(db, users.owner, "select public.correct_daily_sale($1, 'tuzatish', null, 1160)", [
+        latest,
       ]),
+    ).rejects.toThrow(/USE_UNLOCK/)
+    // Kechagi yozuvdan keyin bugungisi bor — kechagini ochib bo'lmaydi
+    const olderDaily = await raw<string>(
+      'select id as v from data.daily_sales where transaction_id = $1',
+      [older],
+    )
+    await expect(
+      queryAs(db, users.owner, "select public.daily_sale_unlock($1, 'tuzatish')", [olderDaily]),
     ).rejects.toThrow(/METER_HAS_LATER/)
-    await queryAs(db, users.owner, "select public.correct_daily_sale($1, 'tuzatish', null, 1160)", [
-      latest,
-    ])
+    // Bugungisi (oldingi testda ochilgan) — kassir qayta kiritadi
+    await recordSale(users.cashier, { pump: pumpId, meterEnd: 1160 })
     const row = await db.query<{ quantity: string }>(
       'select quantity from public.fuel_transactions where id = $1',
       [latest],
@@ -603,8 +663,8 @@ describe('kun hisobi: naqd va terminal ulushi', () => {
       pumps: { id: string; last_meter: number }[]
       entries: { created_by_name: string | null; edit_reason: string | null }[]
     }>(users.cashier, 'select public.kassa_day() as v')
-    // Propan: 100.5 l (653 250) + 100 l (650 000) + 60 l (390 000) = 1 693 250
-    expect(data.sales_total).toBe(1_693_250)
+    // Propan bugun: 100.5 l (653 250) + kolonka 60 l (390 000) = 1 043 250 (100 l — kecha)
+    expect(data.sales_total).toBe(1_043_250)
     // Terminal: 300 000 + 100 000 + 50 000 − 20 000 = 430 000
     expect(data.terminal_net).toBe(430_000)
     // Ko'r sanoq: kassir kutilgan naqdni ko'rmaydi, ega ko'radi (M bosqich)
@@ -613,11 +673,11 @@ describe('kun hisobi: naqd va terminal ulushi', () => {
       users.owner,
       'select public.kassa_day() as v',
     )
-    expect(owner.cash_expected).toBe(1_263_250)
+    expect(owner.cash_expected).toBe(613_250)
     expect(data.fuels.find((fuel) => fuel.id === propaneId)).toMatchObject({
-      quantity: 260.5,
-      amount: 1_693_250,
-      entries: 3,
+      quantity: 160.5,
+      amount: 1_043_250,
+      entries: 2,
     })
     expect(data.pumps).toEqual([expect.objectContaining({ id: pumpId, last_meter: 1160 })])
     expect(data.entries.map((entry) => entry.created_by_name)).toContain('Kassir')
@@ -632,13 +692,13 @@ describe('kun hisobi: naqd va terminal ulushi', () => {
         [day],
       )
       expect(data.days[0]).toMatchObject({
-        fuel_total: 1_693_250,
-        fuel_mixed: 1_693_250,
+        fuel_total: 1_043_250,
+        fuel_mixed: 1_043_250,
         terminal_in: 450_000,
         terminal_refund: 20_000,
-        fuel_cash: 1_263_250,
+        fuel_cash: 613_250,
         fuel_card: 430_000,
-        fuels: [{ fuel_category_id: propaneId, quantity: 260.5, amount: 1_693_250 }],
+        fuels: [{ fuel_category_id: propaneId, quantity: 160.5, amount: 1_043_250 }],
       })
     }
   })
@@ -648,7 +708,7 @@ describe('kun hisobi: naqd va terminal ulushi', () => {
       users.owner,
       'select public.dashboard_summary() as v',
     )
-    expect(data.cash).toMatchObject({ cash: 1_263_250, card: 430_000 })
+    expect(data.cash).toMatchObject({ cash: 613_250, card: 430_000 })
   })
 
   it('kunni yopish (server) terminal ulushini ham saqlaydi', async () => {
@@ -658,7 +718,7 @@ describe('kun hisobi: naqd va terminal ulushi', () => {
       'select private.close_day($1::date, null) as v',
       [day],
     )
-    expect(data).toMatchObject({ fuel_cash: 1_263_250, fuel_card: 430_000 })
+    expect(data).toMatchObject({ fuel_cash: 613_250, fuel_card: 430_000 })
   })
 })
 
