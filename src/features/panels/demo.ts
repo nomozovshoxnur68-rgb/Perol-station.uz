@@ -1,11 +1,18 @@
 import { addDays, dateFromKey, toDateKey } from '@/lib/dates'
+import { demoRole as demoRoleOf } from '@/lib/demo'
+import { AppError } from '@/lib/errors'
+import { previewDaily } from './kunlik/calc'
 import type {
   RahbarDay,
   BankArrival,
   Correction,
+  DailyLine,
+  DailyRow,
+  DailySaleInput,
   FuelBatch,
   KassaDay,
   KassaFuel,
+  KunlikDay,
   Pump,
   PumpMeter,
   TerminalDayRow,
@@ -360,13 +367,275 @@ export function demoCorrections(now: Date): Correction[] {
   ]
 }
 
-/** Birinchi kolonka qurilmaga ulangan: hisoblagichi bugungi oxirgi yozuvdan 214.6 oldinda */
+// ── Kunlik sotuv (namuna) ──────────────────────────────────────────────────
+// Saqlash, qulflash va ochish namuna rejimida ham ishlaydi (sahifa xotirasida, qayta yuklanguncha).
+
+const DAILY_START_DAYS = 40
+const dailyStore = new Map<string, DailyRow>()
+// Namuna rejimidagi kirgan odam ismi bilan bir xil (auth/appGateway DEMO_NAMES)
+const CASHIER_NAME = 'Nodira Aliyeva'
+const OWNER_NAME = 'Rustam Karimov'
+
+/** Namuna kolonkasining shu kungi sotuvi */
+function demoDailyQuantity(pumpId: string, key: string): number {
+  const rand = seeded(`daily-${pumpId}-${key}`)
+  return Math.round((180 + rand() * 520) * 10) / 10
+}
+
+/** Kun boshidagi (avvalgi kunning yakuniy) ko'rsatkich */
+function demoPrevMeter(pumpId: string, key: string, now: Date): number {
+  const pump = DEMO_PUMPS.find((item) => item.id === pumpId)
+  let meter = pump?.initialMeter ?? 0
+  for (
+    let day = toDateKey(addDays(now, -DAILY_START_DAYS));
+    day < key;
+    day = toDateKey(addDays(dateFromKey(day), 1))
+  ) {
+    const saved = dailyStore.get(`${day}|${pumpId}`)
+    meter = saved?.currReading ?? roundMeter(meter + demoDailyQuantity(pumpId, day))
+  }
+  return meter
+}
+
+const roundMeter = (value: number) => Math.round(value * 1000) / 1000
+
+function demoRole(): 'manager' | 'cashier' {
+  const role = demoRoleOf()
+  return role === 'admin' || role === 'owner' ? 'manager' : 'cashier'
+}
+
+/** Namunadagi kiritish qatorlari: hamma kolonkalar + kolonkasi yo'q AI-92 */
+function demoLines(): Omit<DailyLine, 'prevReading' | 'hasLater' | 'row'>[] {
+  const pumps = DEMO_PUMPS.filter((pump) => pump.isActive).map((pump) => ({
+    key: pump.id,
+    fuelId: pump.fuelId,
+    pumpId: pump.id,
+    pumpName: pump.name,
+    hasMeter: pump.hasMeter,
+    isActive: true,
+  }))
+  const pumpless = FUELS.filter((fuel) => !DEMO_PUMPS.some((pump) => pump.fuelId === fuel.id)).map(
+    (fuel) => ({
+      key: fuel.id,
+      fuelId: fuel.id,
+      pumpId: null,
+      pumpName: null,
+      hasMeter: false,
+      isActive: true,
+    }),
+  )
+  return [...pumps, ...pumpless]
+}
+
+function demoGeneratedRow(
+  line: ReturnType<typeof demoLines>[number],
+  key: string,
+  now: Date,
+): DailyRow | null {
+  const today = toDateKey(now)
+  // Bugun — faqat 1-kolonka ertalab kiritilgan; o'tgan kunlar — hammasi qulflangan
+  if (key === today && line.key !== 'demo-p1') return null
+  if (key > today) return null
+  const price = FUELS.find((fuel) => fuel.id === line.fuelId)?.price ?? 0
+  const quantity = demoDailyQuantity(line.key, key)
+  const prev = line.hasMeter ? demoPrevMeter(line.key, key, now) : null
+  const at = new Date(dateFromKey(key).getTime() + (key === today ? -2.8 : 8.9) * 3_600_000)
+  const reopened = key === toDateKey(addDays(now, -1)) && line.key === 'demo-p2'
+  return {
+    id: `dd|${key}|${line.key}`,
+    day: key,
+    fuelId: line.fuelId,
+    pumpId: line.pumpId,
+    mode: line.hasMeter ? 'meter' : 'quantity',
+    visible: true,
+    prevReading: prev,
+    currReading: prev === null ? null : roundMeter(prev + quantity),
+    quantity,
+    unitPrice: price,
+    amount: Math.round(quantity * price * 100) / 100,
+    soldAt: at.toISOString(),
+    transactionId: `demo-tx-${key}-${line.key}`,
+    shiftId: 'demo-shift',
+    mine: demoRole() === 'cashier' && key === today,
+    isLocked: true,
+    lockedAt: new Date(at.getTime() + (reopened ? 40 * 60_000 : 0)).toISOString(),
+    lockedByName: CASHIER_NAME,
+    unlockedAt: reopened ? new Date(at.getTime() + 25 * 60_000).toISOString() : null,
+    unlockedByName: reopened ? OWNER_NAME : null,
+    unlockReason: reopened ? 'Raqam ikki marta yozilgan, kassir tuzatdi' : null,
+    unlockCount: reopened ? 1 : 0,
+    employeeName: CASHIER_NAME,
+    createdByName: CASHIER_NAME,
+    createdAt: at.toISOString(),
+    note: null,
+  }
+}
+
+function demoRowOf(key: string, lineKey: string, now: Date): DailyRow | null {
+  const saved = dailyStore.get(`${key}|${lineKey}`)
+  if (saved) return saved
+  const line = demoLines().find((item) => item.key === lineKey)
+  return line ? demoGeneratedRow(line, key, now) : null
+}
+
+export function demoKunlikDay(day: string | null, now: Date): KunlikDay {
+  const today = toDateKey(now)
+  const key = day ?? today
+  const manager = demoRole() === 'manager'
+  const base = demoKassaDay(key, now)
+  const lines: DailyLine[] = demoLines().map((line) => {
+    const row = demoRowOf(key, line.key, now)
+    return {
+      ...line,
+      prevReading: line.hasMeter ? (row?.prevReading ?? demoPrevMeter(line.key, key, now)) : null,
+      hasLater: line.hasMeter && key < today && !manager,
+      row,
+    }
+  })
+  const rows = lines.flatMap((line) => (line.row ? [line.row] : []))
+  const salesTotal = rows.reduce((sum, row) => sum + (row.amount ?? 0), 0)
+  const rand = seeded(`daily-exp-${key}`)
+  const expenses = {
+    cash: 50_000 + Math.round(rand() * 150) * 1000,
+    other: 40_000,
+    count: 3,
+  }
+  const cashExpected = manager ? salesTotal - base.terminalFuel : null
+  return {
+    ...base,
+    salesTotal,
+    cashExpected,
+    entries: [],
+    fuels: base.fuels.map((fuel) => {
+      const own = rows.filter((row) => row.fuelId === fuel.id)
+      return {
+        ...fuel,
+        quantity: own.reduce((sum, row) => sum + (row.quantity ?? 0), 0),
+        amount: own.reduce((sum, row) => sum + (row.amount ?? 0), 0),
+        entries: own.length,
+      }
+    }),
+    lines,
+    manager,
+    seeAll: manager,
+    canCreate: true,
+    canEnter: manager || key === today,
+    shift: manager
+      ? {
+          state: 'manager',
+          id: null,
+          employeeName: null,
+          scheduledStart: null,
+          scheduledEnd: null,
+          openedAt: null,
+          nextStart: null,
+        }
+      : {
+          state: 'open',
+          id: 'demo-shift',
+          employeeName: CASHIER_NAME,
+          scheduledStart: new Date(dateFromKey(today).getTime() - 4 * 3_600_000).toISOString(),
+          scheduledEnd: new Date(dateFromKey(today).getTime() + 8 * 3_600_000).toISOString(),
+          openedAt: new Date(
+            dateFromKey(today).getTime() - 4 * 3_600_000 + 2 * 60_000,
+          ).toISOString(),
+          nextStart: null,
+        },
+    expenses,
+    cashInTill: cashExpected === null ? null : cashExpected - expenses.cash,
+  }
+}
+
+/** Namuna: saqlash va qulflash (serverdagi daily_sale_save qoidalari bilan) */
+export function demoSaveDaily(input: DailySaleInput, now: Date): DailyRow {
+  const key = input.day ?? toDateKey(now)
+  const lineKey = input.pumpId ?? input.fuelId
+  const line = demoLines().find((item) => item.key === lineKey)
+  if (!line) throw new AppError('pumpUnavailable')
+  const existing = demoRowOf(key, lineKey, now)
+  if (existing?.isLocked) throw new AppError('dayLocked')
+  const price =
+    input.unitPrice ??
+    existing?.unitPrice ??
+    FUELS.find((fuel) => fuel.id === line.fuelId)?.price ??
+    0
+  const prev = line.hasMeter ? (existing?.prevReading ?? demoPrevMeter(lineKey, key, now)) : null
+  const mode = line.hasMeter ? 'meter' : input.mode
+  const preview = previewDaily(mode, input.value, prev, price)
+  if (!preview) throw new AppError(mode === 'meter' ? 'meterNotIncreased' : 'quantityRequired')
+  const name = demoRole() === 'manager' ? OWNER_NAME : CASHIER_NAME
+  const row: DailyRow = {
+    id: `dd|${key}|${lineKey}`,
+    day: key,
+    fuelId: line.fuelId,
+    pumpId: line.pumpId,
+    visible: true,
+    shiftId: existing?.shiftId ?? (demoRole() === 'manager' ? null : 'demo-shift'),
+    note: null,
+    mode,
+    prevReading: prev,
+    currReading: mode === 'meter' ? roundMeter(input.value) : null,
+    quantity: preview.quantity,
+    unitPrice: price,
+    amount: preview.amount,
+    soldAt: existing?.soldAt ?? now.toISOString(),
+    transactionId: preview.quantity > 0 ? `demo-tx-${key}-${lineKey}` : null,
+    mine: true,
+    isLocked: true,
+    lockedAt: now.toISOString(),
+    lockedByName: name,
+    employeeName: existing?.employeeName ?? name,
+    createdByName: existing?.createdByName ?? name,
+    createdAt: existing?.createdAt ?? now.toISOString(),
+    unlockedAt: existing?.unlockedAt ?? null,
+    unlockedByName: existing?.unlockedByName ?? null,
+    unlockReason: existing?.unlockReason ?? null,
+    unlockCount: existing?.unlockCount ?? 0,
+  }
+  dailyStore.set(`${key}|${lineKey}`, row)
+  return row
+}
+
+function demoRowById(id: string, now: Date): { storeKey: string; row: DailyRow } {
+  const [, key = '', lineKey = ''] = id.split('|')
+  const row = demoRowOf(key, lineKey, now)
+  if (!row) throw new AppError('notFound')
+  return { storeKey: `${key}|${lineKey}`, row }
+}
+
+/** Namuna: rahbar qulfni sabab bilan ochadi */
+export function demoUnlockDaily(id: string, reason: string, now: Date): void {
+  if (demoRole() !== 'manager') throw new AppError('forbidden')
+  const { storeKey, row } = demoRowById(id, now)
+  dailyStore.set(storeKey, {
+    ...row,
+    isLocked: false,
+    unlockedAt: now.toISOString(),
+    unlockedByName: OWNER_NAME,
+    unlockReason: reason,
+    unlockCount: row.unlockCount + 1,
+  })
+}
+
+/** Namuna: rahbar ochilgan yozuvni yana qulflaydi */
+export function demoLockDaily(id: string, now: Date): void {
+  const { storeKey, row } = demoRowById(id, now)
+  dailyStore.set(storeKey, {
+    ...row,
+    isLocked: true,
+    lockedAt: now.toISOString(),
+    lockedByName: OWNER_NAME,
+  })
+}
+
+/** Birinchi kolonka qurilmaga ulangan: hisoblagichi kun boshidagi ko'rsatkichdan 214.6 oldinda */
 export function demoPumpMeters(now: Date): PumpMeter[] {
-  const pump = demoKassaDay(toDateKey(now), now).pumps[0]
+  const pump = DEMO_PUMPS[1] ?? DEMO_PUMPS[0]
+  const start = demoPrevMeter(pump.id, toDateKey(now), now)
   return [
     {
       pumpId: pump.id,
-      meter: Math.round((pump.lastMeter + 214.6) * 10) / 10,
+      meter: Math.round((start + 214.6) * 10) / 10,
       meterAt: new Date(now.getTime() - 3 * 60_000).toISOString(),
       volume: 214.6,
       volumeAt: new Date(now.getTime() - 3 * 60_000).toISOString(),

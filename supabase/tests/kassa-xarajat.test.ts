@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type Actor, createAuthUser, createTestDatabase, queryAs } from './db.ts'
+import { type Actor, createAuthUser, createTestDatabase, openCashierShift, queryAs } from './db.ts'
 
 /**
  * S bosqich: kassir paneli va xarajatlar.
@@ -15,6 +15,8 @@ import { type Actor, createAuthUser, createTestDatabase, queryAs } from './db.ts
 let db: PGlite
 const users = { owner: '', cashier: '', cashier2: '' }
 let propaneId = ''
+/** Kolonkasiz yoqilg'ilar: miqdor yoki summa bilan (har biriga kuniga bitta yozuv) */
+const plain = { petrol: '', diesel: '', methane: '' }
 let pumpId = ''
 let categoryId = ''
 
@@ -34,12 +36,15 @@ async function makeStaff(email: string, role: string): Promise<string> {
   return id
 }
 
-const sale = (actor: Actor, args: { quantity?: number; amount?: number; pump?: string }) =>
+const sale = (
+  actor: Actor,
+  args: { fuel?: string; quantity?: number; amount?: number; pump?: string },
+) =>
   one<string>(
     actor,
     `select public.record_daily_sale(p_fuel_category_id => $1, p_quantity => $2, p_pump_id => $3,
        p_meter_end => null, p_amount => $4) as v`,
-    [propaneId, args.quantity ?? null, args.pump ?? null, args.amount ?? null],
+    [args.fuel ?? propaneId, args.quantity ?? null, args.pump ?? null, args.amount ?? null],
   )
 
 async function addExpense(actor: Actor, recipient: string | null): Promise<string> {
@@ -68,6 +73,16 @@ beforeAll(async () => {
     [propaneId],
   )
   pumpId = pump.rows[0]?.id ?? ''
+  const others = await db.query<{ id: string; kind: keyof typeof plain }>(
+    `insert into public.fuel_categories (kind, name_uz, name_ru, unit, price_per_unit, sort_order) values
+       ('petrol', 'AI-92', 'АИ-92', 'l', 6500, 2),
+       ('diesel', 'Dizel', 'Дизель', 'l', 6500, 3),
+       ('methane', 'Metan', 'Метан', 'm3', 6500, 4)
+     returning id, kind::text`,
+  )
+  for (const row of others.rows) plain[row.kind] = row.id
+  // Kunlik sotuv faqat smenada kiritiladi
+  await openCashierShift(db, users.owner, users.cashier, 'kassir')
   categoryId =
     (
       await db.query<{ id: string }>(
@@ -82,7 +97,7 @@ afterAll(async () => {
 
 describe('Kunlik savdo: miqdor yoki summa', () => {
   it('summa bilan: miqdorni baza hisoblaydi, summa aynan saqlanadi', async () => {
-    const id = await sale(users.cashier, { amount: 1_000_000 })
+    const id = await sale(users.cashier, { fuel: plain.petrol, amount: 1_000_000 })
     const row = (
       await db.query<{ quantity: string; amount: string; unit_price: string }>(
         'select quantity, amount, unit_price from public.fuel_transactions where id = $1',
@@ -96,33 +111,42 @@ describe('Kunlik savdo: miqdor yoki summa', () => {
   })
 
   it('miqdor bilan — oldingidek (summa = miqdor × narx)', async () => {
-    const id = await sale(users.cashier, { quantity: 10 })
+    const id = await sale(users.cashier, { fuel: plain.diesel, quantity: 10 })
     const amount = await one<string>(
       users.owner,
       'select amount::text as v from public.fuel_transactions where id = $1',
       [id],
     )
     expect(Number(amount)).toBe(65_000)
-    // Eski (7 ta parametrli) chaqiruv ham ishlaydi
+    // Eski (7 ta parametrli) chaqiruv ham ishlaydi (ega — kechagi kunga)
     await expect(
       queryAs(
         db,
-        users.cashier,
-        'select public.record_daily_sale($1, 2, null, null, null, null, null)',
-        [propaneId],
+        users.owner,
+        'select public.record_daily_sale($1, 2, null, null, private.tashkent_date(now()) - 1, null, null)',
+        [plain.diesel],
       ),
     ).resolves.toBeDefined()
+    // Bugungi yozuv qulflangan — ikkinchisi kiritilmaydi
+    await expect(sale(users.cashier, { fuel: plain.diesel, quantity: 1 })).rejects.toThrow(
+      /DAY_LOCKED/,
+    )
   })
 
-  it('miqdor va summa birga, nol summa, hisoblagichli kolonkaga summa — rad etiladi', async () => {
-    await expect(sale(users.cashier, { quantity: 5, amount: 32_500 })).rejects.toThrow(
+  it('miqdor va summa birga, manfiy summa, hisoblagichli kolonkaga summa — rad etiladi', async () => {
+    const fuel = plain.methane
+    await expect(sale(users.cashier, { fuel, quantity: 5, amount: 32_500 })).rejects.toThrow(
       /QUANTITY_OR_AMOUNT/,
     )
-    await expect(sale(users.cashier, { amount: 0 })).rejects.toThrow(/AMOUNT_REQUIRED/)
-    await expect(sale(users.cashier, { amount: -100 })).rejects.toThrow(/AMOUNT_REQUIRED/)
+    await expect(sale(users.cashier, { fuel, amount: -100 })).rejects.toThrow(/AMOUNT_REQUIRED/)
+    // 0 so'm — bugun sotuv bo'lmadi: kun 0 bilan yopiladi (sotuv yozuvi yaratilmaydi)
+    await expect(sale(users.cashier, { fuel, amount: 0 })).resolves.toBeNull()
+    await expect(sale(users.cashier, { fuel, amount: 5_000 })).rejects.toThrow(/DAY_LOCKED/)
+    // Hisoblagichli kolonka — faqat ko'rsatkich bilan; kolonkali yoqilg'i — faqat kolonka orqali
     await expect(sale(users.cashier, { amount: 50_000, pump: pumpId })).rejects.toThrow(
-      /QUANTITY_OR_AMOUNT/,
+      /METER_REQUIRED/,
     )
+    await expect(sale(users.cashier, { quantity: 5 })).rejects.toThrow(/PUMP_REQUIRED/)
   })
 
   it('kassa yozuvida kim va qachon kiritgani bor', async () => {

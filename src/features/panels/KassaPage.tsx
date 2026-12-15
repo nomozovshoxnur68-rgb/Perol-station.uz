@@ -1,31 +1,29 @@
 import {
-  ArrowRight,
   Banknote,
-  EyeOff,
+  CalendarClock,
   CreditCard,
-  Gauge,
+  EyeOff,
   LoaderCircle,
-  Pencil,
+  Lock,
+  LockOpen,
+  Play,
   Receipt,
   Save,
-  Trash2,
-  TriangleAlert,
-  Wand2,
+  ShieldCheck,
+  UserRound,
+  type LucideIcon,
 } from 'lucide-react'
-import { useId, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { getNavItem } from '@/app/navigation'
-import { Seg, Skel } from '@/features/admin/kit'
+import { Modal, Skel } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
-import { can, canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
-import { useTimeAgo } from '@/features/customer/hooks'
+import { can } from '@/features/auth/permissions'
 import { TeamStrip } from '@/features/jamoa/TeamStrip'
-import { QuickExpense } from '@/features/moliya/QuickExpense'
 import { QuickIncome } from '@/features/moliya/QuickIncome'
 import { TankStrip } from '@/features/rezervuar/TankStrip'
 import { useLanguage } from '@/i18n/useLanguage'
+import { cn } from '@/lib/cn'
 import {
   addDays,
   dateFromKey,
@@ -37,801 +35,384 @@ import {
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
-import { decimalToInput, parseDecimal, roundTo, validateDecimal } from '@/lib/validation'
-import { KindBadge, Money, ReasonModal } from './components/shared'
-import { useCorrectSale, useDeleteSale, useKassaDay, usePumpMeters, useRecordSale } from './queries'
-import type { KassaDay, KassaEntry, KassaFuel, KassaPump, PumpMeter } from './types'
+import { parseDecimal, validateDecimal } from '@/lib/validation'
+import { CashPanel } from './kunlik/CashPanel'
+import { DailyLineRow } from './kunlik/DailyLineRow'
+import { DailyLog } from './kunlik/DailyLog'
+import {
+  EMPTY_DRAFT,
+  dailyInputError,
+  dayState,
+  lineEditable,
+  previewDaily,
+  type DailyInputError,
+  type DailyPreview,
+  type Draft,
+} from './kunlik/calc'
+import './kunlik/kunlik.css'
+import { useKunlikSotuv, useOpenKassaShift, usePumpMeters, useSaveDailySale } from './queries'
+import type { DailyLine, DailyMode, KassaFuel, KunlikDay } from './types'
 
-/** Miqdor × narx (serverdagi hisob bilan bir xil yaxlitlash) */
-function amountOf(quantity: number, price: number): number {
-  return roundTo(roundTo(quantity, 3) * price, 2)
+/** Bitta qatorning sahifadagi hisobi: kiritilgan qiymat, narx, oldindan ko'rinish, xato */
+interface LineCalc {
+  line: DailyLine
+  fuel: KassaFuel | undefined
+  draft: Draft
+  mode: DailyMode
+  editable: boolean
+  price: number
+  /** Rahbar o'tgan kunga boshqa narx yozgan bo'lsa */
+  customPrice: number | null
+  value: number | null
+  preview: DailyPreview | null
+  error: DailyInputError | 'invalid' | null
+  /** Saqlashga tayyor: qiymat yozilgan, xato yo'q */
+  ready: boolean
 }
 
-/** Hisoblagichsiz qatorda nima yoziladi: miqdor (litr / m³) yoki summa (so'm) */
-type EntryMode = 'quantity' | 'amount'
+function draftOf(drafts: Record<string, Draft>, line: DailyLine): Draft {
+  return (
+    drafts[line.key] ?? {
+      ...EMPTY_DRAFT,
+      mode: line.row?.mode === 'amount' ? 'amount' : 'quantity',
+    }
+  )
+}
 
-/** Bitta kiritish qatori: hisoblagichli kolonka, miqdor yoki summa */
-function EntryRow({
-  fuel,
-  pump,
-  device,
-  day,
-  manager,
-  disabled,
+function calcLine(
+  line: DailyLine,
+  data: KunlikDay,
+  drafts: Record<string, Draft>,
+  showPrice: boolean,
+): LineCalc {
+  const fuel = data.fuels.find((item) => item.id === line.fuelId)
+  const draft = draftOf(drafts, line)
+  const mode: DailyMode = line.hasMeter ? 'meter' : draft.mode
+  const editable = lineEditable(line, data)
+  // Qulfi ochilgan yozuv saqlangan narxida qoladi; yangisi — joriy narxda
+  const basePrice = line.row?.unitPrice ?? fuel?.price ?? 0
+  const priceText = showPrice ? draft.price.trim() : ''
+  const customPrice = priceText ? parseDecimal(priceText) : null
+  const priceInvalid =
+    priceText !== '' && validateDecimal(priceText, { positive: true, decimals: 2 }) !== null
+  const price = customPrice ?? basePrice
+  const raw = draft.value.trim()
+  const fieldError =
+    raw === ''
+      ? null
+      : validateDecimal(raw, {
+          positive: mode === 'meter',
+          max: 1e11,
+          decimals: mode === 'amount' ? 2 : 3,
+        })
+  const value = raw === '' || fieldError ? null : parseDecimal(raw)
+  const preview = previewDaily(mode, value, line.prevReading, price)
+  const error: LineCalc['error'] =
+    fieldError || priceInvalid
+      ? 'invalid'
+      : raw === ''
+        ? null
+        : dailyInputError(mode, value, line.prevReading, price)
+  return {
+    line,
+    fuel,
+    draft,
+    mode,
+    editable,
+    price,
+    customPrice,
+    value,
+    preview,
+    error,
+    ready: editable && raw !== '' && error === null && preview !== null,
+  }
+}
+
+/** Smena belgisi: "Smena: Ism · Ochiq" va boshqa holatlar */
+function ShiftBadge({
+  data,
+  opening,
+  onStart,
 }: {
-  fuel: KassaFuel
-  pump: KassaPump | null
-  /** Kolonka qurilmasi yuborgan qiymatlar (bo'lsa) — kassir bitta bosishda oladi */
-  device?: PumpMeter
-  day: string | null
-  manager: boolean
-  disabled: boolean
+  data: KunlikDay
+  opening: boolean
+  onStart: () => void
 }) {
   const { t } = useTranslation()
-  const language = useLanguage()
-  const toast = useToast()
-  const record = useRecordSale()
-  const inputId = useId()
-  const priceId = useId()
-  const [value, setValue] = useState('')
-  const [price, setPrice] = useState('')
-  const [shown, setShown] = useState(false)
-  const [mode, setMode] = useState<EntryMode>('quantity')
-  const unit = formatUnit(fuel.unit, language)
-  const meter = pump?.hasMeter === true
-  // Summa bilan: kassir tushumni yozadi, necha litr ekanini sayt hisoblaydi
-  const byAmount = !meter && mode === 'amount'
-
-  const number = parseDecimal(value)
-  const customPrice = manager && price.trim() ? parseDecimal(price) : null
-  const usedPrice = customPrice ?? fuel.price
-  const quantity =
-    number === null || usedPrice <= 0
-      ? null
-      : meter && pump
-        ? number - pump.lastMeter
-        : byAmount
-          ? roundTo(number / usedPrice, 3)
-          : number
-  const valueError = validateDecimal(value, {
-    positive: true,
-    max: 1e11,
-    decimals: byAmount ? 2 : 3,
-  })
-  const priceError = manager
-    ? validateDecimal(price, { required: false, positive: true, decimals: 2 })
-    : null
-  const meterError = meter && quantity !== null && quantity <= 0 ? 'meterNotIncreased' : null
-  const error = valueError ?? meterError ?? priceError
-  const amount =
-    quantity === null || quantity <= 0
-      ? null
-      : byAmount && number !== null
-        ? roundTo(number, 2)
-        : amountOf(quantity, usedPrice)
-  const ago = useTimeAgo()
-  // Qurilma ma'lumoti faqat yangi bo'lsa taklif qilinadi: hisoblagich oldingisidan katta yoki yangi hajm bor
-  const offered = !pump || !device ? null : meter ? device.meter : device.volume
-  const offer = offered !== null && pump && offered > (meter ? pump.lastMeter : 0) ? offered : null
-  const offerAt = meter ? device?.meterAt : device?.volumeAt
-
-  function save() {
-    setShown(true)
-    if (error || quantity === null || quantity <= 0) return
-    record.mutate(
-      {
-        fuelId: fuel.id,
-        quantity: meter || byAmount ? null : quantity,
-        amount: byAmount ? amount : null,
-        pumpId: pump?.id ?? null,
-        meterEnd: meter ? number : null,
-        day,
-        unitPrice: customPrice,
-        note: null,
-      },
-      {
-        onSuccess: () => {
-          toast(
-            t('panels.kassa.saved', {
-              quantity: formatQuantity(quantity, fuel.unit, language),
-              amount: formatNumber(amount ?? 0),
-            }),
-          )
-          setValue('')
-          setPrice('')
-          setShown(false)
-        },
-        onError: (err) => toast(t(`errors.${toAppError(err).code}`), true),
-      },
+  const { shift } = data
+  if (shift.state === 'open') {
+    return (
+      <span className="ks-shift is-open">
+        <span className="ks-pulse" aria-hidden="true" />
+        {t('panels.kunlik.shift.open', { name: shift.employeeName ?? '—' })}
+      </span>
     )
   }
-
-  return (
-    <div className="entry-row">
-      <div className="entry-head">
-        {pump ? (
-          <span className="entry-pump">
-            <Gauge aria-hidden="true" />
-            {pump.name}
-          </span>
-        ) : (
-          <span className="entry-pump">
-            {t(byAmount ? 'panels.kassa.byAmount' : 'panels.kassa.byQuantity')}
-          </span>
-        )}
-        {meter && pump ? (
-          <span className="muted sm">
-            {t('panels.kassa.previous')}: <b className="num">{formatNumber(pump.lastMeter, 3)}</b>
-          </span>
-        ) : (
-          <Seg<EntryMode>
-            label={t('panels.kassa.modeLabel')}
-            value={mode}
-            onChange={(next) => {
-              setMode(next)
-              setValue('')
-              setShown(false)
-            }}
-            options={[
-              { value: 'quantity', label: unit },
-              { value: 'amount', label: t('panels.som') },
-            ]}
-          />
-        )}
-      </div>
-      <div className="entry-inputs">
-        <div className="entry-field">
-          <label className="sr-only" htmlFor={inputId}>
-            {meter
-              ? t('panels.kassa.meterNow')
-              : byAmount
-                ? t('panels.kassa.amountInput')
-                : t('panels.kassa.quantity', { unit })}
-          </label>
-          <input
-            id={inputId}
-            className="field"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={
-              meter
-                ? t('panels.kassa.meterNow')
-                : byAmount
-                  ? t('panels.kassa.amountInput')
-                  : t('panels.kassa.quantity', { unit })
-            }
-            value={value}
-            disabled={disabled || record.isPending}
-            aria-invalid={shown && Boolean(valueError ?? meterError)}
-            onChange={(event) => setValue(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') save()
-            }}
-          />
-        </div>
-        {manager ? (
-          <div className="entry-price">
-            <label className="sr-only" htmlFor={priceId}>
-              {t('panels.kassa.price')}
-            </label>
-            <input
-              id={priceId}
-              className="field"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder={formatNumber(fuel.price, 2)}
-              title={t('panels.kassa.priceHint')}
-              value={price}
-              disabled={disabled || record.isPending}
-              aria-invalid={shown && Boolean(priceError)}
-              onChange={(event) => setPrice(event.target.value)}
-            />
-          </div>
-        ) : null}
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={save}
-          disabled={disabled || record.isPending || !value.trim()}
-        >
-          {record.isPending ? (
+  if (shift.state === 'scheduled') {
+    return (
+      <>
+        <span className="ks-shift is-open">
+          <CalendarClock aria-hidden="true" />
+          {t('panels.kunlik.shift.scheduled', {
+            name: shift.employeeName ?? '—',
+            time: shift.scheduledStart ? formatTime(new Date(shift.scheduledStart)) : '—',
+          })}
+        </span>
+        <button type="button" className="btn btn-sm" disabled={opening} onClick={onStart}>
+          {opening ? (
             <LoaderCircle className="animate-spin" aria-hidden="true" />
           ) : (
-            <Save aria-hidden="true" />
+            <Play aria-hidden="true" />
           )}
-          {t('common.save')}
+          {t('panels.kunlik.shift.start')}
         </button>
-      </div>
-      {offer !== null ? (
-        <button
-          type="button"
-          className="btn btn-sm entry-auto"
-          disabled={disabled || record.isPending}
-          onClick={() => setValue(decimalToInput(offer, 3))}
-        >
-          <Wand2 aria-hidden="true" />
-          {t('panels.kassa.fromDevice', {
-            value: formatNumber(offer, 3),
-            ago: ago(offerAt ?? null),
-          })}
-        </button>
-      ) : null}
-      <div className="entry-preview" aria-live="polite">
-        {shown && error ? (
-          <span className="err">
-            {error === 'meterNotIncreased'
-              ? t('errors.meterNotIncreased')
-              : t(`validation.${error}`)}
-          </span>
-        ) : amount !== null && quantity !== null ? (
-          byAmount ? (
-            <span>
-              {formatNumber(amount)} ÷ {formatNumber(usedPrice, 2)} ={' '}
-              <b className="num accent">{formatQuantity(quantity, fuel.unit, language)}</b>
-            </span>
-          ) : (
-            <span>
-              = <b className="num">{formatQuantity(quantity, fuel.unit, language)}</b> ×{' '}
-              {formatNumber(usedPrice, 2)} ={' '}
-              <b className="num accent">
-                {formatNumber(amount)} {t('panels.som')}
-              </b>
-            </span>
-          )
-        ) : (
-          <span className="muted">
-            {meter
-              ? t('panels.kassa.meterHint')
-              : byAmount
-                ? t('panels.kassa.amountHint')
-                : t('panels.kassa.quantityHint')}
-          </span>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** Yoqilg'i turi kartasi: narxi, shu kungi jami va kiritish qatorlari */
-function FuelCard({
-  fuel,
-  pumps,
-  meters,
-  day,
-  manager,
-  canCreate,
-}: {
-  fuel: KassaFuel
-  pumps: KassaPump[]
-  meters: readonly PumpMeter[]
-  day: string | null
-  manager: boolean
-  canCreate: boolean
-}) {
-  const { t } = useTranslation()
-  const language = useLanguage()
-  const [free, setFree] = useState(false)
-  const active = pumps.filter((pump) => pump.isActive)
-  const meterPumps = active.filter((pump) => pump.hasMeter)
-  const plainPumps = active.filter((pump) => !pump.hasMeter)
-  const showQuantity = meterPumps.length === 0 || free
-  const noPrice = fuel.price <= 0 && !manager
-
-  return (
-    <div className="card fuel-card" style={{ '--k': `var(--c${fuel.colorSlot})` } as CSSProperties}>
-      <div className="fuel-card-head">
-        <div>
-          <h3>
-            <i className="dot" aria-hidden="true" />
-            {fuel.name[language]}
-          </h3>
-          <div className="muted sm">
-            {t('panels.kassa.pricePer', {
-              unit: formatUnit(fuel.unit, language),
-              price: formatNumber(fuel.price, 2),
-            })}
-          </div>
-        </div>
-        <div className="fuel-card-total">
-          <b className="num">{formatQuantity(fuel.quantity, fuel.unit, language)}</b>
-          <span className="num">
-            {formatNumber(fuel.amount)} {t('panels.som')}
-          </span>
-        </div>
-      </div>
-      {noPrice ? <div className="alert">{t('errors.noPrice')}</div> : null}
-      {canCreate ? (
-        <div className="entry-list">
-          {meterPumps.map((pump) => (
-            <EntryRow
-              key={pump.id}
-              fuel={fuel}
-              pump={pump}
-              device={meters.find((item) => item.pumpId === pump.id)}
-              day={day}
-              manager={manager}
-              disabled={noPrice}
-            />
-          ))}
-          {plainPumps.map((pump) => (
-            <EntryRow
-              key={pump.id}
-              fuel={fuel}
-              pump={pump}
-              device={meters.find((item) => item.pumpId === pump.id)}
-              day={day}
-              manager={manager}
-              disabled={noPrice}
-            />
-          ))}
-          {showQuantity && plainPumps.length === 0 ? (
-            <EntryRow fuel={fuel} pump={null} day={day} manager={manager} disabled={noPrice} />
-          ) : null}
-          {meterPumps.length > 0 && !free ? (
-            <button type="button" className="link-btn sm" onClick={() => setFree(true)}>
-              {t('panels.kassa.addWithoutMeter')}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-/** Ega/admin: kunlik sotuvni tuzatish (sabab bilan) */
-function EditSaleModal({
-  entry,
-  fuel,
-  onClose,
-}: {
-  entry: KassaEntry | null
-  fuel: KassaFuel | undefined
-  onClose: () => void
-}) {
-  const { t } = useTranslation()
-  const language = useLanguage()
-  const toast = useToast()
-  const correct = useCorrectSale()
-  const [value, setValue] = useState('')
-  const [price, setPrice] = useState('')
-  const [shownFor, setShownFor] = useState<string | null>(null)
-  if (entry && shownFor !== entry.id) {
-    setShownFor(entry.id)
-    setValue(decimalToInput(entry.meterStart !== null ? entry.meterEnd : entry.quantity, 3))
-    setPrice(decimalToInput(entry.unitPrice, 2))
+      </>
+    )
   }
-  if (!entry && shownFor !== null) setShownFor(null)
-
-  const meter = entry?.meterStart != null
-  const number = parseDecimal(value)
-  const priceValue = parseDecimal(price)
-  const quantity =
-    number === null || !entry ? null : meter ? number - (entry.meterStart ?? 0) : number
-  const valueError = validateDecimal(value, { positive: true, max: 1e11, decimals: 3 })
-  const priceError = validateDecimal(price, { positive: true, decimals: 2 })
-  const fieldError = valueError ?? priceError
-  const invalid = Boolean(fieldError) || quantity === null || quantity <= 0
-  const unit = fuel ? formatUnit(fuel.unit, language) : ''
-
-  return (
-    <ReasonModal
-      open={entry !== null}
-      title={t('panels.kassa.editTitle')}
-      sub={
-        entry && fuel
-          ? t('panels.kassa.editSub', {
-              fuel: fuel.name[language],
-              quantity: formatQuantity(entry.quantity, fuel.unit, language),
-              amount: formatNumber(entry.amount),
-            })
-          : null
-      }
-      confirmLabel={t('common.save')}
-      pending={correct.isPending}
-      canSubmit={!invalid}
-      error={correct.isError ? t(`errors.${toAppError(correct.error).code}`) : null}
-      onClose={onClose}
-      onConfirm={(reason) => {
-        if (!entry || invalid) return
-        correct.mutate(
-          {
-            id: entry.id,
-            reason,
-            quantity: meter ? null : number,
-            meterEnd: meter ? number : null,
-            unitPrice: priceValue,
-          },
-          {
-            onSuccess: () => {
-              toast(t('panels.corrected'))
-              onClose()
-            },
-          },
-        )
-      }}
-    >
-      <div>
-        <label className="lbl" htmlFor="sale-edit-value">
-          {meter ? t('panels.kassa.meterEnd') : t('panels.kassa.quantity', { unit })}
-        </label>
-        <input
-          id="sale-edit-value"
-          className="field"
-          inputMode="decimal"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
-        {meter && entry ? (
-          <div className="hint">
-            {t('panels.kassa.meterFrom', { value: formatNumber(entry.meterStart ?? 0, 3) })}
-          </div>
-        ) : null}
-      </div>
-      <div>
-        <label className="lbl" htmlFor="sale-edit-price">
-          {t('panels.kassa.price')}
-        </label>
-        <input
-          id="sale-edit-price"
-          className="field"
-          inputMode="decimal"
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-        />
-      </div>
-      <div className="span2 muted sm">
-        {quantity !== null && quantity > 0 && priceValue !== null
-          ? t('panels.kassa.newAmount', {
-              quantity: formatNumber(quantity, 3),
-              unit,
-              amount: formatNumber(amountOf(quantity, priceValue)),
-            })
-          : fieldError
-            ? t(`validation.${fieldError}`)
-            : t('errors.meterNotIncreased')}
-      </div>
-    </ReasonModal>
-  )
-}
-
-/** Kunning yozuvlari jadvali */
-function EntriesTable({ data, manager }: { data: KassaDay; manager: boolean }) {
-  const { t } = useTranslation()
-  const language = useLanguage()
-  const toast = useToast()
-  const remove = useDeleteSale()
-  const [editing, setEditing] = useState<KassaEntry | null>(null)
-  const [deleting, setDeleting] = useState<KassaEntry | null>(null)
-  const fuelOf = (id: string) => data.fuels.find((fuel) => fuel.id === id)
-
-  if (data.entries.length === 0) {
-    return <div className="empty">{t('panels.kassa.noEntries')}</div>
+  if (shift.state === 'manager') {
+    return (
+      <span className="ks-shift is-manager">
+        <ShieldCheck aria-hidden="true" />
+        {t('panels.kunlik.shift.manager')}
+      </span>
+    )
   }
-
   return (
-    <>
-      <div className="table-wrap">
-        <table className="tbl" style={{ minWidth: 820 }}>
-          <thead>
-            <tr>
-              <th scope="col">{t('panels.kassa.columns.time')}</th>
-              <th scope="col">{t('panels.kassa.columns.fuel')}</th>
-              <th scope="col">{t('panels.kassa.columns.pump')}</th>
-              <th scope="col" className="right">
-                {t('panels.kassa.columns.quantity')}
-              </th>
-              <th scope="col" className="right">
-                {t('panels.kassa.columns.price')}
-              </th>
-              <th scope="col" className="right">
-                {t('panels.kassa.columns.amount')}
-              </th>
-              <th scope="col">{t('panels.kassa.columns.by')}</th>
-              {manager ? (
-                <th scope="col" className="right">
-                  <span className="sr-only">{t('common.actions')}</span>
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {data.entries.map((entry) => {
-              const fuel = fuelOf(entry.fuelId)
-              return (
-                <tr key={entry.id}>
-                  <td className="nowrap num">{formatTime(new Date(entry.soldAt))}</td>
-                  <td>
-                    <strong>{fuel?.name[language] ?? '—'}</strong>
-                    {entry.editReason ? (
-                      <span
-                        className="badge badge-warn"
-                        style={{ marginLeft: 6 }}
-                        title={entry.editReason}
-                      >
-                        {t('panels.corrected')}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="sm">
-                    {entry.pumpName ?? '—'}
-                    {entry.meterStart !== null && entry.meterEnd !== null ? (
-                      <div className="muted num">
-                        {formatNumber(entry.meterStart, 3)} → {formatNumber(entry.meterEnd, 3)}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="right num">
-                    {fuel ? formatQuantity(entry.quantity, fuel.unit, language) : entry.quantity}
-                  </td>
-                  <td className="right num">{formatNumber(entry.unitPrice, 2)}</td>
-                  <td className="right">
-                    <Money value={entry.amount} strong />
-                  </td>
-                  <td className="sm">
-                    {entry.createdByName ?? '—'}
-                    {entry.createdAt ? (
-                      <div className="muted num">
-                        {formatDateTime(new Date(entry.createdAt), language)}
-                      </div>
-                    ) : null}
-                    {entry.editReason ? (
-                      <div className="muted" title={entry.editReason}>
-                        {t('panels.reason.short')}: {entry.editReason}
-                      </div>
-                    ) : null}
-                  </td>
-                  {manager ? (
-                    <td className="right nowrap">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-icon"
-                        onClick={() => setEditing(entry)}
-                        aria-label={t('panels.kassa.editTitle')}
-                        title={t('panels.kassa.editTitle')}
-                      >
-                        <Pencil aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-icon"
-                        onClick={() => setDeleting(entry)}
-                        aria-label={t('panels.kassa.deleteTitle')}
-                        title={t('panels.kassa.deleteTitle')}
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </button>
-                    </td>
-                  ) : null}
-                </tr>
-              )
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" colSpan={5}>
-                {t('panels.kassa.dayTotal')}
-              </th>
-              <td className="right">
-                <Money value={data.salesTotal} strong />
-              </td>
-              <td colSpan={manager ? 2 : 1} />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      {manager ? (
-        <>
-          <EditSaleModal
-            entry={editing}
-            fuel={editing ? fuelOf(editing.fuelId) : undefined}
-            onClose={() => setEditing(null)}
-          />
-          <ReasonModal
-            open={deleting !== null}
-            title={t('panels.kassa.deleteTitle')}
-            sub={
-              deleting
-                ? t('panels.kassa.deleteSub', { amount: formatNumber(deleting.amount) })
-                : null
-            }
-            confirmLabel={t('common.delete')}
-            danger
-            pending={remove.isPending}
-            error={remove.isError ? t(`errors.${toAppError(remove.error).code}`) : null}
-            onClose={() => setDeleting(null)}
-            onConfirm={(reason) => {
-              if (!deleting) return
-              remove.mutate(
-                { id: deleting.id, reason },
-                {
-                  onSuccess: () => {
-                    toast(t('panels.deleted'))
-                    setDeleting(null)
-                  },
-                },
-              )
-            }}
-          />
-        </>
-      ) : null}
-    </>
+    <span className="ks-shift is-none">
+      <UserRound aria-hidden="true" />
+      {t('panels.kunlik.shift.none')}
+    </span>
   )
 }
 
-/** Naqd va terminal: kassada qancha naqd bo'lishi kerak */
-function CashCard({ data, showTerminalLink }: { data: KassaDay; showTerminalLink: boolean }) {
-  const { t } = useTranslation()
-  const zMissing = data.terminal.filter(
-    (line) => !data.zreports.some((report) => report.kind === line.kind),
-  )
-  return (
-    <div className="card">
-      <div className="section-head">
-        <div>
-          <h2 className="section-title">{t('panels.kassa.cashTitle')}</h2>
-          <div className="muted sm">{t('panels.kassa.cashSub')}</div>
-        </div>
-        {showTerminalLink ? (
-          <Link className="btn btn-sm" to={getNavItem('terminal').path}>
-            {t('nav.terminal')}
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        ) : null}
-      </div>
-      {/* Kassada bo'lishi kerak = savdo − terminal (yoqilg'i) − nasiya + naqd qaytgan qarz */}
-      <div className="cash-formula">
-        <div>
-          <small>{t('panels.kassa.salesTotal')}</small>
-          <Money value={data.salesTotal} strong />
-        </div>
-        <span aria-hidden="true">−</span>
-        <div>
-          <small>{t('panels.kassa.terminalFuel')}</small>
-          <Money value={data.terminalFuel} strong />
-        </div>
-        {data.credit.given > 0 ? (
-          <>
-            <span aria-hidden="true">−</span>
-            <div>
-              <small>{t('panels.kassa.creditGiven')}</small>
-              <Money value={data.credit.given} strong />
-            </div>
-          </>
-        ) : null}
-        {data.credit.backCash > 0 ? (
-          <>
-            <span aria-hidden="true">+</span>
-            <div>
-              <small>{t('panels.kassa.creditBackCash')}</small>
-              <Money value={data.credit.backCash} strong />
-            </div>
-          </>
-        ) : null}
-        <span aria-hidden="true">=</span>
-        {data.cashExpected === null ? (
-          <div className="accent-box blind-box">
-            <small>{t('panels.kassa.cashExpected')}</small>
-            <strong>
-              <EyeOff aria-hidden="true" /> {t('panels.kassa.blindTitle')}
-            </strong>
-          </div>
-        ) : (
-          <div className="accent-box">
-            <small>{t('panels.kassa.cashExpected')}</small>
-            <Money value={data.cashExpected} strong />
-          </div>
-        )}
-      </div>
-      {data.credit.backCard > 0 ? (
-        <div className="muted sm" style={{ marginBottom: 10 }}>
-          {t('panels.kassa.creditCardNote', { amount: formatNumber(data.credit.backCard) })}
-        </div>
-      ) : null}
-      {data.cashExpected === null ? (
-        <div className="alert info">{t('panels.kassa.blindHint')}</div>
-      ) : data.cashExpected < 0 ? (
-        <div className="alert">
-          <TriangleAlert aria-hidden="true" /> {t('panels.kassa.negativeCash')}
-        </div>
-      ) : null}
-      {data.terminal.length > 0 ? (
-        <div className="kind-lines">
-          {data.terminal.map((line) => (
-            <div key={line.kind}>
-              <KindBadge kind={line.kind} />
-              <span className="muted sm">{t('panels.terminal.countN', { n: line.count })}</span>
-              <Money value={line.paid - line.refunded} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="muted sm">{t('panels.kassa.noTerminal')}</div>
-      )}
-      {zMissing.length > 0 && data.day < data.today ? (
-        <div className="alert info" style={{ marginTop: 10 }}>
-          {t('panels.kassa.zMissing', { n: zMissing.length })}
-        </div>
-      ) : null}
-    </div>
-  )
+interface Kpi {
+  key: string
+  label: string
+  value: string
+  unit?: string
+  sub?: string
+  icon: LucideIcon
+  color: string
+  tone?: 'ok' | 'bad' | 'muted'
 }
 
 /**
- * Kassa paneli: kassir yoqilg'i bo'yicha kunlik JAMI sotuvni kiritadi (kolonka hisoblagichi
- * yoki miqdor), summani tizim o'zi hisoblaydi; har bir kun saqlanadi. Kassir kiritgan
- * yozuvni o'zgartira olmaydi — ega yoki admin sabab yozib tuzatadi.
+ * Kunlik sotuv (avvalgi "Kassir paneli"): har kolonka uchun kuniga BITTA yakuniy ko'rsatkich.
+ *   sotilgan litr = hozirgi − oldingi;  summa = litr × narx (saqlangan paytdagi narx qoladi);
+ *   kassada naqd = jami sotuv − terminal − xarajatlar.
+ * Saqlanganda yozuv qulflanadi; ochish — faqat Administrator / Rahbar, sabab bilan.
+ * Kassir faqat o'z smenasida (bugun) kiritadi; smenada bo'lmasa — faqat ko'radi.
  */
 export function KassaPage() {
   const { t } = useTranslation()
   const language = useLanguage()
+  const toast = useToast()
   const profile = useCurrentProfile()
-  const now = useNow()
+  const now = useNow(30_000)
   const todayKey = toDateKey(now)
-  const manager = can(profile, 'kassa', 'edit')
-  const canCreate = can(profile, 'kassa', 'create')
-  const [day, setDay] = useState(todayKey)
+  // null — har doim bugun (yarim tunda o'zi keyingi kunga o'tadi)
+  const [pickedDay, setPickedDay] = useState<string | null>(null)
+  const day = pickedDay !== null && pickedDay < todayKey ? pickedDay : todayKey
   const isPast = day < todayKey
-  const query = useKassaDay(day === todayKey ? null : day)
-  // Qurilma ko'rsatkichi — hozirgi holat, o'tgan kunga yozib bo'lmaydi
-  const meters = usePumpMeters(canCreate && !isPast)
+  const query = useKunlikSotuv(isPast ? day : null)
   const data = query.data
+  const shownDay = data?.day === day ? data : undefined
+  const canPickDay = Boolean(data && (data.manager || data.seeAll))
+  const meters = usePumpMeters(can(profile, 'kassa', 'create') && !isPast)
+  const save = useSaveDailySale()
+  const openShift = useOpenKassaShift()
 
-  const stats = data
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+  const [draftDay, setDraftDay] = useState(day)
+  const [confirming, setConfirming] = useState(false)
+  const [saving, setSaving] = useState(false)
+  if (draftDay !== day) {
+    setDraftDay(day)
+    setDrafts({})
+    setServerErrors({})
+  }
+
+  // Smena vaqti kelgan (jadval bo'yicha) — sahifa ochilganda smena o'zi boshlanadi
+  const autoOpened = useRef<string | null>(null)
+  const startShift = openShift.mutate
+  const shift = data?.shift
+  const shiftDue =
+    !isPast &&
+    shift?.state === 'scheduled' &&
+    shift.id !== null &&
+    shift.scheduledStart !== null &&
+    new Date(shift.scheduledStart).getTime() <= now.getTime()
+  useEffect(() => {
+    if (!shiftDue || !shift?.id || autoOpened.current === shift.id) return
+    autoOpened.current = shift.id
+    startShift()
+  }, [shiftDue, shift?.id, startShift])
+
+  const showPrice = Boolean(shownDay?.manager && isPast)
+  const calcs = shownDay
+    ? shownDay.lines.map((line) => calcLine(line, shownDay, drafts, showPrice))
+    : []
+  const ready = calcs.filter((item) => item.ready)
+  const readyTotal = ready.reduce((sum, item) => sum + (item.preview?.amount ?? 0), 0)
+  const anyEditable = calcs.some((item) => item.editable)
+  const state = shownDay ? dayState(shownDay.lines) : null
+  const blocked =
+    shownDay !== undefined &&
+    !shownDay.manager &&
+    shownDay.canCreate &&
+    !isPast &&
+    shownDay.shift.state === 'none'
+
+  const setDraft = (key: string, next: Draft) => {
+    setDrafts((current) => ({ ...current, [key]: next }))
+    setServerErrors((current) => {
+      if (!(key in current)) return current
+      const rest = { ...current }
+      delete rest[key]
+      return rest
+    })
+  }
+
+  const askConfirm = () => {
+    if (ready.length > 0 && !saving) setConfirming(true)
+  }
+
+  async function saveAll() {
+    if (saving) return
+    setSaving(true)
+    const failed: Record<string, string> = {}
+    let saved = 0
+    for (const item of ready) {
+      try {
+        await save.mutateAsync({
+          fuelId: item.line.fuelId,
+          pumpId: item.line.pumpId,
+          value: item.value ?? 0,
+          mode: item.mode,
+          day: isPast ? day : null,
+          unitPrice: item.customPrice,
+        })
+        saved += 1
+        setDrafts((current) => {
+          const rest = { ...current }
+          delete rest[item.line.key]
+          return rest
+        })
+      } catch (error) {
+        failed[item.line.key] = t(`errors.${toAppError(error).code}`)
+      }
+    }
+    setServerErrors((current) => ({ ...current, ...failed }))
+    setSaving(false)
+    setConfirming(false)
+    const failedCount = Object.keys(failed).length
+    if (saved > 0) toast(t('panels.kunlik.saved', { n: saved }))
+    if (failedCount > 0) toast(t('panels.kunlik.failed', { n: failedCount }), true)
+  }
+
+  // Kolonkalarni yoqilg'i bo'yicha guruhlash (tartib — serverdagidek)
+  const groups: { fuelId: string; fuel: KassaFuel | undefined; items: LineCalc[] }[] = []
+  for (const item of calcs) {
+    const last = groups[groups.length - 1]
+    if (last && last.fuelId === item.line.fuelId) last.items.push(item)
+    else groups.push({ fuelId: item.line.fuelId, fuel: item.fuel, items: [item] })
+  }
+
+  const kpis: Kpi[] = shownDay
     ? [
         {
-          label: t('panels.kassa.salesTotal'),
-          value: formatNumber(data.salesTotal),
+          key: 'sales',
+          label: t('panels.kunlik.kpi.sales'),
+          value: formatNumber(shownDay.salesTotal),
+          unit: t('panels.som'),
+          sub: state
+            ? t('panels.kunlik.kpi.salesSub', { done: state.done, total: state.total })
+            : '',
           icon: Receipt,
-          tone: 'var(--c1)',
+          color: 'var(--c1)',
         },
         {
-          label: t('panels.kassa.terminalNet'),
-          value: formatNumber(data.terminalNet),
+          key: 'terminal',
+          label: t('panels.kunlik.kpi.terminal'),
+          value: formatNumber(shownDay.terminalNet),
+          unit: t('panels.som'),
+          sub: t('panels.terminal.countN', {
+            n: shownDay.terminal.reduce((sum, line) => sum + line.count, 0),
+          }),
           icon: CreditCard,
-          tone: 'var(--c2)',
+          color: 'var(--c2)',
         },
-        data.cashExpected === null
+        shownDay.cashInTill === null
           ? {
-              label: t('panels.kassa.cashExpected'),
+              key: 'cash',
+              label: t('panels.kunlik.kpi.cash'),
               value: t('panels.kassa.blindShort'),
+              sub: t('panels.kunlik.kpi.cashBlind'),
               icon: EyeOff,
-              tone: 'var(--muted)',
+              color: 'var(--muted)',
+              tone: 'muted',
             }
           : {
-              label: t('panels.kassa.cashExpected'),
-              value: `${data.cashExpected < 0 ? '−' : ''}${formatNumber(Math.abs(data.cashExpected))}`,
+              key: 'cash',
+              label: t('panels.kunlik.kpi.cash'),
+              value: `${shownDay.cashInTill < 0 ? '−' : ''}${formatNumber(Math.abs(shownDay.cashInTill))}`,
+              unit: t('panels.som'),
+              sub: t('panels.kunlik.kpi.cashSub'),
               icon: Banknote,
-              tone: data.cashExpected < 0 ? 'var(--bad)' : 'var(--ok)',
+              color: 'var(--ok)',
+              tone: shownDay.cashInTill < 0 ? 'bad' : 'ok',
             },
         {
-          label: t('panels.kassa.entriesCount'),
-          value: formatNumber(data.entries.length),
-          icon: Gauge,
-          tone: 'var(--c4)',
+          key: 'state',
+          label: t('panels.kunlik.kpi.state'),
+          value:
+            state?.state === 'locked'
+              ? t('panels.kunlik.kpi.locked')
+              : state?.state === 'empty'
+                ? t('panels.kunlik.kpi.empty')
+                : t('panels.kunlik.kpi.open'),
+          sub:
+            state && state.reopened > 0
+              ? t('panels.kunlik.kpi.reopened', { n: state.reopened })
+              : state
+                ? t('panels.kunlik.kpi.lockedOf', { done: state.done, total: state.total })
+                : '',
+          icon: state?.state === 'locked' ? Lock : LockOpen,
+          color: state?.state === 'locked' ? 'var(--ok)' : 'var(--warn)',
+          tone: state?.state === 'locked' ? 'ok' : undefined,
         },
       ]
     : []
 
   return (
-    <div className="view">
-      <div className="dash-hero">
-        <div className="res-head" style={{ '--k': 'var(--c1)' } as CSSProperties}>
-          <div className="res-ico">
+    <div className="view ks">
+      <div className="ks-hero">
+        <div className="ks-hero-main">
+          <div className="ks-hero-ico">
             <Receipt aria-hidden="true" />
           </div>
           <div>
             <h1>{t('nav.kassa')}</h1>
-            <p>{formatLongDate(dateFromKey(day), language)}</p>
+            <div className="ks-hero-sub">
+              <span>{formatLongDate(dateFromKey(day), language)}</span>
+              {shownDay ? (
+                <ShiftBadge
+                  data={shownDay}
+                  opening={openShift.isPending}
+                  onStart={() => startShift()}
+                />
+              ) : null}
+            </div>
           </div>
         </div>
-        <div className="btn-row">
-          {isPast ? null : <QuickExpense />}
-          {manager ? (
+        <div className="ks-hero-tools">
+          {canPickDay ? (
             <>
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => setDay(toDateKey(addDays(dateFromKey(day), -1)))}
+                onClick={() => setPickedDay(toDateKey(addDays(dateFromKey(day), -1)))}
               >
                 {t('panels.prevDay')}
               </button>
@@ -843,43 +424,192 @@ export function KassaPage() {
                 aria-label={t('panels.day')}
                 onChange={(event) => {
                   const next = event.target.value
-                  if (next && next <= todayKey) setDay(next)
+                  if (next && next <= todayKey) setPickedDay(next === todayKey ? null : next)
                 }}
               />
               {isPast ? (
-                <button type="button" className="btn btn-sm" onClick={() => setDay(todayKey)}>
+                <button type="button" className="btn btn-sm" onClick={() => setPickedDay(null)}>
                   {t('panels.today')}
                 </button>
               ) : null}
             </>
           ) : (
-            <span className="badge badge-info">{t('panels.kassa.onlyToday')}</span>
+            <span className="ks-shift is-manager">{t('panels.kassa.onlyToday')}</span>
           )}
         </div>
       </div>
 
-      {isPast ? <div className="alert info">{t('panels.kassa.pastNote')}</div> : null}
+      {isPast && shownDay?.manager ? (
+        <div className="alert info">{t('panels.kunlik.pastNote')}</div>
+      ) : null}
 
       {query.isPending ? (
-        <Skel height={420} />
-      ) : query.isError ? (
+        <Skel height={460} />
+      ) : query.isError && !shownDay ? (
         <div className="alert">
           {t(`errors.${toAppError(query.error).code}`)}{' '}
           <button type="button" className="link-btn" onClick={() => void query.refetch()}>
             {t('common.retry')}
           </button>
         </div>
-      ) : data ? (
+      ) : shownDay ? (
         <>
-          <div className="ad-grid mini-stats">
-            {stats.map((item) => (
-              <div key={item.label} className="card">
-                <div className="stat-label">{item.label}</div>
-                <div className="stat-value num" style={{ color: item.tone }}>
-                  {item.value}
+          <div className="ks-kpis">
+            {kpis.map((kpi) => (
+              <div
+                key={kpi.key}
+                className={cn('card ks-kpi', kpi.tone && `tone-${kpi.tone}`)}
+                style={{ '--k': kpi.color } as CSSProperties}
+              >
+                <div className="ks-kpi-top">
+                  <span>{kpi.label}</span>
+                  <kpi.icon aria-hidden="true" />
                 </div>
+                <div className="ks-kpi-value">
+                  {kpi.key === 'state' ? <span className="ks-state">{kpi.value}</span> : kpi.value}
+                  {kpi.unit ? <small>{kpi.unit}</small> : null}
+                </div>
+                {kpi.sub ? <div className="ks-kpi-sub">{kpi.sub}</div> : null}
               </div>
             ))}
+          </div>
+
+          <div className="ks-layout">
+            <div className="card ks-counter">
+              <div className="ks-counter-head">
+                <div>
+                  <h2>
+                    {t('panels.kunlik.counter.title')}
+                    <span className="ks-once">
+                      <Lock aria-hidden="true" />
+                      {t('panels.kunlik.counter.once')}
+                    </span>
+                  </h2>
+                  <div className="muted sm">
+                    {shownDay.manager
+                      ? t('panels.kunlik.counter.subManager')
+                      : t('panels.kunlik.counter.sub')}
+                  </div>
+                </div>
+              </div>
+
+              {blocked ? (
+                <div className="ks-blocked" role="status">
+                  <CalendarClock aria-hidden="true" />
+                  <div>
+                    <b>{t('panels.kunlik.shift.blockedTitle')}</b>
+                    <p>{t('panels.kunlik.shift.blockedText')}</p>
+                    {shownDay.shift.nextStart ? (
+                      <p>
+                        {t('panels.kunlik.shift.next', {
+                          when: formatDateTime(new Date(shownDay.shift.nextStart), language, now),
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
+              {groups.length === 0 ? (
+                <div className="empty">{t('panels.kunlik.counter.noLines')}</div>
+              ) : (
+                <div className="ks-fuels">
+                  {groups.map((group) => (
+                    <div
+                      key={group.fuelId}
+                      className="ks-fuel"
+                      style={{ '--k': `var(--c${group.fuel?.colorSlot ?? 8})` } as CSSProperties}
+                    >
+                      <div className="ks-fuel-head">
+                        <span className="ks-fuel-name">
+                          <i aria-hidden="true" />
+                          {group.fuel?.name[language] ?? '—'}
+                        </span>
+                        {group.fuel ? (
+                          <span className="ks-fuel-price">
+                            {t('panels.kunlik.counter.pricePer', {
+                              unit: formatUnit(group.fuel.unit, language),
+                            })}{' '}
+                            <b>{formatNumber(group.fuel.price, 2)}</b> {t('panels.som')}
+                          </span>
+                        ) : null}
+                      </div>
+                      {group.items.map((item) => (
+                        <DailyLineRow
+                          key={item.line.key}
+                          line={item.line}
+                          unit={group.fuel?.unit ?? 'l'}
+                          price={item.price}
+                          editable={item.editable && !saving}
+                          draft={item.draft}
+                          onDraft={(next) => setDraft(item.line.key, next)}
+                          onEnter={askConfirm}
+                          preview={item.preview}
+                          error={item.error}
+                          serverError={serverErrors[item.line.key] ?? null}
+                          device={
+                            isPast
+                              ? undefined
+                              : meters.data?.find((meter) => meter.pumpId === item.line.pumpId)
+                          }
+                          showPrice={showPrice}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {anyEditable ? (
+                <div className="ks-savebar">
+                  <div className="ks-savebar-sum">
+                    {ready.length > 0 ? (
+                      <>
+                        <span>{t('panels.kunlik.counter.readyN', { n: ready.length })}</span>
+                        <b>
+                          {formatNumber(readyTotal)} {t('panels.som')}
+                        </b>
+                      </>
+                    ) : (
+                      <span>{t('panels.kunlik.counter.saveHint')}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary ks-save"
+                    disabled={ready.length === 0 || saving}
+                    onClick={askConfirm}
+                  >
+                    {saving ? (
+                      <LoaderCircle className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Save aria-hidden="true" />
+                    )}
+                    {t('panels.kunlik.counter.save')}
+                    {ready.length > 1 ? ` (${ready.length})` : ''}
+                    <kbd aria-hidden="true">Enter</kbd>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="ks-side">
+              <CashPanel data={shownDay} isPast={isPast} />
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="section-head">
+              <div>
+                <h2 className="section-title">{t('panels.kunlik.log.title')}</h2>
+                <div className="muted sm">
+                  {shownDay.manager
+                    ? t('panels.kunlik.log.subManager')
+                    : t('panels.kunlik.log.sub')}
+                </div>
+              </div>
+            </div>
+            <DailyLog data={shownDay} />
           </div>
 
           {isPast ? null : (
@@ -889,49 +619,76 @@ export function KassaPage() {
               <TankStrip />
             </>
           )}
-
-          <div className="kassa-layout">
-            <div className="kassa-fuels">
-              <div className="section-head">
-                <div>
-                  <h2 className="section-title">{t('panels.kassa.enterTitle')}</h2>
-                  <div className="muted sm">{t('panels.kassa.enterSub')}</div>
-                </div>
-              </div>
-              {data.fuels.length === 0 ? (
-                <div className="card empty">{t('panels.kassa.noFuels')}</div>
-              ) : (
-                <div className="fuel-grid">
-                  {data.fuels.map((fuel) => (
-                    <FuelCard
-                      key={fuel.id}
-                      fuel={fuel}
-                      pumps={data.pumps.filter((pump) => pump.fuelId === fuel.id)}
-                      meters={isPast ? [] : (meters.data ?? [])}
-                      day={isPast ? day : null}
-                      manager={manager}
-                      canCreate={canCreate && fuel.isActive}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-            <CashCard data={data} showTerminalLink={canAccess(profile, 'terminal')} />
-          </div>
-
-          <div className="card">
-            <div className="section-head">
-              <div>
-                <h2 className="section-title">{t('panels.kassa.entriesTitle')}</h2>
-                <div className="muted sm">
-                  {manager ? t('panels.kassa.entriesSubManager') : t('panels.kassa.entriesSub')}
-                </div>
-              </div>
-            </div>
-            <EntriesTable data={data} manager={manager} />
-          </div>
         </>
-      ) : null}
+      ) : (
+        <Skel height={460} />
+      )}
+
+      <Modal
+        open={confirming}
+        onClose={() => {
+          if (!saving) setConfirming(false)
+        }}
+        title={t('panels.kunlik.confirm.title')}
+        sub={t('panels.kunlik.confirm.sub')}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn"
+              disabled={saving}
+              onClick={() => setConfirming(false)}
+            >
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-autofocus
+              disabled={saving || ready.length === 0}
+              onClick={() => void saveAll()}
+            >
+              {saving ? (
+                <LoaderCircle className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Lock aria-hidden="true" />
+              )}
+              {t('panels.kunlik.confirm.ok')}
+            </button>
+          </>
+        }
+      >
+        <div className="ks-confirm">
+          {ready.map((item) => (
+            <div
+              key={item.line.key}
+              className="ks-confirm-row"
+              style={{ '--k': `var(--c${item.fuel?.colorSlot ?? 8})` } as CSSProperties}
+            >
+              <span>
+                <strong>{item.line.pumpName ?? t('panels.kunlik.counter.noPump')}</strong>{' '}
+                <span className="muted">· {item.fuel?.name[language] ?? '—'}</span>
+              </span>
+              <b>
+                {formatNumber(item.preview?.amount ?? 0)} {t('panels.som')}
+              </b>
+              <small>
+                {item.mode === 'meter'
+                  ? `${formatNumber(item.line.prevReading ?? 0, 3)} → ${formatNumber(item.value ?? 0, 3)} · `
+                  : ''}
+                {formatQuantity(item.preview?.quantity ?? 0, item.fuel?.unit ?? 'l', language)} ×{' '}
+                {formatNumber(item.price, 2)}
+              </small>
+            </div>
+          ))}
+          <div className="ks-confirm-total">
+            <span>{t('panels.kunlik.confirm.total')}</span>
+            <b>
+              {formatNumber(readyTotal)} {t('panels.som')}
+            </b>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

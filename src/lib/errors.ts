@@ -69,6 +69,11 @@ export type AppErrorCode =
   | 'creditLinked' // nasiyaga bog'langan terminal to'lovi — nasiyani bekor qilish kerak
   | 'bankKind' // tanlangan bank bu karta turini qabul qilmaydi
   | 'hasHistory' // pul yoki o'lchov tarixi bor narsani o'chirib bo'lmaydi — faolsizlantirish kerak
+  | 'dayLocked' // kunlik yozuv qulflangan: o'zgartirib ham, ikkinchisini qo'shib ham bo'lmaydi
+  | 'notOnShift' // kassir bugun smenada emas — kassa faqat o'z smenasida ochiladi
+  | 'otherShift' // ochilgan yozuv boshqa xodim smenasiniki
+  | 'pumpRequired' // kolonkasi bor yoqilg'i faqat kolonka bo'yicha kiritiladi
+  | 'useUnlock' // kunlik yozuvni tuzatish uchun avval qulfni sabab bilan ochish kerak
   | 'unknown'
 
 export class AppError extends Error {
@@ -119,6 +124,13 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('IMAGE_INVALID') || message.includes('expense_receipts_image_check')) {
     return new AppError('imageInvalid', message)
   }
+  // Kunlik sotuv: qulf va smena (20261228120000_kunlik_sotuv.sql)
+  if (message.includes('DAY_LOCKED')) return new AppError('dayLocked', message)
+  if (message.includes('NOT_ON_SHIFT')) return new AppError('notOnShift', message)
+  if (message.includes('OTHER_SHIFT')) return new AppError('otherShift', message)
+  if (message.includes('PUMP_REQUIRED')) return new AppError('pumpRequired', message)
+  if (message.includes('USE_UNLOCK')) return new AppError('useUnlock', message)
+  if (message.includes('BRANCH_MISSING')) return new AppError('branchMissing', message)
   if (message.includes('NO_PRICE')) return new AppError('noPrice', message)
   if (message.includes('METER_REQUIRED')) return new AppError('meterRequired', message)
   if (message.includes('METER_NOT_INCREASED')) return new AppError('meterNotIncreased', message)
