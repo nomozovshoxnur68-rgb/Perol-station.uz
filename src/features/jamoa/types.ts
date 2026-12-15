@@ -129,9 +129,19 @@ export interface PayRow {
   mine: boolean
   rate: Omit<RateInput, 'note'> | null
   shifts: number
+  /** Ishlagan kunlari (yopilgan smenalar bo'yicha, takrorsiz) */
+  days: number
   /** Tanaffussiz ishlagan soat (yopilgan smenalar) */
   hours: number
   late: number
+  /** Jadvalda bor, vaqti o'tgan, lekin kelinmagan smenalar */
+  missed: number
+  /** Oyning qolgan qismida rejadagi (va hozir ochiq) smenalar, ularning soati va puli */
+  planShifts: number
+  planHours: number
+  planPay: number
+  /** Oy oxiriga prognoz: oy oxirigacha hisoblangan + rejadagi smenalar puli */
+  forecast: number
   /** Rejadan ortiq soat va uning ustamasi */
   overtimeHours: number
   overtimePay: number

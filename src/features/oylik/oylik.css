@@ -741,3 +741,328 @@
     transition: none;
   }
 }
+
+/* ── Hisoblash sxemasi (Stage U) ───────────────────────────────────────── */
+.adm .oy-flow {
+  display: grid;
+  gap: 12px;
+}
+/* Tarkib chizig'i: har qismning ulushi, oraliqlar 2px */
+.adm .oy-flow-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.adm .oy-flow-bar > span {
+  min-width: 4px;
+  background: var(--k);
+}
+.adm .oy-flow-parts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .oy-flow-parts li {
+  display: grid;
+  grid-template-columns: 16px 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px dashed var(--line);
+}
+.adm .oy-flow-parts li:last-child {
+  border-bottom: 0;
+}
+.adm .oy-flow-op {
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+.adm .oy-flow-parts i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--k);
+}
+.adm .oy-flow-name {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.adm .oy-flow-name b {
+  font-size: 14px;
+  font-weight: 650;
+}
+.adm .oy-flow-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .oy-flow-value {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.adm .oy-flow-parts li.is-minus .oy-flow-value,
+.adm .oy-flow-parts li.is-minus .oy-flow-op {
+  color: var(--bad);
+}
+/* Hisoblandi − Berildi = Beriladi */
+.adm .oy-flow-eq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+.adm .oy-flow-eq > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+  min-width: 0;
+}
+.adm .oy-flow-eq small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.adm .oy-flow-eq b {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.adm .oy-flow-eq .oy-bar {
+  height: 5px;
+  margin-top: 3px;
+}
+.adm .oy-flow-eq .is-total {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.adm .oy-flow-eq .is-left {
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+  background: var(--ok-bg);
+}
+.adm .oy-flow-eq .is-left b {
+  color: var(--ok);
+}
+.adm .oy-flow-eq .is-left.is-over {
+  border-color: color-mix(in srgb, var(--warn) 40%, var(--line));
+  background: var(--warn-bg);
+}
+.adm .oy-flow-eq .is-left.is-over b {
+  color: var(--warn);
+}
+.adm .oy-flow-sign {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 700;
+}
+.adm .oy-flow-forecast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--info-bg);
+  color: var(--info);
+}
+.adm .oy-flow-forecast svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+.adm .oy-flow-forecast span {
+  display: grid;
+  gap: 1px;
+}
+.adm .oy-flow-forecast small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.adm .oy-forecast {
+  display: block;
+  margin-top: 2px;
+  color: var(--info);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Ish ko'rsatkichlari */
+.adm .oy-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.adm .oy-stats li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--card-2);
+}
+.adm .oy-stats svg {
+  grid-row: span 2;
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+.adm .oy-stats b {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.adm .oy-stats small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.adm .oy-stats li.plus b,
+.adm .oy-stats li.plus svg {
+  color: var(--ok);
+}
+.adm .oy-stats li.warn {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: var(--warn-bg);
+}
+.adm .oy-stats li.warn b,
+.adm .oy-stats li.warn svg {
+  color: var(--warn);
+}
+.adm .oy-stats li.info b,
+.adm .oy-stats li.info svg {
+  color: var(--info);
+}
+.adm .oy-gap {
+  margin-top: 10px;
+}
+
+/* Qanday hisoblanadi */
+.adm .oy-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .oy-rules li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--k);
+  border-radius: 12px;
+  background: var(--card);
+}
+.adm .oy-rule-ico {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--k) 14%, transparent);
+  color: var(--k);
+}
+.adm .oy-rule-ico svg {
+  width: 17px;
+  height: 17px;
+}
+.adm .oy-rules li > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.adm .oy-rules b {
+  font-size: 14px;
+}
+.adm .oy-rules code {
+  justify-self: start;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--card-2);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.adm .oy-rules small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .oy-rule-n {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.adm .oy-rule-n.is-zero {
+  color: var(--faint);
+}
+
+/* Mening oyligim */
+.adm .oy-my .oy-fact-text {
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.adm .oy-my-lines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.adm .oy-my-lines > .card {
+  margin: 0;
+}
+.adm .oy-my-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+}
+.adm .oy-my-empty svg {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+}
+.adm .oy-my-empty p {
+  max-width: 460px;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .adm .oy-flow-eq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .oy-flow-sign {
+    display: none;
+  }
+  .adm .oy-my-lines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

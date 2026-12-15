@@ -6,11 +6,8 @@ import {
   LoaderCircle,
   Lock,
   LockOpen,
-  Play,
   Receipt,
   Save,
-  ShieldCheck,
-  UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -24,14 +21,7 @@ import { QuickIncome } from '@/features/moliya/QuickIncome'
 import { TankStrip } from '@/features/rezervuar/TankStrip'
 import { useLanguage } from '@/i18n/useLanguage'
 import { cn } from '@/lib/cn'
-import {
-  addDays,
-  dateFromKey,
-  formatDateTime,
-  formatLongDate,
-  formatTime,
-  toDateKey,
-} from '@/lib/dates'
+import { addDays, dateFromKey, formatDateTime, formatLongDate, toDateKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -39,6 +29,7 @@ import { parseDecimal, validateDecimal } from '@/lib/validation'
 import { CashPanel } from './kunlik/CashPanel'
 import { DailyLineRow } from './kunlik/DailyLineRow'
 import { DailyLog } from './kunlik/DailyLog'
+import { ShiftBadge } from './kunlik/ShiftBadge'
 import {
   EMPTY_DRAFT,
   dailyInputError,
@@ -126,63 +117,6 @@ function calcLine(
     error,
     ready: editable && raw !== '' && error === null && preview !== null,
   }
-}
-
-/** Smena belgisi: "Smena: Ism · Ochiq" va boshqa holatlar */
-function ShiftBadge({
-  data,
-  opening,
-  onStart,
-}: {
-  data: KunlikDay
-  opening: boolean
-  onStart: () => void
-}) {
-  const { t } = useTranslation()
-  const { shift } = data
-  if (shift.state === 'open') {
-    return (
-      <span className="ks-shift is-open">
-        <span className="ks-pulse" aria-hidden="true" />
-        {t('panels.kunlik.shift.open', { name: shift.employeeName ?? '—' })}
-      </span>
-    )
-  }
-  if (shift.state === 'scheduled') {
-    return (
-      <>
-        <span className="ks-shift is-open">
-          <CalendarClock aria-hidden="true" />
-          {t('panels.kunlik.shift.scheduled', {
-            name: shift.employeeName ?? '—',
-            time: shift.scheduledStart ? formatTime(new Date(shift.scheduledStart)) : '—',
-          })}
-        </span>
-        <button type="button" className="btn btn-sm" disabled={opening} onClick={onStart}>
-          {opening ? (
-            <LoaderCircle className="animate-spin" aria-hidden="true" />
-          ) : (
-            <Play aria-hidden="true" />
-          )}
-          {t('panels.kunlik.shift.start')}
-        </button>
-      </>
-    )
-  }
-  if (shift.state === 'manager') {
-    return (
-      <span className="ks-shift is-manager">
-        <ShieldCheck aria-hidden="true" />
-        {t('panels.kunlik.shift.manager')}
-      </span>
-    )
-  }
-  return (
-    <span className="ks-shift is-none">
-      <UserRound aria-hidden="true" />
-      {t('panels.kunlik.shift.none')}
-    </span>
-  )
 }
 
 interface Kpi {
@@ -398,7 +332,7 @@ export function KassaPage() {
               <span>{formatLongDate(dateFromKey(day), language)}</span>
               {shownDay ? (
                 <ShiftBadge
-                  data={shownDay}
+                  shift={shownDay.shift}
                   opening={openShift.isPending}
                   onStart={() => startShift()}
                 />

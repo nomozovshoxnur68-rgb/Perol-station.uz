@@ -50,7 +50,7 @@
     "excel": "Excel",
     "cameras": "Kameralar",
     "settings": "Sozlamalar",
-    "cash": "Kassa",
+    "cash": "Naqd pul",
     "shifts": "Smenalar",
     "profile": "Profil",
     "menu": "Menyu",
@@ -93,7 +93,7 @@
     "vehicles": "Mashinalar",
     "fuel": "Yoqilgʻi",
     "finance": "Moliya",
-    "cash": "Kassa",
+    "cash": "Naqd",
     "employees": "Xodimlar",
     "shifts": "Smenalar",
     "reports": "Hisobot",
@@ -521,7 +521,9 @@
     "notOnShift": "Bugun sizning smenangiz emas, faqat oʻz smenangiz kunida kassa ochiladi.",
     "otherShift": "Bu yozuvni boshqa smena kiritgan — uni oʻsha xodim yoki rahbar oʻzgartiradi.",
     "pumpRequired": "Bu yoqilgʻi kolonkalar orqali kiritiladi — kolonka koʻrsatkichini yozing.",
-    "useUnlock": "Bu sotuv kunlik yozuvga bogʻlangan. Oʻzgartirish uchun “Kunlik sotuv” → “Smena yozuvlari”da qulfni sabab bilan oching."
+    "useUnlock": "Bu sotuv kunlik yozuvga bogʻlangan. Oʻzgartirish uchun “Kunlik sotuv” → “Smena yozuvlari”da qulfni sabab bilan oching.",
+    "countLocked": "Bu kunning naqd pul sanogʻi qulflangan. Oʻzgartirishni faqat administrator qiladi.",
+    "countInvalid": "Kupyura soni notoʻgʻri: butun son, 0 dan 100 000 gacha boʻlishi kerak."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -1569,7 +1571,7 @@
         "vehicles": "Mashinalar va sotuv",
         "fuel": "Yoqilgʻi",
         "finance": "Kirim-chiqim",
-        "cash": "Kassa",
+        "cash": "Naqd pul (kassa)",
         "employees": "Xodimlar",
         "shifts": "Smenalar",
         "reports": "Hisobotlar",
@@ -1593,7 +1595,7 @@
         "vehicles": "Mashina kiritish, sotuv yozuvlari",
         "fuel": "Turlar, narxlar, qabul va qoldiq",
         "finance": "Kirim, chiqim va kunlik hisob",
-        "cash": "Kassa ochish, yopish, inkassa",
+        "cash": "Kupyuralar boʻyicha naqd pul sanogʻi, kassa yozuvlari",
         "employees": "Xodimlar roʻyxati",
         "shifts": "Smena jadvali",
         "reports": "Kunlik va oylik hisobotlar",
@@ -5798,13 +5800,14 @@
     "sum": {
       "now": "Bugungacha hisoblandi",
       "total": "Oy uchun hisoblandi",
-      "monthEnd": "Oy oxirigacha kutilyapti: {{amount}} soʻm",
+      "monthEnd": "Oy oxiriga prognoz: {{amount}} soʻm (rejadagi smenalar bilan)",
       "paidShare": "Berilgan qismi",
       "people": "xodim",
       "hours": "soat ishlandi · {{shifts}} smena",
       "overtime": "soat ortiqcha · {{amount}} soʻm",
       "issues": "tekshirish kerak — koʻrish",
-      "clean": "muammo yoʻq"
+      "clean": "muammo yoʻq",
+      "missed": "kelinmagan smena · {{days}} ish kuni"
     },
     "part": {
       "base": "asosiy",
@@ -5836,7 +5839,10 @@
     },
     "xl": {
       "overtimeHours": "Ortiqcha soat",
-      "shiftPay": "Smena / soat puli"
+      "shiftPay": "Smena / soat puli",
+      "days": "Ish kuni",
+      "missed": "Kelinmagan",
+      "forecast": "Prognoz"
     },
     "how": "Qanday hisoblandi",
     "chip": {
@@ -5974,6 +5980,233 @@
       "actions": "Nima qilish kerak",
       "meta": "{{ago}} · {{model}}",
       "note": "AI faqat maslahat beradi, pulni odam tasdiqlaydi"
+    },
+    "missedShort": "{{n}} kelmagan",
+    "planShort": "rejada {{n}}",
+    "forecastShort": "prognoz {{amount}}",
+    "drawer": {
+      "sheet": "Toʻlovlar, mukofotlar va stavka"
+    },
+    "flow": {
+      "title": "Hisoblash sxemasi",
+      "sub": "Oylik qaysi qismlardan yigʻildi va qancha berildi",
+      "teamTitle": "Hisoblash sxemasi — jamoa boʻyicha",
+      "teamSub": "{{n}} xodimning oyligi qaysi qismlardan yigʻildi",
+      "empty": "Bu oyda hali hech narsa hisoblanmagan.",
+      "part": {
+        "month": "Oylik maosh",
+        "shift": "Smena / soat puli",
+        "overtime": "Ortiqcha soat ustamasi",
+        "percent": "Savdodan foiz",
+        "extra": "Mukofot va qoʻshimcha",
+        "fine": "Jarima"
+      },
+      "hint": {
+        "monthNow": "{{amount}} soʻmning oʻtgan kunlarga toʻgʻri keladigan qismi",
+        "monthFull": "Oy uchun toʻliq",
+        "shift": "{{shifts}} smena · {{hours}} soat",
+        "overtime": "{{hours}} soat rejadan ortiq",
+        "percent": "Savdo: {{amount}} soʻm",
+        "extra": "Mukofot {{bonus}} + qoʻshimcha {{allowance}}",
+        "fine": "Rahbar sabab bilan yozgan"
+      },
+      "totalNow": "Bugungacha hisoblandi",
+      "total": "Hisoblandi",
+      "paid": "Berildi",
+      "left": "Beriladi",
+      "over": "Ortiqcha berilgan",
+      "forecast": "Oy oxiriga prognoz: {{amount}} soʻm",
+      "forecastMonth": "oylik maoshning qolgan kunlari +{{amount}}",
+      "forecastPlan": "rejadagi {{n}} smena +{{amount}}"
+    },
+    "stat": {
+      "shifts": "smena",
+      "days": "ish kuni",
+      "hours": "soat",
+      "overtime": "soat ortiqcha",
+      "late": "kechikish",
+      "missed": "kelinmagan smena",
+      "plan": "rejada smena"
+    },
+    "rules": {
+      "title": "Qanday hisoblanadi",
+      "sub": "Oylik qoidalari — hamma uchun bir xil, tizim oʻzi hisoblaydi",
+      "people": "{{n}} xodim",
+      "month": {
+        "title": "Oylik maosh",
+        "formula": "Oylik summa ÷ oydagi kunlar × ishlagan kunlar",
+        "note": "Oy davomida kunma-kun yigʻiladi, oy oxirida toʻliq summa. Ishga kirgan yoki ketgan kundan hisoblanadi."
+      },
+      "shift": {
+        "title": "Smenabay",
+        "formula": "Yopilgan smenalar × smena narxi",
+        "note": "Smena ketgan vaqti yozilgach (yopilgach) oylikka qoʻshiladi."
+      },
+      "hour": {
+        "title": "Soatbay",
+        "formula": "Ishlagan soat (tanaffussiz) × soat narxi",
+        "note": "Keldi–ketdi vaqti boʻyicha, tanaffus ayiriladi."
+      },
+      "overtime": {
+        "title": "Ortiqcha soat",
+        "formula": "Rejadan ortiq soat × ustama narxi",
+        "note": "Smena jadvalidagidan koʻp ishlansa."
+      },
+      "percent": {
+        "title": "Savdodan foiz",
+        "formula": "Xodim smenasidagi savdo × foiz",
+        "note": "Faqat oʻz smenasida kiritilgan sotuvlar."
+      },
+      "extra": {
+        "title": "Mukofot va jarima",
+        "formula": "+ mukofot + qoʻshimcha − jarima",
+        "note": "Rahbar qoʻlda, sababi bilan yozadi."
+      },
+      "paid": {
+        "title": "Berildi va qoldiq",
+        "formula": "Beriladi = Hisoblandi − Berildi",
+        "note": "“Berish” bosilganda xarajatlarda “Oylik” boʻlib oʻzi yoziladi."
+      }
+    },
+    "my": {
+      "title": "Mening oyligim",
+      "sub": "Faqat sizning oyligingiz: qancha hisoblandi, qanday yigʻildi, qancha berildi va qancha ishladingiz",
+      "noneTitle": "Xodim kartangiz topilmadi",
+      "none": "Hisobingiz xodimlar roʻyxatidagi kartaga bogʻlanmagan. Administrator yoki rahbarga ayting — bogʻlagach oyligingiz shu yerda koʻrinadi.",
+      "forecast": "oy oxiriga prognoz",
+      "extra": "mukofot − jarima",
+      "work": "Ish vaqtim",
+      "workSub": "Shu oydagi smenalar, ish kunlari va soatlar",
+      "schemeSub": "Oyligingiz qaysi qismlardan yigʻildi",
+      "items": "Mukofot va jarimalar",
+      "noItems": "Bu oyda mukofot yoki jarima yoʻq.",
+      "daysSub": "Har kuni qachon keldingiz, ketdingiz va qancha hisoblandi"
+    }
+  },
+  "naqd": {
+    "locked": "Naqd pul sanogʻi saqlandi va qulflandi",
+    "kpi": {
+      "total": "Sanalgan naqd pul",
+      "totalSub": "Kupyuralardan tizim hisobladi",
+      "pieces": "Kupyura va tangalar",
+      "piecesSub": "{{notes}} ta kupyura, {{coins}} ta tanga",
+      "state": "Holat",
+      "gap": "Farq",
+      "gapExpected": "Kutilgan: {{amount}} soʻm",
+      "blind": "Koʻr sanoq",
+      "blindSub": "Kutilgan summa sizga koʻrinmaydi"
+    },
+    "state": {
+      "empty": "Kiritilmagan",
+      "emptySub": "Bugun hali sanalmagan",
+      "draft": "Qoralama",
+      "locked": "Qulflangan",
+      "saving": "Saqlanmoqda…",
+      "saved": "Avtomatik saqlandi · {{time}}",
+      "notSaved": "Saqlanmadi",
+      "saveError": "Saqlanmadi: {{error}}",
+      "autoHint": "Yozganingiz avtomatik saqlanadi",
+      "source": {
+        "manual": "Xodim qulfladi",
+        "shift_end": "Smena tugaganda avtomatik",
+        "day_end": "Kun tugaganda avtomatik"
+      }
+    },
+    "counter": {
+      "title": "Kassadagi naqd pul",
+      "once": "Kuniga 1 marta",
+      "sub": "Har bir kupyuradan nechta borligini yozing — jami summani tizim oʻzi hisoblaydi va avtomatik saqlaydi.",
+      "subManager": "Rahbar sifatida istalgan kunning sanogʻini kirita olasiz. Qulflangandan keyin faqat administrator oʻzgartiradi.",
+      "lockedText": "Bu kunning sanogʻi qulflangan. Oʻzgartirishni faqat administrator sabab bilan qiladi.",
+      "notes": "Kupyuralar",
+      "coins": "Tangalar",
+      "minus": "{{note}} soʻmlikdan bittaga kamaytirish",
+      "plus": "{{note}} soʻmlikdan bittaga koʻpaytirish",
+      "field": "{{note}} soʻmlik kupyuralar soni",
+      "note": "Izoh (ixtiyoriy)",
+      "notePlaceholder": "Masalan: 2 ta yirtiq kupyura alohida qoʻyildi",
+      "invalid": "Kupyura soni butun son boʻlishi kerak (0 dan 100 000 gacha). Qizil qatorni tuzating.",
+      "total": "Jami naqd pul",
+      "save": "Saqlash va qulflash",
+      "empty": "Bu kun uchun naqd pul sanalmagan.",
+      "hidden": "Bu kunning sanogʻini boshqa xodim kiritgan. Uni rahbar va administrator koʻradi.",
+      "zero": "Kassada naqd pul yoʻq deb yozilgan (0 soʻm).",
+      "lockedTitle": "Qulflangan",
+      "lockedBy": "{{name}} · {{time}}"
+    },
+    "blocked": {
+      "title": "Hozir sizning smenangiz emas",
+      "text": "Naqd pul paneli faqat smenadagi xodimga ochiladi. Smena boshlanganda shu yerda kiritasiz.",
+      "next": "Keyingi smenangiz: {{when}}"
+    },
+    "confirm": {
+      "title": "Naqd pulni saqlab, qulflaymi?",
+      "sub": "Qulflangandan keyin oʻzgartirib boʻlmaydi — faqat administrator sabab bilan tuzatadi.",
+      "ok": "Ha, saqlash va qulflash",
+      "zero": "Hech qanday kupyura yozilmadi — kassada 0 soʻm deb saqlanadi.",
+      "total": "Jami"
+    },
+    "edit": {
+      "title": "Sanoqni oʻzgartirish",
+      "sub": "Faqat administrator. Eski va yangi summa sabab bilan tarixda saqlanadi.",
+      "before": "Avval:",
+      "after": "Yangi:",
+      "reason": "Oʻzgartirish sababi",
+      "reasonPlaceholder": "Masalan: 50 000 likdan bittasi 2 marta sanalgan",
+      "reasonHint": "Sababni yozing (kamida 3 ta harf).",
+      "save": "Saqlash",
+      "saved": "Sanoq oʻzgartirildi"
+    },
+    "compare": {
+      "title": "Kassa solishtiruvi",
+      "sub": "Tizim hisoblagan summa va sanalgan pul",
+      "opening": "Kun boshidagi qoldiq",
+      "fuel": "Naqd yoqilgʻi sotuvi",
+      "income": "Boshqa naqd kirim",
+      "expense": "Naqd xarajatlar",
+      "cashIn": "Kassaga qoʻyilgan",
+      "cashOut": "Kassadan olingan (inkassa)",
+      "credit": "Nasiya qaytarildi (naqd)",
+      "expected": "Kassada boʻlishi kerak",
+      "counted": "Sanalgan",
+      "notCounted": "Hali sanalmagan",
+      "gap": "Farq",
+      "ok": "Farq yoʻq — kassa toʻgʻri",
+      "short": "Kamomad: {{amount}} soʻm yetishmayapti",
+      "over": "Ortiqcha: {{amount}} soʻm koʻp",
+      "noOpening": "Kun boshidagi qoldiq yozilmagan — 0 deb olindi.",
+      "formula": "Kutilgan = kun boshidagi qoldiq + naqd tushum − naqd chiqim. Farq = sanalgan − kutilgan."
+    },
+    "blind": {
+      "title": "Koʻr sanoq",
+      "text": "Kassada qancha boʻlishi kerakligi sizga koʻrsatilmaydi — shunda sanoq halol va aniq chiqadi.",
+      "step1": "Pulni kupyuralar boʻyicha ajratib, har biridan nechta borligini yozing.",
+      "step2": "Jami summani tizim oʻzi hisoblaydi, yozganingiz avtomatik saqlanadi.",
+      "step3": "Tugatgach “Saqlash va qulflash”ni bosing. Smena tugaganda sanoq oʻzi qulflanadi."
+    },
+    "info": {
+      "title": "Sanoq haqida",
+      "counted": "Sanagan",
+      "updated": "Oxirgi oʻzgarish",
+      "locked": "Qulflangan",
+      "edit": "Oʻzgartirish",
+      "edited": "Administrator {{n}} marta oʻzgartirgan",
+      "history": "Oʻzgartirishlar tarixi",
+      "change": "{{before}} → {{after}}"
+    },
+    "recent": {
+      "title": "Oxirgi kunlar",
+      "sub": "Har kunning sanogʻi, kutilgan summa va farq",
+      "subOwn": "Siz sanagan kunlar",
+      "empty": "Hali sanoq yoʻq.",
+      "day": "Kun",
+      "who": "Sanagan",
+      "counted": "Sanalgan",
+      "expected": "Kutilgan",
+      "gap": "Farq",
+      "state": "Holat",
+      "auto": "Avto qulf",
+      "edited": "tuzatilgan"
     }
   }
 }

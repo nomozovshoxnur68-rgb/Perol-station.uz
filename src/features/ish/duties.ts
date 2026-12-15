@@ -16,7 +16,7 @@ export const ROLE_DUTIES: Record<AppRole, readonly Duty[]> = {
     { key: 'credit', phase: 'day', to: 'nasiya' },
     { key: 'terminal', phase: 'day', to: 'terminal', auto: 'terminal' },
     { key: 'zreport', phase: 'end', check: 'zreport', to: 'terminal' },
-    { key: 'closing', phase: 'end', check: 'closing', to: 'kassa' },
+    { key: 'closing', phase: 'end', check: 'closing', to: 'cash' },
     { key: 'shiftEnd', phase: 'end', auto: 'shift_close' },
   ],
   operator: [

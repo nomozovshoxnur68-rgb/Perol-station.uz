@@ -124,6 +124,10 @@ export const KassaPage = lazy(() =>
   import('@/features/panels/KassaPage').then((module) => ({ default: module.KassaPage })),
 )
 
+export const NaqdPage = lazy(() =>
+  import('@/features/naqd/NaqdPage').then((module) => ({ default: module.NaqdPage })),
+)
+
 export const TerminalPage = lazy(() =>
   import('@/features/panels/TerminalPage').then((module) => ({ default: module.TerminalPage })),
 )

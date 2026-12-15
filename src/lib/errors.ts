@@ -74,6 +74,8 @@ export type AppErrorCode =
   | 'otherShift' // ochilgan yozuv boshqa xodim smenasiniki
   | 'pumpRequired' // kolonkasi bor yoqilg'i faqat kolonka bo'yicha kiritiladi
   | 'useUnlock' // kunlik yozuvni tuzatish uchun avval qulfni sabab bilan ochish kerak
+  | 'countLocked' // kunlik naqd pul sanog'i qulflangan — faqat administrator o'zgartiradi
+  | 'countInvalid' // kupyura soni noto'g'ri (butun son, 0 … 100 000)
   | 'unknown'
 
 export class AppError extends Error {
@@ -130,6 +132,9 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('OTHER_SHIFT')) return new AppError('otherShift', message)
   if (message.includes('PUMP_REQUIRED')) return new AppError('pumpRequired', message)
   if (message.includes('USE_UNLOCK')) return new AppError('useUnlock', message)
+  // Naqd pul paneli (20261229120000_naqd_pul.sql)
+  if (message.includes('COUNT_LOCKED')) return new AppError('countLocked', message)
+  if (message.includes('COUNT_INVALID')) return new AppError('countInvalid', message)
   if (message.includes('BRANCH_MISSING')) return new AppError('branchMissing', message)
   if (message.includes('NO_PRICE')) return new AppError('noPrice', message)
   if (message.includes('METER_REQUIRED')) return new AppError('meterRequired', message)

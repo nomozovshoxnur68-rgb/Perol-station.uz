@@ -1,4 +1,7 @@
+import { can } from '@/features/auth/permissions'
 import { addDays, dateFromKey, monthStartKey, toDateKey } from '@/lib/dates'
+import { demoRole } from '@/lib/demo'
+import type { AppRole } from '@/types/database'
 import { dayKeys, templateSpan } from './calc'
 import type {
   Account,
@@ -259,12 +262,25 @@ function demoPayDays(employeeId: string, month: string, now: Date): PayDay[] {
 const shiftDayKey = (shift: Shift) =>
   toDateKey(new Date(shift.scheduledStart ?? shift.openedAt ?? Date.now()))
 
+/** Oylik ruxsati yo'q rollar namunada qaysi xodim sifatida o'z oyligini ko'radi */
+const DEMO_OWN: Partial<Record<AppRole, string>> = {
+  cashier: 'demo-emp-1',
+  operator: 'demo-emp-2',
+  accountant: 'demo-emp-6',
+}
+
 export function demoPayroll(month: string, now: Date): Payroll {
   const today = toDateKey(now)
   const running = month === monthStartKey(now)
   const next = monthStartKey(dateFromKey(month), -1)
   const days = Math.round((dateFromKey(next).getTime() - dateFromKey(month).getTime()) / 86_400_000)
   const passed = running ? Number(today.slice(8)) : days
+  const last = toDateKey(addDays(dateFromKey(next), -1))
+  const monthShifts = month > today ? [] : demoShifts(month, last, now)
+  // Oylik ruxsati yo'q rol (kassir, operator, boshqaruvchi) faqat o'zinikini ko'radi
+  const role = demoRole()
+  const all = can(role, 'payroll', 'view')
+  const own = DEMO_OWN[role] ?? null
   const rows = demoEmployees(now)
     .filter((employee) => employee.isActive)
     .map((employee, index): PayRow => {
@@ -281,6 +297,19 @@ export function demoPayroll(month: string, now: Date): Payroll {
               .reduce((total, shift) => total + shift.salesAmount, 0)
           : 0
       const percent = Math.round((sales * (rate?.salesPercent ?? 0)) / 100)
+      const ownShifts = monthShifts.filter((shift) => shift.employeeId === employee.id)
+      // Oyning qolgan qismi: hozir ochiq va jadvaldagi smenalar
+      const ahead = running
+        ? ownShifts.filter((shift) => ['now', 'late', 'planned'].includes(shift.state))
+        : []
+      const planHours =
+        Math.round(ahead.reduce((total, shift) => total + (shift.plannedHours ?? 0), 0) * 100) / 100
+      const planPay =
+        rate?.kind === 'shift'
+          ? rate.amount * ahead.length
+          : rate?.kind === 'hour'
+            ? Math.round(rate.amount * planHours)
+            : 0
       const bonus = index === 0 ? 300_000 : 0
       const fine = index === 3 ? 50_000 : 0
       const extra = shiftPay + overtimePay + percent + bonus - fine
@@ -293,11 +322,17 @@ export function demoPayroll(month: string, now: Date): Payroll {
         position: employee.position,
         jobTitle: employee.jobTitle,
         isActive: true,
-        mine: employee.id === 'demo-emp-1',
+        mine: employee.id === (own ?? 'demo-emp-1'),
         rate,
         shifts: list.length,
+        days: new Set(list.map((day) => day.day)).size,
         hours: Math.round(list.reduce((total, day) => total + day.hours, 0) * 100) / 100,
         late: list.filter((day) => day.lateMinutes !== null).length,
+        missed: ownShifts.filter((shift) => shift.state === 'absent').length,
+        planShifts: ahead.length,
+        planHours,
+        planPay,
+        forecast: totalFull + planPay,
         overtimeHours: Math.round(list.reduce((total, day) => total + day.overtime, 0) * 100) / 100,
         overtimePay,
         openShifts: running && CREW.some((crew) => crew.employee === index + 1) ? 1 : 0,
@@ -354,7 +389,7 @@ export function demoPayroll(month: string, now: Date): Payroll {
             : [],
       }
     })
-  return { month, today, all: true, rows }
+  return { month, today, all, rows: all ? rows : rows.filter((row) => row.employeeId === own) }
 }
 
 export function demoPayDetail(employeeId: string, month: string, now: Date): PayDetail {

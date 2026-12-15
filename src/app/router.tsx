@@ -53,6 +53,7 @@ import {
   ExcelPage,
   FaultsPage,
   KassaPage,
+  NaqdPage,
   KolonkalarPage,
   MoneyPage,
   NazoratPage,
@@ -296,13 +297,15 @@ const panelRoutes: RouteObject[] = [
     ),
   },
   {
-    path: '/cash',
+    path: '/naqd-pul',
     element: (
       <RequirePanel panel="cash">
-        <AdminResourcePage resource="cash" module="cash" />
+        <NaqdPage />
       </RequirePanel>
     ),
   },
+  // Eski "Kassa" manzili (saqlangan havolalar uchun)
+  { path: '/cash', element: <Navigate to="/naqd-pul" replace /> },
   {
     path: '/employees',
     element: (

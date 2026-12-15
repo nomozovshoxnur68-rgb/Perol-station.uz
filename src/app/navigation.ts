@@ -91,7 +91,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'hisob', path: '/hisob-markazi', icon: Calculator },
   { key: 'kirim', path: '/kirimlar', icon: TrendingUp },
   { key: 'chiqim', path: '/xarajatlar', icon: TrendingDown },
-  { key: 'cash', path: '/cash', icon: Wallet },
+  { key: 'cash', path: '/naqd-pul', icon: Wallet },
   { key: 'reports', path: '/reports', icon: ChartColumn },
   { key: 'employees', path: '/employees', icon: Users },
   { key: 'shifts', path: '/shifts', icon: CalendarClock },
@@ -162,8 +162,8 @@ export const NAV_GROUPS: readonly {
  * Ruxsati bo'lmagan sahifa (admin olib qo'ygan bo'lsa) avtomatik tushib qoladi.
  */
 export const ROLE_WORK: Record<AppRole, readonly NavKey[]> = {
-  // Kassir: kassa (sotuv, kassani sanash) → kolonka hisoblagichlari → sotuvlar → nasiya → terminal
-  cashier: ['dashboard', 'kassa', 'kolonka', 'sotuv', 'nasiya', 'terminal'],
+  // Kassir: kunlik sotuv → naqd pul (kupyuralar bo'yicha sanash) → kolonka → sotuvlar → nasiya → terminal
+  cashier: ['dashboard', 'kassa', 'cash', 'kolonka', 'sotuv', 'nasiya', 'terminal'],
   // Operator (quyuvchi): kolonkalar, rezervuar o'lchovi, yoqilg'i qabuli, nosozlik, smena
   operator: ['dashboard', 'kolonka', 'rezervuar', 'qabul', 'nosozlik', 'shifts'],
   // Ega: rahbar paneli, kunlik hisobot, nazorat (muhr), AI, vazifalar

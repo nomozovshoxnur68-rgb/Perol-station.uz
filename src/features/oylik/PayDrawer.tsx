@@ -13,14 +13,22 @@ import { useMinutesText, useMonthText, usePositionText, useRateText } from '@/fe
 import type { PayDay, PayDetail } from '@/features/jamoa/types'
 import { useLanguage } from '@/i18n/useLanguage'
 import { cn } from '@/lib/cn'
-import { dateFromKey, formatDayMonth, formatShortWeekday, formatTime } from '@/lib/dates'
+import {
+  dateFromKey,
+  formatDayMonth,
+  formatShortWeekday,
+  formatTime,
+  monthStartKey,
+} from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
+import { PayScheme, WorkStats } from './PayFlow'
 
 const time = (iso: string | null) => (iso ? formatTime(new Date(iso)) : '…')
 
 /** Kunma-kun: qachon keldi-ketdi, tanaffus, soat, rejadan ortig'i va shu kunning puli */
-function DaysTable({
+export function DaysTable({
   detail,
   canFix,
   onFix,
@@ -166,6 +174,7 @@ export function PayDrawer({
   const detail = usePayDetail(employeeId, month)
   const [fixing, setFixing] = useState<{ shiftId: string; day: string } | null>(null)
   const canFix = can(profile, 'shifts', 'edit')
+  const running = month === monthStartKey(useNow())
   const data = detail.data
   const row = data?.pay ?? null
 
@@ -261,25 +270,10 @@ export function PayDrawer({
         <>
           {row ? (
             <>
-              <ul className="oy-chips">
-                <li>
-                  <b className="num">{formatNumber(row.shifts)}</b>
-                  <small>{t('oylik.chip.shifts')}</small>
-                </li>
-                <li>
-                  <b className="num">{formatNumber(row.hours, 1)}</b>
-                  <small>{t('oylik.chip.hours')}</small>
-                </li>
-                <li className={row.overtimeHours > 0 ? 'plus' : undefined}>
-                  <b className="num">{formatNumber(row.overtimeHours, 1)}</b>
-                  <small>{t('oylik.chip.overtime')}</small>
-                </li>
-                <li className={row.late > 0 ? 'warn' : undefined}>
-                  <b className="num">{formatNumber(row.late)}</b>
-                  <small>{t('oylik.chip.late')}</small>
-                </li>
-              </ul>
+              <WorkStats totals={row} running={running} />
               <h3 className="oy-h">{t('oylik.how')}</h3>
+              <PayScheme totals={row} running={running} bare />
+              <h3 className="oy-h">{t('oylik.drawer.sheet')}</h3>
               <PaySheet key={month} row={row} month={month} showOpen={false} />
             </>
           ) : (

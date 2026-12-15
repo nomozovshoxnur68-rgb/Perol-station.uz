@@ -34,7 +34,7 @@ describe('menyu', () => {
   it('telefon menyusi: rolning ish tartibida 3 tasi, birinchisi — Mening ishim', () => {
     const forRole = (role: AppRole) =>
       pickMobilePrimary(role, allowed(role)).map((item) => item.key)
-    expect(forRole('cashier')).toEqual(['dashboard', 'kassa', 'kolonka'])
+    expect(forRole('cashier')).toEqual(['dashboard', 'kassa', 'cash'])
     expect(forRole('operator')).toEqual(['dashboard', 'kolonka', 'rezervuar'])
     expect(forRole('accountant')).toEqual(['dashboard', 'kunlik', 'kirim'])
     for (const role of ROLES) {
