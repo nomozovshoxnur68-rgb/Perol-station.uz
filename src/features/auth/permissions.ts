@@ -316,6 +316,8 @@ const NAV_NEEDS_ALL: readonly NavKey[] = ['kunlik', 'hisob']
 export function canAccess(subject: PermissionSubject, module: NavKey): boolean {
   // Sozlamalar (o'z profili) va qo'llanma — hamma uchun
   if (module === 'settings' || module === 'yordam') return true
+  // Oylik: ruxsati bo'lmasa ham o'z oyligini ko'radi ("Mening oyligim")
+  if (module === 'oylik') return true
   if (module === 'avto') return AUTOMATION_ROLES.includes(permissionsOf(subject).role)
   if (module === 'nazorat') return can(subject, 'audit', 'view')
   if (!can(subject, NAV_MODULE[module], 'view')) return false

@@ -1,5 +1,6 @@
 import {
   Banknote,
+  CalendarX2,
   Clock,
   Download,
   Gift,
@@ -27,9 +28,12 @@ import { monthStartKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
+import { sumPay } from './calc'
 import { ChecksTab } from './Checks'
+import { MyPay } from './MyPay'
 import './oylik.css'
 import { PayDrawer } from './PayDrawer'
+import { PayRules, PayScheme } from './PayFlow'
 import { TabelTab } from './Tabel'
 
 type Tab = 'pay' | 'tabel' | 'rates' | 'checks'
@@ -81,7 +85,7 @@ function Summary({
   const { t } = useTranslation()
   const sum = (pick: (row: PayRow) => number) => rows.reduce((total, row) => total + pick(row), 0)
   const total = sum((row) => totalOf(row, running))
-  const full = sum((row) => row.totalFull)
+  const forecast = sum((row) => row.forecast)
   const paid = sum((row) => row.paid)
   const left = sum((row) => leftOf(row, running))
   const facts = [
@@ -109,6 +113,12 @@ function Summary({
       ),
       label: t('oylik.sum.overtime', { amount: formatNumber(sum((row) => row.overtimePay)) }),
     },
+    {
+      key: 'missed',
+      icon: CalendarX2,
+      value: formatNumber(sum((row) => row.missed)),
+      label: t('oylik.sum.missed', { days: formatNumber(sum((row) => row.days)) }),
+    },
   ]
 
   return (
@@ -119,8 +129,8 @@ function Summary({
           {formatNumber(total)}
           <span>{t('oylik.som')}</span>
         </b>
-        {running && full !== total ? (
-          <p className="muted sm">{t('oylik.sum.monthEnd', { amount: formatNumber(full) })}</p>
+        {running && forecast !== total ? (
+          <p className="muted sm">{t('oylik.sum.monthEnd', { amount: formatNumber(forecast) })}</p>
         ) : null}
         <PaidBar paid={paid} total={total} label={t('oylik.sum.paidShare')} />
         <div className="oy-legend">
@@ -226,6 +236,12 @@ function PayTab({
       {row.openShifts > 0 ? (
         <small className="oy-tag info">{t('oylik.openShort', { n: row.openShifts })}</small>
       ) : null}
+      {row.missed > 0 ? (
+        <small className="oy-tag warn">{t('oylik.missedShort', { n: row.missed })}</small>
+      ) : null}
+      {running && row.planShifts > 0 ? (
+        <small className="oy-tag">{t('oylik.planShort', { n: row.planShifts })}</small>
+      ) : null}
     </>
   )
   const actions = (row: PayRow) =>
@@ -322,6 +338,11 @@ function PayTab({
                       <td className="right">
                         <strong className="num">{signed(total)}</strong>
                         <Breakdown row={row} running={running} />
+                        {running && row.forecast !== total ? (
+                          <small className="oy-forecast num">
+                            {t('oylik.forecastShort', { amount: formatNumber(row.forecast) })}
+                          </small>
+                        ) : null}
                       </td>
                       <td className="right oy-paid">
                         <span className="num">{formatNumber(row.paid)}</span>
@@ -380,6 +401,11 @@ function PayTab({
                     <small>{t(running ? 'team.pay.totalNow' : 'team.pay.total')}</small>
                     <b className="num">{signed(total)}</b>
                   </div>
+                  {running && row.forecast !== total ? (
+                    <small className="oy-forecast num">
+                      {t('oylik.forecastShort', { amount: formatNumber(row.forecast) })}
+                    </small>
+                  ) : null}
                   <div className="oy-worked">{worked(row)}</div>
                   <PaidBar
                     paid={row.paid}
@@ -495,11 +521,20 @@ function RatesTab({
 // ── Sahifa ──────────────────────────────────────────────────────────────────
 
 /**
- * Oylik paneli: har bir xodimga qancha hisoblangani (oylik, smena yoki soatbay, ortiqcha soat
- * ustamasi, foiz, mukofot va jarima), tabel (kim qaysi kuni necha soat ishladi), stavkalar
- * va tekshiruv — tizim va AI topgan muammolar.
+ * Oylik paneli. Oylik ruxsati bor (administrator, rahbar, buxgalter) — hammaning oyligini
+ * ko'radi; qolgan xodimlar — faqat o'zinikini ("Mening oyligim").
  */
 export function OylikPage() {
+  const profile = useCurrentProfile()
+  return can(profile, 'payroll', 'view') ? <PayrollBoard /> : <MyPay />
+}
+
+/**
+ * Hammaning oyligi: har bir xodimga qancha hisoblangani (oylik, smena yoki soatbay, ortiqcha
+ * soat ustamasi, foiz, mukofot va jarima), hisoblash sxemasi, tabel (kim qaysi kuni necha soat
+ * ishladi), stavkalar va tekshiruv — tizim va AI topgan muammolar.
+ */
+function PayrollBoard() {
   const { t } = useTranslation()
   const toast = useToast()
   const positionText = usePositionText()
@@ -540,8 +575,10 @@ export function OylikPage() {
             { header: t('team.form.position'), width: 18 },
             { header: t('team.rate.title'), width: 34 },
             { header: t('team.col.shifts'), width: 9, numFmt: '#,##0' },
+            { header: t('oylik.xl.days'), width: 9, numFmt: '#,##0' },
             { header: t('team.col.hours'), width: 9, numFmt: '#,##0.0' },
             { header: t('oylik.xl.overtimeHours'), width: 11, numFmt: '#,##0.0' },
+            { header: t('oylik.xl.missed'), width: 10, numFmt: '#,##0' },
             { header: t('team.pay.monthPart'), ...money },
             { header: t('oylik.xl.shiftPay'), ...money },
             { header: t('team.pay.overtime'), ...money },
@@ -552,14 +589,17 @@ export function OylikPage() {
             { header: t('team.pay.total'), ...money },
             { header: t('team.pay.paid'), ...money },
             { header: t('team.pay.left'), ...money },
+            ...(running ? [{ header: t('oylik.xl.forecast'), ...money }] : []),
           ],
           rows: rows.map((row) => [
             row.fullName,
             positionText(row),
             rateText(row.rate),
             row.shifts,
+            row.days,
             row.hours,
             row.overtimeHours,
+            row.missed,
             row.monthFull,
             row.shiftPay,
             row.overtimePay,
@@ -570,6 +610,7 @@ export function OylikPage() {
             row.totalFull,
             row.paid,
             row.leftFull,
+            ...(running ? [row.forecast] : []),
           ]),
         },
       ])
@@ -635,9 +676,22 @@ export function OylikPage() {
       ) : payroll.isPending ? (
         <Skel height={360} />
       ) : payroll.isError ? null : tab === 'rates' ? (
-        <RatesTab rows={rows} onOpen={open} />
+        <>
+          <PayRules rows={rows} />
+          <RatesTab rows={rows} onOpen={open} />
+        </>
       ) : (
-        <PayTab rows={rows} month={month} running={running} onOpen={open} />
+        <>
+          {rows.length > 0 ? (
+            <PayScheme
+              totals={sumPay(rows)}
+              running={running}
+              title={t('oylik.flow.teamTitle')}
+              sub={t('oylik.flow.teamSub', { n: rows.length })}
+            />
+          ) : null}
+          <PayTab rows={rows} month={month} running={running} onOpen={open} />
+        </>
       )}
 
       {openId ? (

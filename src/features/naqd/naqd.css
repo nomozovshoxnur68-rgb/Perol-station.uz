@@ -1,0 +1,422 @@
+/*
+ * Naqd pul paneli. Umumiy qism (sarlavha bandi, KPI, ikki ustun, saqlash bandi) —
+ * kunlik.css dagi .ks-* sinflaridan; bu yerda faqat kupyura qatorlari va yon kartalar.
+ */
+
+.adm .ks-kpi.tone-warn .ks-kpi-value {
+  color: var(--warn);
+}
+
+/* ── Kupyuralar ── */
+.adm .np-body {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px 16px;
+}
+.adm .np-group-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.adm .np-group-title svg {
+  width: 15px;
+  height: 15px;
+}
+.adm .np-grid {
+  display: grid;
+  gap: 6px;
+}
+.adm .np-row {
+  display: grid;
+  grid-template-columns: minmax(118px, 1fr) auto minmax(110px, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 8px;
+  border: 1px solid var(--line);
+  border-left: 4px solid color-mix(in srgb, var(--k) 55%, var(--line));
+  border-radius: 10px;
+  background: var(--card);
+  transition: border-color 0.15s;
+}
+.adm .np-row.has-value {
+  border-color: color-mix(in srgb, var(--k) 40%, var(--line));
+  border-left-color: var(--k);
+  background: color-mix(in srgb, var(--k) 5%, var(--card));
+}
+.adm .np-row.is-bad {
+  border-color: color-mix(in srgb, var(--bad) 55%, var(--line));
+  border-left-color: var(--bad);
+}
+.adm .np-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  cursor: pointer;
+}
+.adm .np-note svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--k);
+}
+.adm .np-note b {
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.adm .np-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.adm .np-step.btn {
+  width: 38px;
+  height: 44px;
+  padding: 0;
+  border-radius: 9px;
+}
+.adm .np-step svg {
+  width: 16px;
+  height: 16px;
+}
+.adm .np-input.field {
+  width: 92px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.adm .np-input.field:focus {
+  border-color: var(--accent-text);
+}
+.adm .np-pieces {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.adm .np-sub {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.adm .np-sub.is-zero {
+  color: var(--faint);
+  font-weight: 500;
+}
+.adm .np-grid.is-coins .np-row {
+  padding-block: 4px;
+}
+.adm .np-grid.is-coins .np-note b {
+  font-size: 14.5px;
+}
+.adm .np-grid.is-coins .np-step.btn,
+.adm .np-grid.is-coins .np-input.field {
+  height: 38px;
+}
+.adm .np-grid.is-coins .np-input.field {
+  font-size: 16px;
+}
+.adm .np-label {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.adm .np-label .field {
+  font-weight: 400;
+}
+.adm .np-err {
+  color: var(--bad);
+  font-size: 12px;
+}
+.adm .np-view {
+  display: grid;
+  gap: 8px;
+}
+.adm .np-empty {
+  margin: 4px 2px;
+}
+.adm .np-note-text {
+  margin: 4px 0 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+.adm .np-empty-box {
+  margin: 14px;
+  padding: 28px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+.adm .np-hidden,
+.adm .np-locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.adm .np-hidden {
+  margin: 14px;
+}
+.adm .np-locked {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .np-locked b {
+  display: block;
+  font-size: 14px;
+}
+.adm .np-hidden svg,
+.adm .np-locked svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+/* Saqlash bandi: katta jami summa */
+.adm .np-savebar .ks-savebar-sum {
+  gap: 2px;
+}
+.adm .np-total {
+  color: var(--text, inherit) !important;
+  font-size: 24px !important;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.adm .np-autosave {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.adm .np-autosave svg {
+  width: 13px;
+  height: 13px;
+}
+.adm .np-autosave.is-ok {
+  color: var(--ok);
+}
+.adm .np-autosave.is-error {
+  color: var(--bad);
+}
+
+/* ── Yon kartalar ── */
+.adm .np-cash-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.adm .np-eq {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.adm .np-eq b {
+  color: var(--text, inherit);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.adm .np-eq small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.adm .np-gap {
+  margin-top: 8px;
+}
+.adm .np-gap span {
+  color: #cbd5e1;
+  font-size: 13px;
+}
+.adm .np-gap strong small {
+  color: #94a3b8;
+  font-size: 13px;
+}
+.adm .np-gap.is-short strong {
+  color: #fca5a5;
+}
+.adm .np-gap.is-over strong {
+  color: #fcd34d;
+}
+.adm .np-steps {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+}
+.adm .np-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.adm .np-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+.adm .np-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.adm .np-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: right;
+}
+.adm .np-src {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 650;
+}
+.adm .np-src.is-auto {
+  background: var(--info-bg);
+  color: var(--info);
+}
+td .np-src {
+  margin-left: 6px;
+}
+.adm .np-edited {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+.adm .np-history {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .np-history li {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  border-radius: 9px;
+}
+.adm .np-history li > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+.adm .np-history p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+/* Administrator o'zgartirish oynasi */
+.adm .np-edit-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-bottom: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+.adm .np-edit-sum b {
+  color: var(--text, inherit);
+  font-size: 15px;
+}
+.adm .np-delta {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm .np-delta.is-changed {
+  color: var(--warn);
+}
+
+/* Oxirgi kunlar jadvali */
+.adm .np-recent tr.is-current td {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.adm .np-tone-ok {
+  color: var(--ok);
+}
+.adm .np-tone-short {
+  color: var(--bad);
+  font-weight: 700;
+}
+.adm .np-tone-over {
+  color: var(--warn);
+  font-weight: 700;
+}
+.adm .np-status.is-draft {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+@container (max-width: 560px) {
+  .adm .np-body {
+    padding: 10px 8px 14px;
+  }
+  .adm .np-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+  .adm .np-sub {
+    grid-column: 1 / -1;
+    margin-top: -2px;
+    font-size: 13px;
+    text-align: left;
+  }
+  .adm .np-sub.is-zero {
+    display: none;
+  }
+  .adm .np-input.field {
+    width: 72px;
+  }
+  .adm .np-total {
+    font-size: 20px !important;
+  }
+}

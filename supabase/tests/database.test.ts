@@ -215,8 +215,8 @@ describe('profillar va foydalanuvchilar', () => {
     // 26 ish jadvali + finance_categories (endi har zapravkada o'ziniki)
     // + 4 ta rezervuar jadvali + 10 ta jamoa va moliya jadvali + banks (nazorat)
     // + payroll_ai_reports (davomat) + expense_receipts (kassa va xarajat)
-    // + daily_sales (kunlik sotuv)
-    expect(hidden.rows.length).toBe(51)
+    // + daily_sales (kunlik sotuv) + cash_counts (naqd pul)
+    expect(hidden.rows.length).toBe(52)
     for (const row of hidden.rows) {
       expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
     }
