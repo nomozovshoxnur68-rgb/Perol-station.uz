@@ -20,6 +20,8 @@ import {
   type ChatAction,
   type ChatMethod,
   type ChatResult,
+  CAMERA_LINKS,
+  WATCH_POSTS,
   type CameraDevice,
   type CameraInput,
   type CameraPlace,
@@ -450,10 +452,16 @@ export async function fetchCameraVisits(
 const placeOf = (value: unknown): CameraPlace =>
   (CAMERA_PLACES as readonly string[]).includes(str(value)) ? (str(value) as CameraPlace) : 'other'
 
+const oneOf = <T extends string>(list: readonly T[], value: unknown): T | null =>
+  (list as readonly string[]).includes(str(value)) ? (str(value) as T) : null
+
 export async function fetchCameras(): Promise<CameraDevice[]> {
   const client = untyped()
   const [cameras, keys] = await Promise.all([
-    client.from('cameras').select('id, name, place, pump_id, is_active').order('name'),
+    client
+      .from('cameras')
+      .select('id, name, place, link, pump_id, watch_post, watch_every, is_active')
+      .order('name'),
     client.rpc('device_keys_overview'),
   ])
   if (cameras.error) throw toAppError(cameras.error)
@@ -465,7 +473,10 @@ export async function fetchCameras(): Promise<CameraDevice[]> {
       id: str(row.id),
       name: str(row.name),
       place: placeOf(row.place),
+      link: oneOf(CAMERA_LINKS, row.link) ?? 'api',
       pumpId: strOrNull(row.pump_id),
+      watchPost: oneOf(WATCH_POSTS, row.watch_post),
+      watchEvery: toNumber(row.watch_every ?? 5),
       isActive: row.is_active !== false,
       hasKey: key?.has_key === true,
       keyHint: strOrNull(key?.key_hint),
@@ -474,21 +485,26 @@ export async function fetchCameras(): Promise<CameraDevice[]> {
   })
 }
 
-export async function saveCamera(id: string | null, input: CameraInput): Promise<void> {
+/** Kamerani saqlaydi va id sini qaytaradi (yangi kameraga darhol kalit beriladi) */
+export async function saveCamera(id: string | null, input: CameraInput): Promise<string> {
   const values = {
     name: input.name.trim(),
     place: input.place,
+    link: input.link,
     pump_id: input.pumpId,
+    watch_post: input.watchPost,
+    watch_every: input.watchEvery,
     is_active: input.isActive,
   }
   if (id) {
     const { data, error } = await untyped().from('cameras').update(values).eq('id', id).select('id')
     if (error) throw toAppError(error)
     ensureAffected(data)
-  } else {
-    const { error } = await untyped().from('cameras').insert(values)
-    if (error) throw toAppError(error)
+    return id
   }
+  const { data, error } = await untyped().from('cameras').insert(values).select('id').single()
+  if (error) throw toAppError(error)
+  return str((data as Raw).id)
 }
 
 export async function deleteCamera(id: string): Promise<void> {

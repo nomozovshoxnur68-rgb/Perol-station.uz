@@ -50,21 +50,32 @@ export interface ReconcileRow {
   bank: number | null
 }
 
+/**
+ * Terminal puli tizimga qanday tushadi: chek (surat yoki qo'lda), bank ko'chirmasi (Excel)
+ * yoki terminal/bank dasturi o'zi yuboradi (kalit bilan)
+ */
+export const INTAKES = ['cheque', 'statement', 'api'] as const
+export type Intake = (typeof INTAKES)[number]
+
 export interface TerminalSource {
   id: string
   name: string
   defaultKind: TerminalKind
+  /** Qaysi bankniki; QR to'lovda (Click, Payme) bo'sh bo'lishi mumkin */
+  bankId: string | null
+  /** Chekdagi terminal raqami (TID) */
+  terminalNo: string | null
+  intake: Intake
   isActive: boolean
   hasKey: boolean
   keyHint: string | null
   lastSeenAt: string | null
 }
 
-export interface TerminalSourceInput {
-  name: string
-  defaultKind: TerminalKind
-  isActive: boolean
-}
+export type TerminalSourceInput = Pick<
+  TerminalSource,
+  'name' | 'defaultKind' | 'bankId' | 'terminalNo' | 'intake' | 'isActive'
+>
 
 export function mapTransaction(row: Raw): TerminalTransaction {
   const source = row.source as { name?: unknown } | null | undefined
@@ -149,7 +160,10 @@ export async function importStatement(
 export async function fetchTerminalSources(): Promise<TerminalSource[]> {
   const client = untyped()
   const [sources, keys] = await Promise.all([
-    client.from('terminal_sources').select('id, name, default_kind, is_active').order('name'),
+    client
+      .from('terminal_sources')
+      .select('id, name, default_kind, bank_id, terminal_no, intake, is_active')
+      .order('name'),
     client.rpc('device_keys_overview'),
   ])
   if (sources.error) throw toAppError(sources.error)
@@ -162,6 +176,9 @@ export async function fetchTerminalSources(): Promise<TerminalSource[]> {
       id: str(row.id),
       name: str(row.name),
       defaultKind: kindOf(row.default_kind),
+      bankId: strOrNull(row.bank_id),
+      terminalNo: strOrNull(row.terminal_no),
+      intake: INTAKES.find((item) => item === row.intake) ?? 'api',
       isActive: row.is_active !== false,
       hasKey: key?.has_key === true,
       keyHint: strOrNull(key?.key_hint),
@@ -173,10 +190,13 @@ export async function fetchTerminalSources(): Promise<TerminalSource[]> {
 export async function saveTerminalSource(
   id: string | null,
   input: TerminalSourceInput,
-): Promise<void> {
+): Promise<string> {
   const values = {
     name: input.name.trim(),
     default_kind: input.defaultKind,
+    bank_id: input.bankId,
+    terminal_no: input.terminalNo,
+    intake: input.intake,
     is_active: input.isActive,
   }
   if (id) {
@@ -187,10 +207,15 @@ export async function saveTerminalSource(
       .select('id')
     if (error) throw toAppError(error)
     ensureAffected(data)
-  } else {
-    const { error } = await untyped().from('terminal_sources').insert(values)
-    if (error) throw toAppError(error)
+    return id
   }
+  const { data, error } = await untyped()
+    .from('terminal_sources')
+    .insert(values)
+    .select('id')
+    .single()
+  if (error) throw toAppError(error)
+  return str((data as Raw).id)
 }
 
 export async function deleteTerminalSource(id: string): Promise<void> {

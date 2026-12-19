@@ -2,6 +2,7 @@ import { Download, Smartphone, X } from 'lucide-react'
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buttonClasses } from '@/components/ui/button-styles'
+import { PHONE_CAMERA_PATH } from '@/features/qurilmalar/setup'
 import { useInstallPrompt } from '@/pwa/pwa'
 import {
   APP_APK_PATH,
@@ -18,7 +19,8 @@ type Navigate = (to: string) => void
 /** Oddiy bosish — sahifani qayta yuklamasdan o'tamiz; yangi oyna (Ctrl/Cmd) — brauzerning o'zi */
 function linkClick(navigate: Navigate, to: string) {
   return (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
     event.preventDefault()
     navigate(to)
   }
@@ -28,7 +30,9 @@ function linkClick(navigate: Navigate, to: string) {
 function openedFromHomeScreen(): boolean {
   if (typeof window === 'undefined') return false
   const nav = window.navigator as Navigator & { standalone?: boolean }
-  return nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true
+  return (
+    nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true
+  )
 }
 
 function Card({ children }: { children: ReactNode }) {
@@ -54,7 +58,13 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
 }
 
 function AppIcon() {
-  return <img src="/icons/icon-192.png" alt="" className="size-10 shrink-0 rounded-xl ring-1 ring-line" />
+  return (
+    <img
+      src="/icons/icon-192.png"
+      alt=""
+      className="size-10 shrink-0 rounded-xl ring-1 ring-line"
+    />
+  )
 }
 
 /**
@@ -73,7 +83,7 @@ export function AppDownloadOffer({ pathname, navigate }: { pathname: string; nav
   const installer = useInstallPrompt()
   const [started, setStarted] = useState(false)
 
-  const hidden = inApp || pathname === APP_PAGE_PATH
+  const hidden = inApp || pathname === APP_PAGE_PATH || pathname === PHONE_CAMERA_PATH
   const showAndroid = platform === 'android' && !hidden && (!dismissed || started)
   const size = useApkSize(showAndroid)
 
@@ -154,7 +164,10 @@ export function AppDownloadOffer({ pathname, navigate }: { pathname: string; nav
         </a>
       )}
       {started ? (
-        <p className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-xs text-ink-muted" role="status">
+        <p
+          className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-xs text-ink-muted"
+          role="status"
+        >
           <Smartphone className="mt-px size-4 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             {t('mobileApp.offer.started')}{' '}

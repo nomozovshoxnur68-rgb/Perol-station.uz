@@ -24,6 +24,8 @@ export type AppErrorCode =
   | 'adminUnique' // admin faqat bitta bo'ladi — boshqa odamni admin qilib bo'lmaydi
   | 'mfaRequired' // bu amal uchun 2FA kodi bilan kirish kerak
   | 'onlyToday' // kassir faqat bugungi kunga kirita oladi
+  | 'onlyYesterday' // kassir terminal to'lovini faqat bugun yoki kecha uchun kiritadi
+  | 'receiptInvalid' // chekdagi summa yoki karta turi yaroqsiz
   | 'futureDay' // kelajakdagi kunga kiritib bo'lmaydi
   | 'quantityRequired' // miqdor kiritilmagan
   | 'noPrice' // yoqilg'i turining narxi qo'yilmagan
@@ -126,12 +128,19 @@ export function toAppError(error: unknown): AppError {
   }
   // Kassa va terminal (20261212120000_kassa_terminal.sql)
   if (message.includes('ONLY_TODAY')) return new AppError('onlyToday', message)
+  // Terminal cheklari (20270101120000_cheklar.sql)
+  if (message.includes('ONLY_YESTERDAY')) return new AppError('onlyYesterday', message)
+  if (message.includes('RECEIPT_INVALID')) return new AppError('receiptInvalid', message)
   if (message.includes('FUTURE_DAY')) return new AppError('futureDay', message)
   if (message.includes('QUANTITY_REQUIRED')) return new AppError('quantityRequired', message)
   // Kassa: summa bilan kiritish va xarajat cheki (20261227120000_kassa_xarajat.sql)
   if (message.includes('QUANTITY_OR_AMOUNT')) return new AppError('quantityOrAmount', message)
   if (message.includes('AMOUNT_REQUIRED')) return new AppError('amountRequired', message)
-  if (message.includes('IMAGE_INVALID') || message.includes('expense_receipts_image_check')) {
+  if (
+    message.includes('IMAGE_INVALID') ||
+    message.includes('expense_receipts_image_check') ||
+    message.includes('terminal_receipts_image_check')
+  ) {
     return new AppError('imageInvalid', message)
   }
   // Kunlik sotuv: qulf va smena (20261228120000_kunlik_sotuv.sql)

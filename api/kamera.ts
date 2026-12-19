@@ -13,6 +13,15 @@
  *        Content-Type: image/jpeg   (tanada rasmning oʻzi)
  *      yoki JSON: { "image": "<base64>", "media_type": "image/jpeg", "time": "...", "id": "..." }
  *
+ *   2b) IP kamera (Hikvision va shu formatdagilar) HTTP Listening orqali oʻzi yuboradi. Bunday
+ *      kamerada sarlavha yozib boʻlmaydi, shuning uchun kalit manzilda turadi:
+ *        POST /api/kamera?key=kz_…   Content-Type: multipart/form-data (anpr.xml + rasmlar) yoki XML
+ *      Raqamni kamera oʻqigan boʻlsa — shu yoziladi; faqat rasm kelsa — AI oʻqiydi; boshqa hodisa
+ *      (harakat, "tirikman") — kamera ishlayapti, degan belgi.
+ *
+ *   2c) { "ping": true } — kamera ishlayapti (AI chaqirilmaydi). Telefon-kamera shu bilan ulanadi.
+ *   2d) ?test=1 — sinov: kalit va rasm tekshiriladi, raqam oʻqiladi, lekin bazaga yozilmaydi.
+ *
  *   3) Kamera ish joyiga biriktirilgan boʻlsa (Smenalar → Ish jurnali), oʻsha rasmning oʻzidan AI
  *      xodim nima ish qilayotganini ham yozadi. Necha daqiqada bir marta — kamera sozlamasida; navbatda
  *      odam boʻlmasa soʻralmaydi. Yuz tanilmaydi: kim ekanini baza smena jadvalidan oladi.
@@ -111,12 +120,13 @@ const MESSAGES: Record<CameraErrorCode, string> = {
   NOT_CONFIGURED: 'Server is not configured (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY).',
   AI_NOT_CONFIGURED:
     'Plate reading from images needs OPENAI_API_KEY or ANTHROPIC_API_KEY in the Vercel settings. Send "plate" text instead.',
-  KEY_MISSING: 'Send the camera key: "Authorization: Bearer kz_…" or "X-Kamera-Key: kz_…".',
+  KEY_MISSING:
+    'Send the camera key: "Authorization: Bearer kz_…", "X-Kamera-Key: kz_…" or "?key=kz_…" in the address.',
   CAMERA_KEY_INVALID: 'Unknown or revoked camera key.',
   CAMERA_INACTIVE: 'This camera is switched off in the panel.',
   BODY_TOO_LARGE: `Body is larger than ${MAX_BODY_BYTES} bytes.`,
   BODY_INVALID:
-    'Body must be JSON (event, array, { "events": [...] } or { "image": "<base64>" }) or an image.',
+    'Body must be JSON (event, array, { "events": [...] } or { "image": "<base64>" }), an image, or a camera event (XML / multipart).',
   IMAGE_INVALID: 'Image must be JPEG, PNG or WebP.',
   EVENTS_EMPTY: 'No events in the body.',
   TOO_MANY_EVENTS: `At most ${MAX_EVENTS} events per request.`,
@@ -142,9 +152,29 @@ export function configFrom(env: Env): { url: string; key: string } | null {
   }
 }
 
-export function keyFrom(headers: Headers): string | null {
-  const bearer = /^Bearer\s+(\S+)\s*$/i.exec(headers.get('authorization') ?? '')?.[1]
-  const value = (bearer ?? headers.get('x-kamera-key') ?? '').trim()
+/** "Authorization: Basic …" ichidagi parol (kamerada login-parol maydoni boʻlsa, kalit parolga yoziladi) */
+function basicPassword(header: string): string | undefined {
+  const encoded = /^Basic\s+([A-Za-z0-9+/=]+)\s*$/i.exec(header)?.[1]
+  if (!encoded) return undefined
+  try {
+    return atob(encoded).split(':').slice(1).join(':')
+  } catch {
+    return undefined
+  }
+}
+
+/** Kalit: sarlavhada, login-parolda yoki (sarlavha yoza olmaydigan IP kamerada) manzilda */
+export function keyFrom(headers: Headers, url?: string): string | null {
+  const auth = headers.get('authorization') ?? ''
+  const bearer = /^Bearer\s+(\S+)\s*$/i.exec(auth)?.[1]
+  const inAddress = url ? new URL(url).searchParams.get('key') : null
+  const value = (
+    bearer ??
+    headers.get('x-kamera-key') ??
+    inAddress ??
+    basicPassword(auth) ??
+    ''
+  ).trim()
   return value === '' ? null : value
 }
 
@@ -526,11 +556,112 @@ interface ImageInput {
   id?: unknown
 }
 
-/** Tanadan: tayyor yozuvlar yoki oʻqilishi kerak boʻlgan rasm */
-function parseBody(
-  bytes: Uint8Array,
-  contentType: string,
-): { events: unknown[] } | { image: ImageInput } | { error: CameraErrorCode } {
+// ─── IP kamera hodisasi (XML / multipart) ────────────────────────────────────────────────────
+
+interface Part {
+  name: string
+  type: string
+  bytes: Uint8Array
+}
+
+function findBytes(bytes: Uint8Array, needle: Uint8Array, from: number): number {
+  outer: for (let index = from; index <= bytes.length - needle.length; index += 1) {
+    for (let offset = 0; offset < needle.length; offset += 1) {
+      if (bytes[index + offset] !== needle[offset]) continue outer
+    }
+    return index
+  }
+  return -1
+}
+
+/** multipart/form-data qismlari. Kameralar standartni aniq bajarmaydi — shuning uchun oʻzimiz ajratamiz */
+export function multipartParts(bytes: Uint8Array, contentType: string): Part[] {
+  const boundary = /boundary="?([^";]+)"?/i.exec(contentType)?.[1]?.trim()
+  if (!boundary) return []
+  const encoder = new TextEncoder()
+  const decoder = new TextDecoder()
+  const mark = encoder.encode(`--${boundary}`)
+  const headEnd = encoder.encode('\r\n\r\n')
+  const parts: Part[] = []
+  let at = findBytes(bytes, mark, 0)
+  while (at >= 0 && parts.length < 20) {
+    const start = at + mark.length
+    const head = findBytes(bytes, headEnd, start)
+    const next = findBytes(bytes, mark, start)
+    if (head < 0 || next < 0 || head > next) break
+    const headers = decoder.decode(bytes.subarray(start, head))
+    parts.push({
+      name: (/name="?([^";\r\n]+)"?/i.exec(headers)?.[1] ?? '').toLowerCase(),
+      type: (/content-type:\s*([^\s;]+)/i.exec(headers)?.[1] ?? '').toLowerCase(),
+      // Keyingi chegaradan oldingi \r\n qismga kirmaydi
+      bytes: bytes.subarray(head + headEnd.length, Math.max(head + headEnd.length, next - 2)),
+    })
+    at = next
+  }
+  return parts
+}
+
+/** Kamera soati koʻpincha notoʻgʻri: bir kundan ortiq farq qilsa — kelgan vaqti (hozir) yoziladi */
+export function cameraTime(value: string | null, now: number): string | undefined {
+  if (!value) return undefined
+  const text = value.trim()
+  // Soat mintaqasi yozilmagan boʻlsa — Toshkent vaqti
+  const at = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(text) ? text : `${text}+05:00`)
+  if (Number.isNaN(at) || at > now + 5 * 60_000 || at < now - 24 * 3_600_000) return undefined
+  return new Date(at).toISOString()
+}
+
+/** Kamera oʻqigan raqam (EventNotificationAlert → ANPR); oʻqiy olmagan boʻlsa null */
+export function plateFromXml(xml: string, now: number): Record<string, unknown> | null {
+  const tag = (name: string) =>
+    new RegExp(`<(?:\\w+:)?${name}(?:\\s[^>]*)?>([^<]*)<`, 'i').exec(xml)?.[1]?.trim() || null
+  const raw = tag('licensePlate')
+  const plate = /^(unknown|no\s*plate|none)$/i.test(raw ?? '') ? null : normalizePlate(raw)
+  if (!plate) return null
+  const confidence = Number(tag('confidenceLevel') ?? Number.NaN)
+  return {
+    plate,
+    ...(confidence >= 0 && confidence <= 100 ? { confidence } : {}),
+    time: cameraTime(tag('dateTime'), now),
+    id: tag('UUID')?.slice(0, 80),
+  }
+}
+
+type Parsed =
+  { events: unknown[] } | { image: ImageInput } | { ping: true } | { error: CameraErrorCode }
+
+/** IP kamera yuborgan narsa: raqam bor — yozuv, faqat rasm — AI oʻqiydi, ikkalasi ham yoʻq — "tirikman" */
+function parseDevice(xml: string | null, images: Uint8Array[], now: number): Parsed {
+  const event = xml ? plateFromXml(xml, now) : null
+  if (event) return { events: [event] }
+  // Bir nechta rasm boʻlsa (raqam kesmasi va umumiy koʻrinish) — kattasi
+  const scene = images
+    .filter((item) => sniffImage(item) !== null)
+    .sort((a, b) => b.byteLength - a.byteLength)[0]
+  if (scene) return { image: { data: toBase64(scene), mediaType: sniffImage(scene)! } }
+  return { ping: true }
+}
+
+/** Tanadan: tayyor yozuvlar, oʻqilishi kerak boʻlgan rasm yoki "ishlayapman" belgisi */
+function parseBody(bytes: Uint8Array, rawType: string, now: number): Parsed {
+  const contentType = rawType.toLowerCase()
+  const decode = (value: Uint8Array) => new TextDecoder().decode(value)
+  if (contentType.startsWith('multipart/')) {
+    const parts = multipartParts(bytes, rawType)
+    if (parts.length === 0) return { error: 'BODY_INVALID' }
+    const xml = parts.find(
+      (part) =>
+        part.type.includes('xml') ||
+        part.name.endsWith('.xml') ||
+        /^\s*</.test(decode(part.bytes.subarray(0, 200))),
+    )
+    return parseDevice(
+      xml ? decode(xml.bytes) : null,
+      parts.map((part) => part.bytes),
+      now,
+    )
+  }
+  if (contentType.includes('xml')) return parseDevice(decode(bytes), [], now)
   if (contentType.startsWith('image/')) {
     const mediaType = sniffImage(bytes)
     return mediaType ? { image: { data: toBase64(bytes), mediaType } } : { error: 'IMAGE_INVALID' }
@@ -544,6 +675,7 @@ function parseBody(
   if (Array.isArray(body)) return { events: body }
   if (!body || typeof body !== 'object') return { error: 'BODY_INVALID' }
   const record = body as Record<string, unknown>
+  if (record.ping === true) return { ping: true }
   if (record.events !== undefined) {
     return Array.isArray(record.events) ? { events: record.events } : { error: 'BODY_INVALID' }
   }
@@ -584,13 +716,14 @@ export async function handleCamera(
   const config = configFrom(env)
   if (!config) return fail('NOT_CONFIGURED')
 
-  const key = keyFrom(request.headers)
+  const key = keyFrom(request.headers, request.url)
   if (key === null) return fail('KEY_MISSING')
   if (!KEY_PATTERN.test(key)) return fail('CAMERA_KEY_INVALID')
+  const test = new URL(request.url).searchParams.get('test') === '1'
 
   const bytes = await readBytes(request)
   if (bytes === null) return fail('BODY_TOO_LARGE')
-  const parsed = parseBody(bytes, (request.headers.get('content-type') ?? '').toLowerCase())
+  const parsed = parseBody(bytes, request.headers.get('content-type') ?? '', Date.now())
   if ('error' in parsed) return fail(parsed.error)
 
   const headers: Record<string, string> = {
@@ -645,6 +778,27 @@ export async function handleCamera(
     }
   }
 
+  if ('ping' in parsed && !test) return rpc('camera_ping', { p_key: key })
+  if (test) {
+    // Sinov: kalit tekshiriladi va raqam oʻqiladi, lekin hech narsa yozilmaydi
+    const check = await rpc('camera_key_check', { p_key: key })
+    if (!check.ok || !('image' in parsed)) return check
+    if (!deps.readPlate) return fail('AI_NOT_CONFIGURED')
+    try {
+      const { data, mediaType } = parsed.image
+      const result = await deps.readPlate({ data, mediaType })
+      return json(200, {
+        ok: true,
+        test: true,
+        saved: 0,
+        plate: result.plate,
+        confidence: result.plate ? result.confidence : null,
+      })
+    } catch {
+      return fail('AI_ERROR')
+    }
+  }
+
   let events: unknown[]
   let work: { work?: unknown } = {}
   if ('image' in parsed) {
@@ -687,7 +841,7 @@ export async function handleCamera(
       },
     ]
   } else {
-    events = parsed.events
+    events = 'events' in parsed ? parsed.events : []
   }
   if (events.length === 0) return fail('EVENTS_EMPTY')
   if (events.length > MAX_EVENTS) return fail('TOO_MANY_EVENTS')
@@ -702,11 +856,13 @@ export async function handleCamera(
 const USAGE = {
   ok: true,
   endpoint: 'POST /api/kamera',
-  auth: 'Authorization: Bearer kz_… (or X-Kamera-Key: kz_…)',
+  auth: 'Authorization: Bearer kz_… (or X-Kamera-Key: kz_…, or ?key=kz_… in the address for IP cameras)',
   body: [
     `JSON with the plate text: one event, an array or { "events": [...] } — up to ${MAX_EVENTS}`,
     'or an image (Content-Type: image/jpeg | image/png | image/webp) — the plate is read by AI',
     'or JSON { "image": "<base64>", "time": "...", "id": "..." }',
+    'or an IP camera event over HTTP Listening: XML or multipart/form-data (EventNotificationAlert with ANPR)',
+    'or { "ping": true } — the camera is alive; add ?test=1 to try an image without saving anything',
     'a camera that watches a workplace: send a snapshot every few minutes — AI writes the work journal',
   ],
   fields: {

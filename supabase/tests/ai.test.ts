@@ -805,6 +805,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
       receipt: async () => {
         throw new Error('not used')
       },
+      slip: async () => {
+        throw new Error('not used')
+      },
       explain: async (list: { id: string }[]) => {
         explained.push(...list.map((item) => item.id))
         return list.map((item) => ({ id: item.id, uz: 'Tushuntirish', ru: 'Объяснение' }))
@@ -871,6 +874,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
       receipt: async () => {
         throw new Error('not used')
       },
+      slip: async () => {
+        throw new Error('not used')
+      },
       explain: async () => [],
       summarize: async () => {
         summaries += 1
@@ -931,6 +937,9 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
         throw new Error('not used')
       },
       receipt: async () => {
+        throw new Error('not used')
+      },
+      slip: async () => {
         throw new Error('not used')
       },
       explain: async () => [],
@@ -1018,6 +1027,7 @@ describe('Vercel funksiyalari: /api/kamera, /api/terminal, /api/ai', () => {
       tanks: async () => Promise.reject(new Error('not used')),
       shift: async () => Promise.reject(new Error('not used')),
       receipt: async () => Promise.reject(new Error('not used')),
+      slip: async () => Promise.reject(new Error('not used')),
       chat: async (message: string, lang: string, context: ChatContext) => {
         seen.push({ message, lang, context })
         return next

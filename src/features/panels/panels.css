@@ -303,6 +303,10 @@
   align-items: end;
   margin-bottom: 10px;
 }
+.adm .pay-row .field,
+.adm .pay-row .btn {
+  min-height: 44px;
+}
 .adm .pay-amount .field {
   font-size: 17px;
   font-weight: 600;
@@ -318,24 +322,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.adm .kind-stats {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  margin-bottom: 18px;
-}
-.adm .kind-stats .card {
-  margin: 0;
-  padding: 14px 16px;
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-}
-.adm .kind-stats .stat-value {
-  font-size: 20px;
-}
-.adm .total-card {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
 }
 .adm .z-input {
   width: 150px;

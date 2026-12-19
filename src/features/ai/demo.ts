@@ -6,6 +6,7 @@ import type {
   AiSummary,
   AskResult,
   CameraDevice,
+  CameraInput,
   ChatResult,
   CameraVisit,
 } from './types'
@@ -315,39 +316,79 @@ export function demoVisits(now: Date): CameraVisit[] {
   })
 }
 
+/** Namuna: shu oynada qo'shilgan kameralar (sahifa yangilansa, yo'qoladi) */
+const added: CameraDevice[] = []
+/** Namuna kamera kalit berilgach shuncha vaqtda "ulanadi" */
+const DEMO_LINK_MS = 9_000
+const linkAt = new Map<string, number>()
+
+export async function demoSaveCamera(id: string | null, input: CameraInput): Promise<string> {
+  await new Promise((resolve) => window.setTimeout(resolve, 300))
+  const known = added.find((camera) => camera.id === id)
+  if (known) Object.assign(known, input)
+  if (id) return id
+  const camera: CameraDevice = {
+    ...input,
+    id: `demo-cam-new-${added.length + 1}`,
+    hasKey: false,
+    keyHint: null,
+    lastSeenAt: null,
+  }
+  added.push(camera)
+  return camera.id
+}
+
+export async function demoCameraKey(id: string): Promise<string> {
+  await new Promise((resolve) => window.setTimeout(resolve, 300))
+  linkAt.set(id, Date.now() + DEMO_LINK_MS)
+  return `kz_${'0123456789abcdef'.repeat(4)}`
+}
+
 export function demoCameras(now: Date, admin: boolean): CameraDevice[] {
-  return [
+  const base = { pumpId: null, watchPost: null, watchEvery: 5, isActive: true }
+  const list: CameraDevice[] = [
     {
+      ...base,
       id: 'demo-cam-1',
       name: 'Kirish',
       place: 'entrance',
-      pumpId: null,
-      isActive: true,
+      link: 'ip',
       hasKey: true,
       keyHint: admin ? 'kz_…3f9a' : null,
       lastSeenAt: minutesAgo(now, 2),
     },
     {
+      ...base,
       id: 'demo-cam-2',
       name: 'Kolonkalar',
       place: 'pumps',
-      pumpId: null,
-      isActive: true,
+      link: 'phone',
       hasKey: true,
       keyHint: admin ? 'kz_…0c12' : null,
       lastSeenAt: minutesAgo(now, 9),
     },
     {
+      ...base,
       id: 'demo-cam-3',
       name: 'Chiqish',
       place: 'exit',
-      pumpId: null,
-      isActive: true,
+      link: 'phone',
       hasKey: false,
       keyHint: null,
       lastSeenAt: null,
     },
+    ...added,
   ]
+  return list.map((camera) => {
+    const at = linkAt.get(camera.id)
+    if (at === undefined) return camera
+    return {
+      ...camera,
+      hasKey: true,
+      keyHint: admin ? 'kz_…cdef' : null,
+      lastSeenAt: now.getTime() >= at ? new Date(at).toISOString() : null,
+    }
+  })
 }
 
 export function demoQuestions(now: Date): AiQuestion[] {

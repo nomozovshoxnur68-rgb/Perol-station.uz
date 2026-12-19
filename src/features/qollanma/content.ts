@@ -50,6 +50,8 @@ export const GUIDE_FAQ = [
   'login',
   'price',
   'customerPrice',
+  'slip',
+  'device',
   'tank',
   'cash',
   'profit',

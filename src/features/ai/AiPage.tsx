@@ -1,7 +1,6 @@
 import {
   BellRing,
   Bot,
-  Camera,
   Car,
   CheckCheck,
   CircleAlert,
@@ -9,15 +8,12 @@ import {
   CircleGauge,
   Info,
   LoaderCircle,
-  Pencil,
   PlugZap,
-  Plus,
   ScanSearch,
   Search,
   Settings2,
   Sparkles,
   Thermometer,
-  Trash2,
   TriangleAlert,
   TrendingDown,
   TrendingUp,
@@ -26,14 +22,12 @@ import { useId, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
-import { ConfirmModal, Modal, Seg, Skel, Switch, Tabs } from '@/features/admin/kit'
+import { Seg, Skel, Tabs } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useTimeAgo } from '@/features/customer/hooks'
-import { DeviceKeyPanel } from '@/features/panels/components/DeviceKey'
 import { KindBadge, Money } from '@/features/panels/components/shared'
-import { usePumps } from '@/features/panels/queries'
 import { useLanguage } from '@/i18n/useLanguage'
 import { AiChat } from './AiChat'
 import {
@@ -56,23 +50,15 @@ import {
   useAiSnapshot,
   useAiSummary,
   useAnalyzeNow,
-  useCameraDevices,
   useCameraVisits,
-  useDeleteCamera,
-  useIssueCameraKey,
-  useRevokeCameraKey,
   useRunChecks,
-  useSaveCamera,
   useTestAiEngines,
 } from './queries'
 import {
-  CAMERA_PLACES,
   type AiAlert,
   type AiEngineInfo,
   type AiSnapshot,
   type AlertSeverity,
-  type CameraDevice,
-  type CameraPlace,
   type DayProfit,
 } from './types'
 
@@ -855,306 +841,6 @@ function CarsTab() {
         )}
         <p className="muted sm ai-note">{t('ai.cars.note')}</p>
       </div>
-    </>
-  )
-}
-
-// ── Kameralar (qurilmalar) ──────────────────────────────────────────────────
-
-function CameraModal({
-  camera,
-  open,
-  onClose,
-}: {
-  camera: CameraDevice | null
-  open: boolean
-  onClose: () => void
-}) {
-  const { t } = useTranslation()
-  const toast = useToast()
-  const pumps = usePumps(open)
-  const save = useSaveCamera()
-  const nameId = useId()
-  const pumpId = useId()
-  const [name, setName] = useState(camera?.name ?? '')
-  const [place, setPlace] = useState<CameraPlace>(camera?.place ?? 'entrance')
-  const [pump, setPump] = useState(camera?.pumpId ?? '')
-  const [active, setActive] = useState(camera?.isActive ?? true)
-  const [shown, setShown] = useState(false)
-  const invalid = name.trim().length === 0 || name.trim().length > 60
-
-  function submit() {
-    setShown(true)
-    if (invalid) return
-    save.mutate(
-      { id: camera?.id ?? null, input: { name, place, pumpId: pump || null, isActive: active } },
-      {
-        onSuccess: () => {
-          toast(t('ai.cameras.saved'))
-          onClose()
-        },
-        onError: (error) => toast(t(`errors.${toAppError(error).code}`), true),
-      },
-    )
-  }
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={camera ? t('ai.cameras.edit') : t('ai.cameras.add')}
-      sub={t('ai.cameras.modalSub')}
-      footer={
-        <>
-          <button type="button" className="btn" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={submit}
-            disabled={save.isPending}
-          >
-            {save.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
-            {t('common.save')}
-          </button>
-        </>
-      }
-    >
-      <div className="form-grid">
-        <div>
-          <label className="lbl" htmlFor={nameId}>
-            {t('ai.cameras.name')}
-          </label>
-          <input
-            id={nameId}
-            className="field"
-            value={name}
-            maxLength={60}
-            placeholder={t('ai.cameras.namePlaceholder')}
-            aria-invalid={shown && invalid}
-            onChange={(event) => setName(event.target.value)}
-          />
-          {shown && invalid ? <div className="err">{t('validation.required')}</div> : null}
-        </div>
-        <div>
-          <span className="lbl">{t('ai.cameras.place')}</span>
-          <Seg<CameraPlace>
-            label={t('ai.cameras.place')}
-            value={place}
-            onChange={setPlace}
-            options={CAMERA_PLACES.map((value) => ({
-              value,
-              label: t(`ai.cameras.places.${value}`),
-            }))}
-          />
-        </div>
-        <div>
-          <label className="lbl" htmlFor={pumpId}>
-            {t('ai.cameras.pump')}
-          </label>
-          <select
-            id={pumpId}
-            className="field"
-            value={pump}
-            onChange={(event) => setPump(event.target.value)}
-          >
-            <option value="">{t('ai.cameras.noPump')}</option>
-            {(pumps.data ?? []).map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <div className="muted sm">{t('ai.cameras.pumpHint')}</div>
-        </div>
-        <div className="ai-switch-row">
-          <span className="lbl">{t('ai.cameras.active')}</span>
-          <Switch checked={active} onChange={setActive} label={t('ai.cameras.active')} />
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
-const CAMERA_SAMPLE = JSON.stringify(
-  { plate: '01A123BC', time: '2026-12-15T10:42:00+05:00', confidence: 97, id: 'evt-77' },
-  null,
-  2,
-)
-
-/**
- * Admin panel → Qurilmalar → Kameralar: kamera qo'shish, kalit berish, holatini kuzatish.
- * Kameralar o'qigan raqamlar — saytdagi AI nazorat → Mashinalar.
- */
-export function CameraDevicesPanel({
-  initialOpenId = null,
-}: { initialOpenId?: string | null } = {}) {
-  const { t } = useTranslation()
-  const toast = useToast()
-  const profile = useCurrentProfile()
-  const isAdmin = profile.role === 'admin'
-  const canEdit = can(profile, 'cameras', 'edit')
-  const cameras = useCameraDevices()
-  const pumps = usePumps()
-  const issue = useIssueCameraKey()
-  const revoke = useRevokeCameraKey()
-  const remove = useDeleteCamera()
-  const [openId, setOpenId] = useState<string | null>(initialOpenId)
-  const [editing, setEditing] = useState<{ camera: CameraDevice | null } | null>(null)
-  const [deleting, setDeleting] = useState<CameraDevice | null>(null)
-  const list = cameras.data ?? []
-  const opened = list.find((camera) => camera.id === openId) ?? list[0] ?? null
-  const pumpName = (id: string | null) => (pumps.data ?? []).find((pump) => pump.id === id)?.name
-
-  return (
-    <>
-      <div className="alert info ai-cam-intro">
-        <Sparkles aria-hidden="true" />
-        <span>{t('ai.cameras.intro')}</span>
-      </div>
-      <div className="ai-cams">
-        <div className="card">
-          <div className="section-head">
-            <div>
-              <h2 className="section-title">{t('ai.cameras.title')}</h2>
-              <div className="muted sm">{t('ai.cameras.sub')}</div>
-            </div>
-            {canEdit ? (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => setEditing({ camera: null })}
-              >
-                <Plus aria-hidden="true" />
-                {t('ai.cameras.add')}
-              </button>
-            ) : null}
-          </div>
-          {cameras.isPending ? (
-            <Skel height={160} />
-          ) : cameras.isError ? (
-            <div className="alert">{t(`errors.${toAppError(cameras.error).code}`)}</div>
-          ) : list.length === 0 ? (
-            <div className="empty ai-empty">
-              <Camera aria-hidden="true" />
-              <p>{t('ai.cameras.empty')}</p>
-            </div>
-          ) : (
-            <ul className="ai-cam-list">
-              {list.map((camera) => (
-                <li key={camera.id}>
-                  <button
-                    type="button"
-                    className={`ai-cam ${opened?.id === camera.id ? 'active' : ''}`}
-                    onClick={() => setOpenId(camera.id)}
-                    aria-pressed={opened?.id === camera.id}
-                  >
-                    <Camera aria-hidden="true" />
-                    <span>
-                      <strong>{camera.name}</strong>
-                      <span className="muted sm">
-                        {t(`ai.cameras.places.${camera.place}`)}
-                        {camera.pumpId && pumpName(camera.pumpId)
-                          ? ` · ${pumpName(camera.pumpId)}`
-                          : ''}
-                        {camera.isActive ? '' : ` · ${t('ai.cameras.off')}`}
-                      </span>
-                    </span>
-                    <span className={`badge ${camera.hasKey ? 'badge-ok' : 'badge-warn'}`}>
-                      {camera.hasKey ? t('ai.cameras.connected') : t('ai.cameras.notConnected')}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {opened ? (
-          <div className="card">
-            <div className="section-head">
-              <div>
-                <h2 className="section-title">{opened.name}</h2>
-                <div className="muted sm">{t('ai.cameras.deviceSub')}</div>
-              </div>
-              {canEdit ? (
-                <div className="btn-row">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => setEditing({ camera: opened })}
-                  >
-                    <Pencil aria-hidden="true" />
-                    {t('common.edit')}
-                  </button>
-                  {can(profile, 'cameras', 'delete') ? (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-danger"
-                      onClick={() => setDeleting(opened)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-            <DeviceKeyPanel
-              id={opened.id}
-              isAdmin={isAdmin}
-              hasKey={opened.hasKey}
-              keyHint={opened.keyHint}
-              lastSeenAt={opened.lastSeenAt}
-              onlineMinutes={180}
-              keyPrefix="kz"
-              endpoint="/api/kamera"
-              sample={CAMERA_SAMPLE}
-              issue={issue}
-              revoke={revoke}
-              extra={
-                <div className="ai-cam-image">
-                  <ScanSearch aria-hidden="true" />
-                  <div>
-                    <strong>{t('ai.cameras.imageTitle')}</strong>
-                    <p className="muted sm">{t('ai.cameras.imageBody')}</p>
-                    <code className="dk-code">Content-Type: image/jpeg</code>
-                  </div>
-                </div>
-              }
-            />
-          </div>
-        ) : null}
-      </div>
-
-      {editing ? (
-        <CameraModal
-          key={editing.camera?.id ?? 'new'}
-          open
-          camera={editing.camera}
-          onClose={() => setEditing(null)}
-        />
-      ) : null}
-      <ConfirmModal
-        open={deleting !== null}
-        title={t('ai.cameras.delete')}
-        body={t('ai.cameras.deleteBody', { name: deleting?.name ?? '' })}
-        confirmLabel={t('common.delete')}
-        danger
-        onConfirm={() => {
-          const target = deleting
-          setDeleting(null)
-          if (!target) return
-          remove.mutate(target.id, {
-            onSuccess: () => {
-              setOpenId(null)
-              toast(t('ai.cameras.deleted'))
-            },
-            onError: (error) => toast(t(`errors.${toAppError(error).code}`), true),
-          })
-        }}
-        onClose={() => setDeleting(null)}
-      />
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { canSeeAll } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
+import type { AiTaskResult } from '@/lib/ai-task'
 import { isDemoMode } from '@/lib/demo'
 import { AppError } from '@/lib/errors'
 import { PANEL_KEYS, refreshPanelData, type Span } from '../queries'
@@ -26,6 +27,19 @@ import {
   type BankInput,
   type TerminalBanks,
 } from './banks'
+import {
+  addReceipt,
+  attachReceipt,
+  fetchReceiptHeader,
+  fetchReceiptImage,
+  fetchReceipts,
+  readSlip,
+  type AddReceiptInput,
+  type AddReceiptResult,
+  type ReceiptHeader,
+  type ReceiptInfo,
+  type Slip,
+} from './receipts'
 
 function useDemo(): boolean {
   return import.meta.env.DEV && isDemoMode()
@@ -76,7 +90,8 @@ export function useReconcile(span: Span) {
   })
 }
 
-export function useTerminalSources(enabled = true) {
+/** poll — terminal birinchi to'lovini yuborishini kutayotganda tez-tez so'raladi (ms) */
+export function useTerminalSources(enabled = true, poll: number | false = false) {
   const demo = useDemo()
   const profile = useCurrentProfile()
   return useQuery<TerminalSource[]>({
@@ -86,6 +101,7 @@ export function useTerminalSources(enabled = true) {
         ? demoModule().then((module) => module.demoSources(new Date(), profile.role === 'admin'))
         : fetchTerminalSources(),
     enabled,
+    refetchInterval: poll,
   })
 }
 
@@ -106,12 +122,30 @@ export const useImportStatement = () =>
     { items: StatementItem[]; file: string },
     Awaited<ReturnType<typeof importStatement>>
   >(({ items, file }) => importStatement(items, file))
-export const useSaveTerminalSource = () =>
-  useAutoMutation<{ id: string | null; input: TerminalSourceInput }>(({ id, input }) =>
-    saveTerminalSource(id, input),
-  )
+/** Terminalni saqlaydi va id sini qaytaradi (namunada — faqat shu oynada ko'rinadi) */
+export function useSaveTerminalSource() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<string, Error, { id: string | null; input: TerminalSourceInput }>({
+    mutationFn: ({ id, input }) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoSaveSource(id, input))
+        : saveTerminalSource(id, input),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
 export const useDeleteTerminalSource = () => useAutoMutation<string>(deleteTerminalSource)
-export const useIssueTerminalKey = () => useAutoMutation<string, string>(issueTerminalKey)
+export function useIssueTerminalKey() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<string, Error, string>({
+    mutationFn: (id) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoTerminalKey(id))
+        : issueTerminalKey(id),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
 export const useRevokeTerminalKey = () => useAutoMutation<string>(revokeTerminalKey)
 
 // ── Banklar (M bosqich) ─────────────────────────────────────────────────────
@@ -139,5 +173,76 @@ export function useTerminalBanks(span: Span) {
 }
 
 export const useSaveBank = () =>
-  useAutoMutation<{ id: string | null; input: BankInput }>(({ id, input }) => saveBank(id, input))
+  useAutoMutation<{ id: string | null; input: BankInput }, string>(({ id, input }) =>
+    saveBank(id, input),
+  )
 export const useDeleteBank = () => useAutoMutation<string>(deleteBank)
+
+// ── Cheklar (X bosqich) ─────────────────────────────────────────────────────
+
+/** Davrdagi cheklarning raqamlari: to'lov id → chek */
+export function useReceipts(span: Span) {
+  const demo = useDemo()
+  return useQuery<Map<string, ReceiptInfo>>({
+    queryKey: [...PANEL_KEYS.all, 'terminal-receipts', span.from, span.to, mode(demo)],
+    queryFn: async () => {
+      const rows =
+        import.meta.env.DEV && demo
+          ? await demoModule().then((module) => module.demoReceipts(span.from, span.to))
+          : await fetchReceipts(span.from, span.to)
+      return new Map(rows.map((row) => [row.paymentId, row]))
+    },
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Bitta chekning surati (faqat chek ochilganda yuklanadi) */
+export function useReceiptImage(paymentId: string | null) {
+  const demo = useDemo()
+  return useQuery<string | null>({
+    queryKey: [...PANEL_KEYS.all, 'terminal-receipt-image', paymentId, mode(demo)],
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoReceiptImage(paymentId ?? ''))
+        : fetchReceiptImage(paymentId ?? ''),
+    enabled: paymentId !== null,
+  })
+}
+
+export function useReceiptHeader() {
+  const demo = useDemo()
+  return useQuery<ReceiptHeader>({
+    queryKey: [...PANEL_KEYS.all, 'terminal-receipt-header', mode(demo)],
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.DEMO_RECEIPT_HEADER)
+        : fetchReceiptHeader(),
+    staleTime: 10 * 60_000,
+  })
+}
+
+/** AI chekni o'qiydi; namuna rejimida — tayyor javob */
+export function useReadSlip(): (image: string) => Promise<AiTaskResult<Slip>> {
+  const demo = useDemo()
+  return (image) =>
+    import.meta.env.DEV && demo
+      ? demoModule().then((module) => module.demoReadSlip(new Date()))
+      : readSlip(image)
+}
+
+export function useAddReceipt() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<AddReceiptResult, Error, AddReceiptInput>({
+    mutationFn: (input) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoAddReceipt(input))
+        : addReceipt(input),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
+
+export const useAttachReceipt = () =>
+  useAutoMutation<{ paymentId: string; image: string; slip: Slip | null }>(
+    ({ paymentId, image, slip }) => attachReceipt(paymentId, image, slip),
+  )

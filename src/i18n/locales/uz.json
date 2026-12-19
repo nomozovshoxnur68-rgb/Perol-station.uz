@@ -531,7 +531,9 @@
     "priceOrder": "Bu vaqtdan keyin narx yana oʻzgargan. Keyingi vaqtni tanlang yoki avval oxirgi narxni bekor qiling.",
     "priceAfterLock": "Shu vaqtdan keyingi kunlik sotuv eski narxda qulflangan. Avval oʻsha yozuvni sabab bilan oching.",
     "priceTooOld": "Narxni 31 kundan eski sana bilan kiritib boʻlmaydi.",
-    "priceUsed": "Bu narxda sotuv yozilgan, shuning uchun bekor qilib boʻlmaydi. Toʻgʻri narxni yangi oʻzgarish qilib kiriting."
+    "priceUsed": "Bu narxda sotuv yozilgan, shuning uchun bekor qilib boʻlmaydi. Toʻgʻri narxni yangi oʻzgarish qilib kiriting.",
+    "onlyYesterday": "Kassir terminal toʻlovini faqat bugun va kecha uchun kirita oladi. Undan eskisini ega yoki admin kiritadi.",
+    "receiptInvalid": "Chekdagi summa yoki karta turi notoʻgʻri. Tekshirib, qayta saqlang."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -884,45 +886,17 @@
   },
   "cameras": {
     "title": "Kamera nazorati",
-    "subtitle": "Avtomobillarni kuzatish va raqamni aniqlash",
-    "online": "Online · {{n}}/{{total}}",
-    "onlineShort": "Online",
-    "offline": "Offline",
-    "notConnectedShort": "Ulanmagan",
-    "select": "Kamerani tanlash",
-    "cameraName": "Kamera {{number}}",
-    "places": {
-      "entrance": "Kirish",
-      "pumps": "Kolonkalar",
-      "exit": "Chiqish"
-    },
-    "feed": "Kamera tasviri",
-    "feedLabel": "Kameradan jonli tasvir (namuna)",
-    "notConnected": "Kamera hali ulanmagan",
-    "notConnectedHint": "Kamerani Admin panel → Kameralar boʻlimida qoʻshing (IP manzil yoki NVR/DVR). Hozircha pastda mashina yozuvlari koʻrinadi.",
-    "offlineTitle": "Kamera bilan aloqa yoʻq",
-    "offlineHint": "Kamera oʻchirilgan yoki tarmoqqa ulanmagan.",
-    "detected": "Aniqlandi",
-    "stats": {
-      "today": "Bugungi avtomobillar",
-      "last": "Oxirgi kirgan",
-      "fuel": "Yoqilgʻi turi"
-    },
+    "subtitle": "Qaysi kamera ishlayapti va bugun qanday mashinalar kirgan",
+    "online": "{{n}} / {{total}} ishlayapti",
+    "manage": "Kamera qoʻshish va sozlash",
+    "emptyOther": "Kamerani administrator qoʻshadi.",
+    "seenToday": "Bugun koʻrgan mashinalari:",
+    "visitNo": "{{n}}-tashrifi",
     "events": {
-      "title": "Soʻnggi hodisalar",
-      "subtitle": "Bugun qayd etilgan avtomobillar",
-      "empty": "Bugun hali avtomobil qayd etilmagan",
-      "emptyHint": "Mashinalar boʻlimida sotuv kiritilgach, shu yerda chiqadi."
-    },
-    "archive": {
-      "title": "Kamera arxivi",
-      "subtitle": "Yozib olingan videolar",
-      "today": "Bugun",
-      "records": "{{n}} ta kamera",
-      "hours": "soat",
-      "watch": "Koʻrish",
-      "empty": "Arxiv hali yoʻq",
-      "emptyHint": "Kamera ulangach, yozuvlar shu yerda saqlanadi."
+      "title": "Bugungi mashinalar",
+      "subtitle": "Kameralar oʻqigan raqamlar: {{n}} ta",
+      "empty": "Bugun hali mashina yozilmagan",
+      "emptyHint": "Kamera raqamni oʻqishi bilan shu yerda chiqadi."
     }
   },
   "excel": {
@@ -1984,6 +1958,7 @@
         "level": "Toʻlganligi",
         "health": {
           "online": "Ishlayapti",
+          "manual": "Chek yoki koʻchirma bilan",
           "stale": "Jim — maʼlumot kelmayapti",
           "waiting": "Kalit berilgan, maʼlumot kutilmoqda",
           "none": "Ulanmagan",
@@ -1995,6 +1970,7 @@
         },
         "short": {
           "online": "{{count}} ishlayapti",
+          "manual": "{{count}} chek bilan",
           "stale": "{{count}} jim",
           "waiting": "{{count}} kutilmoqda",
           "none": "{{count}} ulanmagan",
@@ -2005,6 +1981,7 @@
           "waiting": "kalit berilgan, lekin qurilma hali birinchi maʼlumotni yubormagan",
           "none": "qurilmaga kalit berilmagan — maʼlumot faqat qoʻlda kiritiladi",
           "online": "ishlayapti",
+          "manual": "ulash shart emas, puli chek yoki koʻchirma bilan kiritiladi",
           "off": "oʻchirib qoʻyilgan"
         },
         "lane": {
@@ -2046,9 +2023,9 @@
         "step1": "Qoʻshing",
         "step1Body": "Kolonka, rezervuar, kamera yoki terminalni shu yerda qoʻshing.",
         "step2": "Kalit oling",
-        "step2Body": "“Ulash” → “Kalit berish”. Kalit bir marta koʻrsatiladi — nusxa oling.",
+        "step2Body": "“Ulash” tugmasi kalit yoki QR kod beradi. U bir marta koʻrsatiladi.",
         "step3": "Qurilmaga yozing",
-        "step3Body": "Manzil (POST /api/…) va kalitni qurilma yoki uning dasturiga kiriting.",
+        "step3Body": "Telefon-kamera QR kodni skanerlaydi. Boshqa qurilmaga manzil va kalit yoziladi.",
         "step4": "Tekshiring",
         "step4Body": "Birinchi maʼlumot kelishi bilan holat “Ishlayapti” boʻladi."
       }
@@ -2447,24 +2424,24 @@
         "days": "Kunlar va bank",
         "auto": "Avtomatik",
         "check": "Solishtirish",
-        "connect": "Ulash"
+        "connect": "Ulash",
+        "receipts": "Cheklar"
       },
       "pastDay": "{{date}} koʻrsatilmoqda.",
       "addTitle": "Yangi toʻlov",
-      "addSub": "Terminal chekidagi summani kiriting — vaqtni tizim oʻzi qoʻyadi",
+      "addSub": "Terminal chekidagi summani kiriting. Eski chek boʻlsa — sana va soatini tanlang",
       "kind": "Turi",
       "amount": "Summa, soʻm",
       "receipt": "Chek raqami",
       "refund": "Qaytarish",
       "add": "Qoʻshish",
       "addRefund": "Qaytarishni yozish",
-      "timeNote": "Vaqt server soatidan olinadi va keyin oʻzgartirib boʻlmaydi.",
+      "timeNote": "Vaqt server soatidan olinadi.",
       "added": "Qoʻshildi: {{amount}} soʻm, {{time}}",
       "refundAdded": "Qaytarish yozildi: {{amount}} soʻm, {{time}}",
       "countN": "{{n}} ta toʻlov",
       "refundedN": "qaytarilgan {{amount}}",
       "dayNet": "Kun boʻyicha sof",
-      "dayNetSub": "Tushgan − qaytarilgan",
       "listTitle": "Toʻlovlar roʻyxati",
       "listSub": "Har bir toʻlov sana va vaqti bilan saqlanadi",
       "time": "Vaqt",
@@ -2561,32 +2538,21 @@
         "note": "AI shu jadvalni har 10 daqiqada tekshiradi; farq 1000 soʻmdan oshsa, «AI nazorat» sahifasida ogohlantiradi."
       },
       "connect": {
-        "title": "Ulangan manbalar",
-        "sub": "Har bir terminal yoki toʻlov tizimi oʻz kaliti bilan",
-        "add": "Manba qoʻshish",
-        "edit": "Manbani tahrirlash",
-        "modalSub": "Masalan: Uzcard terminal, Payme kabineti",
-        "name": "Nomi",
-        "namePlaceholder": "Masalan: Uzcard terminal",
-        "active": "Faol",
-        "defaultKind": "Toʻlov turi (yuborilmasa)",
-        "saved": "Saqlandi",
-        "deleted": "Manba oʻchirildi",
-        "delete": "Manbani oʻchirish",
-        "deleteBody": "«{{name}}» oʻchiriladi. Undan kelgan toʻlovlar saqlanib qoladi.",
-        "empty": "Hali manba ulanmagan. Uni administrator qoʻshadi.",
-        "emptyAdmin": "Hali manba yoʻq. «Manba qoʻshish» tugmasini bosing.",
-        "off": "oʻchirilgan",
-        "connected": "Ulangan",
-        "notConnected": "Kalit yoʻq",
-        "deviceSub": "Ulash kaliti va sozlash",
-        "fields": "Maydonlar: id (RRN), amount (summa), time (vaqt), kind (uzcard, humo, click, payme), type (payment yoki refund), card (yashirilgan karta raqami). Bir soʻrovda 500 tagacha: {\"transactions\": [ … ]}",
-        "way1": "Terminal oʻzi yuboradi",
-        "way1Body": "Terminal dasturi yoki bank har bir toʻlovni darhol /api/terminal manziliga yuboradi.",
-        "way2": "Bank koʻchirmasi",
-        "way2Body": "Bank, Click yoki Payme kabinetidan Excel/CSV koʻchirmani yuklang — ustunlar oʻzi aniqlanadi.",
-        "way3": "Bankka tushgan pul",
-        "way3Body": "«Kunlar va bank» boʻlimida bankka kelgan summani kiriting — AI uni ham solishtiradi."
+        "fields": "Maydonlar: id (RRN), amount (summa), time (vaqt), kind (uzcard, humo, click, payme), type (payment yoki refund), card (yashirilgan karta raqami). Bir soʻrovda 500 tagacha: {\"transactions\": [ … ]}"
+      },
+      "nextDay": "Keyingi kun →",
+      "cardsTitle": "Kartalar boʻyicha tushum",
+      "cardsSub": "Har bir bankning har bir kartasi alohida",
+      "when": {
+        "label": "Toʻlov vaqti",
+        "now": "Hozir",
+        "other": "Eski chek",
+        "past": "Shu kunga yoziladi:",
+        "date": "Chekdagi sana",
+        "time": "Chekdagi soat",
+        "noteManager": "Chekdagi sana va soatni yozing. Keyin kiritilgani belgilanadi va jurnalda koʻrinadi.",
+        "noteCashier": "Siz bugun va kechagi chekni kirita olasiz. Undan eskisini ega yoki admin kiritadi.",
+        "cashierOld": "Bu kun uchun toʻlovni ega yoki admin kiritadi. Siz bugun va kechagi chekni kirita olasiz."
       }
     },
     "profit": {
@@ -3439,14 +3405,9 @@
     },
     "cameras": {
       "title": "Kameralar",
-      "sub": "Har bir kamera oʻz kaliti bilan ulanadi",
-      "intro": "Kamera har bir mashina rasmini /api/kamera manziliga yuboradi — AI raqamni oʻqib, bazaga yozadi. Kalitni faqat administrator beradi.",
       "add": "Kamera qoʻshish",
       "edit": "Kamerani tahrirlash",
-      "modalSub": "Kamera qayerda turibdi va qaysi kolonkaga qaraydi",
       "name": "Nomi",
-      "namePlaceholder": "Masalan: Kirish kamerasi",
-      "place": "Joyi",
       "places": {
         "entrance": "Kirish",
         "pumps": "Kolonkalar",
@@ -3454,20 +3415,12 @@
         "other": "Boshqa"
       },
       "pump": "Kolonka",
-      "noPump": "Kolonkasiz",
       "pumpHint": "Kolonka tanlansa, mashina qancha yoqilgʻi olgani hisoblagichdan topiladi",
-      "active": "Faol",
       "saved": "Kamera saqlandi",
       "deleted": "Kamera oʻchirildi",
       "delete": "Kamerani oʻchirish",
       "deleteBody": "«{{name}}» kamerasi oʻchiriladi. U yozgan mashinalar roʻyxati saqlanib qoladi.",
-      "empty": "Hali kamera qoʻshilmagan",
-      "off": "oʻchirilgan",
-      "connected": "Ulangan",
-      "notConnected": "Ulanmagan",
-      "deviceSub": "Ulash kaliti va sozlash",
-      "imageTitle": "Rasm yuborish (AI oʻqiydi)",
-      "imageBody": "Kamera JPEG/PNG rasmni toʻgʻridan-toʻgʻri yuborsa (Content-Type: image/jpeg), AI raqamni oʻzi oʻqiydi. Raqamni oʻzi taniydigan kamera esa yuqoridagi JSON’ni yuborishi mumkin."
+      "empty": "Hali kamera qoʻshilmagan"
     },
     "ask": {
       "title": "AIʼdan soʻrang",
@@ -5066,15 +5019,7 @@
     "you": "siz",
     "pages": "Asosiy sahifalari",
     "canBeAuto": "Avtomatik rejimda oʻzi bajariladi",
-    "weekDays": [
-      "dushanba",
-      "seshanba",
-      "chorshanba",
-      "payshanba",
-      "juma",
-      "shanba",
-      "yakshanba"
-    ],
+    "weekDays": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
     "col": {
       "task": "Vazifa",
       "who": "Kimga",
@@ -5367,7 +5312,10 @@
       "navy": "Toʻq koʻk",
       "gray": "Kulrang"
     },
-    "pickBank": "Bank terminali"
+    "pickBank": "Bank terminali",
+    "all": "Jami karta tushumi (barcha banklar)",
+    "bankTotal": "Shu bank jami",
+    "idle": "Bu davrda toʻlov yoʻq:"
   },
   "legal": {
     "updated": "Oxirgi oʻzgarish: {{date}}",
@@ -5729,7 +5677,7 @@
       },
       "terminal": {
         "what": "Karta toʻlovlari (Uzcard, Humo, Click, Payme), qaytarishlar va bankdan kelgan pul.",
-        "s1": "Har bir terminal toʻlovini yoki kunlik jamini kiriting.",
+        "s1": "Chekni suratga oling — AI oʻqib, oʻzi yozadi. Yoki summani qoʻlda kiriting.",
         "s2": "Bankdan pul kelganda “Bankdan keldi” ni belgilang — komissiya oʻzi hisoblanadi.",
         "s3": "Qaytarilgan toʻlovni alohida belgilang."
       },
@@ -5830,8 +5778,8 @@
         "s3": "Tuzatilgach yoping."
       },
       "cameras": {
-        "what": "Kameralar: zapravkadagi kameralarni koʻrish.",
-        "s1": "Kamerani tanlang.",
+        "what": "Kameralar: qaysi biri ishlayapti va bugun qanday mashinalar kirgan.",
+        "s1": "Yuqorida har bir kameraning holatini, pastda bugun oʻqilgan mashina raqamlarini koʻrasiz.",
         "s2": "Jonli koʻrinishni oching.",
         "s3": "Mashina raqami aniqlangan voqealarni koʻring."
       },
@@ -5879,6 +5827,14 @@
       "customerPrice": {
         "q": "Narx oʻzgarsa, mijozlar sahifasida ham yangilanadimi?",
         "a": "Ha. “Narxni oʻzgartirish”da yangi narxni saqlasangiz, mijozlar ham bir daqiqa ichida yangisini koʻradi. Admin paneldagi “Shoxobchalar”da shu yoqilgʻi yonida “Avtomatik” belgisi turishi kerak. “Qoʻlda” deb tursa, qalamchani bosib, yoqilgʻi turini tanlang."
+      },
+      "slip": {
+        "q": "Eski terminal chekini qanday kiritaman?",
+        "a": "Terminal → Toʻlovlar boʻlimida “Suratga olish”ni bosing: AI chekdagi sana, soat, summa va kartani oʻqib, toʻlovni oʻsha kunga yozadi. Aniq oʻqilmagan joyi boʻlsa, sizdan soʻraydi. Qoʻlda kiritish uchun “Eski chek”ni bosib, sana va soatni yozing. Kassir bugun va kechagi chekni, ega va admin istalgan kunnikini kirita oladi. Hamma chek “Cheklar” boʻlimida saqlanadi."
+      },
+      "device": {
+        "q": "Yangi kamera yoki terminalni qanday qoʻshaman?",
+        "a": "Admin panel → Qurilmalar boʻlimini oching. Kamera uchun “Kamera qoʻshish”ni bosing: vazifasini tanlaysiz, “Eski telefon”ni belgilaysiz va chiqqan QR kodni oʻsha telefon bilan skanerlaysiz. Terminal uchun “Terminal qoʻshish”ni bosib, bitta chek suratini tanlang: bank va terminal raqamini AI oʻzi yozadi. Yangi qurilmani faqat administrator ulaydi."
       },
       "tank": {
         "q": "Rezervuardagi yoqilgʻi qanday kamayadi?",
@@ -6321,6 +6277,355 @@
       "state": "Holat",
       "auto": "Avto qulf",
       "edited": "tuzatilgan"
+    }
+  },
+  "cheques": {
+    "title": "Cheklar ombori",
+    "sub": "Har bir toʻlovning cheki saqlanadi: oching, koʻring, yuklab oling",
+    "column": "Chek",
+    "open": "Ochish",
+    "hasPhoto": "Surati bor",
+    "late": "keyin kiritildi",
+    "empty": "Bu davrda chek yoʻq.",
+    "notFound": "Izlaganingizga mos chek topilmadi.",
+    "count": "{{n}} ta chek",
+    "photos": "surati bor: {{n}} ta",
+    "more": "Yana koʻrsatish ({{n}})",
+    "tooMany": "Juda koʻp chek — qisqaroq davr tanlang",
+    "export": "Excelga yuklash",
+    "filter": {
+      "custom": "Sana tanlash",
+      "from": "Qaysi kundan",
+      "to": "Qaysi kungacha",
+      "allKinds": "Barcha kartalar",
+      "search": "Summa, chek raqami, RRN yoki karta oxiri",
+      "photoOnly": "Faqat suratlilar"
+    },
+    "scan": {
+      "title": "Chekni suratga oling",
+      "sub": "AI chekni oʻqib, toʻlovni tizimga oʻzi qoʻshadi. Eski cheklar ham boʻladi",
+      "camera": "Suratga olish",
+      "files": "Galereyadan",
+      "auto": "Aniq oʻqilganini oʻzi saqlasin",
+      "autoSub": "Shubhali joyi boʻlsa, saqlashdan oldin sizdan soʻraydi",
+      "reading": "AI chekni oʻqiyapti…",
+      "busy": "{{n}} ta oʻqilmoqda",
+      "savedN": "{{n}} ta saqlandi",
+      "waitingN": "{{n}} tasini tekshiring",
+      "clear": "Tayyorlarini yashirish",
+      "check": "Tekshirib, saqlang",
+      "save": "Saqlash",
+      "saved": "Tizimga qoʻshildi",
+      "attached": "Bu toʻlov tizimda bor edi — surati biriktirildi",
+      "duplicate": "Bu chek oldin kiritilgan ({{when}}) — ikkinchi marta yozilmadi",
+      "similar": "Xuddi shunday toʻlov bor ({{when}}). Boshqa chek boʻlsa, baribir qoʻshing",
+      "force": "Baribir qoʻshish",
+      "open": "Chekni ochish",
+      "remove": "Roʻyxatdan olib tashlash",
+      "toZReport": "Z-hisobotga oʻtish",
+      "zoom": "Suratni kattalashtirish"
+    },
+    "problem": {
+      "notPayment": "Bu terminal chekiga oʻxshamaydi",
+      "zreport": "Bu kun yakuni (Z-hisobot). Summasini «Z-hisobot» boʻlimiga kiriting",
+      "declined": "Chekda toʻlov RAD ETILGAN deb yozilgan — pul tushmagan boʻlishi mumkin",
+      "amount": "Summa oʻqilmadi",
+      "bigAmount": "Summa juda katta — nollarini sanab koʻring",
+      "kind": "Karta turi aniqlanmadi",
+      "bank": "Qaysi bank terminali ekani aniqlanmadi",
+      "date": "Sana oʻqilmadi",
+      "time": "Soat oʻqilmadi",
+      "future": "Sana kelajakda chiqyapti",
+      "oldDate": "Chek ancha eski — sanasini tekshiring",
+      "tooOld": "Kassir faqat bugun va kechagi chekni saqlaydi. Buni ega yoki admin kiritadi",
+      "unsure": "Surat xira — raqamlarni chek bilan solishtiring"
+    },
+    "form": {
+      "at": "Chekdagi sana va soat"
+    },
+    "invalid": {
+      "kind": "Karta turini tanlang",
+      "amount": "Summani toʻgʻri yozing",
+      "date": "Chekdagi sana va soatni kiriting",
+      "future": "Kelajakdagi vaqt boʻlmasin",
+      "tooOld": "Kassir faqat bugun va kechagi chekni kirita oladi"
+    },
+    "view": {
+      "title": "Terminal cheki",
+      "photo": "Chekning surati",
+      "photoAlt": "Suratga olingan terminal cheki",
+      "noPhoto": "Bu toʻlovda chek surati yoʻq.",
+      "attach": "Surat biriktirish",
+      "attached": "Surat saqlandi",
+      "mismatch": "Surat saqlandi, lekin chekda {{slip}}, tizimda {{amount}} soʻm — tekshiring",
+      "confidence": "AI ishonchi: {{n}}%",
+      "print": "Chop etish",
+      "download": "Chekni yuklab olish",
+      "downloadPhoto": "Suratni yuklab olish",
+      "failed": "Chekni tayyorlab boʻlmadi. Qayta urinib koʻring."
+    },
+    "source": {
+      "ai": "AI suratdan oʻqigan",
+      "manual": "Qoʻlda, surati bor",
+      "device": "Terminal oʻzi yuborgan",
+      "typed": "Qoʻlda yozilgan"
+    },
+    "paper": {
+      "station": "Yoqilgʻi shoxobchasi",
+      "taxId": "STIR: {{value}}",
+      "payTitle": "TOʻLOV CHEKI",
+      "refundTitle": "QAYTARISH CHEKI",
+      "date": "Sana",
+      "time": "Vaqt",
+      "receiptNo": "Chek raqami",
+      "terminal": "Terminal",
+      "bank": "Bank",
+      "merchant": "Savdo nuqtasi",
+      "card": "Karta",
+      "total": "JAMI",
+      "accepted": "QABUL QILINDI",
+      "refunded": "QAYTARILDI",
+      "authCode": "Tasdiq kodi",
+      "cashier": "Kassir",
+      "entered": "Kiritilgan",
+      "source": "Manba",
+      "copy": "Zapravka Manager tizimidagi nusxa — fiskal chek emas"
+    }
+  },
+  "setup": {
+    "steps": "Qadamlar",
+    "next": "Keyingi",
+    "back": "Orqaga",
+    "finish": "Tayyor",
+    "saveAndLink": "Saqlash va ulash",
+    "recommended": "Eng oson",
+    "active": "Ishlatiladi",
+    "nameTaken": "Bunday nom bor. Boshqa nom yozing.",
+    "nameHint": "Tayyor nom. Xohlasangiz, oʻzgartiring.",
+    "link": "Ulash",
+    "relink": "Qayta ulash",
+    "unlink": "Uzish",
+    "relinkWarn": "Yangi kalit beriladi va eskisi darhol ishlamay qoladi. Qurilmani yangi kalit bilan qayta ulaysiz.",
+    "getKey": "Yangi kalit olish",
+    "gettingKey": "Kalit olinmoqda…",
+    "key": "Kalit",
+    "keyOnce": "Kalit faqat hozir koʻrinadi. Qurilmani ulab boʻlguncha bu oynani yopmang. Yopilib qolsa, «Qayta ulash» tugmasi yangi kalit beradi.",
+    "adminKey": "Ulash kalitini faqat administrator beradi.",
+    "url": "Manzil",
+    "header": "Sarlavha",
+    "sample": "Soʻrov namunasi (JSON)",
+    "cam": {
+      "step1": "Vazifasi",
+      "step2": "Ulash usuli",
+      "step3": "Ulash",
+      "reconnectTitle": "Kamerani ulash",
+      "listSub": "Kamerani tanlasangiz, yonida holati va sozlamasi chiqadi",
+      "emptyHint": "Eski telefoningiz ham kamera boʻla oladi: QR kodni skanerlaysiz, u mashina raqamlarini oʻqiydi.",
+      "jobTitle": "Kamera nima qiladi?",
+      "jobSub": "Qayerda turishini tanlang, nomi oʻzi yoziladi.",
+      "jobs": {
+        "entrance": "Kirish",
+        "pumps": "Kolonka oldi",
+        "exit": "Chiqish",
+        "watch": "Ish joyi",
+        "other": "Boshqa joy"
+      },
+      "jobText": {
+        "entrance": "Kirgan mashina raqamini oʻqiydi",
+        "pumps": "Raqamni oʻqiydi, yoqilgʻisini hisoblagichdan topadi",
+        "exit": "Chiqqan mashina raqamini oʻqiydi",
+        "watch": "Xodim nima ish qilayotganini yozib boradi",
+        "other": "Koʻringan mashina raqamini oʻqiydi"
+      },
+      "names": {
+        "entrance": "Kirish kamerasi",
+        "pumps": "Kolonkalar kamerasi",
+        "pump": "{{pump}} kamerasi",
+        "exit": "Chiqish kamerasi",
+        "watch": "Ish joyi: {{post}}",
+        "other": "Kamera"
+      },
+      "allPumps": "Hamma kolonkalar",
+      "post": "Qaysi ish joyi",
+      "every": "Qanchada bir suratga oladi",
+      "everyN": "Har {{n}} daqiqada",
+      "watchNote": "Yuz tanilmaydi va surat saqlanmaydi, faqat qilinayotgan ish yoziladi. Xodimlarga kamera borligini oldindan ayting.",
+      "linkTitle": "Kamera qanday ulanadi?",
+      "linkSub": "Qoʻlingizda bor qurilmani tanlang.",
+      "links": {
+        "phone": "Eski telefon",
+        "ip": "IP kamera",
+        "api": "Boshqa dastur"
+      },
+      "linkText": {
+        "phone": "QR kodni skanerlaysiz, telefon kamera boʻlib ishlaydi",
+        "ip": "Hikvision va shunga oʻxshash kameralar oʻzi yuboradi",
+        "api": "Dasturchi uchun: manzil va kalit"
+      },
+      "aiCost": "Suratdagi raqamni AI oʻqiydi va har bir surat AI hisobingizdan pul yechadi. Raqamni oʻzi taniydigan IP kamera AI ishlatmaydi.",
+      "waiting": "Kameradan birinchi xabar kutilmoqda. U kelishi bilan shu yer oʻzi yangilanadi.",
+      "linked": "«{{name}}» ulandi va ishlayapti",
+      "savedTitle": "Kamera saqlandi",
+      "notYet": "Kalit berilgan, lekin kameradan hali xabar kelmadi. Oynani yopib qoʻygan boʻlsangiz, «Qayta ulash»ni bosing.",
+      "notLinked": "Kamera roʻyxatda bor, lekin hali ulanmagan.",
+      "silent": {
+        "phone": "Telefon jim. U quvvatda ekanini, interneti borligini va kamera sahifasi ochiq turganini tekshiring.",
+        "ip": "Kamera jim. Elektr, internet va HTTP Listening sozlamasini tekshiring.",
+        "api": "Dasturdan maʼlumot kelmayapti. Uning ishlayotganini va internetni tekshiring."
+      },
+      "fact": {
+        "job": "Vazifasi",
+        "link": "Ulanishi"
+      },
+      "resultHint": "Oʻqilgan raqamlar:",
+      "phone": {
+        "qr": "Telefon-kamera uchun QR kod",
+        "link": "Havola",
+        "step1": "Eski telefonni Wi-Fi yoki mobil internetga ulang.",
+        "step2": "Uning kamerasini QR kodga qarating va chiqqan havolani oching.",
+        "step3": "«Kamerani yoqish»ni bosib, kameraga ruxsat bering.",
+        "step4": "Telefonni quvvatga qoʻying va mashina raqami koʻrinadigan qilib mahkamlang."
+      },
+      "ip": {
+        "step1": "Kamera sozlamasini kompyuterda oching: Configuration → Network → Advanced Settings → HTTP Listening.",
+        "step2": "Quyidagi maydonlarni nusxa olib joylang.",
+        "step3": "Raqamni tanish hodisasi (ANPR) yoki harakat hodisasi uchun serverga yuborishni yoqing.",
+        "host": "Server manzili",
+        "port": "Port",
+        "protocol": "Protokol",
+        "path": "URL (yoʻl)",
+        "note": "Baʼzi kameralarda HTTP Listening yoki HTTPS boʻlmaydi. Unda shu joyga eski telefon qoʻyish osonroq."
+      },
+      "apiSub": "Shu maʼlumotni dasturchingizga bering. Dastur har bir mashina uchun soʻrov yuboradi.",
+      "apiImage": "Raqam oʻrniga suratning oʻzini ham yuborsa boʻladi (Content-Type: image/jpeg), raqamni AI oʻqiydi.",
+      "test": {
+        "title": "Surat bilan sinab koʻrish",
+        "sub": "Mashina suratini tanlang: raqam oʻqiladi, lekin bazaga yozilmaydi.",
+        "pick": "Surat tanlash",
+        "reading": "Oʻqilmoqda…",
+        "found": "Oʻqildi: {{plate}} (ishonch {{n}}%)",
+        "none": "Raqam koʻrinmadi. Yaqinroqdan va yorugʻroq joyda olingan suratni sinang."
+      },
+      "fail": {
+        "CAMERA_KEY_INVALID": "Kalit yaroqsiz. «Qayta ulash» bilan yangi kalit oling.",
+        "CAMERA_INACTIVE": "Kamera oʻchirib qoʻyilgan. Tahrirlashda «Ishlatiladi»ni yoqing.",
+        "AI_NOT_CONFIGURED": "AI ulanmagan, surat oʻqilmaydi. AI kalitini administrator qoʻyadi.",
+        "AI_ERROR": "AI hozir javob bermadi. Birozdan keyin qayta urining.",
+        "IMAGE_INVALID": "Surat oʻqilmadi. JPG yoki PNG tanlang.",
+        "NETWORK": "Serverga ulanib boʻlmadi. Internetni tekshiring.",
+        "OTHER": "Server surat qabul qilmadi. Birozdan keyin qayta urining."
+      }
+    },
+    "phone": {
+      "title": "Telefon-kamera",
+      "noKeyTitle": "Telefonni kameraga ulash",
+      "noKeyBody": "Admin panelda Qurilmalar → Kameralar → «Kamera qoʻshish»ni oching. «Eski telefon»ni tanlab, chiqqan QR kodni shu telefon bilan skanerlang.",
+      "on": "Ishlayapti",
+      "off": "Toʻxtagan",
+      "view": "Kamera koʻrinishi",
+      "reading": "Raqam oʻqilmoqda",
+      "start": "Kamerani yoqish",
+      "stop": "Toʻxtatish",
+      "shoot": "Suratga olish",
+      "dim": "Ekranni qoraytirish",
+      "dimmed": "Kamera ishlayapti. Qaytish uchun ekranga bosing.",
+      "forget": "Yangi QR kod skanerlash",
+      "last": "Oxirgi raqam",
+      "noPlate": "Koʻrinmadi",
+      "shots": "Bugungi suratlar",
+      "limit": "Kunlik chegaraga yetdi. Suratlar ertaga davom etadi.",
+      "tipAuto": "Mashina kelib toʻxtashi bilan bitta surat oʻzi olinadi. Surat saqlanmaydi, faqat raqam yoziladi.",
+      "tipWatch": "Ish joyi har {{n}} daqiqada suratga olinadi. Surat saqlanmaydi.",
+      "tipOpen": "Shu sahifa ochiq tursin. Boshqa ilovaga oʻtsangiz, kamera toʻxtab turadi.",
+      "tipPlace": "Telefonni mashina raqami toʻliq koʻrinadigan qilib qoʻying.",
+      "tipPower": "Telefon doim quvvatda tursin.",
+      "tipAllow": "Brauzer kameraga ruxsat soʻrasa, «Ruxsat berish»ni bosing.",
+      "problem": {
+        "CAMERA_KEY_INVALID": "Bu telefonning kaliti oʻchirilgan. Admin paneldan yangi QR kod oling.",
+        "CAMERA_INACTIVE": "Kamera admin panelda oʻchirib qoʻyilgan.",
+        "AI_NOT_CONFIGURED": "AI ulanmagan, raqam oʻqilmaydi. Administratorga ayting.",
+        "AI_ERROR": "AI oxirgi suratga javob bermadi. Kamera ishlashda davom etadi.",
+        "IMAGE_INVALID": "Surat olinmadi. Qayta urining.",
+        "NETWORK": "Internet yoʻq. Aloqa tiklansa, kamera oʻzi davom etadi.",
+        "OTHER": "Server javob bermadi. Kamera ishlashda davom etadi.",
+        "denied": "Kameraga ruxsat berilmagan. Brauzer sozlamasidan shu saytga kamera ruxsatini yoqing.",
+        "noCamera": "Bu qurilmada kamera topilmadi.",
+        "unsupported": "Bu brauzer kamerani ocholmadi. Sahifani Chrome yoki Safari brauzerida oching.",
+        "ended": "Kamera uzilib qoldi. «Kamerani yoqish»ni qayta bosing."
+      }
+    },
+    "term": {
+      "add": "Terminal qoʻshish",
+      "edit": "Terminalni tahrirlash",
+      "delete": "Terminalni oʻchirish",
+      "deleteBody": "«{{name}}» oʻchiriladi. Undan kelgan toʻlovlar saqlanib qoladi.",
+      "deleted": "Terminal oʻchirildi",
+      "saved": "Terminal saqlandi",
+      "reconnectTitle": "Terminalni ulash",
+      "listSub": "Har bir terminal qaysi bankniki ekani bilan",
+      "empty": "Hali terminal qoʻshilmagan",
+      "emptyHint": "Bitta chekni suratga olsangiz, bank va terminal raqamini AI oʻzi yozadi.",
+      "emptyOther": "Terminalni administrator qoʻshadi.",
+      "step1": "Bank",
+      "step2": "Terminal",
+      "step3": "Puli qanday kiradi",
+      "slipTitle": "Chek surati bilan toʻldirish",
+      "slipSub": "Shu terminaldan chiqqan istalgan chekni tanlang, AI bank va raqamni oʻzi yozadi.",
+      "slipPick": "Chek tanlash",
+      "slipReading": "Oʻqilmoqda…",
+      "slipFound": "Chekdan oʻqildi:",
+      "slipCheck": "Toʻgʻriligini tekshiring.",
+      "slipNoBank": "Bank topilmadi, uni oʻzingiz tanlang.",
+      "slipNothing": "Chekdan bank ham, raqam ham topilmadi. Aniqroq surat oling yoki oʻzingiz tanlang.",
+      "bankTitle": "Terminal qaysi bankniki?",
+      "bankSub": "Bank nomi chekning tepasida yoki terminalning oʻzida yozilgan.",
+      "qrText": "QR orqali toʻlov, terminalsiz",
+      "pickBank": "Bankni tanlang yoki yangisini qoʻshing.",
+      "newBank": "Yangi bank",
+      "bankPlaceholder": "Masalan: Ipoteka-bank",
+      "bankKinds": "Qaysi kartalarni qabul qiladi",
+      "saveBank": "Bankni saqlash",
+      "autoName": "{{bank}} terminali",
+      "name": "Nomi",
+      "no": "Terminal raqami",
+      "noHint": "Boʻsh qoldirsangiz ham boʻladi, keyin yozasiz.",
+      "noShort": "Raqam kamida 2 ta belgidan iborat.",
+      "noTaken": "Bu raqam «{{name}}» terminalida bor.",
+      "noWhere": "Raqam chekda «Terminal», «TID» yoki «Терминал» soʻzi yonida turadi. U yozilsa, AI chekni suratidan qaysi bankniki ekanini aniq topadi.",
+      "mainKind": "Asosiy karta turi",
+      "mainKindHint": "Toʻlovda karta turi koʻrsatilmagan boʻlsa, shu tur yoziladi.",
+      "intakeTitle": "Terminal puli tizimga qanday kiradi?",
+      "intakeSub": "Keyin ham almashtirsa boʻladi.",
+      "intakes": {
+        "cheque": "Chek surati",
+        "statement": "Bank koʻchirmasi",
+        "api": "Bank oʻzi yuboradi"
+      },
+      "intakeText": {
+        "cheque": "Chekni suratga olasiz, AI oʻqib qoʻshadi. Hech narsa ulash shart emas.",
+        "statement": "Bank, Click yoki Payme kabinetidan Excel yoki CSV yuklaysiz.",
+        "api": "Har bir toʻlov darhol keladi. Buni bank yoki dasturchi sozlab beradi."
+      },
+      "after": {
+        "cheque": "Endi Terminal boʻlimida chekni suratga oling. Summa, karta turi va bank oʻzi yoziladi.",
+        "statement": "Koʻchirmani istalgan vaqtda yuklang. Bir xil toʻlov ikki marta yozilmaydi."
+      },
+      "ready": "«{{name}}» tayyor",
+      "openCheques": "Terminal boʻlimini ochish",
+      "apiSub": "Shu maʼlumotni bankka yoki dasturchingizga bering. U har bir toʻlovni shu manzilga yuboradi.",
+      "waiting": "Birinchi toʻlov kutilmoqda. U kelishi bilan shu yer oʻzi yangilanadi.",
+      "linked": "«{{name}}» ulandi, toʻlov keldi",
+      "silent": "Toʻlovlar anchadan beri kelmayapti. Bank yoki dasturchidan soʻrang.",
+      "notLinked": "Terminal roʻyxatda bor, lekin hali ulanmagan.",
+      "noBank": "Tanlanmagan",
+      "noNumber": "Yozilmagan",
+      "fact": {
+        "bank": "Bank",
+        "no": "Terminal raqami",
+        "intake": "Puli qanday kiradi"
+      },
+      "checkTitle": "Bank puli bilan solishtirish",
+      "checkBody": "Koʻchirma yuklasangiz, tizim cheklarni bankka tushgan pul bilan solishtiradi va farqini koʻrsatadi."
     }
   }
 }

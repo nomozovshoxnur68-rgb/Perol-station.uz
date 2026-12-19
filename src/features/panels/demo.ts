@@ -139,13 +139,29 @@ export function demoPayments(from: string, to: string): TerminalPayment[] {
         note: null,
         editReason: index === 2 && key === to ? 'Chek boʻyicha summa tuzatildi' : null,
         createdByName: 'Dilnoza (kassir)',
+        createdAt: at.toISOString(),
+        isAuto: false,
+        isOwn: true,
       }
       // Bugungi kunda hali kelmagan vaqtdagi to'lov ko'rsatilmaydi
       if (at.getTime() <= Date.now()) out.push(payment)
     }
     if (out.length > 400) break
   }
+  // Namuna rejimida chekdan qo'shilganlar (sahifa xotirasida)
+  out.push(
+    ...addedPayments.filter((item) => {
+      const key = toDateKey(new Date(item.paidAt))
+      return key >= from && key <= to
+    }),
+  )
   return out.sort((a, b) => b.paidAt.localeCompare(a.paidAt))
+}
+
+const addedPayments: TerminalPayment[] = []
+/** Namuna rejimi: chekdan qo'shilgan to'lov sahifa yangilanguncha ro'yxatda turadi */
+export function demoAddPayment(payment: TerminalPayment): void {
+  addedPayments.push(payment)
 }
 
 export function demoKassaDay(day: string | null, now: Date): KassaDay {

@@ -1,5 +1,5 @@
-import { CreditCard, Landmark, Pencil, Settings2, Trash2 } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { Camera, CreditCard, Landmark, Pencil, ReceiptText, Settings2, Trash2 } from 'lucide-react'
+import { useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { adminItemsFor, adminPath } from '@/features/admin/admin-nav'
@@ -11,6 +11,7 @@ import { useLanguage } from '@/i18n/useLanguage'
 import {
   addDays,
   dateFromKey,
+  formatDateTime,
   formatDayMonth,
   formatLongDate,
   formatTime,
@@ -24,8 +25,17 @@ import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
 import { Diff, KindBadge, Money, ReasonModal } from './components/shared'
+import type { Bank } from './terminal/banks'
 import { BanksTab } from './terminal/BanksTab'
+import { PayCard } from './terminal/PayCard'
 import { PaymentForm } from './terminal/PaymentForm'
+import { useReceipts, useTerminalBanks } from './terminal/queries'
+import { isLate } from './terminal/receiptDoc'
+import { ReceiptModal } from './terminal/ReceiptModal'
+import { canEnterDay } from './terminal/receipts'
+import { ReceiptScanner } from './terminal/ReceiptScanner'
+import { ReceiptsTab } from './terminal/ReceiptsTab'
+import type { ScanEntry } from './terminal/ScanItem'
 import { AutoTab, CheckTab, TerminalHero } from './terminal/TerminalAuto'
 import './terminal/terminal.css'
 import {
@@ -49,14 +59,16 @@ import {
   type ZReport,
 } from './types'
 
-type Tab = 'banks' | 'payments' | 'auto' | 'check' | 'zreport' | 'days'
+type Tab = 'banks' | 'payments' | 'receipts' | 'auto' | 'check' | 'zreport' | 'days'
 
 /** Ega/admin: to'lovni tuzatish (sabab bilan) */
 function EditPaymentModal({
   payment,
+  banks,
   onClose,
 }: {
   payment: TerminalPayment | null
+  banks: readonly Bank[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -66,6 +78,8 @@ function EditPaymentModal({
   const [amount, setAmount] = useState('')
   const [paidAt, setPaidAt] = useState('')
   const [refund, setRefund] = useState(false)
+  const [receiptNo, setReceiptNo] = useState('')
+  const [bankId, setBankId] = useState<string | null>(null)
   const [shownFor, setShownFor] = useState<string | null>(null)
   if (payment && shownFor !== payment.id) {
     setShownFor(payment.id)
@@ -73,10 +87,17 @@ function EditPaymentModal({
     setAmount(decimalToInput(payment.amount, 2))
     setPaidAt(toTashkentInputValue(new Date(payment.paidAt)))
     setRefund(payment.isRefund)
+    setReceiptNo(payment.receiptNo ?? '')
+    setBankId(payment.bankId)
   }
   if (!payment && shownFor !== null) setShownFor(null)
   const amountError = validateDecimal(amount, { positive: true, max: 1e12, decimals: 2 })
   const when = fromTashkentInputValue(paidAt)
+  // Faqat shu kartani qabul qiladigan banklar
+  const fits = banks.filter(
+    (bank) => bank.kinds.includes(kind) && (bank.isActive || bank.id === payment?.bankId),
+  )
+  const bank = fits.some((item) => item.id === bankId) ? bankId : null
 
   return (
     <ReasonModal
@@ -99,9 +120,10 @@ function EditPaymentModal({
               kind,
               amount: value,
               isRefund: refund,
-              receiptNo: payment.receiptNo,
+              receiptNo: receiptNo.trim() || null,
               note: payment.note,
               paidAt: when.toISOString(),
+              bankId: bank,
             },
           },
           {
@@ -147,6 +169,38 @@ function EditPaymentModal({
           onChange={(event) => setPaidAt(event.target.value)}
         />
       </div>
+      <div>
+        <label className="lbl" htmlFor="pay-edit-receipt">
+          {t('panels.terminal.receipt')}
+        </label>
+        <input
+          id="pay-edit-receipt"
+          className="field"
+          maxLength={40}
+          value={receiptNo}
+          onChange={(event) => setReceiptNo(event.target.value)}
+        />
+      </div>
+      {banks.length > 0 ? (
+        <div>
+          <label className="lbl" htmlFor="pay-edit-bank">
+            {t('banks.pickBank')}
+          </label>
+          <select
+            id="pay-edit-bank"
+            className="field"
+            value={bank ?? ''}
+            onChange={(event) => setBankId(event.target.value || null)}
+          >
+            <option value="">{t('banks.noBank')}</option>
+            {fits.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       <div className="span2 pay-refund">
         <span className="lbl">{t('panels.terminal.refund')}</span>
         <Switch checked={refund} onChange={setRefund} label={t('panels.terminal.refund')} />
@@ -159,12 +213,22 @@ function PaymentsTab({
   day,
   manager,
   canCreate,
+  scans,
+  setScans,
+  onDay,
+  onZReport,
 }: {
   day: string
   manager: boolean
   canCreate: boolean
+  /** Suratga olingan cheklar navbati (bo'lim almashsa ham saqlanadi) */
+  scans: readonly ScanEntry[]
+  setScans: Dispatch<SetStateAction<ScanEntry[]>>
+  onDay: (day: string) => void
+  onZReport: () => void
 }) {
   const { t } = useTranslation()
+  const language = useLanguage()
   const toast = useToast()
   const span: Span = { from: day, to: day }
   const payments = useTerminalPayments(span)
@@ -172,36 +236,84 @@ function PaymentsTab({
   const [editing, setEditing] = useState<TerminalPayment | null>(null)
   const [deleting, setDeleting] = useState<TerminalPayment | null>(null)
   const rows = payments.data ?? []
-  const byKind = TERMINAL_KINDS.map((kind) => {
-    const own = rows.filter((row) => row.kind === kind)
-    const paid = own.filter((row) => !row.isRefund).reduce((sum, row) => sum + row.amount, 0)
-    const refunded = own.filter((row) => row.isRefund).reduce((sum, row) => sum + row.amount, 0)
-    return { kind, count: own.filter((row) => !row.isRefund).length, paid, refunded }
-  }).filter((line) => line.count > 0 || line.refunded > 0)
-  const net = byKind.reduce((sum, line) => sum + line.paid - line.refunded, 0)
+  const now = useNow()
+  const todayKey = toDateKey(now)
+  const banks = useTerminalBanks({ from: todayKey, to: todayKey }).data?.banks ?? []
+  const bankName = (id: string | null) => banks.find((bank) => bank.id === id)?.name ?? null
+
+  // Ochilgan chek boshqa kunniki bo'lishi mumkin (eski chek suratdan yozilgan)
+  const [opened, setOpened] = useState<{ id: string; day: string } | null>(null)
+  const openSpan: Span = opened ? { from: opened.day, to: opened.day } : span
+  const openPayments = useTerminalPayments(openSpan)
+  const receipts = useReceipts(span)
+  const openReceipts = useReceipts(openSpan)
+  const openRow = opened ? openPayments.data?.find((row) => row.id === opened.id) : undefined
+
+  // Har bir bankning har bir kartasi — alohida karta
+  const cards = [...banks.map((bank) => bank.id), null].flatMap((bankId) =>
+    TERMINAL_KINDS.flatMap((kind) => {
+      const own = rows.filter(
+        (row) =>
+          row.kind === kind &&
+          (bankId === null ? bankName(row.bankId) === null : row.bankId === bankId),
+      )
+      if (own.length === 0) return []
+      const paid = own.filter((row) => !row.isRefund)
+      const total = paid.reduce((sum, row) => sum + row.amount, 0)
+      const refunded = own.reduce((sum, row) => sum + (row.isRefund ? row.amount : 0), 0)
+      return [{ bankId, kind, count: paid.length, net: total - refunded, refunded }]
+    }),
+  )
+  const net = cards.reduce((sum, card) => sum + card.net, 0)
+  const enterable = canEnterDay(day, now, manager)
 
   return (
     <>
-      {canCreate ? <PaymentForm /> : null}
-      <div className="ad-grid kind-stats">
-        {byKind.map((line) => (
-          <div key={line.kind} className="card">
-            <KindBadge kind={line.kind} />
-            <div className="stat-value num">{formatNumber(line.paid - line.refunded)}</div>
-            <div className="stat-sub">
-              {t('panels.terminal.countN', { n: line.count })}
-              {line.refunded > 0
-                ? ` · ${t('panels.terminal.refundedN', { amount: formatNumber(line.refunded) })}`
-                : ''}
+      {canCreate ? (
+        <>
+          {enterable ? null : (
+            <div className="alert warn">{t('panels.terminal.when.cashierOld')}</div>
+          )}
+          <div className={enterable ? 'pay-entry' : 'pay-entry one'}>
+            {enterable ? <PaymentForm day={day} manager={manager} onDay={onDay} /> : null}
+            <ReceiptScanner
+              items={scans}
+              setItems={setScans}
+              manager={manager}
+              onOpen={(id, openDay) => setOpened({ id, day: openDay })}
+              onZReport={onZReport}
+            />
+          </div>
+        </>
+      ) : null}
+      {cards.length > 0 ? (
+        <section className="card pc-wall" aria-label={t('panels.terminal.cardsTitle')}>
+          <div className="section-head">
+            <div>
+              <h2 className="section-title">{t('panels.terminal.cardsTitle')}</h2>
+              <div className="muted sm">{t('panels.terminal.cardsSub')}</div>
+            </div>
+            <div className="pc-total">
+              <span>{t('panels.terminal.dayNet')}</span>
+              <strong className="num">
+                {formatNumber(net)} <small>{t('common.currency')}</small>
+              </strong>
             </div>
           </div>
-        ))}
-        <div className="card total-card">
-          <div className="stat-label">{t('panels.terminal.dayNet')}</div>
-          <div className="stat-value num">{formatNumber(net)}</div>
-          <div className="stat-sub">{t('panels.terminal.dayNetSub')}</div>
-        </div>
-      </div>
+          <div className="pc-grid">
+            {cards.map((card) => (
+              <PayCard
+                key={`${card.bankId ?? 'none'}-${card.kind}`}
+                kind={card.kind}
+                bank={bankName(card.bankId)}
+                amount={card.net}
+                count={card.count}
+                refunded={card.refunded}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
       <div className="card">
         <div className="section-head">
           <div>
@@ -217,16 +329,18 @@ function PaymentsTab({
           <div className="empty">{t('panels.terminal.empty')}</div>
         ) : (
           <div className="table-wrap">
-            <table className="tbl" style={{ minWidth: 700 }}>
+            <table className="tbl" style={{ minWidth: 860 }}>
               <thead>
                 <tr>
                   <th scope="col">{t('panels.terminal.time')}</th>
+                  <th scope="col">{t('banks.cols.bank')}</th>
                   <th scope="col">{t('panels.terminal.kind')}</th>
                   <th scope="col" className="right">
                     {t('panels.terminal.amount')}
                   </th>
                   <th scope="col">{t('panels.terminal.receipt')}</th>
                   <th scope="col">{t('panels.kassa.columns.by')}</th>
+                  <th scope="col">{t('cheques.column')}</th>
                   {manager ? (
                     <th scope="col" className="right">
                       <span className="sr-only">{t('common.actions')}</span>
@@ -238,6 +352,7 @@ function PaymentsTab({
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <td className="nowrap num">{formatTime(new Date(row.paidAt))}</td>
+                    <td className="sm">{bankName(row.bankId) ?? '—'}</td>
                     <td>
                       <KindBadge kind={row.kind} />
                       {row.isRefund ? (
@@ -254,6 +369,15 @@ function PaymentsTab({
                           {t('panels.corrected')}
                         </span>
                       ) : null}
+                      {isLate(row) && row.createdAt ? (
+                        <span
+                          className="badge badge-warn"
+                          style={{ marginLeft: 6 }}
+                          title={formatDateTime(new Date(row.createdAt), language)}
+                        >
+                          {t('cheques.late')}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="right">
                       <Money value={row.isRefund ? -row.amount : row.amount} strong />
@@ -266,6 +390,20 @@ function PaymentsTab({
                           {t('panels.reason.short')}: {row.editReason}
                         </div>
                       ) : null}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setOpened({ id: row.id, day })}
+                      >
+                        {receipts.data?.get(row.id)?.hasImage ? (
+                          <Camera role="img" aria-label={t('cheques.hasPhoto')} />
+                        ) : (
+                          <ReceiptText aria-hidden="true" />
+                        )}
+                        {t('cheques.open')}
+                      </button>
                     </td>
                     {manager ? (
                       <td className="right nowrap">
@@ -296,9 +434,17 @@ function PaymentsTab({
           </div>
         )}
       </div>
+      <ReceiptModal
+        key={openRow?.id ?? 'none'}
+        payment={openRow ?? null}
+        info={openRow ? (openReceipts.data?.get(openRow.id) ?? null) : null}
+        bank={openRow ? bankName(openRow.bankId) : null}
+        canAttach={canCreate && (manager || openRow?.isOwn === true)}
+        onClose={() => setOpened(null)}
+      />
       {manager ? (
         <>
-          <EditPaymentModal payment={editing} onClose={() => setEditing(null)} />
+          <EditPaymentModal payment={editing} banks={banks} onClose={() => setEditing(null)} />
           <ReasonModal
             open={deleting !== null}
             title={t('panels.terminal.deleteTitle')}
@@ -892,6 +1038,7 @@ export function TerminalPage() {
   const seesAll = canSeeAll(profile, 'terminal')
   const [tab, setTab] = useState<Tab>(seesAll ? 'banks' : 'payments')
   const [day, setDay] = useState(todayKey)
+  const [scans, setScans] = useState<ScanEntry[]>([])
   const isToday = day === todayKey
   const datedTab = tab === 'payments' || tab === 'auto' || tab === 'zreport'
 
@@ -908,7 +1055,7 @@ export function TerminalPage() {
           </div>
         </div>
         {datedTab ? (
-          <div className="btn-row">
+          <div className="btn-row day-nav">
             <button
               type="button"
               className="btn btn-sm"
@@ -928,9 +1075,18 @@ export function TerminalPage() {
               }}
             />
             {!isToday ? (
-              <button type="button" className="btn btn-sm" onClick={() => setDay(todayKey)}>
-                {t('panels.today')}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setDay(toDateKey(addDays(dateFromKey(day), 1)))}
+                >
+                  {t('panels.terminal.nextDay')}
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => setDay(todayKey)}>
+                  {t('panels.today')}
+                </button>
+              </>
             ) : null}
           </div>
         ) : null}
@@ -943,6 +1099,7 @@ export function TerminalPage() {
         options={[
           { value: 'banks', label: t('panels.terminal.tabs.banks') },
           { value: 'payments', label: t('panels.terminal.tabs.payments') },
+          { value: 'receipts', label: t('panels.terminal.tabs.receipts') },
           { value: 'auto', label: t('panels.terminal.tabs.auto') },
           ...(seesAll ? [{ value: 'check' as const, label: t('panels.terminal.tabs.check') }] : []),
           { value: 'zreport', label: t('panels.terminal.tabs.zreport') },
@@ -969,7 +1126,17 @@ export function TerminalPage() {
       {tab === 'banks' ? (
         <BanksTab manager={manager} canCreate={canCreate} />
       ) : tab === 'payments' ? (
-        <PaymentsTab day={day} manager={manager} canCreate={canCreate && isToday} />
+        <PaymentsTab
+          day={day}
+          manager={manager}
+          canCreate={canCreate}
+          scans={scans}
+          setScans={setScans}
+          onDay={setDay}
+          onZReport={() => setTab('zreport')}
+        />
+      ) : tab === 'receipts' ? (
+        <ReceiptsTab manager={manager} canCreate={canCreate} />
       ) : tab === 'auto' ? (
         <AutoTab day={day} canImport={canCreate} />
       ) : tab === 'check' && seesAll ? (

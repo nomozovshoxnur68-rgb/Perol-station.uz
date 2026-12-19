@@ -1,0 +1,226 @@
+/*
+ * Haqiqiy bank kartasi ko'rinishi. Karta — jism: yorug' va qorong'i mavzuda rangi bir xil.
+ * Har bir kartaning ikki rangida ham oq yozuv o'qiladi (≥ 4.5:1) — src/styles/contrast.test.ts tekshiradi.
+ */
+.adm .pc {
+  --pc-a: #334155;
+  --pc-b: #475569;
+  container-type: inline-size;
+  min-width: 0;
+}
+.adm .pc-uzcard {
+  --pc-a: #0b2f78;
+  --pc-b: #1d56c9;
+}
+.adm .pc-humo {
+  --pc-a: #43176f;
+  --pc-b: #7434cf;
+}
+.adm .pc-visa {
+  --pc-a: #0f1a4d;
+  --pc-b: #27408f;
+}
+.adm .pc-mastercard {
+  --pc-a: #17181d;
+  --pc-b: #43454f;
+}
+.adm .pc-unionpay {
+  --pc-a: #6d1414;
+  --pc-b: #b3261e;
+}
+.adm .pc-click {
+  --pc-a: #074a6e;
+  --pc-b: #0670a8;
+}
+.adm .pc-payme {
+  --pc-a: #0a4f4b;
+  --pc-b: #0d7a72;
+}
+.adm .pc-uzum {
+  --pc-a: #53157f;
+  --pc-b: #9a1fa8;
+}
+.adm .pc-other {
+  --pc-a: #334155;
+  --pc-b: #56657b;
+}
+.adm .pc-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 1.586;
+  padding: 6.5cqi 7cqi 6cqi;
+  border-radius: 5.4cqi;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(125deg, var(--pc-a) 8%, var(--pc-b) 92%);
+  box-shadow:
+    0 12px 22px -14px color-mix(in srgb, var(--pc-a) 80%, #000),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+/* Yaltiroq chiziqlar: yozuvga tegmaydigan darajada xira */
+.adm .pc-face::before {
+  content: '';
+  position: absolute;
+  right: -30%;
+  top: -55%;
+  width: 95%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 9cqi solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 9cqi rgba(255, 255, 255, 0.03);
+  pointer-events: none;
+}
+.adm .pc-face > * {
+  position: relative;
+}
+.adm .pc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adm .pc-bank {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(12px, 5.6cqi, 16px);
+  font-weight: 650;
+}
+.adm .pc-top svg {
+  flex: none;
+  width: clamp(16px, 8cqi, 24px);
+  height: clamp(16px, 8cqi, 24px);
+}
+.adm .pc-chip {
+  width: 13.5cqi;
+  height: 9.8cqi;
+  margin-top: 5cqi;
+}
+.adm .pc-sum {
+  margin-top: auto;
+  font-size: clamp(16px, 9.4cqi, 28px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.adm .pc-sum small {
+  margin-left: 5px;
+  font-size: max(0.5em, 11px);
+  font-weight: 600;
+}
+.adm .pc-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2.6cqi;
+}
+.adm .pc-count {
+  display: grid;
+  min-width: 0;
+  font-size: clamp(11.5px, 4.7cqi, 13px);
+  line-height: 1.3;
+}
+.adm .pc-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: clamp(12px, 6.4cqi, 18px);
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.adm .pc-mastercard .pc-mark,
+.adm .pc-other .pc-mark {
+  font-style: normal;
+  font-size: clamp(11.5px, 5cqi, 14px);
+}
+.adm .pc-rings {
+  display: inline-flex;
+}
+.adm .pc-rings i {
+  width: clamp(12px, 7cqi, 20px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #d9281e;
+}
+.adm .pc-rings i + i {
+  margin-left: -0.5em;
+  background: #f0a41c;
+  mix-blend-mode: screen;
+}
+/* Kichik karta (telefonda ikki ustun): chip sig'masa, summa muhimroq */
+@container (max-width: 190px) {
+  .adm .pc-chip,
+  .adm .pc-refund,
+  .adm .pc-mastercard .pc-name {
+    display: none;
+  }
+  .adm .pc-foot {
+    gap: 4px;
+  }
+  .adm .pc-count,
+  .adm .pc-mark {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
+/* Kartalar qatori va alohida «Jami» */
+.adm .pc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: 14px;
+}
+.adm .pc-total {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+.adm .pc-total span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .pc-total strong {
+  font-size: 22px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.adm .pc-total small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm .pc-facts {
+  display: grid;
+  gap: 2px;
+  margin: 8px 4px 0;
+  font-size: 13px;
+}
+.adm .pc-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.adm .pc-facts dt {
+  color: var(--muted);
+}
+.adm .pc-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+@container (max-width: 560px) {
+  .adm .pc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .adm .pc-total {
+    justify-items: start;
+  }
+}

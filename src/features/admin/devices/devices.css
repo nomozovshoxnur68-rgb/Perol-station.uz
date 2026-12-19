@@ -11,9 +11,10 @@
   min-width: 0;
 }
 
-/* holat ranglari */
-.adm .dv {
+/* holat ranglari (qurilma bo'limlaridagi HealthChip ham shulardan foydalanadi) */
+.adm {
   --h-online: var(--ok);
+  --h-manual: var(--c3);
   --h-stale: #d97706;
   --h-waiting: var(--c1);
   --h-none: var(--faint);
@@ -21,6 +22,9 @@
 }
 .adm .h-online {
   --h: var(--h-online);
+}
+.adm .h-manual {
+  --h: var(--h-manual);
 }
 .adm .h-stale {
   --h: var(--h-stale);
@@ -201,7 +205,8 @@
   padding: 2px 8px 2px 6px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--h) 12%, transparent);
-  color: var(--h);
+  /* Kichik matn: rang asosiy matn rangiga aralashtiriladi — oq va qora fonda ham aniq o'qiladi */
+  color: color-mix(in srgb, var(--h) 55%, var(--ink));
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -232,7 +237,11 @@
   border: 1px dashed var(--line);
   border-radius: 12px;
   background:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--faint) 30%, transparent) 1px, transparent 0)
+    radial-gradient(
+        circle at 1px 1px,
+        color-mix(in srgb, var(--faint) 30%, transparent) 1px,
+        transparent 0
+      )
       0 0 / 18px 18px,
     var(--card-2);
 }

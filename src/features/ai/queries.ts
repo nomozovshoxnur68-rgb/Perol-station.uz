@@ -235,7 +235,8 @@ export function useCameraVisits(range: { start: string; end: string }, plate: st
   })
 }
 
-export function useCameraDevices(enabled = true) {
+/** poll — kamera birinchi marta ulanishini kutayotganda tez-tez so'raladi (ms) */
+export function useCameraDevices(enabled = true, poll: number | false = false) {
   const demo = useDemo()
   const profile = useCurrentProfile()
   return useQuery<CameraDevice[]>({
@@ -245,6 +246,7 @@ export function useCameraDevices(enabled = true) {
         ? demoModule().then((module) => module.demoCameras(new Date(), profile.role === 'admin'))
         : fetchCameras(),
     enabled,
+    refetchInterval: poll,
   })
 }
 
@@ -265,8 +267,27 @@ export const useRunChecks = () =>
   useAiMutation<void, Awaited<ReturnType<typeof runChecks>>>(runChecks)
 export const useAnalyzeNow = () => useAiMutation<void, AnalyzeResult>(analyzeNow)
 export const useAcknowledgeAlert = () => useAiMutation<string>(acknowledgeAlert)
-export const useSaveCamera = () =>
-  useAiMutation<{ id: string | null; input: CameraInput }>(({ id, input }) => saveCamera(id, input))
+export function useSaveCamera() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<string, Error, { id: string | null; input: CameraInput }>({
+    mutationFn: ({ id, input }) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoSaveCamera(id, input))
+        : saveCamera(id, input),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
 export const useDeleteCamera = () => useAiMutation<string>(deleteCamera)
-export const useIssueCameraKey = () => useAiMutation<string, string>(issueCameraKey)
+export function useIssueCameraKey() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<string, Error, string>({
+    mutationFn: (id) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoCameraKey(id))
+        : issueCameraKey(id),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
 export const useRevokeCameraKey = () => useAiMutation<string>(revokeCameraKey)

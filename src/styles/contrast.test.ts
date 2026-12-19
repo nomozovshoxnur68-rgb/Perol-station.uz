@@ -148,3 +148,24 @@ describe.each(['light', 'dark'] as const)('admin va panel ranglari (%s)', (mode)
     for (let slot = 1; slot <= 8; slot++) expect(t[`c${slot}`]).toBe(s[`series-${slot}`])
   })
 })
+
+describe('bank kartalari (payCard.css)', () => {
+  const css = read('src/features/panels/terminal/payCard.css')
+  const kinds = [
+    'uzcard',
+    'humo',
+    'visa',
+    'mastercard',
+    'unionpay',
+    'click',
+    'payme',
+    'uzum',
+    'other',
+  ]
+  // Karta ikkala mavzuda bir xil: oq yozuv gradientning ikki uchida ham o'qiladi
+  it.each(kinds)('%s kartasida oq yozuv o‘qiladi', (kind) => {
+    const { a, b } = vars(css, `.adm .pc-${kind}`, '--pc-')
+    expect(contrast('#ffffff', a)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast('#ffffff', b)).toBeGreaterThanOrEqual(4.5)
+  })
+})
