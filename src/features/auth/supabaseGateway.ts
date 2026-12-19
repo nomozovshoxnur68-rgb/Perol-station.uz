@@ -15,6 +15,7 @@ import type {
   BranchRef,
   Customer,
   MfaGateway,
+  MfaVerifyResult,
   Profile,
   SignInErrorCode,
   SignUpErrorCode,
@@ -126,6 +127,19 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T> {
 
 /** Ikki bosqichli tasdiq: Supabase Auth MFA (TOTP — Google Authenticator va shu kabilar) */
 function createSupabaseMfa(client: AppSupabaseClient): MfaGateway {
+  /** Kodni bitta telefon (faktor) bilan solishtiradi */
+  async function check(factorId: string, code: string): Promise<MfaVerifyResult> {
+    try {
+      const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code })
+      if (!error) return 'ok'
+      if (isAuthRetryableFetchError(error)) return 'network'
+      if (error.status === 429 || error.code === 'over_request_rate_limit') return 'rateLimited'
+      return 'invalid'
+    } catch {
+      return 'network'
+    }
+  }
+
   return {
     async status() {
       const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel()
@@ -139,8 +153,7 @@ function createSupabaseMfa(client: AppSupabaseClient): MfaGateway {
       if (data.nextLevel === 'aal2') {
         const factors = await client.auth.mfa.listFactors()
         if (factors.error) throw toAppError(factors.error)
-        const verified = factors.data.totp[0]
-        if (verified) return { kind: 'needs-code', factorId: verified.id, qr: qr?.qr === true }
+        if (factors.data.totp.length > 0) return { kind: 'needs-code', qr: qr?.qr === true }
       }
       return { kind: 'needs-enroll' }
     },
@@ -164,16 +177,20 @@ function createSupabaseMfa(client: AppSupabaseClient): MfaGateway {
       return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret }
     },
 
-    async verify(factorId, code) {
-      try {
-        const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code })
-        if (!error) return 'ok'
-        if (isAuthRetryableFetchError(error)) return 'network'
-        if (error.status === 429 || error.code === 'over_request_rate_limit') return 'rateLimited'
-        return 'invalid'
-      } catch {
-        return 'network'
+    verify: check,
+
+    // Supabase kodni faqat bitta ko'rsatilgan faktor bilan solishtiradi, faktorlar tartibi esa
+    // har safar boshqacha kelishi mumkin. Shuning uchun ulangan hamma telefonlar sinab chiqiladi:
+    // avval eng oxirgi ulangani (kod ko'pincha o'shaniki).
+    async verifyCode(code) {
+      const { data, error } = await client.auth.mfa.listFactors()
+      if (error) return isAuthRetryableFetchError(error) ? 'network' : 'invalid'
+      const factors = data.totp.toSorted((a, b) => b.created_at.localeCompare(a.created_at))
+      for (const factor of factors) {
+        const result = await check(factor.id, code)
+        if (result !== 'invalid') return result
       }
+      return 'invalid'
     },
 
     async listDevices() {

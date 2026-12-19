@@ -67,7 +67,7 @@ function createMemoryMfa(
       if (!options || session.verified) return { kind: 'ok' }
       if (!enrolled) return { kind: 'needs-enroll' }
       const phones = await qr.phones()
-      return { kind: 'needs-code', factorId: MEMORY_FACTOR, qr: phones.length > 0 }
+      return { kind: 'needs-code', qr: phones.length > 0 }
     },
     async enroll() {
       return {
@@ -82,6 +82,9 @@ function createMemoryMfa(
       enrolled = true
       session.verified = 'code'
       return 'ok'
+    },
+    async verifyCode(code) {
+      return enrolled ? mfa.verify(MEMORY_FACTOR, code) : 'invalid'
     },
     async listDevices() {
       return enrolled
