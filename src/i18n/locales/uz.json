@@ -531,7 +531,9 @@
     "priceOrder": "Bu vaqtdan keyin narx yana oʻzgargan. Keyingi vaqtni tanlang yoki avval oxirgi narxni bekor qiling.",
     "priceAfterLock": "Shu vaqtdan keyingi kunlik sotuv eski narxda qulflangan. Avval oʻsha yozuvni sabab bilan oching.",
     "priceTooOld": "Narxni 31 kundan eski sana bilan kiritib boʻlmaydi.",
-    "priceUsed": "Bu narxda sotuv yozilgan, shuning uchun bekor qilib boʻlmaydi. Toʻgʻri narxni yangi oʻzgarish qilib kiriting."
+    "priceUsed": "Bu narxda sotuv yozilgan, shuning uchun bekor qilib boʻlmaydi. Toʻgʻri narxni yangi oʻzgarish qilib kiriting.",
+    "onlyYesterday": "Kassir terminal toʻlovini faqat bugun va kecha uchun kirita oladi. Undan eskisini ega yoki admin kiritadi.",
+    "receiptInvalid": "Chekdagi summa yoki karta turi notoʻgʻri. Tekshirib, qayta saqlang."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -2447,24 +2449,24 @@
         "days": "Kunlar va bank",
         "auto": "Avtomatik",
         "check": "Solishtirish",
-        "connect": "Ulash"
+        "connect": "Ulash",
+        "receipts": "Cheklar"
       },
       "pastDay": "{{date}} koʻrsatilmoqda.",
       "addTitle": "Yangi toʻlov",
-      "addSub": "Terminal chekidagi summani kiriting — vaqtni tizim oʻzi qoʻyadi",
+      "addSub": "Terminal chekidagi summani kiriting. Eski chek boʻlsa — sana va soatini tanlang",
       "kind": "Turi",
       "amount": "Summa, soʻm",
       "receipt": "Chek raqami",
       "refund": "Qaytarish",
       "add": "Qoʻshish",
       "addRefund": "Qaytarishni yozish",
-      "timeNote": "Vaqt server soatidan olinadi va keyin oʻzgartirib boʻlmaydi.",
+      "timeNote": "Vaqt server soatidan olinadi.",
       "added": "Qoʻshildi: {{amount}} soʻm, {{time}}",
       "refundAdded": "Qaytarish yozildi: {{amount}} soʻm, {{time}}",
       "countN": "{{n}} ta toʻlov",
       "refundedN": "qaytarilgan {{amount}}",
       "dayNet": "Kun boʻyicha sof",
-      "dayNetSub": "Tushgan − qaytarilgan",
       "listTitle": "Toʻlovlar roʻyxati",
       "listSub": "Har bir toʻlov sana va vaqti bilan saqlanadi",
       "time": "Vaqt",
@@ -2587,6 +2589,20 @@
         "way2Body": "Bank, Click yoki Payme kabinetidan Excel/CSV koʻchirmani yuklang — ustunlar oʻzi aniqlanadi.",
         "way3": "Bankka tushgan pul",
         "way3Body": "«Kunlar va bank» boʻlimida bankka kelgan summani kiriting — AI uni ham solishtiradi."
+      },
+      "nextDay": "Keyingi kun →",
+      "cardsTitle": "Kartalar boʻyicha tushum",
+      "cardsSub": "Har bir bankning har bir kartasi alohida",
+      "when": {
+        "label": "Toʻlov vaqti",
+        "now": "Hozir",
+        "other": "Eski chek",
+        "past": "Shu kunga yoziladi:",
+        "date": "Chekdagi sana",
+        "time": "Chekdagi soat",
+        "noteManager": "Chekdagi sana va soatni yozing. Keyin kiritilgani belgilanadi va jurnalda koʻrinadi.",
+        "noteCashier": "Siz bugun va kechagi chekni kirita olasiz. Undan eskisini ega yoki admin kiritadi.",
+        "cashierOld": "Bu kun uchun toʻlovni ega yoki admin kiritadi. Siz bugun va kechagi chekni kirita olasiz."
       }
     },
     "profit": {
@@ -5066,15 +5082,7 @@
     "you": "siz",
     "pages": "Asosiy sahifalari",
     "canBeAuto": "Avtomatik rejimda oʻzi bajariladi",
-    "weekDays": [
-      "dushanba",
-      "seshanba",
-      "chorshanba",
-      "payshanba",
-      "juma",
-      "shanba",
-      "yakshanba"
-    ],
+    "weekDays": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
     "col": {
       "task": "Vazifa",
       "who": "Kimga",
@@ -5367,7 +5375,10 @@
       "navy": "Toʻq koʻk",
       "gray": "Kulrang"
     },
-    "pickBank": "Bank terminali"
+    "pickBank": "Bank terminali",
+    "all": "Jami karta tushumi (barcha banklar)",
+    "bankTotal": "Shu bank jami",
+    "idle": "Bu davrda toʻlov yoʻq:"
   },
   "legal": {
     "updated": "Oxirgi oʻzgarish: {{date}}",
@@ -5729,7 +5740,7 @@
       },
       "terminal": {
         "what": "Karta toʻlovlari (Uzcard, Humo, Click, Payme), qaytarishlar va bankdan kelgan pul.",
-        "s1": "Har bir terminal toʻlovini yoki kunlik jamini kiriting.",
+        "s1": "Chekni suratga oling — AI oʻqib, oʻzi yozadi. Yoki summani qoʻlda kiriting.",
         "s2": "Bankdan pul kelganda “Bankdan keldi” ni belgilang — komissiya oʻzi hisoblanadi.",
         "s3": "Qaytarilgan toʻlovni alohida belgilang."
       },
@@ -5879,6 +5890,10 @@
       "customerPrice": {
         "q": "Narx oʻzgarsa, mijozlar sahifasida ham yangilanadimi?",
         "a": "Ha. “Narxni oʻzgartirish”da yangi narxni saqlasangiz, mijozlar ham bir daqiqa ichida yangisini koʻradi. Admin paneldagi “Shoxobchalar”da shu yoqilgʻi yonida “Avtomatik” belgisi turishi kerak. “Qoʻlda” deb tursa, qalamchani bosib, yoqilgʻi turini tanlang."
+      },
+      "slip": {
+        "q": "Eski terminal chekini qanday kiritaman?",
+        "a": "Terminal → Toʻlovlar boʻlimida “Suratga olish”ni bosing: AI chekdagi sana, soat, summa va kartani oʻqib, toʻlovni oʻsha kunga yozadi. Aniq oʻqilmagan joyi boʻlsa, sizdan soʻraydi. Qoʻlda kiritish uchun “Eski chek”ni bosib, sana va soatni yozing. Kassir bugun va kechagi chekni, ega va admin istalgan kunnikini kirita oladi. Hamma chek “Cheklar” boʻlimida saqlanadi."
       },
       "tank": {
         "q": "Rezervuardagi yoqilgʻi qanday kamayadi?",
@@ -6321,6 +6336,119 @@
       "state": "Holat",
       "auto": "Avto qulf",
       "edited": "tuzatilgan"
+    }
+  },
+  "cheques": {
+    "title": "Cheklar ombori",
+    "sub": "Har bir toʻlovning cheki saqlanadi: oching, koʻring, yuklab oling",
+    "column": "Chek",
+    "open": "Ochish",
+    "hasPhoto": "Surati bor",
+    "late": "keyin kiritildi",
+    "empty": "Bu davrda chek yoʻq.",
+    "notFound": "Izlaganingizga mos chek topilmadi.",
+    "count": "{{n}} ta chek",
+    "photos": "surati bor: {{n}} ta",
+    "more": "Yana koʻrsatish ({{n}})",
+    "tooMany": "Juda koʻp chek — qisqaroq davr tanlang",
+    "export": "Excelga yuklash",
+    "filter": {
+      "custom": "Sana tanlash",
+      "from": "Qaysi kundan",
+      "to": "Qaysi kungacha",
+      "allKinds": "Barcha kartalar",
+      "search": "Summa, chek raqami, RRN yoki karta oxiri",
+      "photoOnly": "Faqat suratlilar"
+    },
+    "scan": {
+      "title": "Chekni suratga oling",
+      "sub": "AI chekni oʻqib, toʻlovni tizimga oʻzi qoʻshadi. Eski cheklar ham boʻladi",
+      "camera": "Suratga olish",
+      "files": "Galereyadan",
+      "auto": "Aniq oʻqilganini oʻzi saqlasin",
+      "autoSub": "Shubhali joyi boʻlsa, saqlashdan oldin sizdan soʻraydi",
+      "reading": "AI chekni oʻqiyapti…",
+      "busy": "{{n}} ta oʻqilmoqda",
+      "savedN": "{{n}} ta saqlandi",
+      "waitingN": "{{n}} tasini tekshiring",
+      "clear": "Tayyorlarini yashirish",
+      "check": "Tekshirib, saqlang",
+      "save": "Saqlash",
+      "saved": "Tizimga qoʻshildi",
+      "attached": "Bu toʻlov tizimda bor edi — surati biriktirildi",
+      "duplicate": "Bu chek oldin kiritilgan ({{when}}) — ikkinchi marta yozilmadi",
+      "similar": "Xuddi shunday toʻlov bor ({{when}}). Boshqa chek boʻlsa, baribir qoʻshing",
+      "force": "Baribir qoʻshish",
+      "open": "Chekni ochish",
+      "remove": "Roʻyxatdan olib tashlash",
+      "toZReport": "Z-hisobotga oʻtish",
+      "zoom": "Suratni kattalashtirish"
+    },
+    "problem": {
+      "notPayment": "Bu terminal chekiga oʻxshamaydi",
+      "zreport": "Bu kun yakuni (Z-hisobot). Summasini «Z-hisobot» boʻlimiga kiriting",
+      "declined": "Chekda toʻlov RAD ETILGAN deb yozilgan — pul tushmagan boʻlishi mumkin",
+      "amount": "Summa oʻqilmadi",
+      "bigAmount": "Summa juda katta — nollarini sanab koʻring",
+      "kind": "Karta turi aniqlanmadi",
+      "bank": "Qaysi bank terminali ekani aniqlanmadi",
+      "date": "Sana oʻqilmadi",
+      "time": "Soat oʻqilmadi",
+      "future": "Sana kelajakda chiqyapti",
+      "oldDate": "Chek ancha eski — sanasini tekshiring",
+      "tooOld": "Kassir faqat bugun va kechagi chekni saqlaydi. Buni ega yoki admin kiritadi",
+      "unsure": "Surat xira — raqamlarni chek bilan solishtiring"
+    },
+    "form": {
+      "at": "Chekdagi sana va soat"
+    },
+    "invalid": {
+      "kind": "Karta turini tanlang",
+      "amount": "Summani toʻgʻri yozing",
+      "date": "Chekdagi sana va soatni kiriting",
+      "future": "Kelajakdagi vaqt boʻlmasin",
+      "tooOld": "Kassir faqat bugun va kechagi chekni kirita oladi"
+    },
+    "view": {
+      "title": "Terminal cheki",
+      "photo": "Chekning surati",
+      "photoAlt": "Suratga olingan terminal cheki",
+      "noPhoto": "Bu toʻlovda chek surati yoʻq.",
+      "attach": "Surat biriktirish",
+      "attached": "Surat saqlandi",
+      "mismatch": "Surat saqlandi, lekin chekda {{slip}}, tizimda {{amount}} soʻm — tekshiring",
+      "confidence": "AI ishonchi: {{n}}%",
+      "print": "Chop etish",
+      "download": "Chekni yuklab olish",
+      "downloadPhoto": "Suratni yuklab olish",
+      "failed": "Chekni tayyorlab boʻlmadi. Qayta urinib koʻring."
+    },
+    "source": {
+      "ai": "AI suratdan oʻqigan",
+      "manual": "Qoʻlda, surati bor",
+      "device": "Terminal oʻzi yuborgan",
+      "typed": "Qoʻlda yozilgan"
+    },
+    "paper": {
+      "station": "Yoqilgʻi shoxobchasi",
+      "taxId": "STIR: {{value}}",
+      "payTitle": "TOʻLOV CHEKI",
+      "refundTitle": "QAYTARISH CHEKI",
+      "date": "Sana",
+      "time": "Vaqt",
+      "receiptNo": "Chek raqami",
+      "terminal": "Terminal",
+      "bank": "Bank",
+      "merchant": "Savdo nuqtasi",
+      "card": "Karta",
+      "total": "JAMI",
+      "accepted": "QABUL QILINDI",
+      "refunded": "QAYTARILDI",
+      "authCode": "Tasdiq kodi",
+      "cashier": "Kassir",
+      "entered": "Kiritilgan",
+      "source": "Manba",
+      "copy": "Zapravka Manager tizimidagi nusxa — fiskal chek emas"
     }
   }
 }

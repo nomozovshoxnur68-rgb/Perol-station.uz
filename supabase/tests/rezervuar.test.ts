@@ -606,6 +606,9 @@ describe('Tekshiruvlar va AI nazorat', () => {
       receipt: async () => {
         throw new Error('not used')
       },
+      slip: async () => {
+        throw new Error('not used')
+      },
     }
     const tokens: Record<string, Actor> = {
       'token-cashier-xxxxxxxxxxxxxx': users.cashier,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import {
   type AiEngine,
+  cleanSlip,
   enginesFrom,
   makeWriter,
   OPENAI_FAST_MODEL,
@@ -113,6 +114,84 @@ describe('openaiEngine', () => {
     const input = JSON.stringify(request?.body.input)
     expect(input).toContain('data:image/jpeg;base64,AAAA')
     expect(input).toContain('input_image')
+  })
+
+  it('terminal cheki: rasm va banklar yuboriladi, javob tozalanadi', async () => {
+    const { sent, doFetch } = fakeOpenAi(() =>
+      message(
+        JSON.stringify({
+          document: 'payment',
+          kind: 'uzcard',
+          amount: 250000,
+          is_refund: false,
+          approved: true,
+          date: '2026-12-18',
+          time: '14:22:09',
+          receipt_no: ' 00123 ',
+          rrn: '2612 1809 4455',
+          auth_code: 'A12B',
+          card_last4: '8600123456789012',
+          terminal_no: 'T-1',
+          merchant: 'ZAPRAVKA  8600 1234 5678 9012',
+          bank_id: 'b2',
+          confidence: 96.4,
+        }),
+      ),
+    )
+    const writer = makeWriter([
+      openaiEngine('k', { main: OPENAI_MODEL, fast: OPENAI_FAST_MODEL }, doFetch),
+    ])
+    const context = {
+      today: '2026-12-19',
+      kinds: ['uzcard', 'humo', 'visa'],
+      banks: [
+        { id: 'b1', name: 'Kapitalbank', short_name: 'KB', kinds: ['uzcard'] },
+        { id: 'b2', name: 'Xalqaro bank', short_name: null, kinds: ['visa'] },
+      ],
+    }
+    const answer = await writer.slip({ mediaType: 'image/jpeg', data: 'AAAA' }, context)
+    expect(writer.model).toBe(OPENAI_FAST_MODEL)
+    expect(sent[0]?.body).toMatchObject({
+      store: false,
+      text: { format: { type: 'json_schema', name: 'slip', strict: true } },
+    })
+    expect(JSON.stringify(sent[0]?.body.input)).toContain('Kapitalbank')
+    expect(cleanSlip(answer, context)).toEqual({
+      document: 'payment',
+      kind: 'uzcard',
+      amount: 250000,
+      is_refund: false,
+      approved: true,
+      date: '2026-12-18',
+      time: '14:22',
+      receipt_no: '00123',
+      rrn: '261218094455',
+      auth_code: 'A12B',
+      // Karta raqami hech qayerda toʻliq oʻtmaydi
+      card_last4: '9012',
+      terminal_no: 'T-1',
+      merchant: 'ZAPRAVKA •••• 9012',
+      // Bu bank uzcardni qabul qilmaydi — odam tanlaydi
+      bank_id: null,
+      confidence: 96,
+    })
+    // Shu terminalning banki avval tanlangan bo'lsa — o'shanisi qo'yiladi
+    expect(cleanSlip(answer, { ...context, terminals: { 'T-1': 'b1' } }).bank_id).toBe('b1')
+    // Kelajakdagi sana, begona tur, manfiy summa — boʻsh
+    expect(
+      cleanSlip(
+        {
+          ...answer,
+          kind: 'payme',
+          amount: -5,
+          date: '2026-12-20',
+          time: '25:00',
+          rrn: '12',
+          bank_id: 'b1',
+        },
+        context,
+      ),
+    ).toMatchObject({ kind: null, amount: null, date: null, time: null, rrn: null, bank_id: 'b1' })
   })
 
   it('matnli javob va suhbat tarixi', async () => {

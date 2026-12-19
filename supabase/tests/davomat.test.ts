@@ -498,6 +498,7 @@ describe('AI xulosasi', () => {
             tanks: unused,
             shift: unused,
             receipt: unused,
+            slip: unused,
             payroll: async (context) => {
               seen.push(JSON.stringify(context))
               return {

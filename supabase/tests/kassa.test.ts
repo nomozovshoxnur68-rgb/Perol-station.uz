@@ -477,12 +477,15 @@ describe('kunlik sotuv: kolonka hisoblagichi bilan', () => {
 describe('terminal', () => {
   let paymentId = ''
 
-  it('kassir toʻlovni kiritadi: vaqtni server qoʻyadi (oʻzgartirib boʻlmaydi)', async () => {
-    paymentId = await one<string>(
-      users.cashier,
-      `insert into public.terminal_payments (kind, amount, paid_at, receipt_no)
-       values ('uzcard', 300000, now() - interval '3 days', 'R-1') returning id as v`,
-    )
+  it('kassir toʻlovni kiritadi: vaqtni server qoʻyadi, eski kunga yozib boʻlmaydi', async () => {
+    const add = (paidAt: string) =>
+      one<string>(
+        users.cashier,
+        `insert into public.terminal_payments (kind, amount, paid_at, receipt_no)
+         values ('uzcard', 300000, ${paidAt}, 'R-1') returning id as v`,
+      )
+    await expect(add("now() - interval '3 days'")).rejects.toThrow(/ONLY_YESTERDAY/)
+    paymentId = await add('null')
     const row = await db.query<{ fresh: boolean; created_by: string }>(
       `select paid_at > now() - interval '1 minute' as fresh, created_by
        from public.terminal_payments where id = $1`,

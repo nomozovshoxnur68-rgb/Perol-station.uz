@@ -36,7 +36,7 @@ const SNAPSHOT = `
     and a.attnum > 0 and not a.attisdropped
   union all
   select 'function', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid)
-    || ') ' || md5(p.prosrc) || ' definer=' || p.prosecdef
+    || ') ' || md5(replace(p.prosrc, chr(13), '')) || ' definer=' || p.prosecdef
     || ' acl=' || coalesce(array_to_string(p.proacl::text[], ','), '')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'private')

@@ -1,0 +1,531 @@
+/* Terminal cheklari: suratga olish navbati, cheklar ombori, chekning qog'oz ko'rinishi */
+
+/* ── Chekni suratga olish ── */
+.adm .pay-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.adm .pay-entry.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.adm .pay-entry > .card {
+  margin: 0;
+}
+.adm .rs {
+  border-top: 3px solid var(--c3);
+}
+.adm .rs-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.adm .rs-actions .btn {
+  min-height: 48px;
+  justify-content: center;
+}
+.adm .rs-auto {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  font-weight: 550;
+}
+.adm .rs-auto .muted {
+  font-weight: 400;
+}
+.adm .rs-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm .rs-state span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.adm .rs-state svg {
+  width: 15px;
+  height: 15px;
+}
+.adm .rs-state .ok,
+.adm .rs-line.ok {
+  color: var(--ok);
+}
+.adm .rs-state .warn,
+.adm .rs-line.warn {
+  color: var(--warn);
+}
+.adm .rs-line.bad {
+  color: var(--bad);
+}
+.adm .rs-state .link-btn {
+  margin-left: auto;
+}
+.adm .rs-list {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.adm .rs-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.adm .rs-item.review {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+}
+.adm .rs-thumb {
+  display: grid;
+  place-items: center;
+  height: 84px;
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--muted);
+  overflow: hidden;
+}
+.adm button.rs-thumb {
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  cursor: zoom-in;
+}
+.adm button.rs-thumb[aria-expanded='true'] {
+  cursor: zoom-out;
+}
+.adm .rs-zoom {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-radius: 8px;
+}
+.adm .rs-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.adm .rs-thumb svg {
+  width: 20px;
+  height: 20px;
+}
+.adm .rs-body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.adm .rs-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.adm .rs-line svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.adm .rs-facts {
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.adm .rs-problems {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.adm .rs-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.adm .rs-form > label {
+  min-width: 0;
+}
+.adm .rs-form > .wide {
+  grid-column: 1 / -1;
+}
+.adm .rs-refund {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  align-content: start;
+}
+.adm .rs-buttons {
+  flex-wrap: wrap;
+}
+
+/* ── Cheklar ombori ── */
+.adm .rc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.adm .rc-dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm .rc-dates .field {
+  width: 148px;
+}
+.adm .rc-kind {
+  width: auto;
+  min-width: 150px;
+}
+.adm .rc-search {
+  position: relative;
+  flex: 1 1 220px;
+}
+.adm .rc-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.adm .rc-search .field {
+  padding-left: 34px;
+}
+.adm .rc-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.adm .rc-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.adm .rc-sum strong {
+  color: var(--ink);
+}
+.adm .rc-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  /* Oq cheklar oq fonda yo'qolib ketmasin */
+  background: var(--chip);
+}
+/* Soya chekning o'zida emas: niqob (tishli chet) uni kesib yuboradi */
+.adm .rc-grid > li {
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.32));
+}
+/* Kichik chek: oq qog'oz, pasti tishli. Qog'oz ikkala mavzuda ham oq — yozuvi doim qora */
+.adm .rc-mini {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  padding: 12px 12px 18px;
+  border: 0;
+  border-top: 4px solid var(--k, #64748b);
+  border-radius: 6px 6px 0 0;
+  background: #fff;
+  color: #1b1b1b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-mask:
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 10px 5px repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - 5px) no-repeat;
+  mask:
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 10px 5px repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - 5px) no-repeat;
+  transition: transform 0.12s;
+}
+.adm .rc-mini:hover {
+  transform: translateY(-2px);
+}
+.adm .rc-grid > li:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.adm .rc-mini:focus-visible {
+  outline: none;
+}
+.adm .rc-mini-top,
+.adm .rc-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.adm .rc-mini-top strong {
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.adm .rc-mini-top svg {
+  width: 15px;
+  height: 15px;
+  color: #166534;
+}
+.adm .rc-mini-sum {
+  padding-bottom: 6px;
+  border-bottom: 1.5px dashed #a3a3a3;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.adm .rc-mini.refund .rc-mini-sum {
+  color: #b42121;
+}
+.adm .rc-mini-row.soft,
+.adm .rc-mini-no {
+  color: #525252;
+}
+.adm .rc-mini-row > span:first-child,
+.adm .rc-mini-no {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .rc-mini-row > span:last-child:not(:first-child) {
+  flex: none;
+}
+.adm .rc-mini-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.adm .rc-mini-tags i {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+.adm .rc-mini-tags i.bad {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.adm .rc-more {
+  display: grid;
+  justify-items: center;
+  margin-top: 16px;
+}
+
+/* ── Bitta chek oynasi ── */
+.adm .rc-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.adm .rc-view-paper {
+  padding: 18px 14px;
+  border-radius: 12px;
+  background: var(--chip);
+}
+.adm .rc-view-photo {
+  display: grid;
+  gap: 10px;
+}
+.adm .rc-view-photo > img {
+  display: block;
+  width: 100%;
+  max-height: 64vh;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+.adm .rc-view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+}
+.adm .rc-nophoto {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 34px 16px;
+  border: 1.5px dashed var(--line-2);
+  border-radius: 12px;
+  text-align: center;
+}
+.adm .rc-nophoto > svg {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
+.adm .rc-nophoto p,
+.adm .rc-view-photo > p {
+  margin: 0;
+}
+
+/* Qog'oz chek: terminal lentasi kabi — oq, mono shrift, tepasi va pasti tishli */
+.adm .rp {
+  max-width: 320px;
+  margin: 0 auto;
+  filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.3));
+}
+.adm .rp-sheet {
+  padding: 26px 20px;
+  background: #fff;
+  color: #1b1b1b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  -webkit-mask:
+    conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) top / 12px 6px repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 12px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 12px 6px repeat-x;
+  mask:
+    conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) top / 12px 6px repeat-x,
+    linear-gradient(#000 0 0) center / 100% calc(100% - 12px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 12px 6px repeat-x;
+}
+.adm .rp-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: uppercase;
+}
+.adm .rp-center {
+  font-weight: 700;
+  text-align: center;
+}
+.adm .rp-center.small {
+  color: #525252;
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.adm .rp-sheet hr {
+  margin: 9px 0;
+  border: 0;
+  border-top: 1.5px dashed #a3a3a3;
+}
+.adm .rp-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.adm .rp-pair span {
+  flex: none;
+  color: #525252;
+}
+.adm .rp-pair strong {
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.adm .rp-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.adm .rp-total span {
+  font-weight: 700;
+}
+.adm .rp-total strong {
+  font-size: 20px;
+  line-height: 1.2;
+  text-align: right;
+}
+.adm .rp-stamp {
+  width: fit-content;
+  margin: 8px auto;
+  padding: 2px 14px;
+  border: 2px solid #166534;
+  color: #166534;
+  font-weight: 700;
+}
+.adm .rp-stamp.refund {
+  border-color: #b42121;
+  color: #b42121;
+}
+
+@container (max-width: 900px) {
+  .adm .pay-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Telefonda avval surat tugmasi: qo'lda yozishdan tez */
+  .adm .pay-entry > .rs {
+    order: -1;
+  }
+}
+@container (max-width: 560px) {
+  .adm .rc-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .rc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 10px;
+  }
+  .adm .rc-mini {
+    padding: 10px 10px 16px;
+  }
+  .adm .rc-mini-sum {
+    font-size: 17px;
+  }
+  .adm .rc-dates,
+  .adm .rc-kind,
+  .adm .rc-search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .adm .rc-dates .field {
+    flex: 1;
+    width: auto;
+  }
+}
+@container (max-width: 400px) {
+  .adm .rs-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Telefonda chop etish o'rniga — yuklab olish; «Yopish» doim ko'rinib turadi */
+@media (max-width: 640px) {
+  .adm .modal-actions > .rc-print {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adm .rc-mini {
+    transition: none;
+  }
+}

@@ -9,8 +9,10 @@ import { useCurrentProfile } from '@/features/auth/useAuth'
 import { QuickExpense } from '@/features/moliya/QuickExpense'
 import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
 import { KindBadge, Money } from '../components/shared'
 import { PaymentForm } from '../terminal/PaymentForm'
+import { canEnterDay } from '../terminal/receipts'
 import type { KunlikDay } from '../types'
 import { cashBreakdown, type CashLine } from './calc'
 
@@ -22,9 +24,12 @@ import { cashBreakdown, type CashLine } from './calc'
 export function CashPanel({ data, isPast }: { data: KunlikDay; isPast: boolean }) {
   const { t } = useTranslation()
   const profile = useCurrentProfile()
+  const now = useNow()
   const [terminalOpen, setTerminalOpen] = useState(false)
   const { lines, cash } = cashBreakdown(data)
-  const canTerminal = !isPast && can(profile, 'terminal', 'create')
+  // Terminal cheki keyin ham kiritiladi: kassir — kechagi kunga, ega/admin — istalgan kunga
+  const manager = can(profile, 'terminal', 'edit')
+  const canTerminal = can(profile, 'terminal', 'create') && canEnterDay(data.day, now, manager)
   const canExpense = !isPast && can(profile, 'finance', 'create')
   const zMissing = data.terminal.filter(
     (line) => !data.zreports.some((report) => report.kind === line.kind),
@@ -153,7 +158,7 @@ export function CashPanel({ data, isPast }: { data: KunlikDay; isPast: boolean }
         title={t('panels.kunlik.cash.terminalTitle')}
         sub={t('panels.kunlik.cash.terminalSub')}
       >
-        <PaymentForm bare onDone={() => setTerminalOpen(false)} />
+        <PaymentForm bare day={data.day} manager={manager} onDone={() => setTerminalOpen(false)} />
       </Modal>
     </div>
   )

@@ -369,7 +369,7 @@ export async function deleteDailySale(id: string, reason: string): Promise<void>
 
 // ── Terminal ───────────────────────────────────────────────────────────────
 
-function mapPayment(row: Raw): TerminalPayment {
+function mapPayment(row: Raw, userId: string | null): TerminalPayment {
   return {
     id: str(row.id),
     kind: kindOf(row.kind),
@@ -381,26 +381,44 @@ function mapPayment(row: Raw): TerminalPayment {
     editReason: strOrNull(row.edit_reason),
     createdByName: creatorName(row),
     bankId: strOrNull(row.bank_id),
+    createdAt: strOrNull(row.created_at),
+    isAuto: strOrNull(row.transaction_id) !== null,
+    isOwn: userId !== null && row.created_by === userId,
   }
 }
 
+/** Bitta so'rovda 1000 tagacha qator keladi (PostgREST chegarasi) — uzun davr bo'lib o'qiladi */
+const PAYMENTS_PAGE = 1000
+export const PAYMENTS_MAX = 10_000
+
 /** Kunlar oralig'idagi terminal to'lovlari (eng yangisi birinchi) */
-export async function fetchTerminalPayments(from: string, to: string): Promise<TerminalPayment[]> {
+export async function fetchTerminalPayments(
+  from: string,
+  to: string,
+  userId: string | null = null,
+): Promise<TerminalPayment[]> {
   const { start, end } = spanToTimes(from, to)
-  const { data, error } = await untyped()
-    .from('terminal_payments')
-    .select(
-      'id, kind, amount, is_refund, paid_at, receipt_no, note, edit_reason, bank_id, creator:profiles!terminal_payments_created_by_fkey(full_name)',
-    )
-    .gte('paid_at', start)
-    .lt('paid_at', end)
-    .order('paid_at', { ascending: false })
-    .limit(1000)
-  if (error) throw toAppError(error)
-  return ((data ?? []) as Raw[]).map(mapPayment)
+  const rows: TerminalPayment[] = []
+  for (let offset = 0; offset < PAYMENTS_MAX; offset += PAYMENTS_PAGE) {
+    const { data, error } = await untyped()
+      .from('terminal_payments')
+      .select(
+        'id, kind, amount, is_refund, paid_at, receipt_no, note, edit_reason, bank_id, transaction_id, created_by, created_at, creator:profiles!terminal_payments_created_by_fkey(full_name)',
+      )
+      .gte('paid_at', start)
+      .lt('paid_at', end)
+      .order('paid_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + PAYMENTS_PAGE - 1)
+    if (error) throw toAppError(error)
+    const page = ((data ?? []) as Raw[]).map((row) => mapPayment(row, userId))
+    rows.push(...page)
+    if (page.length < PAYMENTS_PAGE) break
+  }
+  return rows
 }
 
-/** Yangi to'lov. Kassirda vaqtni server o'zi qo'yadi (hozir) */
+/** Yangi to'lov. Vaqt berilmasa, server soati (hozir) */
 export async function addTerminalPayment(input: PaymentInput): Promise<void> {
   const { error } = await untyped()
     .from('terminal_payments')

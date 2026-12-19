@@ -565,6 +565,7 @@ describe('Server (soxta Claude)', () => {
             chat: unused,
             tanks: unused,
             receipt: unused,
+            slip: unused,
             shift: async () => {
               calls += 1
               return {

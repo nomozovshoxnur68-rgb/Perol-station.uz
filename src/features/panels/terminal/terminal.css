@@ -219,6 +219,61 @@
   border-top: 3px solid var(--c1);
 }
 
+/* Kun almashtirish: tugmalar va sana bitta qatorda */
+.adm .day-nav {
+  flex: none;
+  max-width: 100%;
+}
+.adm .day-nav .field {
+  flex: none;
+  width: 150px;
+  min-height: 36px;
+}
+.adm .pay-form .pay-row .pay-refund {
+  min-height: 44px;
+  align-content: center;
+  padding-bottom: 0;
+}
+.adm .pay-when .seg {
+  margin: 0;
+}
+
+/* To'lov vaqti: hozir yoki chekdagi eski sana */
+.adm .pay-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+.adm .pay-when > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.adm .pay-when.on {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line));
+  border-radius: 12px;
+  background: var(--warn-bg);
+}
+.adm .pay-when.on > svg,
+.adm .pay-when.on > strong {
+  color: var(--warn);
+}
+.adm .pay-when-fields {
+  display: flex;
+  gap: 8px;
+}
+.adm .pay-when-fields .field {
+  width: auto;
+}
+.adm .pay-when .err {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* ── Avtomatik to'lovlar ── */
 .adm .ta-in {
   color: var(--ok);
@@ -448,7 +503,7 @@
 }
 .adm .bk-sum {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 .adm .bk-sum-tile {
@@ -476,39 +531,105 @@
 .adm .bk-sum-tile.bad strong {
   color: var(--bad);
 }
-.adm .bk-grid {
+.adm .bk-all {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
-}
-.adm .bk-card {
-  --bk: var(--kc-other);
-  display: flex;
-  flex-direction: column;
   gap: 12px;
-  padding: 0 16px 14px;
+  margin-bottom: 14px;
+  padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
+  border-radius: 14px;
+  background: var(--card-2);
+}
+.adm .bk-all-main {
+  display: grid;
+  gap: 2px;
+}
+.adm .bk-all-main > span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.adm .bk-all-main strong {
+  font-size: clamp(26px, 4cqi, 36px);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.adm .bk-all-main small {
+  color: var(--muted);
+  font-size: 0.45em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.adm .bk-share {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 99px;
   overflow: hidden;
 }
-.adm .bk-card-head {
+.adm .bk-share i {
+  flex: 1 1 0;
+  min-width: 3px;
+  background: var(--k);
+}
+.adm .bk-share-list {
+  list-style: none;
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 0;
+  font-size: 13.5px;
+}
+.adm .bk-share-list li {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 -16px;
-  padding: 14px 16px;
-  color: #fff;
-  background:
-    radial-gradient(120% 160% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
-    linear-gradient(135deg, var(--bk), color-mix(in srgb, var(--bk) 70%, #000));
+  gap: 7px;
 }
-.adm[data-theme='dark'] .bk-card-head {
-  color: #0b0f19;
+.adm .bk-share-list i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--k);
 }
-.adm .bk-card-head .badge {
+.adm .bk-share-list span,
+.adm .bk-share-list small {
+  color: var(--muted);
+}
+.adm .bk-list-all {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.adm .bk-bank {
+  --bk: var(--kc-other);
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  border-top: 3px solid var(--bk);
+}
+.adm .bk-bank > p {
+  margin: 0;
+}
+.adm .bk-bank-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.adm .bk-bank-head .bk-logo.sm {
+  width: 42px;
+  height: 42px;
+  font-size: 13px;
+}
+.adm .bk-bank-head .pc-total {
   margin-left: auto;
+}
+.adm .bk-bank .pc-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .adm .bk-logo {
   display: grid;
@@ -541,13 +662,17 @@
   font-size: 16px;
   line-height: 1.25;
 }
-.adm .bk-card-title span {
-  font-size: 12px;
-  opacity: 0.85;
+.adm .bk-card-title h3 .badge {
+  margin-left: 8px;
+}
+.adm .bk-card-title > span {
+  color: var(--muted);
+  font-size: 12.5px;
 }
 .adm .bk-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 .adm .bk-chip {
@@ -566,47 +691,6 @@
   height: 7px;
   border-radius: 50%;
   background: var(--k);
-}
-.adm .bk-chip small {
-  color: var(--muted);
-  font-weight: 500;
-}
-.adm .bk-net {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.adm .bk-net span {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.adm .bk-net strong {
-  font-size: 22px;
-}
-.adm .bk-kinds {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.adm .bk-kinds th {
-  padding: 0 0 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--muted);
-  text-align: left;
-}
-.adm .bk-kinds td {
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-  vertical-align: top;
-}
-.adm .bk-kinds .right,
-.adm .bk-kinds th.right {
-  text-align: right;
-  padding-left: 8px;
 }
 .adm .bk-flags {
   display: flex;
@@ -817,14 +901,19 @@
 
 @container (max-width: 800px) {
   .adm .bk-sum {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @container (max-width: 520px) {
-  .adm .bk-sum {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .adm .bk-bank-head .pc-total {
+    flex-basis: 100%;
+    margin-left: 0;
   }
-  .adm .bk-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .adm .pay-when .seg,
+  .adm .pay-when-fields {
+    flex: 1 1 100%;
+  }
+  .adm .pay-when-fields .field {
+    flex: 1;
   }
 }

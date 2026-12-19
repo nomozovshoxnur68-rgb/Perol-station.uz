@@ -327,6 +327,12 @@ export interface TerminalPayment {
   createdByName: string | null
   /** Qaysi bank terminali orqali (null — tanlanmagan) */
   bankId: string | null
+  /** Qachon kiritilgan: to'lov kunidan keyin bo'lsa — eski chek yozilgan */
+  createdAt: string | null
+  /** Terminal qurilmasi o'zi yozgan (odam emas) */
+  isAuto: boolean
+  /** Odam o'zi yozganmi (kassir faqat o'z to'loviga chek biriktiradi) */
+  isOwn: boolean
 }
 
 export interface PaymentInput {
@@ -335,7 +341,7 @@ export interface PaymentInput {
   isRefund: boolean
   receiptNo: string | null
   note: string | null
-  /** Faqat ega/admin uchun (kassirda server baribir "hozir" qo'yadi) */
+  /** To'lov vaqti; null — hozir (server soati). Kassir — bugun yoki kecha, ega — istalgan o'tgan kun */
   paidAt: string | null
   /** Qaysi bank terminali (undefined — o'zgartirilmaydi, null — tanlanmagan) */
   bankId?: string | null

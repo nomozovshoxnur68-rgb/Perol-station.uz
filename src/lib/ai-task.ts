@@ -20,7 +20,7 @@ export type AiTaskResult<T> = { ok: true; data: T } | { ok: false; error: AiTask
 
 /** AI (ChatGPT yoki Claude) ishlatadigan server vazifasi (/api/ai?task=…) — odamning o'z tokeni bilan */
 export async function runAiTask<T>(
-  task: 'shift' | 'receipt' | 'payroll' | 'status',
+  task: 'shift' | 'receipt' | 'slip' | 'payroll' | 'status',
   body: Record<string, unknown>,
 ): Promise<AiTaskResult<T>> {
   const { data } = await requireClient().auth.getSession()

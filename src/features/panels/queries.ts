@@ -124,12 +124,13 @@ export function useKassaDay(day: string | null) {
 
 export function useTerminalPayments(span: Span) {
   const demo = useDemo()
+  const profile = useCurrentProfile()
   return useQuery<TerminalPayment[]>({
     queryKey: PANEL_KEYS.payments(span, demo),
     queryFn: () =>
       import.meta.env.DEV && demo
         ? demoModule().then((module) => module.demoPayments(span.from, span.to))
-        : fetchTerminalPayments(span.from, span.to),
+        : fetchTerminalPayments(span.from, span.to, profile.id),
     placeholderData: keepPreviousData,
   })
 }

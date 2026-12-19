@@ -33,6 +33,7 @@ import {
   type BankLine,
   type BankTotals,
 } from './banks'
+import { PayCard } from './PayCard'
 import { useDeleteBank, useSaveBank, useTerminalBanks } from './queries'
 
 type Range = 'today' | 'week' | 'month'
@@ -51,8 +52,8 @@ function lineState(line: BankLine, today: string): LineState {
 }
 
 /**
- * Banklar: har bir bank o'z kartasi (rangi, qabul qiladigan kartalari), har karta turi
- * bo'yicha kiritilgan, qurilmadan kelgan, komissiya, kutilgan va bankdan tushgan pul.
+ * Banklar: tepada alohida «Jami», pastida har bir bank — o'z bo'limi, ichida har karta turi
+ * haqiqiy karta ko'rinishida: tushgan pul, komissiya va bankdan kelgani.
  * Pastda — kunma-kun qatorlar: Z-hisobot va bankdan tushgan pulni shu yerdan kiritish.
  */
 export function BanksTab({
@@ -98,6 +99,15 @@ export function BanksTab({
     }),
     { net: 0, commission: 0, expected: 0, arrived: 0, late: 0 },
   )
+  // Barcha banklar bo'yicha har bir karta turining ulushi
+  const byKind = TERMINAL_KINDS.map((kind) => ({
+    kind,
+    net: groups.reduce(
+      (sum, group) => sum + (group.totals.kinds.find((item) => item.kind === kind)?.net ?? 0),
+      0,
+    ),
+  })).filter((item) => item.net !== 0)
+  const positive = byKind.reduce((sum, item) => sum + Math.max(item.net, 0), 0)
 
   return (
     <>
@@ -128,8 +138,45 @@ export function BanksTab({
         </div>
         {data && !data.all ? <div className="alert info">{t('banks.ownOnly')}</div> : null}
         {data && groups.length > 0 ? (
+          <div className="bk-all">
+            <div className="bk-all-main">
+              <span>{t('banks.all')}</span>
+              <strong className="num">
+                {formatNumber(all.net)} <small>{t('common.currency')}</small>
+              </strong>
+            </div>
+            {positive > 0 ? (
+              <>
+                <div className="bk-share" aria-hidden="true">
+                  {byKind.map((item) =>
+                    item.net > 0 ? (
+                      <i
+                        key={item.kind}
+                        style={
+                          { '--k': KIND_COLOR[item.kind], flexGrow: item.net } as CSSProperties
+                        }
+                      />
+                    ) : null,
+                  )}
+                </div>
+                <ul className="bk-share-list">
+                  {byKind.map((item) => (
+                    <li key={item.kind} style={{ '--k': KIND_COLOR[item.kind] } as CSSProperties}>
+                      <i aria-hidden="true" />
+                      <span>{t(`panels.kinds.${item.kind}`)}</span>
+                      <strong className="num">{formatNumber(item.net)}</strong>
+                      <small className="num">
+                        {formatNumber((Math.max(item.net, 0) / positive) * 100, 0)}%
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {data && groups.length > 0 ? (
           <div className="bk-sum">
-            <SumTile label={t('banks.sum.net')} value={all.net} />
             <SumTile label={t('banks.sum.commission')} value={all.commission} />
             <SumTile label={t('banks.sum.expected')} value={all.expected} />
             <SumTile label={t('banks.sum.arrived')} value={all.arrived} tone="ok" />
@@ -160,7 +207,7 @@ export function BanksTab({
         </div>
       ) : (
         <>
-          <div className="bk-grid">
+          <div className="bk-list-all">
             {groups.map((group) => (
               <BankCard key={group.bank?.id ?? 'none'} bank={group.bank} totals={group.totals} />
             ))}
@@ -193,28 +240,68 @@ function SumTile({ label, value, tone }: { label: string; value: number; tone?: 
   )
 }
 
-/** Bitta bank kartasi: rangli sarlavha, qabul qiladigan kartalari, karta turi bo'yicha qatorlar */
+/** Bitta bank: nomi va jami tushumi, ichida — har bir karta turi haqiqiy karta ko'rinishida */
 function BankCard({ bank, totals }: { bank: Bank | null; totals: BankTotals }) {
   const { t } = useTranslation()
   const color = bank ? bankColor(bank.color) : 'var(--kc-other)'
   const deviceGap = totals.autoNet !== null ? totals.autoNet - totals.net : null
+  const idle = bank?.kinds.filter((kind) => !totals.kinds.some((item) => item.kind === kind)) ?? []
   return (
-    <article className="bk-card" style={{ '--bk': color } as CSSProperties}>
-      <header className="bk-card-head">
-        <span className="bk-logo" aria-hidden="true">
+    <article className="card bk-bank" style={{ '--bk': color } as CSSProperties}>
+      <header className="bk-bank-head">
+        <span className="bk-logo sm" aria-hidden="true">
           {bank ? (bank.shortName ?? bank.name.slice(0, 2)).toUpperCase() : '?'}
         </span>
         <div className="bk-card-title">
-          <h3>{bank ? bank.name : t('banks.noBank')}</h3>
+          <h3>
+            {bank ? bank.name : t('banks.noBank')}
+            {bank && !bank.isActive ? <span className="badge">{t('banks.inactive')}</span> : null}
+          </h3>
           <span>
             {bank ? t('banks.arrivalDays', { count: bank.arrivalDays }) : t('banks.noBankHint')}
           </span>
         </div>
-        {bank && !bank.isActive ? <span className="badge">{t('banks.inactive')}</span> : null}
+        <div className="pc-total">
+          <span>{t('banks.bankTotal')}</span>
+          <strong className="num">
+            {formatNumber(totals.net)} <small>{t('common.currency')}</small>
+          </strong>
+        </div>
       </header>
-      {bank ? (
+      {totals.kinds.length === 0 ? (
+        <p className="muted sm">{t('banks.noPayments')}</p>
+      ) : (
+        <ul className="pc-grid">
+          {totals.kinds.map((item) => (
+            <li key={item.kind}>
+              <PayCard
+                kind={item.kind}
+                bank={bank?.name ?? null}
+                amount={item.net}
+                count={item.payCount}
+              />
+              <dl className="pc-facts">
+                <div>
+                  <dt>{t('banks.cols.commission')}</dt>
+                  <dd className="num">
+                    {item.commission > 0 ? `−${formatNumber(item.commission)}` : '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('banks.cols.arrived')}</dt>
+                  <dd className="num">
+                    {item.arrived === null ? '—' : formatNumber(item.arrived)}
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+      )}
+      {idle.length > 0 ? (
         <div className="bk-chips">
-          {bank.kinds.map((kind) => (
+          <span className="muted sm">{t('banks.idle')}</span>
+          {idle.map((kind) => (
             <span
               key={kind}
               className="bk-chip"
@@ -222,54 +309,10 @@ function BankCard({ bank, totals }: { bank: Bank | null; totals: BankTotals }) {
             >
               <i aria-hidden="true" />
               {t(`panels.kinds.${kind}`)}
-              {bank.rates[kind] ? <small>{formatNumber(bank.rates[kind] ?? 0, 2)}%</small> : null}
             </span>
           ))}
         </div>
       ) : null}
-      <div className="bk-net">
-        <span>{t('banks.sum.net')}</span>
-        <strong className="num">{formatNumber(totals.net)}</strong>
-      </div>
-      {totals.kinds.length === 0 ? (
-        <p className="muted sm">{t('banks.noPayments')}</p>
-      ) : (
-        <table className="bk-kinds">
-          <thead>
-            <tr>
-              <th scope="col">{t('banks.cols.kind')}</th>
-              <th scope="col" className="right">
-                {t('banks.cols.net')}
-              </th>
-              <th scope="col" className="right">
-                {t('banks.cols.commission')}
-              </th>
-              <th scope="col" className="right">
-                {t('banks.cols.arrived')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {totals.kinds.map((item) => (
-              <tr key={item.kind}>
-                <td>
-                  <KindBadge kind={item.kind} />
-                  <div className="muted xs">
-                    {t('panels.terminal.countN', { n: item.payCount })}
-                  </div>
-                </td>
-                <td className="right num">{formatNumber(item.net)}</td>
-                <td className="right num muted">
-                  {item.commission > 0 ? `−${formatNumber(item.commission)}` : '—'}
-                </td>
-                <td className="right num">
-                  {item.arrived === null ? '—' : formatNumber(item.arrived)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
       <footer className="bk-flags">
         {totals.late > 0 ? (
           <span className="bk-flag bad">
