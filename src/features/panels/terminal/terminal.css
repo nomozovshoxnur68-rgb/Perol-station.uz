@@ -387,12 +387,6 @@
 }
 
 /* Ulash */
-.adm .ta-ways {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
-}
 .adm .ta-way {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -407,72 +401,14 @@
 .adm .ta-way p {
   margin: 4px 0 8px;
 }
-.adm .ta-connect {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
-  gap: 18px;
-  align-items: start;
-}
-.adm .ta-connect .card {
-  margin: 0;
-}
-.adm .ta-sources {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.adm .ta-source {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-.adm .ta-source > svg {
-  width: 18px;
-  height: 18px;
-  color: var(--c1);
-}
-.adm .ta-source > span:nth-child(2) {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.adm .ta-source:hover {
-  background: var(--card-2);
-}
-.adm .ta-source.active {
-  border-color: var(--c1);
-  box-shadow: 0 0 0 1px var(--c1) inset;
-}
-.adm .ta-switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 @container (max-width: 800px) {
-  .adm .th,
-  .adm .ta-connect {
+  .adm .th {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @container (max-width: 700px) {
   .adm .kind-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .adm .ta-ways {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container (max-width: 440px) {

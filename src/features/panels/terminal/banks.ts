@@ -188,11 +188,15 @@ function bankValues(input: BankInput) {
   }
 }
 
-export async function saveBank(id: string | null, input: BankInput): Promise<void> {
+export async function saveBank(id: string | null, input: BankInput): Promise<string> {
   if (id === null) {
-    const { error } = await untyped().from('banks').insert(bankValues(input))
+    const { data, error } = await untyped()
+      .from('banks')
+      .insert(bankValues(input))
+      .select('id')
+      .single()
     if (error) throw toAppError(error)
-    return
+    return str((data as Raw).id)
   }
   const { data, error } = await untyped()
     .from('banks')
@@ -201,6 +205,7 @@ export async function saveBank(id: string | null, input: BankInput): Promise<voi
     .select('id')
   if (error) throw toAppError(error)
   ensureAffected(data)
+  return id
 }
 
 /** To'lovi bor bankni o'chirib bo'lmaydi (xato: inUse) — faolsizlantiriladi */

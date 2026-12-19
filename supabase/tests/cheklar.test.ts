@@ -354,7 +354,7 @@ describe('chekni biriktirish va koʻrish', () => {
       terminals: Record<string, string>
     }>(users.cashier, 'select public.terminal_receipt_ai_context() as v')
     // Terminal qaysi bankniki ekani oldingi chekdan o'rganiladi
-    expect(context.terminals).toEqual({ 'T-0001': bankId })
+    expect(context.terminals).toEqual({ T0001: bankId })
     expect(context.today).toBe(today)
     expect(context.kinds).toContain('humo')
     expect(context.banks).toEqual([expect.objectContaining({ id: bankId, name: 'Kapitalbank' })])

@@ -90,7 +90,8 @@ export function useReconcile(span: Span) {
   })
 }
 
-export function useTerminalSources(enabled = true) {
+/** poll — terminal birinchi to'lovini yuborishini kutayotganda tez-tez so'raladi (ms) */
+export function useTerminalSources(enabled = true, poll: number | false = false) {
   const demo = useDemo()
   const profile = useCurrentProfile()
   return useQuery<TerminalSource[]>({
@@ -100,6 +101,7 @@ export function useTerminalSources(enabled = true) {
         ? demoModule().then((module) => module.demoSources(new Date(), profile.role === 'admin'))
         : fetchTerminalSources(),
     enabled,
+    refetchInterval: poll,
   })
 }
 
@@ -120,12 +122,30 @@ export const useImportStatement = () =>
     { items: StatementItem[]; file: string },
     Awaited<ReturnType<typeof importStatement>>
   >(({ items, file }) => importStatement(items, file))
-export const useSaveTerminalSource = () =>
-  useAutoMutation<{ id: string | null; input: TerminalSourceInput }>(({ id, input }) =>
-    saveTerminalSource(id, input),
-  )
+/** Terminalni saqlaydi va id sini qaytaradi (namunada — faqat shu oynada ko'rinadi) */
+export function useSaveTerminalSource() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<string, Error, { id: string | null; input: TerminalSourceInput }>({
+    mutationFn: ({ id, input }) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoSaveSource(id, input))
+        : saveTerminalSource(id, input),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
 export const useDeleteTerminalSource = () => useAutoMutation<string>(deleteTerminalSource)
-export const useIssueTerminalKey = () => useAutoMutation<string, string>(issueTerminalKey)
+export function useIssueTerminalKey() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<string, Error, string>({
+    mutationFn: (id) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoTerminalKey(id))
+        : issueTerminalKey(id),
+    onSuccess: () => refreshPanelData(queryClient),
+  })
+}
 export const useRevokeTerminalKey = () => useAutoMutation<string>(revokeTerminalKey)
 
 // ── Banklar (M bosqich) ─────────────────────────────────────────────────────
@@ -153,7 +173,9 @@ export function useTerminalBanks(span: Span) {
 }
 
 export const useSaveBank = () =>
-  useAutoMutation<{ id: string | null; input: BankInput }>(({ id, input }) => saveBank(id, input))
+  useAutoMutation<{ id: string | null; input: BankInput }, string>(({ id, input }) =>
+    saveBank(id, input),
+  )
 export const useDeleteBank = () => useAutoMutation<string>(deleteBank)
 
 // ── Cheklar (X bosqich) ─────────────────────────────────────────────────────

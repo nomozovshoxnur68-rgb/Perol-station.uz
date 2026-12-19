@@ -1738,8 +1738,10 @@ export function cleanSlip(answer: SlipAnswer, context: SlipContext): SlipAnswer 
   const last4 = (answer.card_last4 ?? '').replace(/\D/g, '').slice(-4)
   const kind = answer.kind && context.kinds.includes(answer.kind) ? answer.kind : null
   const terminalNo = text(answer.terminal_no, 40)
-  // Odam shu terminal uchun tanlagan bank — AI chekdan o'qigan bank nomidan ishonchliroq
-  const known = terminalNo ? context.terminals?.[terminalNo] : undefined
+  // Shu terminal uchun yozilgan bank — AI chekdan oʻqigan bank nomidan ishonchliroq. Raqam bazadagidek
+  // solishtiriladi: faqat harf va raqam, katta harflarda (private.terminal_no_key)
+  const terminalKey = (terminalNo ?? '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()
+  const known = terminalKey ? context.terminals?.[terminalKey] : undefined
   const bank =
     context.banks.find((item) => item.id === known) ??
     context.banks.find((item) => item.id === answer.bank_id)

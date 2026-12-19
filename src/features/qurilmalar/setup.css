@@ -1,0 +1,553 @@
+/* Kamera va terminal qo'shish oynalari (admin panel → Qurilmalar) */
+
+/* ── qadamlar ── */
+.adm .qs-steps {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 18px;
+  padding: 0;
+}
+.adm .qs-steps li {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 3px solid var(--line-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.adm .qs-steps li,
+.adm .qs-steps li > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm .qs-steps li > button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.adm .qs-steps li.done {
+  border-color: var(--ok);
+}
+.adm .qs-steps li.now {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.adm .qs-step-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.adm .qs-step-n svg {
+  width: 13px;
+  height: 13px;
+}
+.adm .qs-steps .now .qs-step-n {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.adm .qs-steps .done .qs-step-n {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .qs-step-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── oyna ichi ── */
+.adm .qs-body {
+  display: grid;
+  gap: 16px;
+}
+.adm .qs-body > * {
+  min-width: 0;
+}
+.adm .qs-body .alert,
+.adm .qs-card .alert {
+  margin: 0;
+}
+.adm .qs-h {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+.adm .qs-h + .muted {
+  margin: 3px 0 0;
+}
+.adm .qs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.adm .qs-row .lbl {
+  margin: 0;
+}
+
+/* ── katta tanlov plitkalari ── */
+.adm .qs-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.adm .qs-tiles.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.adm .qs-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+.adm .qs-tile:hover {
+  background: var(--card-2);
+}
+.adm .qs-tile.on {
+  border-color: var(--accent-text);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-text) inset;
+}
+.adm .qs-tile:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.adm .qs-tile-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--ink-2);
+}
+.adm .qs-tile.on .qs-tile-ico {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.adm .qs-tile-ico svg {
+  width: 19px;
+  height: 19px;
+}
+.adm .qs-tile-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.adm .qs-tile-text strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.adm .qs-tile-check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 50%;
+  color: transparent;
+}
+.adm .qs-tile.on .qs-tile-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.adm .qs-tile-check svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Terminal: bank logotipi plitkada */
+.adm .qs-tile .bk-logo.sm {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+/* Kichik tanlovlar (karta turi, rang, oraliq) */
+.adm .qs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm .qs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 550;
+}
+.adm .qs-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.adm .qs-chip:hover {
+  background: var(--card-2);
+}
+.adm .qs-chip.on {
+  border-color: var(--accent-text);
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--accent-text) inset;
+}
+.adm .qs-colors .qs-chip {
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+}
+.adm .qs-colors .qs-chip i {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── ulash yo'riqnomasi ── */
+.adm .qs-guide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.adm .qs-qr {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.adm .qs-qr svg[role='img'] {
+  width: 210px;
+  height: 210px;
+  border: 1px solid var(--line);
+}
+.adm .qs-todo {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: qs;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.adm .qs-todo li {
+  counter-increment: qs;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+.adm .qs-todo li::before {
+  content: counter(qs);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.adm .qs-copies {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.adm .qs-copy {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  background: var(--card-2);
+}
+.adm .qs-copy + .qs-copy {
+  border-top: 1px solid var(--line);
+}
+.adm .qs-copy-label {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .qs-copy code {
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.adm .qs-signal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.adm .qs-signal.ok {
+  border: 1px solid var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .qs-signal svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.adm .qs-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.adm .qs-test > div:first-child {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 2px;
+}
+.adm .qs-test-result {
+  flex: 1 0 100%;
+  font-size: 13.5px;
+}
+
+/* ── chekdagi terminal raqami (namuna rasm) ── */
+.adm .qs-slip-help {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .qs-slip {
+  width: 148px;
+  padding: 10px;
+  border-radius: 4px;
+  background: #fdfdf9;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  color: #1f2937;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.adm .qs-slip span {
+  display: flex;
+  justify-content: space-between;
+}
+.adm .qs-slip .hit {
+  margin: 1px -4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #fde047;
+  font-weight: 700;
+}
+
+/* ── ro'yxat va tanlangan qurilma kartasi ── */
+.adm .qs-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.3fr);
+  gap: 18px;
+  align-items: start;
+}
+.adm .qs-split > .card {
+  margin: 0;
+}
+.adm .qs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.adm .qs-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+}
+.adm .qs-item:hover {
+  background: var(--card-2);
+}
+.adm .qs-item.active {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text) inset;
+}
+.adm .qs-item-text {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+.adm .qs-item-text strong {
+  overflow-wrap: anywhere;
+}
+.adm .qs-item .bk-logo.sm {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+.adm .qs-card {
+  display: grid;
+  gap: 16px;
+}
+.adm .qs-card .section-head {
+  margin: 0;
+}
+.adm .qs-facts {
+  margin: 0;
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.adm .qs-facts > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.adm .qs-facts dt {
+  color: var(--muted);
+}
+.adm .qs-facts dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.adm .qs-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 30px 14px;
+  text-align: center;
+}
+.adm .qs-empty > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+}
+.adm .qs-empty p {
+  margin: 0;
+  max-width: 420px;
+}
+.adm .qs-done {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 0 4px;
+  text-align: center;
+}
+.adm .qs-done > svg {
+  width: 44px;
+  height: 44px;
+  color: var(--ok);
+}
+.adm .qs-done p {
+  margin: 0;
+  max-width: 460px;
+}
+
+@container (max-width: 800px) {
+  .adm .qs-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 560px) {
+  .adm .qs-tiles,
+  .adm .qs-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .qs-copy {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .adm .qs-copy-label {
+    grid-column: 1;
+  }
+  .adm .qs-copy code {
+    grid-column: 1;
+  }
+  .adm .qs-copy .btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .adm .qs-copy-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-width: 420px) {
+  .adm .qs-steps li:not(.now) .qs-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .adm .qs-steps li.now {
+    flex-grow: 2.4;
+  }
+  .adm .qs-slip-help {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+.adm .qs-below {
+  margin-top: 18px;
+}

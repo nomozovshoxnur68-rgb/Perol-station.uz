@@ -100,3 +100,12 @@ export async function toReceiptImage(file: Blob): Promise<string> {
     bitmap.close()
   }
 }
+
+/** "data:image/jpeg;base64,…" → fayl (tarmoqqa rasmning o'zi yuboriladi) */
+export function dataUrlToBlob(url: string): Blob {
+  const [head = '', data = ''] = url.split(',', 2)
+  const raw = atob(data)
+  const bytes = new Uint8Array(raw.length)
+  for (let index = 0; index < raw.length; index += 1) bytes[index] = raw.charCodeAt(index)
+  return new Blob([bytes], { type: /^data:([^;,]+)/.exec(head)?.[1] ?? 'image/jpeg' })
+}

@@ -54,6 +54,13 @@ export const ExcelPage = lazy(() =>
   })),
 )
 
+/** Eski telefon — kamera (QR kod bilan ochiladi, akkauntsiz) */
+export const PhoneCameraPage = lazy(() =>
+  import('@/features/qurilmalar/PhoneCameraPage').then((module) => ({
+    default: module.PhoneCameraPage,
+  })),
+)
+
 // Admin panel — alohida ko'rinish va sahifalar (faqat administrator uchun)
 export const AdminLayout = lazy(() =>
   import('@/features/admin/AdminLayout').then((module) => ({ default: module.AdminLayout })),

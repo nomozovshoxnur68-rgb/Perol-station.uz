@@ -3,12 +3,12 @@ import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { branchLabel, useCurrentBranch } from '@/components/layout/branch'
-import { CameraDevicesPanel } from '@/features/ai/AiPage'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { PumpDevicesPanel } from '@/features/kolonka/KolonkalarPage'
-import { ConnectTab } from '@/features/panels/terminal/TerminalAuto'
 import '@/features/panels/panels.css'
+import { CameraDevicesPanel } from '@/features/qurilmalar/CameraPanel'
+import { TerminalDevicesPanel } from '@/features/qurilmalar/TerminalPanel'
 import { TankDevicesPanel } from '@/features/rezervuar/TankDevicesPanel'
 import { DevicesOverview } from './devices/DevicesOverview'
 import type { DeviceKind } from './devices/model'
@@ -108,7 +108,7 @@ export function AdminDevicesPage() {
             ) : tab === 'cameras' ? (
               <CameraDevicesPanel key={panelKey} initialOpenId={openId('cameras')} />
             ) : (
-              <ConnectTab
+              <TerminalDevicesPanel
                 key={panelKey}
                 isAdmin={isAdmin}
                 canImport={can(profile, 'terminal', 'create')}

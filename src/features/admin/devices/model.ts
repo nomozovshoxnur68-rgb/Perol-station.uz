@@ -17,11 +17,19 @@ export type DeviceKind = 'pumps' | 'tanks' | 'cameras' | 'terminals'
  * stale   — avval kelgan, lekin ancha vaqtdan beri jim
  * waiting — kalit berilgan, birinchi maʼlumot hali kelmagan
  * none    — qurilma ulanmagan (kalit yo'q)
+ * manual  — ulash shart emas: puli chek yoki bank ko'chirmasi bilan kiritiladi (terminal)
  * off     — qurilma (kolonka, kamera...) o'chirib qo'yilgan
  */
-export type DeviceHealth = 'online' | 'stale' | 'waiting' | 'none' | 'off'
+export type DeviceHealth = 'online' | 'manual' | 'stale' | 'waiting' | 'none' | 'off'
 
-export const HEALTH_ORDER: readonly DeviceHealth[] = ['online', 'stale', 'waiting', 'none', 'off']
+export const HEALTH_ORDER: readonly DeviceHealth[] = [
+  'online',
+  'manual',
+  'stale',
+  'waiting',
+  'none',
+  'off',
+]
 
 /** Qancha vaqt ichida maʼlumot kelsa — "ishlayapti" (har tur uchun o'z qurilmasi bo'yicha) */
 export const ONLINE_MS: Record<DeviceKind, number> = {
@@ -89,7 +97,13 @@ export function tankItems(list: readonly Tank[], now: Date): DeviceItem[] {
     kind: 'tanks',
     id: tank.id,
     name: tank.name,
-    health: healthOf('tanks', tank.isActive, tank.state.hasDevice, tank.state.deviceLastSeenAt, now),
+    health: healthOf(
+      'tanks',
+      tank.isActive,
+      tank.state.hasDevice,
+      tank.state.deviceLastSeenAt,
+      now,
+    ),
     lastSeenAt: tank.state.deviceLastSeenAt,
     fuelId: tank.fuelId,
     pumpId: null,
@@ -117,7 +131,10 @@ export function terminalItems(list: readonly TerminalSource[], now: Date): Devic
     kind: 'terminals',
     id: source.id,
     name: source.name,
-    health: healthOf('terminals', source.isActive, source.hasKey, source.lastSeenAt, now),
+    health:
+      source.isActive && source.intake !== 'api'
+        ? 'manual'
+        : healthOf('terminals', source.isActive, source.hasKey, source.lastSeenAt, now),
     lastSeenAt: source.lastSeenAt,
     fuelId: null,
     pumpId: null,
@@ -129,7 +146,15 @@ export function terminalItems(list: readonly TerminalSource[], now: Date): Devic
 export type HealthCounts = Record<DeviceHealth, number> & { total: number }
 
 export function countHealth(items: readonly DeviceItem[]): HealthCounts {
-  const counts: HealthCounts = { online: 0, stale: 0, waiting: 0, none: 0, off: 0, total: 0 }
+  const counts: HealthCounts = {
+    online: 0,
+    manual: 0,
+    stale: 0,
+    waiting: 0,
+    none: 0,
+    off: 0,
+    total: 0,
+  }
   for (const item of items) {
     counts[item.health] += 1
     counts.total += 1
@@ -137,14 +162,17 @@ export function countHealth(items: readonly DeviceItem[]): HealthCounts {
   return counts
 }
 
+/** Ishlayotganlar: o'zi ma'lumot yuborayotgan yoki ulash shart bo'lmagan */
+export const workingCount = (counts: HealthCounts) => counts.online + counts.manual
+
 /**
  * Bir turdagi qurilmalarning umumiy holati (sxemadagi chiziq rangi):
  * ok — hammasi ishlayapti; warn — bir qismi jim yoki kutilmoqda; idle — hech biri ulanmagan.
  */
 export function laneState(counts: HealthCounts): 'ok' | 'warn' | 'idle' {
   const working = counts.total - counts.off
-  if (working === 0 || counts.online + counts.stale + counts.waiting === 0) return 'idle'
-  if (counts.online === working) return 'ok'
+  if (working === 0 || workingCount(counts) + counts.stale + counts.waiting === 0) return 'idle'
+  if (workingCount(counts) === working) return 'ok'
   return 'warn'
 }
 

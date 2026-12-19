@@ -176,7 +176,7 @@ describe('openaiEngine', () => {
       confidence: 96,
     })
     // Shu terminalning banki avval tanlangan bo'lsa — o'shanisi qo'yiladi
-    expect(cleanSlip(answer, { ...context, terminals: { 'T-1': 'b1' } }).bank_id).toBe('b1')
+    expect(cleanSlip(answer, { ...context, terminals: { T1: 'b1' } }).bank_id).toBe('b1')
     // Kelajakdagi sana, begona tur, manfiy summa — boʻsh
     expect(
       cleanSlip(

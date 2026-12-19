@@ -10,7 +10,12 @@ import {
 import { parseDecimal } from '@/lib/validation'
 import { demoAddPayment, demoPayments } from '../demo'
 import type { TerminalKind } from '../types'
-import type { ReconcileRow, TerminalSource, TerminalTransaction } from './api'
+import type {
+  ReconcileRow,
+  TerminalSource,
+  TerminalSourceInput,
+  TerminalTransaction,
+} from './api'
 import type { Bank, BankLine, TerminalBanks } from './banks'
 import type {
   AddReceiptInput,
@@ -91,12 +96,44 @@ export function demoReconcile(from: string, to: string, now: Date): ReconcileRow
   return rows
 }
 
+/** Namuna: shu oynada qo'shilgan terminallar (sahifa yangilansa, yo'qoladi) */
+const addedSources: TerminalSource[] = []
+const linkAt = new Map<string, number>()
+
+export async function demoSaveSource(
+  id: string | null,
+  input: TerminalSourceInput,
+): Promise<string> {
+  await new Promise((resolve) => window.setTimeout(resolve, 300))
+  const known = addedSources.find((source) => source.id === id)
+  if (known) Object.assign(known, input)
+  if (id) return id
+  const source: TerminalSource = {
+    ...input,
+    id: `demo-src-new-${addedSources.length + 1}`,
+    hasKey: false,
+    keyHint: null,
+    lastSeenAt: null,
+  }
+  addedSources.push(source)
+  return source.id
+}
+
+export async function demoTerminalKey(id: string): Promise<string> {
+  await new Promise((resolve) => window.setTimeout(resolve, 300))
+  linkAt.set(id, Date.now() + 9_000)
+  return `zt_${'0123456789abcdef'.repeat(4)}`
+}
+
 export function demoSources(now: Date, admin: boolean): TerminalSource[] {
-  return [
+  const list: TerminalSource[] = [
     {
       id: 'demo-src-1',
-      name: 'Uzcard terminal',
+      name: 'Kassa terminali',
       defaultKind: 'uzcard',
+      bankId: 'demo-bank-1',
+      terminalNo: '92001234',
+      intake: 'api',
       isActive: true,
       hasKey: true,
       keyHint: admin ? 'zt_…71bd' : null,
@@ -104,14 +141,40 @@ export function demoSources(now: Date, admin: boolean): TerminalSource[] {
     },
     {
       id: 'demo-src-2',
-      name: 'Payme kabineti',
-      defaultKind: 'payme',
+      name: 'Hamkorbank terminali',
+      defaultKind: 'humo',
+      bankId: 'demo-bank-2',
+      terminalNo: '80045671',
+      intake: 'cheque',
       isActive: true,
       hasKey: false,
       keyHint: null,
       lastSeenAt: null,
     },
+    {
+      id: 'demo-src-3',
+      name: 'Payme',
+      defaultKind: 'payme',
+      bankId: null,
+      terminalNo: null,
+      intake: 'statement',
+      isActive: true,
+      hasKey: false,
+      keyHint: null,
+      lastSeenAt: null,
+    },
+    ...addedSources,
   ]
+  return list.map((source) => {
+    const at = linkAt.get(source.id)
+    if (at === undefined) return source
+    return {
+      ...source,
+      hasKey: true,
+      keyHint: admin ? 'zt_…cdef' : null,
+      lastSeenAt: now.getTime() >= at ? new Date(at).toISOString() : null,
+    }
+  })
 }
 
 // ── Banklar (M bosqich) ─────────────────────────────────────────────────────

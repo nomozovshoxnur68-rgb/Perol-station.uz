@@ -9,6 +9,7 @@ import {
   laneState,
   pumpItems,
   terminalItems,
+  workingCount,
   type DeviceItem,
 } from './model'
 
@@ -67,7 +68,10 @@ describe('qurilma holati', () => {
       id: 'k',
       name: 'Kirish',
       place: 'entrance',
+      link: 'ip',
       pumpId: null,
+      watchPost: null,
+      watchEvery: 5,
       isActive: true,
       hasKey: true,
       keyHint: null,
@@ -77,6 +81,9 @@ describe('qurilma holati', () => {
       id: 't',
       name: 'Uzcard',
       defaultKind: 'uzcard',
+      bankId: null,
+      terminalNo: null,
+      intake: 'api',
       isActive: true,
       hasKey: true,
       keyHint: null,
@@ -84,6 +91,35 @@ describe('qurilma holati', () => {
     }
     expect(cameraItems([camera], NOW)[0]?.health).toBe('online')
     expect(terminalItems([source], NOW)[0]?.health).toBe('stale')
+  })
+
+  it('terminal puli chek yoki koʻchirma bilan kiritilsa — "ulanmagan" emas, eʼtibor ham soʻramaydi', () => {
+    const base: TerminalSource = {
+      id: 't',
+      name: 'Kassa',
+      defaultKind: 'uzcard',
+      bankId: 'b',
+      terminalNo: '92001234',
+      intake: 'cheque',
+      isActive: true,
+      hasKey: false,
+      keyHint: null,
+      lastSeenAt: null,
+    }
+    const items = terminalItems(
+      [
+        base,
+        { ...base, id: 's', intake: 'statement' },
+        { ...base, id: 'off', isActive: false },
+        { ...base, id: 'api', intake: 'api' },
+      ],
+      NOW,
+    )
+    expect(items.map((item) => item.health)).toEqual(['manual', 'manual', 'off', 'none'])
+    expect(attentionList(items).map((item) => item.id)).toEqual(['api'])
+    expect(workingCount(countHealth(items))).toBe(2)
+    expect(laneState(countHealth(items))).toBe('warn')
+    expect(laneState(countHealth(items.slice(0, 3)))).toBe('ok')
   })
 
   it('chiziq rangi: hammasi ishlasa ok, bir qismi jim — warn, hech biri ulanmagan — idle', () => {

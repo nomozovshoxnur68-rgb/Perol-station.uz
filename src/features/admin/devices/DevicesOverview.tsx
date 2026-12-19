@@ -2,7 +2,6 @@ import {
   ArrowRight,
   Camera,
   CircleCheck,
-  Clock,
   Container,
   CreditCard,
   Database,
@@ -11,18 +10,15 @@ import {
   KeyRound,
   LayoutDashboard,
   PlugZap,
-  PowerOff,
   Server,
   Store,
   TriangleAlert,
-  Unplug,
   type LucideIcon,
 } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Skel } from '@/features/admin/kit'
 import { useCameraDevices } from '@/features/ai/queries'
-import { useTimeAgo } from '@/features/customer/hooks'
 import { usePumpOverview } from '@/features/kolonka/queries'
 import { usePanelFuels } from '@/features/panels/queries'
 import { useTerminalSources } from '@/features/panels/terminal/queries'
@@ -33,6 +29,7 @@ import { cn } from '@/lib/cn'
 import { toAppError } from '@/lib/errors'
 import { useNow } from '@/lib/useNow'
 import './devices.css'
+import { HealthChip } from './HealthChip'
 import {
   attentionList,
   cameraItems,
@@ -43,10 +40,10 @@ import {
   pumpItems,
   tankItems,
   terminalItems,
-  type DeviceHealth,
   type DeviceItem,
   type DeviceKind,
   type HealthCounts,
+  workingCount,
 } from './model'
 
 const KIND_ICON: Record<DeviceKind, LucideIcon> = {
@@ -61,14 +58,6 @@ const KIND_COLOR: Record<DeviceKind, string> = {
   tanks: 'var(--c3)',
   cameras: 'var(--c2)',
   terminals: 'var(--c4)',
-}
-
-const HEALTH_ICON: Record<DeviceHealth, LucideIcon> = {
-  online: CircleCheck,
-  stale: TriangleAlert,
-  waiting: Clock,
-  none: Unplug,
-  off: PowerOff,
 }
 
 const KINDS: readonly DeviceKind[] = ['pumps', 'tanks', 'cameras', 'terminals']
@@ -112,20 +101,6 @@ function HealthBar({ counts }: { counts: HealthCounts }) {
   )
 }
 
-function HealthChip({ health, at }: { health: DeviceHealth; at?: string | null }) {
-  const { t } = useTranslation()
-  const ago = useTimeAgo()
-  const Icon = HEALTH_ICON[health]
-  return (
-    <span className={`dv-chip h-${health}`}>
-      <Icon aria-hidden="true" />
-      {(health === 'online' || health === 'stale') && at
-        ? t(`admin.devices.ov.healthAgo.${health}`, { ago: ago(at) })
-        : t(`admin.devices.ov.health.${health}`)}
-    </span>
-  )
-}
-
 /** Yuqoridagi to'rtta karta: har tur nechta, nechtasi ishlayapti */
 function KindCards({
   shown,
@@ -159,13 +134,13 @@ function KindCards({
               <ArrowRight className="dv-go" aria-hidden="true" />
             </span>
             <span className="dv-kpi-num">
-              <strong>{counts.online}</strong>
+              <strong>{workingCount(counts)}</strong>
               <small>/ {working}</small>
             </span>
             <span className="muted sm">
               {counts.total === 0
                 ? t('admin.devices.ov.noneAdded')
-                : t('admin.devices.ov.working', { count: counts.online })}
+                : t('admin.devices.ov.working', { count: workingCount(counts) })}
             </span>
             <HealthBar counts={counts} />
             <span className="dv-kpi-legend">
@@ -238,7 +213,7 @@ function ConnectionFlow({
                   <strong>{t(`admin.devices.${kind}`)}</strong>
                   <span className="muted sm">
                     {t('admin.devices.ov.laneCount', {
-                      online: counts.online,
+                      online: workingCount(counts),
                       total: counts.total,
                     })}
                   </span>
@@ -507,7 +482,7 @@ function StationMap({
             <i aria-hidden="true" /> {fuelName(id)}
           </span>
         ))}
-        {(['online', 'stale', 'waiting', 'none'] as const).map((health) => (
+        {(['online', 'manual', 'stale', 'waiting', 'none'] as const).map((health) => (
           <span key={health} className={`h-${health}`}>
             <i className="dot" aria-hidden="true" /> {t(`admin.devices.ov.health.${health}`)}
           </span>
@@ -550,7 +525,10 @@ function Attention({
             const Icon = KIND_ICON[item.kind]
             return (
               <li key={`${item.kind}-${item.id}`}>
-                <span className="dv-ico sm" style={{ '--k': KIND_COLOR[item.kind] } as CSSProperties}>
+                <span
+                  className="dv-ico sm"
+                  style={{ '--k': KIND_COLOR[item.kind] } as CSSProperties}
+                >
                   <Icon aria-hidden="true" />
                 </span>
                 <span className="dv-attn-text">
@@ -639,12 +617,12 @@ export function DevicesOverview({
             {overall === 'idle'
               ? t('admin.devices.ov.overallIdle')
               : overall === 'ok'
-                ? t('admin.devices.ov.overallOk', { count: counts.online })
+                ? t('admin.devices.ov.overallOk', { count: workingCount(counts) })
                 : t('admin.devices.ov.overallWarn', { count: attention })}
           </strong>
           <span className="muted sm">
             {t('admin.devices.ov.overallSub', {
-              online: counts.online,
+              online: workingCount(counts),
               total: counts.total - counts.off,
             })}
           </span>

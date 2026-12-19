@@ -224,23 +224,34 @@ export interface AnalyzeResult {
 export const CAMERA_PLACES = ['entrance', 'pumps', 'exit', 'other'] as const
 export type CameraPlace = (typeof CAMERA_PLACES)[number]
 
+/** Kamera saytga qanday ulangan: eski telefon (QR), IP kamera o'zi yuboradi yoki boshqa dastur */
+export const CAMERA_LINKS = ['phone', 'ip', 'api'] as const
+export type CameraLink = (typeof CAMERA_LINKS)[number]
+
+/** Kamera kuzatadigan ish joyi (data.cameras.watch_post) */
+export const WATCH_POSTS = ['cashbox', 'pumps', 'yard', 'gate', 'office', 'other'] as const
+export type WatchPost = (typeof WATCH_POSTS)[number]
+
 export interface CameraDevice {
   id: string
   name: string
   place: CameraPlace
+  link: CameraLink
   pumpId: string | null
+  /** Bo'sh — xodimlar kuzatilmaydi */
+  watchPost: WatchPost | null
+  /** Ish joyi necha daqiqada bir suratga olinadi */
+  watchEvery: number
   isActive: boolean
   hasKey: boolean
   keyHint: string | null
   lastSeenAt: string | null
 }
 
-export interface CameraInput {
-  name: string
-  place: CameraPlace
-  pumpId: string | null
-  isActive: boolean
-}
+export type CameraInput = Pick<
+  CameraDevice,
+  'name' | 'place' | 'link' | 'pumpId' | 'watchPost' | 'watchEvery' | 'isActive'
+>
 
 export interface CameraVisit {
   id: string

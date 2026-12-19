@@ -5,6 +5,7 @@
  *   /login          — kirish sahifasi (hamma uchun ochiq)
  *   /maxfiylik, /shartlar — maxfiylik siyosati va foydalanish shartlari (hamma uchun ochiq)
  *   /ilova          — telefon ilovasini (Android APK) yuklab olish, iPhone yo'riqnomasi (hamma uchun ochiq)
+ *   /kamera-telefon — eski telefon kamera boʻlib ishlaydi (QR koddagi kalit bilan, kirish shart emas)
  *   /admin/...     — admin panel (faqat administrator, AdminRoute)
  *   /mijoz/...     — oddiy foydalanuvchi (mijoz) paneli: 3 ta bo'lim (CustomerRoute)
  *   /  va boshqalar — xodimlar sayti, bitta ko'rinish (AppLayout: menyu, sarlavha, pastki menyu):
@@ -13,12 +14,14 @@
  *       /reports, /excel, /cameras, /settings      — RequireModule
  *     Eski manzillar (/vehicles, /fuel, /finance) yangi sahifalarga yo'naltiriladi.
  */
+import { Suspense } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { LegalPage } from '@/features/legal/LegalPage'
 import { AppDownloadPage } from '@/features/app-download/AppDownloadPage'
 import { APP_PAGE_PATH } from '@/features/app-download/download'
+import { PHONE_CAMERA_PATH } from '@/features/qurilmalar/setup'
 import { PRIVACY_PATH, TERMS_PATH } from '@/features/legal/texts'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireModule } from '@/features/auth/RequireModule'
@@ -63,6 +66,7 @@ import {
   SettingsPage,
   ShiftsPage,
   OylikPage,
+  PhoneCameraPage,
   TasksPage,
   TerminalPage,
   WorkHomePage,
@@ -349,6 +353,16 @@ export const routes: RouteObject[] = [
   { path: '/terms', element: <Navigate to={TERMS_PATH} replace /> },
   { path: APP_PAGE_PATH, element: <AppDownloadPage />, errorElement: <RouteErrorPage /> },
   { path: '/app', element: <Navigate to={APP_PAGE_PATH} replace /> },
+  // Telefon-kamera: kalit bilan ishlaydi, kirish shart emas
+  {
+    path: PHONE_CAMERA_PATH,
+    element: (
+      <Suspense fallback={<div className="min-h-dvh bg-app" />}>
+        <PhoneCameraPage />
+      </Suspense>
+    ),
+    errorElement: <RouteErrorPage />,
+  },
   { path: '/download', element: <Navigate to={APP_PAGE_PATH} replace /> },
   {
     element: <RequireAuth />,
