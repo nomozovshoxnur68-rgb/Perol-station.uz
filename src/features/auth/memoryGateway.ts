@@ -8,6 +8,7 @@ import type {
   MfaGateway,
   Profile,
 } from './types'
+import { createMemoryQr, type MemorySession } from './memoryQr'
 
 /** Xotiradagi zapravka (STIRi bilan) */
 export interface MemoryStation {
@@ -31,9 +32,10 @@ interface MemoryGatewayOptions {
   initialUserId?: string | null
   /**
    * 2FA namunasi (testlar uchun). Berilmasa — 2FA so'ralmaydi.
-   * enrolled — telefon allaqachon ulangan; code — to'g'ri 6 xonali kod.
+   * enrolled — telefon allaqachon ulangan; code — to'g'ri 6 xonali kod;
+   * phoneKeys — QR kodni tasdiqlay oladigan telefonlarning kalitlari.
    */
-  mfa?: { enrolled: boolean; code: string }
+  mfa?: { enrolled: boolean; code: string; phoneKeys?: string[] }
   /** Kirishlar tarixiga yozilgan hodisalar shu ro'yxatga qo'shiladi (testlar tekshiradi) */
   events?: LoginEventKind[]
   /** Shoxobchalar (berilmasa — yo'q) */
@@ -49,12 +51,23 @@ interface MemoryGatewayOptions {
 const MEMORY_FACTOR = 'memory-factor'
 
 /** Xotiradagi 2FA: kod to'g'ri bo'lsa, shu sessiya "tasdiqlangan" bo'ladi */
-function createMemoryMfa(options: MemoryGatewayOptions['mfa'], session: { verified: boolean }) {
+function createMemoryMfa(
+  options: MemoryGatewayOptions['mfa'],
+  session: MemorySession,
+  events: LoginEventKind[] | undefined,
+) {
   let enrolled = options?.enrolled ?? false
+  const qr = createMemoryQr(options?.phoneKeys ?? [], session, events)
   const mfa: MfaGateway = {
+    qr,
+    async codeEntered() {
+      return !options || session.verified === 'code'
+    },
     async status() {
       if (!options || session.verified) return { kind: 'ok' }
-      return enrolled ? { kind: 'needs-code', factorId: MEMORY_FACTOR } : { kind: 'needs-enroll' }
+      if (!enrolled) return { kind: 'needs-enroll' }
+      const phones = await qr.phones()
+      return { kind: 'needs-code', factorId: MEMORY_FACTOR, qr: phones.length > 0 }
     },
     async enroll() {
       return {
@@ -67,7 +80,7 @@ function createMemoryMfa(options: MemoryGatewayOptions['mfa'], session: { verifi
     async verify(_factorId, code) {
       if (!options || code !== options.code) return 'invalid'
       enrolled = true
-      session.verified = true
+      session.verified = 'code'
       return 'ok'
     },
     async listDevices() {
@@ -103,7 +116,7 @@ export function createMemoryGateway({
   const customers = [...initialCustomers]
   const allPasswords = passwords ? { ...passwords } : undefined
   let currentUserId = initialUserId
-  const session = { verified: false }
+  const session: MemorySession = { verified: null }
   const listeners = new Set<(userId: string | null) => void>()
   const emit = () => listeners.forEach((listener) => listener(currentUserId))
   const chosenBranch = new Map<string, string>()
@@ -145,7 +158,7 @@ export function createMemoryGateway({
   }
 
   return {
-    mfa: createMemoryMfa(mfaOptions, session),
+    mfa: createMemoryMfa(mfaOptions, session, events),
 
     async recordEvent(kind) {
       events?.push(kind)
@@ -177,7 +190,7 @@ export function createMemoryGateway({
         if (wrong) return wrong
       }
       currentUserId = account.id
-      session.verified = false
+      session.verified = null
       emit()
       return null
     },
@@ -228,7 +241,7 @@ export function createMemoryGateway({
     async signOut() {
       currentUserId = null
       enteredStation = null
-      session.verified = false
+      session.verified = null
       emit()
     },
 

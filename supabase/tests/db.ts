@@ -118,6 +118,7 @@ export type Actor = string | 'anon' | 'service'
  * Supabase API orqali kelgandek (RLS qoidalari ishlaydi).
  * commit: false bo'lsa, o'zgarishlar bekor qilinadi.
  * aal: 'aal2' (standart) — parol + 2FA kodi bilan kirgan; 'aal1' — faqat parol bilan.
+ * session: tokendagi session_id (QR bilan kirish aynan shu sessiyaga bog'lanadi).
  * headers: so'rov sarlavhalari (masalan, IP manzil), Supabase'dagi request.headers kabi.
  */
 export async function queryAs<T = Record<string, unknown>>(
@@ -128,12 +129,18 @@ export async function queryAs<T = Record<string, unknown>>(
   {
     commit = true,
     aal = 'aal2',
+    session,
     headers,
-  }: { commit?: boolean; aal?: 'aal1' | 'aal2'; headers?: Record<string, string> } = {},
+  }: {
+    commit?: boolean
+    aal?: 'aal1' | 'aal2'
+    session?: string
+    headers?: Record<string, string>
+  } = {},
 ): Promise<Results<T>> {
   const role = actor === 'anon' ? 'anon' : actor === 'service' ? 'service_role' : 'authenticated'
   const userId = actor === 'anon' || actor === 'service' ? '' : actor
-  const claims = userId ? JSON.stringify({ sub: userId, role, aal }) : ''
+  const claims = userId ? JSON.stringify({ sub: userId, role, aal, session_id: session }) : ''
   await db.exec('begin')
   try {
     await db.exec(`set local role ${role}`)

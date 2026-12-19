@@ -7,6 +7,7 @@ import { toAppError } from '@/lib/errors'
 import type { AppSupabaseClient } from '@/lib/supabase'
 import type { BranchJson, ProfileRow, StationJson } from '@/types/database'
 import { parsePermissions } from './permissions'
+import { createSupabaseQr } from './supabaseQr'
 import { forgetStation, hasEnteredStation, rememberStation } from './stationEntry'
 import type {
   AuthGateway,
@@ -130,11 +131,16 @@ function createSupabaseMfa(client: AppSupabaseClient): MfaGateway {
       const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel()
       if (error) throw toAppError(error)
       if (data.currentLevel === 'aal2') return { kind: 'ok' }
+      // Kod kiritilmagan — balki bu sessiyani telefon QR orqali tasdiqlagandir
+      const { data: qr, error: qrError } = await client.rpc('qr_login_state')
+      // Baza yangilanmagan bo'lsa (funksiya yo'q) — avvalgidek faqat kod so'raladi
+      if (qrError && qrError.code !== 'PGRST202') throw toAppError(qrError)
+      if (qr?.verified) return { kind: 'ok' }
       if (data.nextLevel === 'aal2') {
         const factors = await client.auth.mfa.listFactors()
         if (factors.error) throw toAppError(factors.error)
         const verified = factors.data.totp[0]
-        if (verified) return { kind: 'needs-code', factorId: verified.id }
+        if (verified) return { kind: 'needs-code', factorId: verified.id, qr: qr?.qr === true }
       }
       return { kind: 'needs-enroll' }
     },
@@ -184,6 +190,14 @@ function createSupabaseMfa(client: AppSupabaseClient): MfaGateway {
       const { error } = await client.auth.mfa.unenroll({ factorId })
       if (error) throw toAppError(error)
     },
+
+    async codeEntered() {
+      const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (error) throw toAppError(error)
+      return data.currentLevel === 'aal2'
+    },
+
+    qr: createSupabaseQr(client),
   }
 }
 

@@ -7,9 +7,10 @@
 //   delete        — akkauntni butunlay o'chirish (xodim yoki mijoz)
 //
 // Faqat FAOL ADMIN chaqira oladi: har bir so'rovda chaqirgan odamning tokeni
-// tekshiriladi va uning profilidagi rol bazadan o'qiladi. Admin 2FA kodi bilan
-// kirgan bo'lishi shart (tokendagi "aal" = "aal2") — parol o'g'irlansa ham,
-// kodsiz bu funksiyani ishlatib bo'lmaydi.
+// tekshiriladi va uning profilidagi rol bazadan o'qiladi. Admin ikkinchi bosqichdan
+// o'tgan bo'lishi shart: 6 xonali kod (tokendagi "aal" = "aal2") yoki shu sessiyani
+// adminning ulangan telefoni QR orqali tasdiqlagan (admin_session_approved) — parol
+// o'g'irlansa ham, telefonsiz bu funksiyani ishlatib bo'lmaydi.
 // Admin faqat bitta: bu funksiya orqali ham yangi admin yaratib bo'lmaydi.
 // Maxfiy kalit faqat shu server ichida — brauzerga hech qachon yuborilmaydi.
 //
@@ -112,9 +113,18 @@ Deno.serve(async (request) => {
   if (!caller || !caller.is_active || caller.role !== 'admin') {
     return reply({ error: 'ONLY_ADMIN' }, 403)
   }
-  // 2FA: admin parol + telefondagi kod bilan kirgan bo'lishi kerak
-  if (tokenClaims(token).aal !== 'aal2') {
-    return reply({ error: 'MFA_REQUIRED' }, 403)
+  // 2FA: admin parol + telefondagi kod (yoki telefon tasdiqlagan QR kod) bilan kirgan
+  // bo'lishi kerak. Tekshirib bo'lmasa (masalan, baza yangilanmagan) — ruxsat yo'q.
+  const claims = tokenClaims(token)
+  if (claims.aal !== 'aal2') {
+    const { data: approved } =
+      typeof claims.session_id === 'string'
+        ? await admin.rpc('admin_session_approved', {
+            p_user: who.user.id,
+            p_session: claims.session_id,
+          })
+        : { data: false }
+    if (approved !== true) return reply({ error: 'MFA_REQUIRED' }, 403)
   }
 
   let body: Record<string, unknown>

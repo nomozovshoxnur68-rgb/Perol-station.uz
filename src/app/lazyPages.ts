@@ -54,6 +54,13 @@ export const ExcelPage = lazy(() =>
   })),
 )
 
+/** Adminning telefoni: kompyuterdagi QR kodni tasdiqlash (akkauntsiz, o'z kaliti bilan) */
+export const QrPhonePage = lazy(() =>
+  import('@/features/auth/QrPhonePage').then((module) => ({
+    default: module.QrPhonePage,
+  })),
+)
+
 /** Eski telefon — kamera (QR kod bilan ochiladi, akkauntsiz) */
 export const PhoneCameraPage = lazy(() =>
   import('@/features/qurilmalar/PhoneCameraPage').then((module) => ({

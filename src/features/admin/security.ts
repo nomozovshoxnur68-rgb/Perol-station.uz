@@ -19,6 +19,10 @@ export const LOGIN_EVENT_KINDS: readonly LoginEventKind[] = [
   'mfa_removed',
   'logout',
   'idle_logout',
+  'qr_ok',
+  'qr_denied',
+  'qr_phone_added',
+  'qr_phone_removed',
 ]
 
 export interface LoginEvent {
@@ -43,43 +47,12 @@ const SECURITY_KEYS = {
     ['admin', 'security', 'events', filters, demo ? 'demo' : 'live'] as const,
   settings: (demo: boolean) => ['admin', 'security', 'settings', demo ? 'demo' : 'live'] as const,
   devices: (demo: boolean) => ['admin', 'security', 'devices', demo ? 'demo' : 'live'] as const,
+  phones: (demo: boolean) => ['admin', 'security', 'phones', demo ? 'demo' : 'live'] as const,
+  level: (demo: boolean) => ['admin', 'security', 'level', demo ? 'demo' : 'live'] as const,
 }
 
 function useDemo(): boolean {
   return import.meta.env.DEV && isDemoMode()
-}
-
-// ─── Qurilma nomi (brauzer + tizim) ───────────────────────────────────────────
-
-/** "Mozilla/5.0 (Windows NT 10.0...) Chrome/131..." → "Chrome · Windows" */
-export function describeAgent(agent: string | null): string {
-  if (!agent) return '—'
-  const browser = /Edg\//.test(agent)
-    ? 'Edge'
-    : /OPR\/|Opera/.test(agent)
-      ? 'Opera'
-      : /YaBrowser/.test(agent)
-        ? 'Yandex'
-        : /Firefox\//.test(agent)
-          ? 'Firefox'
-          : /Chrome\/|CriOS/.test(agent)
-            ? 'Chrome'
-            : /Safari\//.test(agent)
-              ? 'Safari'
-              : null
-  const system = /Android/.test(agent)
-    ? 'Android'
-    : /iPhone|iPad|iOS/.test(agent)
-      ? 'iOS'
-      : /Windows/.test(agent)
-        ? 'Windows'
-        : /Mac OS X|Macintosh/.test(agent)
-          ? 'macOS'
-          : /Linux/.test(agent)
-            ? 'Linux'
-            : null
-  const parts = [browser, system].filter(Boolean)
-  return parts.length > 0 ? parts.join(' · ') : agent.slice(0, 40)
 }
 
 // ─── Namuna rejimi uchun ma'lumot ────────────────────────────────────────────
@@ -90,7 +63,7 @@ function demoEvents(now: Date): LoginEvent[] {
   const agentPhone =
     'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
   const rows: [number, LoginEventKind, string, string][] = [
-    [5, 'mfa_ok', '213.230.64.10', agentPc],
+    [5, 'qr_ok', '213.230.64.10', agentPc],
     [6, 'login', '213.230.64.10', agentPc],
     [95, 'mfa_failed', '185.139.137.4', agentPhone],
     [96, 'login', '185.139.137.4', agentPhone],

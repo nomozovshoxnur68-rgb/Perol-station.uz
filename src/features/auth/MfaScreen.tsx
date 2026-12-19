@@ -7,7 +7,10 @@ import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/Field'
 import { toAppError } from '@/lib/errors'
+import { detectPlatform } from '@/features/app-download/download'
 import { cleanTotpCode, groupSecret } from './mfa-utils'
+import { readPhoneKey } from './qrLogin'
+import { QrStep } from './QrStep'
 import type { MfaVerifyResult, TotpEnrollment } from './types'
 import { useAuth } from './useAuth'
 import { useSignOut } from './useSignOut'
@@ -75,8 +78,8 @@ function CodeForm({
   )
 }
 
-/** Telefon allaqachon ulangan: kodni so'raydi */
-function CodeStep({ factorId }: { factorId: string }) {
+/** Telefon allaqachon ulangan: kodni so'raydi. qr — kod o'rniga QR skanerlash ham mumkin */
+function CodeStep({ factorId, qr }: { factorId: string; qr: boolean }) {
   const { t } = useTranslation()
   const { mfa, completeMfa, recordEvent } = useAuth()
 
@@ -98,6 +101,11 @@ function CodeStep({ factorId }: { factorId: string }) {
       <div className="mt-6">
         <CodeForm onSubmit={verify} submitLabel={t('auth.mfa.verify')} />
       </div>
+      {qr ? null : (
+        <Alert tone="info" className="mt-5 text-left">
+          {t('auth.qr.offer')}
+        </Alert>
+      )}
       <p className="mt-4 text-xs text-ink-faint">{t('auth.mfa.lostPhone')}</p>
     </>
   )
@@ -207,15 +215,26 @@ function EnrollStep() {
 }
 
 /**
+ * QR kod bilan boshlaymizmi: telefon ulangan bo'lsa — ha. Faqat sahifaning o'zi boshqa (ulanmagan)
+ * telefonda ochilgan bo'lsa, o'z ekranini skanerlab bo'lmaydi — u yerda kod so'raladi.
+ */
+function startsWithQr(): boolean {
+  return detectPlatform() === 'desktop' || readPhoneKey() !== null
+}
+
+/**
  * Admin uchun ikki bosqichli tasdiq (2FA) ekrani: parol to'g'ri bo'lgach ochiladi.
- * Kod kiritilmaguncha ilova ham, baza ham admin huquqlarini bermaydi.
+ * Telefon tasdiqlamaguncha (QR yoki kod) ilova ham, baza ham admin huquqlarini bermaydi.
  */
 export function MfaScreen() {
   const { t } = useTranslation()
   const { state } = useAuth()
   const { signOut, pending, error } = useSignOut()
+  const [preferQr, setPreferQr] = useState(startsWithQr)
   if (state.status !== 'mfa-required') return null
-  const enrolling = state.mfa.kind === 'needs-enroll'
+  const { mfa } = state
+  const canQr = mfa.kind === 'needs-code' && mfa.qr
+  const showQr = canQr && preferQr
 
   return (
     <div className="flex min-h-dvh flex-col bg-app">
@@ -226,20 +245,44 @@ export function MfaScreen() {
       <main className="flex flex-1 items-start justify-center px-4 pb-16 sm:items-center">
         <div className="w-full max-w-md animate-fade-in rounded-2xl border border-line bg-panel p-6 text-center sm:p-8">
           <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand/15 text-brand">
-            <KeyRound className="size-7" aria-hidden="true" />
+            {showQr ? (
+              <QrCode className="size-7" aria-hidden="true" />
+            ) : (
+              <KeyRound className="size-7" aria-hidden="true" />
+            )}
           </div>
           <h1 className="mt-5 text-xl font-bold text-ink">
-            {enrolling ? t('auth.mfa.enrollTitle') : t('auth.mfa.codeTitle')}
+            {mfa.kind === 'needs-enroll'
+              ? t('auth.mfa.enrollTitle')
+              : showQr
+                ? t('auth.qr.title')
+                : t('auth.mfa.codeTitle')}
           </h1>
           {state.profile.email && (
             <p className="mt-1 text-sm font-medium text-ink">{state.profile.email}</p>
           )}
 
-          {state.mfa.kind === 'needs-code' ? (
-            <CodeStep factorId={state.mfa.factorId} />
-          ) : (
+          {mfa.kind === 'needs-enroll' ? (
             <EnrollStep />
+          ) : showQr ? (
+            <QrStep />
+          ) : (
+            <CodeStep factorId={mfa.factorId} qr={canQr} />
           )}
+          {canQr ? (
+            <Button
+              variant="secondary"
+              className="mt-5 w-full"
+              onClick={() => setPreferQr(!showQr)}
+            >
+              {showQr ? (
+                <KeyRound className="size-4" aria-hidden="true" />
+              ) : (
+                <QrCode className="size-4" aria-hidden="true" />
+              )}
+              {showQr ? t('auth.qr.useCode') : t('auth.qr.useQr')}
+            </Button>
+          ) : null}
 
           {error && (
             <Alert tone="error" className="mt-5 text-left">

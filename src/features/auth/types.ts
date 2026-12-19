@@ -115,11 +115,12 @@ export type SignInErrorCode =
 /**
  * Ikki bosqichli tasdiq (2FA) holati — faqat admin uchun majburiy:
  *   ok           — kerak emas yoki shu sessiyada kod allaqachon kiritilgan;
- *   needs-code   — telefon ulangan, endi 6 xonali kodni kiritish kerak;
+ *   needs-code   — telefon ulangan, endi 6 xonali kodni kiritish kerak
+ *                  (qr: true — kod o'rniga QR kodni skanerlash ham mumkin);
  *   needs-enroll — telefon hali ulanmagan: QR kodni skanerlab ulash kerak.
  */
 export type MfaStatus =
-  { kind: 'ok' } | { kind: 'needs-code'; factorId: string } | { kind: 'needs-enroll' }
+  { kind: 'ok' } | { kind: 'needs-code'; factorId: string; qr: boolean } | { kind: 'needs-enroll' }
 
 /** Yangi telefonni ulash uchun: QR kod (rasm) va qo'lda kiritish uchun maxfiy kalit */
 export interface TotpEnrollment {
@@ -139,9 +140,63 @@ export interface MfaDevice {
 /** Kodni tekshirish natijasi */
 export type MfaVerifyResult = 'ok' | 'invalid' | 'rateLimited' | 'network'
 
-/** Kirishlar tarixiga yoziladigan hodisalar (bazadagi login_events.kind bilan bir xil) */
-export type LoginEventKind =
+/** Brauzer kirishlar tarixiga yozadigan hodisalar (record_login) */
+export type RecordedEventKind =
   'login' | 'mfa_ok' | 'mfa_failed' | 'mfa_enrolled' | 'mfa_removed' | 'logout' | 'idle_logout'
+
+/**
+ * Kirishlar tarixidagi hamma hodisalar (bazadagi login_events.kind bilan bir xil).
+ * QR hodisalarini faqat bazaning o'zi yozadi.
+ */
+export type LoginEventKind =
+  RecordedEventKind | 'qr_ok' | 'qr_denied' | 'qr_phone_added' | 'qr_phone_removed'
+
+// ─── QR kod bilan kirish (faqat admin) ───────────────────────────────────────
+
+/** Kompyuterda: shu sessiya tasdiqlandimi va ko'rsatilgan QR kodning holati */
+export interface QrLoginState {
+  verified: boolean
+  /** null — bunday so'rov yo'q */
+  request: 'waiting' | 'approved' | 'denied' | 'expired' | null
+}
+
+/** Admin kirishlarini tasdiqlay oladigan telefon */
+export interface QrPhone {
+  id: string
+  name: string
+  createdAt: string
+  lastUsedAt: string | null
+}
+
+/** Telefonda ko'rsatiladi: qaysi kompyuter kirmoqchi */
+export interface QrComputer {
+  ip: string | null
+  userAgent: string | null
+  createdAt: string
+}
+
+/**
+ * QR kod bilan kirish: kompyuter bir martalik QR ko'rsatadi, adminning oldindan ulangan
+ * telefoni uni o'z kaliti bilan tasdiqlaydi (supabase/migrations/20270103120000_qr_kirish.sql).
+ */
+export interface QrGateway {
+  /** Kompyuter: yangi QR kod tokeni (3 daqiqa); null — hech qaysi telefon ulanmagan */
+  start(): Promise<string | null>
+  /** Kompyuter: tasdiqlandimi */
+  state(token: string): Promise<QrLoginState>
+  /** Telefon: kirmoqchi bo'lgan kompyuter */
+  computer(token: string, key: string): Promise<QrComputer>
+  /** Telefon: ruxsat berish (allow) yoki rad etish */
+  answer(token: string, key: string, allow: boolean): Promise<void>
+  /** Ulangan telefonlar */
+  phones(): Promise<QrPhone[]>
+  /** Telefon ulash uchun bir martalik kod (5 daqiqa). Faqat 6 xonali kod bilan kirgan sessiyada */
+  pairStart(): Promise<string>
+  /** Telefon: kodni maxfiy kalitga almashtiradi (kalit faqat bir marta qaytadi) */
+  pairFinish(code: string, name: string): Promise<string>
+  /** Telefonni uzish: u ochgan sessiyalar ham yopiladi */
+  removePhone(id: string): Promise<void>
+}
 
 /** 2FA bilan ishlash (Supabase Auth MFA) */
 export interface MfaGateway {
@@ -154,6 +209,13 @@ export interface MfaGateway {
   listDevices(): Promise<MfaDevice[]>
   /** Telefonni uzish (faqat kod bilan kirilgan sessiyada) */
   removeDevice(factorId: string): Promise<void>
+  /**
+   * Shu sessiyada 6 xonali kod kiritilganmi (QR bilan kirilgan bo'lsa — yo'q). Yangi telefon
+   * ulash, autentifikatorni uzish va parolni almashtirish uchun kod shart.
+   */
+  codeEntered(): Promise<boolean>
+  /** QR kod bilan kirish */
+  qr: QrGateway
 }
 
 /**
@@ -188,5 +250,5 @@ export interface AuthGateway {
   /** Ikki bosqichli tasdiq */
   mfa: MfaGateway
   /** Kirishlar tarixiga yozish (xato bo'lsa ham jim o'tadi — kirishga xalaqit bermaydi) */
-  recordEvent(kind: LoginEventKind): Promise<void>
+  recordEvent(kind: RecordedEventKind): Promise<void>
 }

@@ -86,6 +86,10 @@ export type AppErrorCode =
   | 'priceAfterLock' // shu vaqtdan keyingi kunlik yozuv eski narxda qulflangan
   | 'priceTooOld' // narxni 31 kundan eski sana bilan kiritib bo'lmaydi
   | 'priceUsed' // shu narxda savdo yozilgan — bekor qilib bo'lmaydi
+  | 'qrExpired' // QR kodning muddati o'tgan yoki u ishlatilgan
+  | 'qrPhoneUnknown' // telefon adminga ulanmagan (yoki uzilgan)
+  | 'qrPhoneLimit' // ko'pi bilan 5 ta telefon ulanadi
+  | 'codeRequired' // bu amal uchun sessiyada 6 xonali kod kiritilgan bo'lishi kerak
   | 'unknown'
 
 export class AppError extends Error {
@@ -118,6 +122,14 @@ export function toAppError(error: unknown): AppError {
     return new AppError('adminUnique', message)
   }
   if (message.includes('MFA_REQUIRED')) return new AppError('mfaRequired', message)
+  // QR kod bilan kirish (20270103120000_qr_kirish.sql). insufficient_aal — Supabase Auth'ning
+  // o'zi: parol va 2FA sozlamasi QR bilan kirilgan sessiyada o'zgarmaydi
+  if (message.includes('CODE_SESSION_REQUIRED') || code === 'insufficient_aal') {
+    return new AppError('codeRequired', message)
+  }
+  if (message.includes('QR_EXPIRED')) return new AppError('qrExpired', message)
+  if (message.includes('QR_PHONE_UNKNOWN')) return new AppError('qrPhoneUnknown', message)
+  if (message.includes('QR_PHONE_LIMIT')) return new AppError('qrPhoneLimit', message)
   if (message.includes('TIME_IN_FUTURE')) return new AppError('timeInFuture', message)
   if (
     message.includes('FUEL_CATEGORY_') ||
