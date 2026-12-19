@@ -19,9 +19,9 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 /** Jonli bazaga qo'shilgan oxirgi migratsiya (2026-12-19 da qo'shildi, xatosiz). */
-export const LIVE_MIGRATION = '20261231120000_mijoz_narxi.sql'
+export const LIVE_MIGRATION = '20270102120000_qurilma_qoshish.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
-const LIVE_MARKER = "to_regprocedure('public.branch_fuel_sources(uuid)')"
+const LIVE_MARKER = "to_regprocedure('public.camera_ping(text)')"
 /**
  * Fayldagi oxirgi migratsiya yaratadigan obyekt: bazada bor bo'lsa — fayl allaqachon qo'shilgan,
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
