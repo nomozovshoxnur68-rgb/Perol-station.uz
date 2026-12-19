@@ -2,6 +2,7 @@ import { Download, Smartphone, X } from 'lucide-react'
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buttonClasses } from '@/components/ui/button-styles'
+import { QR_LOGIN_PATH } from '@/features/auth/qrLogin'
 import { PHONE_CAMERA_PATH } from '@/features/qurilmalar/setup'
 import { useInstallPrompt } from '@/pwa/pwa'
 import {
@@ -83,7 +84,7 @@ export function AppDownloadOffer({ pathname, navigate }: { pathname: string; nav
   const installer = useInstallPrompt()
   const [started, setStarted] = useState(false)
 
-  const hidden = inApp || pathname === APP_PAGE_PATH || pathname === PHONE_CAMERA_PATH
+  const hidden = inApp || [APP_PAGE_PATH, PHONE_CAMERA_PATH, QR_LOGIN_PATH].includes(pathname)
   const showAndroid = platform === 'android' && !hidden && (!dismissed || started)
   const size = useApkSize(showAndroid)
 

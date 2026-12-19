@@ -6,6 +6,7 @@
  *   /maxfiylik, /shartlar — maxfiylik siyosati va foydalanish shartlari (hamma uchun ochiq)
  *   /ilova          — telefon ilovasini (Android APK) yuklab olish, iPhone yo'riqnomasi (hamma uchun ochiq)
  *   /kamera-telefon — eski telefon kamera boʻlib ishlaydi (QR koddagi kalit bilan, kirish shart emas)
+ *   /qr-kirish     — adminning telefoni kompyuterdagi QR kodni tasdiqlaydi (telefondagi kalit bilan)
  *   /admin/...     — admin panel (faqat administrator, AdminRoute)
  *   /mijoz/...     — oddiy foydalanuvchi (mijoz) paneli: 3 ta bo'lim (CustomerRoute)
  *   /  va boshqalar — xodimlar sayti, bitta ko'rinish (AppLayout: menyu, sarlavha, pastki menyu):
@@ -23,6 +24,7 @@ import { AppDownloadPage } from '@/features/app-download/AppDownloadPage'
 import { APP_PAGE_PATH } from '@/features/app-download/download'
 import { PHONE_CAMERA_PATH } from '@/features/qurilmalar/setup'
 import { PRIVACY_PATH, TERMS_PATH } from '@/features/legal/texts'
+import { QR_LOGIN_PATH } from '@/features/auth/qrLogin'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireModule } from '@/features/auth/RequireModule'
 import { RequirePanel } from '@/features/panels/RequirePanel'
@@ -67,6 +69,7 @@ import {
   ShiftsPage,
   OylikPage,
   PhoneCameraPage,
+  QrPhonePage,
   TasksPage,
   TerminalPage,
   WorkHomePage,
@@ -359,6 +362,16 @@ export const routes: RouteObject[] = [
     element: (
       <Suspense fallback={<div className="min-h-dvh bg-app" />}>
         <PhoneCameraPage />
+      </Suspense>
+    ),
+    errorElement: <RouteErrorPage />,
+  },
+  // Adminning telefoni: QR kod bilan kirishni tasdiqlash
+  {
+    path: QR_LOGIN_PATH,
+    element: (
+      <Suspense fallback={<div className="min-h-dvh bg-app" />}>
+        <QrPhonePage />
       </Suspense>
     ),
     errorElement: <RouteErrorPage />,

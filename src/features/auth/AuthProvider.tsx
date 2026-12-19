@@ -104,6 +104,8 @@ export function AuthProvider({ gateway, configProblem = 'missing', children }: A
     },
     enabled: needsMfa,
     staleTime: Infinity,
+    // QR bilan kirilgan sessiyani tasdiqlagan telefon uzilsa — ochiq ekran ham yopiladi
+    refetchInterval: 5 * 60_000,
   })
 
   const state = useMemo<AuthState>(() => {

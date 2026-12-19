@@ -3,10 +3,10 @@ import type { SupabaseConfigProblem } from '@/lib/supabase-config'
 import type {
   AuthSettings,
   Customer,
-  LoginEventKind,
   MfaGateway,
   MfaStatus,
   Profile,
+  RecordedEventKind,
   SignInErrorCode,
   SignUpInput,
   SignUpResult,
@@ -52,7 +52,7 @@ export interface AuthContextValue {
   /** 2FA kodi to'g'ri kiritilgandan keyin: holat va ruxsatlarni qayta yuklaydi */
   completeMfa(): Promise<void>
   /** Kirishlar tarixiga yozish (jim, xato bermaydi) */
-  recordEvent(kind: LoginEventKind): Promise<void>
+  recordEvent(kind: RecordedEventKind): Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

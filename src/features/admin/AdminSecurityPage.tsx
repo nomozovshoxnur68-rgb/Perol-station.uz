@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { describeAgent } from '@/lib/userAgent'
 import { cleanTotpCode, groupSecret } from '@/features/auth/mfa-utils'
 import type { LoginEventKind, MfaDevice, TotpEnrollment } from '@/features/auth/types'
 import { useAuth } from '@/features/auth/useAuth'
@@ -24,10 +25,10 @@ import { toAppError } from '@/lib/errors'
 import { supabaseConfig } from '@/lib/supabase'
 import { useNow } from '@/lib/useNow'
 import { ConfirmModal, Modal, SectionHead, Skel, Tabs } from './kit'
+import { QrPhonesCard } from './QrPhonesCard'
 import { useAdminUsers } from './queries'
 import {
   countRecentFailures,
-  describeAgent,
   IDLE_LIMITS,
   LOGIN_EVENTS_LIMIT,
   SECURITY_KEYS,
@@ -45,6 +46,10 @@ const KIND_BADGE: Record<LoginEventKind, string> = {
   mfa_removed: 'badge badge-warn',
   logout: 'badge',
   idle_logout: 'badge',
+  qr_ok: 'badge badge-ok',
+  qr_denied: 'badge badge-bad',
+  qr_phone_added: 'badge badge-own',
+  qr_phone_removed: 'badge badge-warn',
 }
 
 function useDemo(): boolean {
@@ -177,7 +182,88 @@ function AddDeviceModal({ open, onClose }: { open: boolean; onClose: () => void 
   )
 }
 
-function MfaCard() {
+/**
+ * QR bilan kirilgan sessiyada qo'shimcha qadam: telefonlar ro'yxati va parolni o'zgartirish uchun
+ * autentifikator kodi bir marta kiritiladi (baza va Supabase Auth ham shuni talab qiladi).
+ */
+function CodeStepCard() {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const { mfa, recordEvent } = useAuth()
+  const demo = useDemo()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+
+  async function verify(event: FormEvent) {
+    event.preventDefault()
+    if (!mfa) return
+    if (code.length !== 6) {
+      setError(t('auth.mfa.errors.length'))
+      return
+    }
+    setPending(true)
+    setError(null)
+    try {
+      const device = (await mfa.listDevices())[0]
+      const result = device ? await mfa.verify(device.id, code) : 'invalid'
+      if (result === 'ok') {
+        await recordEvent('mfa_ok')
+        toast(t('admin.security.step.ok'))
+        await queryClient.invalidateQueries({ queryKey: SECURITY_KEYS.level(demo) })
+        return
+      }
+      if (result === 'invalid') void recordEvent('mfa_failed')
+      setCode('')
+      setError(t(`auth.mfa.errors.${result}`))
+    } catch (caught) {
+      setError(t(`errors.${toAppError(caught).code}`))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="card">
+      <SectionHead
+        title={
+          <>
+            <KeyRound aria-hidden="true" /> {t('admin.security.step.title')}
+          </>
+        }
+        sub={t('admin.security.step.text')}
+      />
+      <form onSubmit={(event) => void verify(event)} noValidate>
+        <div className="toolbar">
+          <input
+            className="field num"
+            aria-label={t('auth.mfa.codeLabel')}
+            aria-invalid={error ? true : undefined}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="123456"
+            value={code}
+            onChange={(event) => setCode(cleanTotpCode(event.target.value))}
+            style={{ maxWidth: 160, textAlign: 'center', letterSpacing: '0.25em' }}
+          />
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {pending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
+            {t('auth.mfa.verify')}
+          </button>
+        </div>
+        {error ? (
+          <div className="err" role="alert">
+            {error}
+          </div>
+        ) : null}
+      </form>
+    </div>
+  )
+}
+
+/** locked — sessiya QR bilan ochilgan: telefon qo'shish va uzish uchun avval kod kerak */
+function MfaCard({ locked }: { locked: boolean }) {
   const { t } = useTranslation()
   const language = useLanguage()
   const toast = useToast()
@@ -220,7 +306,13 @@ function MfaCard() {
         }
         sub={t('admin.security.mfa.sub')}
         actions={
-          <button type="button" className="btn btn-sm" onClick={() => setAdding(true)}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={locked}
+            title={locked ? t('admin.security.step.first') : undefined}
+            onClick={() => setAdding(true)}
+          >
             <Plus aria-hidden="true" />
             {t('admin.security.mfa.add')}
           </button>
@@ -252,8 +344,14 @@ function MfaCard() {
               <button
                 type="button"
                 className="btn btn-sm"
-                disabled={list.length <= 1}
-                title={list.length <= 1 ? t('admin.security.mfa.lastDevice') : undefined}
+                disabled={locked || list.length <= 1}
+                title={
+                  list.length <= 1
+                    ? t('admin.security.mfa.lastDevice')
+                    : locked
+                      ? t('admin.security.step.first')
+                      : undefined
+                }
                 onClick={() => setRemoving(device)}
               >
                 <Trash2 aria-hidden="true" />
@@ -411,7 +509,15 @@ const TAB_KINDS: Record<KindFilter, readonly LoginEventKind[] | null> = {
   all: null,
   login: ['login'],
   mfa_failed: ['mfa_failed'],
-  mfa: ['mfa_ok', 'mfa_enrolled', 'mfa_removed'],
+  mfa: [
+    'mfa_ok',
+    'mfa_enrolled',
+    'mfa_removed',
+    'qr_ok',
+    'qr_denied',
+    'qr_phone_added',
+    'qr_phone_removed',
+  ],
   logout: ['logout', 'idle_logout'],
 }
 
@@ -607,10 +713,18 @@ function ChecklistCard() {
   )
 }
 
-/** Xavfsizlik: 2FA telefonlari, avtomatik chiqish, kirishlar tarixi, Supabase sozlamalari */
+/** Xavfsizlik: QR va 2FA telefonlari, avtomatik chiqish, kirishlar tarixi, Supabase sozlamalari */
 export function AdminSecurityPage() {
   const { t } = useTranslation()
+  const { mfa } = useAuth()
   const demo = useDemo()
+  const level = useQuery({
+    queryKey: SECURITY_KEYS.level(demo),
+    queryFn: () => (mfa ? mfa.codeEntered() : Promise.resolve(true)),
+    // Keyingi kirish boshqa yo'l bilan bo'lishi mumkin — har ochilganda qayta aniqlanadi
+    gcTime: 0,
+  })
+  const locked = level.data === false
   return (
     <div className="view">
       <div className="dash-hero">
@@ -625,7 +739,9 @@ export function AdminSecurityPage() {
         </div>
       </div>
       {demo ? <div className="alert warn">{t('admin.crud.demoNote')}</div> : null}
-      <MfaCard />
+      {locked ? <CodeStepCard /> : null}
+      <QrPhonesCard demo={demo} locked={locked} />
+      <MfaCard locked={locked} />
       <IdleCard />
       <LoginHistoryCard />
       <ChecklistCard />

@@ -418,6 +418,49 @@
     "station": {
       "title": "Zapravka STIRini kiriting",
       "text": "Siz “{{name}}” zapravkasiga biriktirilgansiz. Davom etish uchun uning 9 xonali STIRini yozing."
+    },
+    "qr": {
+      "title": "Telefoningiz bilan kiring",
+      "text": "Telefoningiz kamerasini QR kodga qarating, chiqqan havolani oching va “Ruxsat berish” ni bosing. Kompyuter oʻzi ichkariga kiradi.",
+      "hereText": "Shu telefon ulangan: kod yozish shart emas, bir marta bosing.",
+      "here": "Shu telefon bilan kirish",
+      "label": "Kirish uchun QR kod",
+      "waiting": "Telefon tasdigʻi kutilmoqda…",
+      "done": "Tasdiqlandi, ochilmoqda…",
+      "denied": "Telefonda “Bu men emas” bosildi, shuning uchun kirishga ruxsat berilmadi.",
+      "renew": "Yangi QR kod",
+      "useCode": "6 xonali kod bilan kirish",
+      "useQr": "QR kod bilan kirish",
+      "offer": "Har safar kod yozmaslik uchun telefoningizni bir marta ulang: Admin panel → Xavfsizlik → “QR kod bilan kirish”.",
+      "phone": {
+        "title": "Telefon bilan tasdiqlash",
+        "pairTitle": "Shu telefonni ulaysizmi?",
+        "pairText": "Ulangach, kompyuterda 6 xonali kod yozmaysiz: QR kodni shu telefon bilan skanerlab, bir marta bosasiz.",
+        "pairWarn": "Faqat oʻz telefoningizni ulang va unda ekran qulfi yoqilgan boʻlsin.",
+        "pair": "Telefonni ulash",
+        "paired": "Telefon ulandi",
+        "next": "Endi kompyuterda parolni kiriting va chiqqan QR kodni shu telefon kamerasi bilan skanerlang.",
+        "askTitle": "Kompyuterga ruxsat berasizmi?",
+        "askText": "Parolingiz bilan shu qurilmadan admin panelga kirilmoqda:",
+        "device": "Qurilma",
+        "ip": "IP manzil",
+        "time": "Vaqt",
+        "askWarn": "Faqat hozir oʻzingiz kirayotgan boʻlsangiz ruxsat bering.",
+        "allow": "Ruxsat berish",
+        "deny": "Bu men emas",
+        "allowed": "Ruxsat berildi",
+        "allowedText": "Kompyuter ichkariga kirdi. Bu sahifani yopsangiz boʻladi.",
+        "denied": "Rad etildi",
+        "deniedText": "Kompyuter kira olmadi. Kirayotgan siz boʻlmasangiz, kimdir parolingizni biladi — uni darhol almashtiring.",
+        "unknownTitle": "Bu telefon ulanmagan",
+        "unknownText": "Kompyuterda 6 xonali kod bilan kiring, Admin panel → Xavfsizlik → “Telefonni ulash” ni bosing va chiqqan QR kodni shu telefon bilan skanerlang.",
+        "unknownBrowser": "Avval ulagan boʻlsangiz, havola boshqa brauzerda ochilgan: uni telefonni ulagan brauzeringizda oching.",
+        "expiredTitle": "QR kodning vaqti oʻtgan",
+        "expiredText": "Kompyuter ekranida yangi QR kod chiqadi — oʻshani skanerlang.",
+        "readyTitle": "Bu telefon ulangan",
+        "forget": "Kalitni shu telefondan oʻchirish",
+        "storage": "Brauzer kalitni saqlashga ruxsat bermadi. Havolani maxfiy (inkognito) oynada emas, oddiy oynada oching."
+      }
     }
   },
   "roles": {
@@ -533,7 +576,11 @@
     "priceTooOld": "Narxni 31 kundan eski sana bilan kiritib boʻlmaydi.",
     "priceUsed": "Bu narxda sotuv yozilgan, shuning uchun bekor qilib boʻlmaydi. Toʻgʻri narxni yangi oʻzgarish qilib kiriting.",
     "onlyYesterday": "Kassir terminal toʻlovini faqat bugun va kecha uchun kirita oladi. Undan eskisini ega yoki admin kiritadi.",
-    "receiptInvalid": "Chekdagi summa yoki karta turi notoʻgʻri. Tekshirib, qayta saqlang."
+    "receiptInvalid": "Chekdagi summa yoki karta turi notoʻgʻri. Tekshirib, qayta saqlang.",
+    "qrExpired": "QR kodning vaqti oʻtgan yoki u ishlatilgan. Yangisini skanerlang.",
+    "qrPhoneUnknown": "Bu telefon admin akkauntiga ulanmagan yoki uzib qoʻyilgan.",
+    "qrPhoneLimit": "Koʻpi bilan 5 ta telefon ulanadi. Avval keraksizini uzing.",
+    "codeRequired": "Bu amal uchun 6 xonali kod kerak. Admin panel → Xavfsizlik sahifasida kodni kiriting va qayta urinib koʻring."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -1689,9 +1736,33 @@
     },
     "security": {
       "subtitle": "2FA, avtomatik chiqish va kim qachon tizimga kirgani",
+      "qr": {
+        "title": "QR kod bilan kirish",
+        "sub": "Paroldan keyin 6 xonali kod oʻrniga kompyuterdagi QR kodni shu telefonlar bilan skanerlaysiz.",
+        "add": "Telefonni ulash",
+        "added": "Telefon ulandi",
+        "none": "Hali telefon ulanmagan",
+        "noneHint": "Bir marta ulasangiz, har kirishda kod yozish shart boʻlmaydi.",
+        "demo": "Namuna rejimida telefon ulab boʻlmaydi.",
+        "lastUsed": "oxirgi marta: {{date}}",
+        "neverUsed": "hali ishlatilmagan",
+        "removed": "Telefon uzildi",
+        "removeConfirm": "“{{name}}” uzilsa, u bilan ochilgan kirishlar ham darhol yopiladi. Telefon yoʻqolgan boʻlsa, shu tugmani bosing.",
+        "addTitle": "Telefonni ulash",
+        "addSub": "Telefoningiz kamerasini QR kodga qarating, chiqqan havolani oching va “Telefonni ulash” ni bosing.",
+        "addValid": "QR kod 5 daqiqa ishlaydi. Uni hech kimga koʻrsatmang: skanerlagan telefon admin kirishini tasdiqlay oladi.",
+        "label": "Telefonni ulash uchun QR kod",
+        "expired": "QR kodning vaqti tugadi."
+      },
+      "step": {
+        "title": "Telefon yoki parolni oʻzgartirasizmi?",
+        "text": "Siz QR kod bilan kirgansiz, oddiy ishlar uchun shuning oʻzi yetadi. Faqat telefon qoʻshish va parolni almashtirish uchun 6 xonali kodni bir marta kiriting.",
+        "ok": "Kod qabul qilindi",
+        "first": "Avval yuqorida 6 xonali kodni kiriting"
+      },
       "mfa": {
         "title": "Ikki bosqichli tasdiq (2FA)",
-        "sub": "Admin akkauntingizga faqat parol + telefondagi kod bilan kiriladi. Ulangan telefonlar:",
+        "sub": "Admin akkauntingizga faqat parol va telefoningiz bilan kiriladi. 6 xonali kod beradigan telefonlar:",
         "add": "Telefon qoʻshish",
         "added": "Yangi telefon ulandi",
         "none": "2FA hali ulanmagan — keyingi kirishda telefon ulash soʻraladi.",
@@ -1741,7 +1812,11 @@
           "mfa_enrolled": "Telefon ulandi",
           "mfa_removed": "Telefon uzildi",
           "logout": "Chiqdi",
-          "idle_logout": "Avtomatik chiqarildi"
+          "idle_logout": "Avtomatik chiqarildi",
+          "qr_ok": "QR kod bilan kirdi",
+          "qr_denied": "Telefonda rad etildi",
+          "qr_phone_added": "QR telefoni ulandi",
+          "qr_phone_removed": "QR telefoni uzildi"
         }
       },
       "check": {
@@ -5819,6 +5894,10 @@
       "login": {
         "q": "Ilova har safar qayta kirishni soʻrayaptimi?",
         "a": "Yoʻq. Ilovada bir marta kirsangiz, chiqish tugmasini bosmaguncha kirgan holda qolasiz. Saytda esa xavfsizlik uchun uzoq vaqt ishlatilmasa, qayta kirish soʻraladi."
+      },
+      "qrLogin": {
+        "q": "Admin har kirishda 6 xonali kod yozishi shartmi?",
+        "a": "Yoʻq. Admin panel → Xavfsizlik → “QR kod bilan kirish” boʻlimida telefoningizni bir marta ulang. Keyin kompyuterda parolni kiritasiz, chiqqan QR kodni telefon bilan skanerlaysiz va “Ruxsat berish”ni bosasiz — kompyuter oʻzi kiradi. Telefon yoningizda boʻlmasa, 6 xonali kod ham ishlaydi. Telefon yoʻqolsa, uni shu boʻlimda darhol uzing."
       },
       "price": {
         "q": "Kun davomida yoqilgʻi narxi oʻzgarsa nima qilaman?",

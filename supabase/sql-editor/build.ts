@@ -27,7 +27,7 @@ const LIVE_MARKER = "to_regprocedure('public.branch_fuel_sources(uuid)')"
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
  * o'shaning obyektiga almashtiring.)
  */
-export const APPLIED_MARKER = "to_regprocedure('public.camera_ping(text)')"
+export const APPLIED_MARKER = "to_regprocedure('public.qr_login_start(text)')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

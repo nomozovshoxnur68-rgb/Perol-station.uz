@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { countRecentFailures, describeAgent, type LoginEvent } from './security'
+import { describeAgent } from '@/lib/userAgent'
+import { countRecentFailures, type LoginEvent } from './security'
 
 describe('qurilma nomi', () => {
   it('brauzer va tizimni qisqa koʻrsatadi', () => {
@@ -23,6 +24,7 @@ describe('qurilma nomi', () => {
         'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36',
       ),
     ).toBe('Chrome · Android')
+    expect(describeAgent('Chrome · Android')).toBe('Chrome · Android')
     expect(describeAgent(null)).toBe('—')
   })
 })

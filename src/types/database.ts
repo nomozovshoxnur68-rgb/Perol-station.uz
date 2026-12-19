@@ -372,7 +372,17 @@ export type LoginEventRow = {
   id: number
   user_id: string
   kind:
-    'login' | 'mfa_ok' | 'mfa_failed' | 'mfa_enrolled' | 'mfa_removed' | 'logout' | 'idle_logout'
+    | 'login'
+    | 'mfa_ok'
+    | 'mfa_failed'
+    | 'mfa_enrolled'
+    | 'mfa_removed'
+    | 'logout'
+    | 'idle_logout'
+    | 'qr_ok'
+    | 'qr_denied'
+    | 'qr_phone_added'
+    | 'qr_phone_removed'
   ip: string | null
   user_agent: string | null
   created_at: string
@@ -668,6 +678,43 @@ export type Database = {
       }
       record_login: {
         Args: { p_kind: LoginEventRow['kind']; p_user_agent?: string | null }
+        Returns: undefined
+      }
+      // QR kod bilan kirish (20270103120000_qr_kirish.sql)
+      qr_login_start: {
+        Args: { p_user_agent?: string | null }
+        Returns: { phones: number; token?: string }
+      }
+      qr_login_state: {
+        Args: { p_token?: string | null }
+        Returns: {
+          verified: boolean
+          qr: boolean
+          request: 'waiting' | 'approved' | 'denied' | 'expired' | null
+        }
+      }
+      qr_login_info: {
+        Args: { p_token: string; p_key: string }
+        Returns: { ip: string | null; user_agent: string | null; created_at: string }
+      }
+      qr_login_answer: {
+        Args: { p_token: string; p_key: string; p_allow: boolean }
+        Returns: undefined
+      }
+      qr_phones: {
+        Args: Record<string, never>
+        Returns: { id: string; name: string; created_at: string; last_used_at: string | null }[]
+      }
+      qr_phone_pair_start: {
+        Args: Record<string, never>
+        Returns: { code: string }
+      }
+      qr_phone_pair_finish: {
+        Args: { p_code: string; p_name?: string | null }
+        Returns: { key: string; name: string }
+      }
+      qr_phone_remove: {
+        Args: { p_id: string }
         Returns: undefined
       }
     }
