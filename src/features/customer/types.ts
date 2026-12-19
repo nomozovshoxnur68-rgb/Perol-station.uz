@@ -16,6 +16,8 @@ export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7]
 export interface BranchFuel {
   id: string
   branchId: string
+  /** Narxi olinadigan yoqilg'i turi (o'zi yangilanadi); null — narx qo'lda yoziladi */
+  sourceId: string | null
   kind: FuelKind
   name: { uz: string; ru: string }
   unit: FuelUnit
@@ -75,6 +77,8 @@ export interface BranchInput {
 
 export interface BranchFuelInput {
   branchId: string
+  /** Bog'langan bo'lsa narx, birlik va tur shundan olinadi (bazada ham shunday) */
+  sourceId: string | null
   kind: FuelKind
   nameUz: string
   nameRu: string
@@ -83,6 +87,18 @@ export interface BranchFuelInput {
   pressure: number | null
   isAvailable: boolean
   sortOrder: number
+}
+
+/** Shoxobchaning yoqilg'i turi: mijozlar ro'yxatidagi qatorni shunga bog'lash mumkin */
+export interface FuelSource {
+  id: string
+  name: { uz: string; ru: string }
+  kind: FuelKind
+  unit: FuelUnit
+  price: number
+  isActive: boolean
+  /** Mijozlar ro'yxatidagi qaysi qator shunga bog'langan; null — hali yo'q */
+  rowId: string | null
 }
 
 /** Mijozning mashinasi (davlat raqami) */

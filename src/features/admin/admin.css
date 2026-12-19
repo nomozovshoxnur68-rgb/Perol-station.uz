@@ -675,6 +675,11 @@
 .field[aria-invalid='true'] {
   border-color: var(--bad);
 }
+.field:disabled {
+  border-color: var(--field-line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
 textarea.field {
   resize: vertical;
   min-height: 70px;

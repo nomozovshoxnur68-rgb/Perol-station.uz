@@ -1866,15 +1866,15 @@
       "fuelAdd": "Yoqilgʻi qoʻshish",
       "fuelEdit": "Yoqilgʻini oʻzgartirish",
       "fuelSaved": "Saqlandi",
-      "fuelDuplicate": "Bu filialda shunday nomli yoqilgʻi bor.",
+      "fuelDuplicate": "Bu yoqilgʻi mijozlar roʻyxatida allaqachon bor.",
       "fuelDeleteTitle": "“{{name}}” oʻchirilsinmi?",
       "fuelDeleteBody": "Bu yoqilgʻi mijozlar sahifasidan olib tashlanadi.",
       "fuelDeleted": "Yoqilgʻi oʻchirildi",
       "noFuels": "Hali yoqilgʻi qoʻshilmagan",
       "import": "Yoqilgʻi turlaridan olish",
-      "importHint": "Shu shoxobchaning “Yoqilgʻi turlari” boʻlimidagi nom va narxlarini mijozlar roʻyxatiga qoʻshadi",
-      "imported": "{{n}} ta yoqilgʻi qoʻshildi",
-      "importNothing": "Qoʻshadigan yangi yoqilgʻi yoʻq — hammasi allaqachon bor",
+      "importHint": "Shu shoxobchaning “Yoqilgʻi turlari”ga bogʻlaydi va yoʻqlarini qoʻshadi — narxlari oʻzi yangilanadi",
+      "imported": "{{n}} ta yoqilgʻi bogʻlandi yoki qoʻshildi",
+      "importNothing": "Hammasi allaqachon bogʻlangan",
       "price": "Narx (soʻm / {{unit}})",
       "priceCol": "Narx",
       "pressure": "Bosim (bar)",
@@ -1886,7 +1886,22 @@
       "updatedCol": "Yangilangan",
       "quick": "Narx / bosim",
       "quickTitle": "{{name}}: narx va bosim",
-      "quickSub": "Raqamni oʻzgartiring — mijozlar darhol yangisini koʻradi."
+      "quickSub": "Raqamni oʻzgartiring — mijozlar darhol yangisini koʻradi.",
+      "source": "Narx qayerdan olinadi",
+      "sourceManual": "Qoʻlda yozaman",
+      "sourceOption": "{{name}} — {{price}} soʻm",
+      "sourceOwn": "Yoqilgʻi turlari: {{name}}",
+      "sourceLinkedHint": "Narx “Yoqilgʻi turlari”da oʻzgarsa, mijozlar sahifasida ham oʻzi yangilanadi.",
+      "sourceManualHint": "Narx oʻzi yangilanmaydi — har safar shu yerda oʻzgartirasiz.",
+      "sourceNoneHint": "Narx oʻzi yangilanmaydi. Yangilanadigan qilish uchun avval shu yoqilgʻini “Yoqilgʻi turlari”ga qoʻshing, keyin shu yerda tanlang.",
+      "sourceError": "Yoqilgʻi turlari ochilmadi. Hozircha narxni qoʻlda yozish mumkin.",
+      "linkedPrice": "“Yoqilgʻi turlari”dan olinadi, bu yerda oʻzgarmaydi.",
+      "linkedOpen": "Narxni oʻzgartirish",
+      "auto": "Avtomatik",
+      "autoHint": "Narx “Yoqilgʻi turlari”dan oʻzi yangilanadi",
+      "manual": "Qoʻlda",
+      "manualNote": "“Qoʻlda” belgili narx oʻzi yangilanmaydi. Bogʻlash uchun qalamchani bosing va yoqilgʻi turini tanlang.",
+      "quickLinkedSub": "Bosim va borligini belgilang — mijozlar darhol koʻradi. Narx oʻzi yangilanadi."
     },
     "customers": {
       "sub": "Saytda roʻyxatdan oʻtgan yoki Google orqali kirgan oddiy foydalanuvchilar",
@@ -2793,7 +2808,7 @@
     "saved": "Yangi narx {{price}} soʻm · {{time}} dan",
     "laterSales": "Narx saqlandi. Bu vaqtdan keyin eski narxda {{n}} ta sotuv yozilgan — ular oʻzgarmadi",
     "panelTitle": "Narxlar",
-    "panelSub": "Har bir oʻzgarish sanasi va soati bilan saqlanadi, sotuv oʻsha paytdagi narxda hisoblanadi.",
+    "panelSub": "Har bir oʻzgarish sanasi va soati bilan saqlanadi, sotuv oʻsha paytdagi narxda hisoblanadi. Mijozlar sahifasidagi narx ham oʻzi yangilanadi.",
     "since": "{{time}} dan beri",
     "noHistory": "Hali oʻzgarmagan",
     "history": "Narxlar tarixi",
@@ -5860,6 +5875,10 @@
       "price": {
         "q": "Kun davomida yoqilgʻi narxi oʻzgarsa nima qilaman?",
         "a": "Rahbar Kunlik sotuv yoki Yoqilgʻi turlari boʻlimida “Narxni oʻzgartirish”ni bosib, yangi narxni yozadi. Sana va soat oʻzi yoziladi. Shu paytda kolonkadagi raqamni ham yozib qoʻying: unga qadar sotilgani eski narxda, keyingisi yangi narxda hisoblanadi. Raqam yozilmay qolsa, kun oxirida “Taxminiy hisoblash”ni bosing. Bir kunda necha marta oʻzgarsa ham shunday ishlaydi."
+      },
+      "customerPrice": {
+        "q": "Narx oʻzgarsa, mijozlar sahifasida ham yangilanadimi?",
+        "a": "Ha. “Narxni oʻzgartirish”da yangi narxni saqlasangiz, mijozlar ham bir daqiqa ichida yangisini koʻradi. Admin paneldagi “Shoxobchalar”da shu yoqilgʻi yonida “Avtomatik” belgisi turishi kerak. “Qoʻlda” deb tursa, qalamchani bosib, yoqilgʻi turini tanlang."
       },
       "tank": {
         "q": "Rezervuardagi yoqilgʻi qanday kamayadi?",

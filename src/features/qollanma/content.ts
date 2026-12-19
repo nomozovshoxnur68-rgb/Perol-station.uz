@@ -46,4 +46,13 @@ export const GUIDE_VIDEOS: readonly GuideVideo[] = [
 export const GUIDE_STEPS = ['s1', 's2', 's3'] as const
 
 /** Ko'p beriladigan savollar (guide.faq.<key>.q / .a) */
-export const GUIDE_FAQ = ['login', 'price', 'tank', 'cash', 'profit', 'mistake', 'offline'] as const
+export const GUIDE_FAQ = [
+  'login',
+  'price',
+  'customerPrice',
+  'tank',
+  'cash',
+  'profit',
+  'mistake',
+  'offline',
+] as const

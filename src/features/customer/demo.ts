@@ -1,3 +1,4 @@
+import { demoCurrentFuels } from '@/features/panels/demo'
 import { AppError } from '@/lib/errors'
 import { normalizePlate } from '@/lib/validation'
 import { sortBranches } from './api'
@@ -10,6 +11,7 @@ import type {
   BranchStatusMode,
   CustomerPlate,
   CustomerStats,
+  FuelSource,
 } from './types'
 
 /**
@@ -32,10 +34,12 @@ function fuel(
     ru: string
   },
   updatedHoursAgo: number,
+  sourceId: string | null,
 ): BranchFuel {
   return {
     id,
     branchId,
+    sourceId,
     kind: values.kind,
     name: { uz: values.uz, ru: values.ru },
     unit: values.unit,
@@ -135,6 +139,7 @@ branches[0].fuels = [
       ru: 'Метан',
     },
     1,
+    'demo-methane',
   ),
   fuel(
     'demo-branch-1',
@@ -150,6 +155,7 @@ branches[0].fuels = [
       ru: 'Пропан',
     },
     2,
+    'demo-propane',
   ),
   fuel(
     'demo-branch-1',
@@ -165,6 +171,7 @@ branches[0].fuels = [
       ru: 'АИ-92',
     },
     3,
+    'demo-ai92',
   ),
   fuel(
     'demo-branch-1',
@@ -180,6 +187,7 @@ branches[0].fuels = [
       ru: 'АИ-95',
     },
     3,
+    null,
   ),
 ]
 branches[1].fuels = [
@@ -197,6 +205,7 @@ branches[1].fuels = [
       ru: 'Метан',
     },
     4,
+    'demo-b2-methane',
   ),
   fuel(
     'demo-branch-2',
@@ -212,6 +221,7 @@ branches[1].fuels = [
       ru: 'Дизель',
     },
     5,
+    'demo-b2-diesel',
   ),
 ]
 branches[2].fuels = [
@@ -229,8 +239,52 @@ branches[2].fuels = [
       ru: 'Метан',
     },
     20,
+    'demo-b3-methane',
   ),
 ]
+
+/** Yoqilg'i turlari: birinchi shoxobchaniki — panellardagi (narxi u yerda o'zgaradi) */
+type DemoSource = Omit<FuelSource, 'rowId'>
+const otherSources: Record<string, DemoSource[]> = {
+  'demo-branch-2': [
+    source('demo-b2-methane', 'Metan', 'Метан', 'methane', 'm3', 4400),
+    source('demo-b2-propane', 'Propan', 'Пропан', 'propane', 'l', 6400),
+    source('demo-b2-diesel', 'Dizel', 'Дизель', 'diesel', 'l', 11_800),
+  ],
+  'demo-branch-3': [source('demo-b3-methane', 'Metan', 'Метан', 'methane', 'm3', 4500)],
+}
+
+function source(
+  id: string,
+  uz: string,
+  ru: string,
+  kind: DemoSource['kind'],
+  unit: DemoSource['unit'],
+  price: number,
+): DemoSource {
+  return { id, name: { uz, ru }, kind, unit, price, isActive: true }
+}
+
+const sourcesOf = (branchId: string): DemoSource[] =>
+  branchId === 'demo-branch-1' ? demoCurrentFuels() : (otherSources[branchId] ?? [])
+
+/** Bazadagi trigger kabi: bog'langan qatorning narxi, birligi va turi — yoqilg'i turinikidan */
+function syncPrices(): void {
+  for (const branch of branches) {
+    const list = sourcesOf(branch.id)
+    branch.fuels = branch.fuels.map((item) => {
+      const from = list.find((entry) => entry.id === item.sourceId)
+      if (!from || (from.price === item.price && from.unit === item.unit)) return item
+      return {
+        ...item,
+        kind: from.kind,
+        unit: from.unit,
+        price: from.price,
+        priceUpdatedAt: new Date().toISOString(),
+      }
+    })
+  }
+}
 
 const plates: CustomerPlate[] = [{ id: 'demo-plate-1', plate: '01A123BC', label: 'Nexia 3' }]
 
@@ -244,6 +298,7 @@ function monthKey(offset: number): string {
 const MONTH_VISITS = [6, 9, 7, 11, 8, 12, 10, 9, 13, 11, 14, 5]
 
 export async function demoBranches(): Promise<Branch[]> {
+  syncPrices()
   return structuredClone(sortBranches(branches))
 }
 
@@ -381,6 +436,7 @@ function toFuel(id: string, input: BranchFuelInput, previous: BranchFuel | null)
   return {
     id,
     branchId: input.branchId,
+    sourceId: input.sourceId,
     kind: input.kind,
     name: { uz: input.nameUz.trim(), ru: input.nameRu.trim() || input.nameUz.trim() },
     unit: input.unit,
@@ -415,9 +471,36 @@ export async function demoSaveFuel(id: string | null, input: BranchFuelInput): P
   branch.fuels.sort((a, b) => a.sortOrder - b.sortOrder)
 }
 
+export async function demoFuelSources(branchId: string): Promise<FuelSource[]> {
+  const fuels = branches.find((item) => item.id === branchId)?.fuels ?? []
+  return sourcesOf(branchId).map((item) => ({
+    ...item,
+    rowId: fuels.find((row) => row.sourceId === item.id)?.id ?? null,
+  }))
+}
+
+export async function demoImportFuels(branchId: string): Promise<number> {
+  const missing = (await demoFuelSources(branchId)).filter((item) => item.rowId === null)
+  for (const item of missing) {
+    await demoSaveFuel(null, {
+      branchId,
+      sourceId: item.id,
+      kind: item.kind,
+      nameUz: item.name.uz,
+      nameRu: item.name.ru,
+      unit: item.unit,
+      price: item.price,
+      pressure: null,
+      isAvailable: item.price > 0,
+      sortOrder: 10,
+    })
+  }
+  return missing.length
+}
+
 export async function demoQuickFuel(
   id: string,
-  values: { price: number; pressure: number | null; isAvailable: boolean },
+  values: { price: number | null; pressure: number | null; isAvailable: boolean },
 ): Promise<void> {
   for (const branch of branches) {
     const index = branch.fuels.findIndex((item) => item.id === id)
@@ -427,12 +510,14 @@ export async function demoQuickFuel(
         id,
         {
           branchId: branch.id,
+          sourceId: current.sourceId,
           kind: current.kind,
           nameUz: current.name.uz,
           nameRu: current.name.ru,
           unit: current.unit,
           sortOrder: current.sortOrder,
           ...values,
+          price: values.price ?? current.price,
         },
         current,
       )
@@ -451,9 +536,16 @@ export async function demoDeleteFuel(id: string): Promise<void> {
 /** Yangi zapravka (admin/stations.ts): birinchi shoxobchasi va yoqilg'ilari bilan */
 export function demoAddStationBranch(
   station: { id: string; name: string; address: string },
-  fuels: Omit<BranchFuelInput, 'branchId' | 'pressure' | 'isAvailable' | 'sortOrder'>[],
+  fuels: Omit<
+    BranchFuelInput,
+    'branchId' | 'sourceId' | 'pressure' | 'isAvailable' | 'sortOrder'
+  >[],
 ): void {
   const id = nextId('demo-branch')
+  const sources = fuels.map((item, index) =>
+    source(`${id}-${index}`, item.nameUz, item.nameRu, item.kind, item.unit, item.price),
+  )
+  otherSources[id] = sources
   branches.push({
     id,
     stationId: station.id,
@@ -478,6 +570,7 @@ export function demoAddStationBranch(
         {
           ...item,
           branchId: id,
+          sourceId: sources[index]?.id ?? null,
           pressure: null,
           isAvailable: item.price > 0,
           sortOrder: index,

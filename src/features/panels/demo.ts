@@ -444,6 +444,18 @@ function demoFuelPrice(fuelId: string, at: Date | string = new Date()): number {
   return priceAt(demoPrices(), fuelId, at) ?? FUELS.find((fuel) => fuel.id === fuelId)?.price ?? 0
 }
 
+/** Yoqilg'i turlari hozirgi narxi bilan — mijozlar sahifasi (customer/demo.ts) shundan oladi */
+export function demoCurrentFuels() {
+  return FUELS.map(({ id, name, kind, unit, isActive }) => ({
+    id,
+    name,
+    kind,
+    unit,
+    isActive,
+    price: demoFuelPrice(id),
+  }))
+}
+
 /** Shu oraliqdagi narx o'zgarishlari (eskisidan yangisiga); fuelId bo'sh — hamma yoqilg'i */
 function demoChanges(fuelId: string, from: string, to: string): PriceItem[] {
   return demoPrices()

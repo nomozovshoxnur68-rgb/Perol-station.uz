@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CUSTOMER_KEYS } from '@/features/customer/queries'
 import { refreshPanelData } from '@/features/panels/queries'
 import { isDemoMode } from '@/lib/demo'
 import { cancelFuelPrice, fetchPriceHistory, savePriceMark, setFuelPrice } from './api'
@@ -36,10 +37,12 @@ function usePriceMutation<V, R>(
       import.meta.env.DEV && demo
         ? demoModule().then((module) => fake(module, variables))
         : live(variables),
-    // Narx boshqa bo'limlarda ham ko'rinadi (yoqilg'i turlari, sotuv formasi, qoldiq bahosi)
+    // Narx boshqa bo'limlarda ham ko'rinadi (yoqilg'i turlari, sotuv formasi, qoldiq bahosi,
+    // mijozlar sahifasi)
     onSuccess: () =>
       Promise.all([
         refreshPanelData(queryClient),
+        queryClient.invalidateQueries({ queryKey: CUSTOMER_KEYS.all }),
         demo ? undefined : queryClient.invalidateQueries({ queryKey: ['admin'] }),
       ]).then(() => undefined),
   })

@@ -20,6 +20,7 @@ import {
   useDeleteBranch,
   useDeleteBranchFuel,
   useBranches,
+  useFuelSources,
   useImportBranchFuels,
   useQuickUpdateFuel,
   useSaveBranch,
@@ -52,7 +53,7 @@ import { useCurrentBranch } from '@/components/layout/branch'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { BranchStaffSection } from './BranchStaffBoxes'
-import { ConfirmModal, Modal, Seg, Switch } from './kit'
+import { ConfirmModal, Modal, Seg, Skel, Switch } from './kit'
 import { StationModal, StationSection, type StationAction } from './StationBoxes'
 import { useDeleteStation, useStations, type Station } from './stations'
 import { CreateUserModal } from './UserAccessBoxes'
@@ -459,6 +460,30 @@ function BranchModal({
 
 /* ───────────── Yoqilg'i formasi ───────────── */
 
+/** Bog'langan narx shu yerda o'zgarmaydi: qayerda o'zgarishi va (shu shoxobcha tanlangan bo'lsa) havola */
+function LinkedPriceHint({ branchId }: { branchId: string }) {
+  const { t } = useTranslation()
+  const profile = useCurrentProfile()
+  const here = useCurrentBranch()?.id === branchId
+  return (
+    <div className="hint">
+      {t('admin.branches.linkedPrice')}{' '}
+      {here && can(profile, 'fuel', 'edit') ? (
+        <Link
+          className="link-btn"
+          to={profile.role === 'admin' ? '/admin/fuel' : '/yoqilgi-turlari'}
+        >
+          {t('admin.branches.linkedOpen')}
+        </Link>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Mijozlar ro'yxatidagi yoqilg'i. Narx ikki xil: yoqilg'i turiga bog'langan (narx, birlik va tur
+ * o'shandan, o'zi yangilanadi) yoki qo'lda. Yangi qatorda birinchi bo'sh yoqilg'i turi tanlangan turadi.
+ */
 function FuelModal({
   branchId,
   fuel,
@@ -472,7 +497,9 @@ function FuelModal({
   const language = useLanguage()
   const toast = useToast()
   const save = useSaveBranchFuel()
+  const sources = useFuelSources(branchId)
   const ids = {
+    source: useId(),
     kind: useId(),
     unit: useId(),
     nameUz: useId(),
@@ -481,11 +508,28 @@ function FuelModal({
     pressure: useId(),
     order: useId(),
   }
-  const [kind, setKind] = useState<FuelKind>(fuel?.kind ?? 'methane')
-  const [unit, setUnit] = useState<FuelUnit>(fuel?.unit ?? 'm3')
-  const [nameUz, setNameUz] = useState(fuel?.name.uz ?? '')
-  const [nameRu, setNameRu] = useState(fuel && fuel.name.ru !== fuel.name.uz ? fuel.name.ru : '')
-  const [price, setPrice] = useState(fuel ? decimalToInput(fuel.price, 2) : '')
+  // undefined — admin hali tanlamagan (yangi qator); null — qo'lda
+  const [picked, setPicked] = useState<string | null | undefined>(fuel ? fuel.sourceId : undefined)
+  const free = (sources.data ?? []).filter(
+    (item) => item.rowId === null || (fuel !== null && item.rowId === fuel.id),
+  )
+  const sourceId = picked === undefined ? (free.find((item) => item.isActive)?.id ?? null) : picked
+  const source = free.find((item) => item.id === sourceId) ?? null
+  const linked = sourceId !== null
+
+  const [ownKind, setOwnKind] = useState<FuelKind>(fuel?.kind ?? 'methane')
+  const [ownUnit, setOwnUnit] = useState<FuelUnit>(fuel?.unit ?? 'm3')
+  const [ownPrice, setOwnPrice] = useState(fuel ? decimalToInput(fuel.price, 2) : '')
+  const kind = source?.kind ?? ownKind
+  const unit = source?.unit ?? ownUnit
+  const price = source ? decimalToInput(source.price, 2) : ownPrice
+  // null — nomga hali tegilmagan: tanlangan yoqilg'i turining nomi turadi
+  const [typedUz, setNameUz] = useState<string | null>(fuel ? fuel.name.uz : null)
+  const [typedRu, setNameRu] = useState<string | null>(
+    fuel ? (fuel.name.ru !== fuel.name.uz ? fuel.name.ru : '') : null,
+  )
+  const nameUz = typedUz ?? source?.name.uz ?? ''
+  const nameRu = typedRu ?? (source && source.name.ru !== source.name.uz ? source.name.ru : '')
   const [pressure, setPressure] = useState(
     fuel?.pressure !== null && fuel?.pressure !== undefined ? decimalToInput(fuel.pressure, 1) : '',
   )
@@ -496,16 +540,20 @@ function FuelModal({
   const errors = {
     nameUz: validateRequired(nameUz, 60),
     nameRu: validateOptional(nameRu, 60),
-    price: price.trim() ? validateDecimal(price, { decimals: 2, max: 10_000_000 }) : 'required',
+    price: linked
+      ? null
+      : price.trim()
+        ? validateDecimal(price, { decimals: 2, max: 10_000_000 })
+        : 'required',
     pressure: validateDecimal(pressure, { required: false, decimals: 1, max: 400 }),
     order: validateDecimal(order, { required: false, decimals: 0, max: 100_000 }),
   }
   const hasError = Object.values(errors).some(Boolean)
 
   function chooseKind(value: FuelKind) {
-    setKind(value)
+    setOwnKind(value)
     if (!fuel) {
-      setUnit(DEFAULT_UNIT[value])
+      setOwnUnit(DEFAULT_UNIT[value])
       if (
         !nameUz.trim() ||
         KINDS.some((item) => t(`fuelKinds.${item}`, { lng: 'uz' }) === nameUz)
@@ -521,6 +569,7 @@ function FuelModal({
     if (hasError) return
     const input: BranchFuelInput = {
       branchId,
+      sourceId,
       kind,
       nameUz,
       nameRu,
@@ -559,7 +608,7 @@ function FuelModal({
             type="button"
             className="btn btn-primary"
             onClick={() => void submit()}
-            disabled={save.isPending}
+            disabled={save.isPending || sources.isPending}
           >
             {t('common.save')}
           </button>
@@ -567,6 +616,47 @@ function FuelModal({
       }
     >
       <div className="form-grid">
+        <div className="span2">
+          <label className="lbl" htmlFor={ids.source}>
+            {t('admin.branches.source')}
+          </label>
+          {sources.isPending ? (
+            <Skel height={40} />
+          ) : (
+            <select
+              id={ids.source}
+              className="field"
+              value={sourceId ?? ''}
+              onChange={(event) => setPicked(event.target.value || null)}
+              data-autofocus
+            >
+              {/* Ro'yxat ochilmasa ham hozirgi bog'lanish ko'rinib tursin */}
+              {linked && !source && fuel ? (
+                <option value={sourceId}>
+                  {t('admin.branches.sourceOwn', { name: fuel.name[language] })}
+                </option>
+              ) : null}
+              {free.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {t('admin.branches.sourceOption', {
+                    name: item.name[language],
+                    price: formatNumber(item.price, 2),
+                  })}
+                </option>
+              ))}
+              <option value="">{t('admin.branches.sourceManual')}</option>
+            </select>
+          )}
+          <div className="hint">
+            {sources.isError
+              ? t('admin.branches.sourceError')
+              : linked
+                ? t('admin.branches.sourceLinkedHint')
+                : free.length > 0
+                  ? t('admin.branches.sourceManualHint')
+                  : t('admin.branches.sourceNoneHint')}
+          </div>
+        </div>
         <div>
           <label className="lbl" htmlFor={ids.kind}>
             {t('admin.f.kind')}
@@ -576,7 +666,7 @@ function FuelModal({
             className="field"
             value={kind}
             onChange={(event) => chooseKind(event.target.value as FuelKind)}
-            data-autofocus
+            disabled={linked}
           >
             {KINDS.map((value) => (
               <option key={value} value={value}>
@@ -593,7 +683,8 @@ function FuelModal({
             id={ids.unit}
             className="field"
             value={unit}
-            onChange={(event) => setUnit(event.target.value as FuelUnit)}
+            onChange={(event) => setOwnUnit(event.target.value as FuelUnit)}
+            disabled={linked}
           >
             {UNITS.map((value) => (
               <option key={value} value={value}>
@@ -634,7 +725,7 @@ function FuelModal({
         <div>
           <label className="lbl" htmlFor={ids.price}>
             {t('admin.branches.price', { unit: formatUnit(unit, language) })}
-            <span className="req">*</span>
+            {linked ? null : <span className="req">*</span>}
           </label>
           <input
             id={ids.price}
@@ -642,10 +733,11 @@ function FuelModal({
             inputMode="decimal"
             value={price}
             placeholder="4500"
-            onChange={(event) => setPrice(event.target.value)}
+            onChange={(event) => setOwnPrice(event.target.value)}
+            disabled={linked}
             aria-invalid={shown && Boolean(errors.price)}
           />
-          {err('price')}
+          {linked ? <LinkedPriceHint branchId={branchId} /> : err('price')}
         </div>
         <div>
           <label className="lbl" htmlFor={ids.pressure}>
@@ -706,9 +798,12 @@ function QuickFuelModal({ fuel, onClose }: { fuel: BranchFuel; onClose: () => vo
   )
   const [available, setAvailable] = useState(fuel.isAvailable)
   const [shown, setShown] = useState(false)
-  const priceError = price.trim()
-    ? validateDecimal(price, { decimals: 2, max: 10_000_000 })
-    : 'required'
+  const linked = fuel.sourceId !== null
+  const priceError = linked
+    ? null
+    : price.trim()
+      ? validateDecimal(price, { decimals: 2, max: 10_000_000 })
+      : 'required'
   const pressureError = validateDecimal(pressure, { required: false, decimals: 1, max: 400 })
 
   async function submit() {
@@ -718,7 +813,7 @@ function QuickFuelModal({ fuel, onClose }: { fuel: BranchFuel; onClose: () => vo
       await update.mutateAsync({
         id: fuel.id,
         values: {
-          price: parseDecimal(price) ?? 0,
+          price: linked ? null : (parseDecimal(price) ?? 0),
           pressure: pressure.trim() ? parseDecimal(pressure) : null,
           isAvailable: available,
         },
@@ -735,7 +830,7 @@ function QuickFuelModal({ fuel, onClose }: { fuel: BranchFuel; onClose: () => vo
       open
       onClose={onClose}
       title={t('admin.branches.quickTitle', { name: fuel.name[language] })}
-      sub={t('admin.branches.quickSub')}
+      sub={t(linked ? 'admin.branches.quickLinkedSub' : 'admin.branches.quickSub')}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
@@ -761,11 +856,13 @@ function QuickFuelModal({ fuel, onClose }: { fuel: BranchFuel; onClose: () => vo
             id={priceId}
             className="field"
             inputMode="decimal"
-            value={price}
+            value={linked ? decimalToInput(fuel.price, 2) : price}
             onChange={(event) => setPrice(event.target.value)}
+            disabled={linked}
             aria-invalid={shown && Boolean(priceError)}
-            data-autofocus
+            data-autofocus={linked ? undefined : true}
           />
+          {linked ? <LinkedPriceHint branchId={fuel.branchId} /> : null}
           {shown && priceError ? <div className="err">{t(`validation.${priceError}`)}</div> : null}
         </div>
         <div>
@@ -779,6 +876,7 @@ function QuickFuelModal({ fuel, onClose }: { fuel: BranchFuel; onClose: () => vo
             value={pressure}
             onChange={(event) => setPressure(event.target.value)}
             aria-invalid={shown && Boolean(pressureError)}
+            data-autofocus={linked ? true : undefined}
           />
           {shown && pressureError ? (
             <div className="err">{t(`validation.${pressureError}`)}</div>
@@ -846,7 +944,7 @@ function BranchCard({
     }
   }
 
-  /** Shu shoxobchaning "Yoqilg'i turlari"dagi (kassa ishlatadigan) nom va narxlarni ko'chiradi */
+  /** Shu shoxobchaning "Yoqilg'i turlari"ga (kassa ishlatadigan narxlarga) bog'laydi, yo'qlarini qo'shadi */
   async function copyFuels() {
     try {
       const added = await importFuels.mutateAsync(branch.id)
@@ -952,7 +1050,7 @@ function BranchCard({
             title={t('admin.branches.importHint')}
           >
             <Download aria-hidden="true" />
-            <span className="hide-sm">{t('admin.branches.import')}</span>
+            {t('admin.branches.import')}
           </button>
           <button
             type="button"
@@ -994,6 +1092,15 @@ function BranchCard({
                     <span className="muted sm">
                       {t('customer.perUnit', { unit: formatUnit(fuel.unit, language) })}
                     </span>
+                    <div style={{ marginTop: 4 }}>
+                      {fuel.sourceId ? (
+                        <span className="badge badge-ok" title={t('admin.branches.autoHint')}>
+                          {t('admin.branches.auto')}
+                        </span>
+                      ) : (
+                        <span className="badge badge-warn">{t('admin.branches.manual')}</span>
+                      )}
+                    </div>
                   </td>
                   <td className="right nowrap">
                     {fuel.pressure === null
@@ -1054,6 +1161,9 @@ function BranchCard({
           </table>
         </div>
       )}
+      {perms.edit && branch.fuels.some((fuel) => fuel.sourceId === null) ? (
+        <div className="hint">{t('admin.branches.manualNote')}</div>
+      ) : null}
     </section>
   )
 }

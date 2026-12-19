@@ -9,6 +9,7 @@ import {
   type Branch,
   type BranchFuel,
   type BranchFuelInput,
+  type FuelSource,
   type BranchInput,
   type BranchStatusMode,
   type CustomerPlate,
@@ -49,17 +50,26 @@ const modeOf = (value: unknown): BranchStatusMode =>
 
 const BASE_COLUMNS =
   'id, name_uz, name_ru, address_uz, address_ru, phone, latitude, longitude, is_24h, opens_at, ' +
-  'closes_at, days_off, status_mode, status_note, is_main, is_active, sort_order, ' +
-  'branch_fuels(id, branch_id, kind, name_uz, name_ru, unit, price, pressure, is_available, ' +
-  'sort_order, price_updated_at, pressure_updated_at)'
-// station_title — bazadagi hisoblanadigan maydon (zapravka nomi)
-const BRANCH_COLUMNS = `${BASE_COLUMNS}, station_id, station_title`
+  'closes_at, days_off, status_mode, status_note, is_main, is_active, sort_order'
+const FUEL_COLUMNS =
+  'id, branch_id, kind, name_uz, name_ru, unit, price, pressure, is_available, ' +
+  'sort_order, price_updated_at, pressure_updated_at'
+/**
+ * Yangisidan eskisiga: baza hali yangilanmagan bo'lsa ham mijozlar sahifasi ishlasin.
+ * station_title — bazadagi hisoblanadigan maydon (zapravka nomi).
+ */
+const BRANCH_COLUMNS = [
+  `${BASE_COLUMNS}, station_id, station_title, branch_fuels(${FUEL_COLUMNS}, fuel_category_id)`,
+  `${BASE_COLUMNS}, station_id, station_title, branch_fuels(${FUEL_COLUMNS})`,
+  `${BASE_COLUMNS}, branch_fuels(${FUEL_COLUMNS})`,
+]
 
 export function mapBranchFuel(raw: Raw): BranchFuel {
   const nameUz = str(raw.name_uz)
   return {
     id: str(raw.id),
     branchId: str(raw.branch_id),
+    sourceId: strOrNull(raw.fuel_category_id),
     kind: kindOf(raw.kind),
     name: { uz: nameUz, ru: str(raw.name_ru) || nameUz },
     unit: unitOf(raw.unit),
@@ -111,13 +121,15 @@ export function sortBranches(branches: Branch[]): Branch[] {
 
 /** Filiallar va ularning yoqilg'ilari (mijozga — faqat faollari; adminga — hammasi) */
 export async function fetchBranches(): Promise<Branch[]> {
-  let { data, error } = await untyped().from('branches').select(BRANCH_COLUMNS)
-  // Baza hali yangilanmagan (zapravkalar yo'q) — mijozlar sahifasi baribir ishlasin
-  if (error?.code === '42703') {
-    ;({ data, error } = await untyped().from('branches').select(BASE_COLUMNS))
+  const client = untyped()
+  let result = await client.from('branches').select(BRANCH_COLUMNS[0])
+  for (const columns of BRANCH_COLUMNS.slice(1)) {
+    // 42703 — bunday ustun hali yo'q
+    if (result.error?.code !== '42703') break
+    result = await client.from('branches').select(columns)
   }
-  if (error) throw toAppError(error)
-  return sortBranches(list(data).map(mapBranch))
+  if (result.error) throw toAppError(result.error)
+  return sortBranches(list(result.data).map(mapBranch))
 }
 
 function branchPayload(input: BranchInput): Raw {
@@ -189,6 +201,7 @@ export async function deleteBranch(id: string): Promise<void> {
 function fuelPayload(input: BranchFuelInput): Raw {
   return {
     branch_id: input.branchId,
+    fuel_category_id: input.sourceId,
     kind: input.kind,
     name_uz: input.nameUz.trim(),
     name_ru: input.nameRu.trim(),
@@ -217,14 +230,16 @@ export async function saveBranchFuel(id: string | null, input: BranchFuelInput):
   if (error) throw toAppError(error)
 }
 
-/** Faqat narx, bosim va borligini tez yangilash */
+/** Faqat narx, bosim va borligini tez yangilash. price: null — narx bog'langan, unga tegilmaydi */
 export async function quickUpdateFuel(
   id: string,
-  values: { price: number; pressure: number | null; isAvailable: boolean },
+  values: { price: number | null; pressure: number | null; isAvailable: boolean },
 ): Promise<void> {
+  const payload: Raw = { pressure: values.pressure, is_available: values.isAvailable }
+  if (values.price !== null) payload.price = values.price
   const { data, error } = await untyped()
     .from('branch_fuels')
-    .update({ price: values.price, pressure: values.pressure, is_available: values.isAvailable })
+    .update(payload)
     .eq('id', id)
     .select('id')
   if (error) throw toAppError(error)
@@ -237,9 +252,27 @@ export async function deleteBranchFuel(id: string): Promise<void> {
   ensureAffected(data)
 }
 
+/** Shoxobchaning yoqilg'i turlari (tanlanmagan shoxobchaniki ham) — narxni bog'lash uchun */
+export async function fetchFuelSources(branchId: string): Promise<FuelSource[]> {
+  const { data, error } = await untyped().rpc('branch_fuel_sources', { p_branch: branchId })
+  if (error) throw toAppError(error)
+  return list(data).map((raw) => {
+    const nameUz = str(raw.name_uz)
+    return {
+      id: str(raw.id),
+      name: { uz: nameUz, ru: str(raw.name_ru) || nameUz },
+      kind: kindOf(raw.kind),
+      unit: unitOf(raw.unit),
+      price: toNumber(raw.price),
+      isActive: raw.is_active !== false,
+      rowId: strOrNull(raw.row_id),
+    }
+  })
+}
+
 /**
- * "Yoqilg'i turlaridan olish" tugmasi: SHU shoxobchaning o'z yoqilg'i turlari va narxlarini
- * mijozlar ro'yxatiga qo'shadi (borlariga tegmaydi). Nechta qo'shilganini qaytaradi.
+ * "Yoqilg'i turlaridan olish" tugmasi: mijozlar ro'yxatidagi qatorlarni SHU shoxobchaning
+ * yoqilg'i turlariga bog'laydi, yo'qlarini qo'shadi. Nechta qator o'zgarganini qaytaradi.
  */
 export async function importBranchFuels(branchId: string): Promise<number> {
   const { data, error } = await untyped().rpc('branch_fuels_import', { p_branch: branchId })
