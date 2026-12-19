@@ -79,13 +79,13 @@ function CodeForm({
 }
 
 /** Telefon allaqachon ulangan: kodni so'raydi. qr — kod o'rniga QR skanerlash ham mumkin */
-function CodeStep({ factorId, qr }: { factorId: string; qr: boolean }) {
+function CodeStep({ qr }: { qr: boolean }) {
   const { t } = useTranslation()
   const { mfa, completeMfa, recordEvent } = useAuth()
 
   async function verify(code: string): Promise<MfaVerifyResult> {
     if (!mfa) return 'network'
-    const result = await mfa.verify(factorId, code)
+    const result = await mfa.verifyCode(code)
     if (result === 'ok') {
       await recordEvent('mfa_ok')
       await completeMfa()
@@ -267,7 +267,7 @@ export function MfaScreen() {
           ) : showQr ? (
             <QrStep />
           ) : (
-            <CodeStep factorId={mfa.factorId} qr={canQr} />
+            <CodeStep qr={canQr} />
           )}
           {canQr ? (
             <Button

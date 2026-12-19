@@ -206,8 +206,7 @@ function CodeStepCard() {
     setPending(true)
     setError(null)
     try {
-      const device = (await mfa.listDevices())[0]
-      const result = device ? await mfa.verify(device.id, code) : 'invalid'
+      const result = await mfa.verifyCode(code)
       if (result === 'ok') {
         await recordEvent('mfa_ok')
         toast(t('admin.security.step.ok'))

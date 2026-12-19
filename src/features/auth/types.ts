@@ -120,7 +120,7 @@ export type SignInErrorCode =
  *   needs-enroll — telefon hali ulanmagan: QR kodni skanerlab ulash kerak.
  */
 export type MfaStatus =
-  { kind: 'ok' } | { kind: 'needs-code'; factorId: string; qr: boolean } | { kind: 'needs-enroll' }
+  { kind: 'ok' } | { kind: 'needs-code'; qr: boolean } | { kind: 'needs-enroll' }
 
 /** Yangi telefonni ulash uchun: QR kod (rasm) va qo'lda kiritish uchun maxfiy kalit */
 export interface TotpEnrollment {
@@ -203,8 +203,10 @@ export interface MfaGateway {
   status(): Promise<MfaStatus>
   /** Yangi telefon ulashni boshlaydi (tasdiqlanmagan eski urinishlar tozalanadi) */
   enroll(): Promise<TotpEnrollment>
-  /** 6 xonali kodni tekshiradi; to'g'ri bo'lsa sessiya "aal2" ga o'tadi */
+  /** Yangi ulanayotgan telefonning 6 xonali kodi; to'g'ri bo'lsa sessiya "aal2" ga o'tadi */
   verify(factorId: string, code: string): Promise<MfaVerifyResult>
+  /** Kirish kodi: ulangan telefonlarning ISTALGAN biridagi kod to'g'ri keladi */
+  verifyCode(code: string): Promise<MfaVerifyResult>
   /** Ulangan telefonlar */
   listDevices(): Promise<MfaDevice[]>
   /** Telefonni uzish (faqat kod bilan kirilgan sessiyada) */
