@@ -8,6 +8,7 @@ import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { decimalToInput, parseDecimal, roundTo, validateDecimal } from '@/lib/validation'
 import { Money, ReasonModal } from '../components/shared'
+import { PartsList } from './PartsList'
 import { useCorrectSale, useDeleteSale, useLockDailySale, useUnlockDailySale } from '../queries'
 import type { DailyLine, DailyRow, KassaEntry, KassaFuel, KunlikDay } from '../types'
 
@@ -199,7 +200,17 @@ export function DailyLog({ data }: { data: KunlikDay }) {
                     {row.visible ? (
                       <>
                         <Money value={row.amount} strong />
-                        <div className="muted sm num">× {formatNumber(row.unitPrice, 2)}</div>
+                        {row.parts.length > 1 ? (
+                          <PartsList
+                            unit={fuel?.unit ?? 'l'}
+                            parts={row.parts.map((part) => ({
+                              ...part,
+                              estimate: part.source === 'estimate',
+                            }))}
+                          />
+                        ) : (
+                          <div className="muted sm num">× {formatNumber(row.unitPrice, 2)}</div>
+                        )}
                       </>
                     ) : (
                       <span className="muted" title={t('panels.kunlik.counter.hidden')}>

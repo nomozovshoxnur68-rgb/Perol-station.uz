@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { ChevronLeft, ChevronRight, Download, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { can, type PermAction, type PermModule } from '@/features/auth/permissions'
@@ -60,10 +60,13 @@ type FormState<R> = { row: R | null } | null
 export function ResourcePage<R extends { id: string }>({
   build,
   module,
+  intro,
 }: {
   build: (ctx: ResourceCtx) => ResourceDef<R>
   /** Xodim panelida: ruxsat shu bo'limdan. Berilmasa — admin sahifasi, bo'lim manzildan topiladi */
   module?: PermModule
+  /** Sarlavha ostidagi qo'shimcha blok (masalan narxlar tarixi) */
+  intro?: ReactNode
 }) {
   const { t } = useTranslation()
   const language = useLanguage()
@@ -254,6 +257,8 @@ export function ResourcePage<R extends { id: string }>({
       </div>
 
       {demo ? <div className="alert warn">{t('admin.crud.demoNote')}</div> : null}
+
+      {intro}
 
       {def.stats && list.data ? (
         <div className="ad-grid mini-stats">

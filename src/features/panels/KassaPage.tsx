@@ -8,6 +8,7 @@ import {
   LockOpen,
   Receipt,
   Save,
+  Tag,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -18,31 +19,56 @@ import { useCurrentProfile } from '@/features/auth/useAuth'
 import { can } from '@/features/auth/permissions'
 import { TeamStrip } from '@/features/jamoa/TeamStrip'
 import { QuickIncome } from '@/features/moliya/QuickIncome'
+import { PriceDialog } from '@/features/narx/PriceDialog'
+import { useSavePriceMark } from '@/features/narx/queries'
 import { TankStrip } from '@/features/rezervuar/TankStrip'
 import { useLanguage } from '@/i18n/useLanguage'
 import { cn } from '@/lib/cn'
-import { addDays, dateFromKey, formatDateTime, formatLongDate, toDateKey } from '@/lib/dates'
+import {
+  addDays,
+  dateFromKey,
+  formatDateTime,
+  formatLongDate,
+  formatTime,
+  toDateKey,
+} from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { parseDecimal, validateDecimal } from '@/lib/validation'
 import { CashPanel } from './kunlik/CashPanel'
-import { DailyLineRow } from './kunlik/DailyLineRow'
+import { DailyLineRow, type LineMark } from './kunlik/DailyLineRow'
 import { DailyLog } from './kunlik/DailyLog'
+import { PartsList } from './kunlik/PartsList'
 import { ShiftBadge } from './kunlik/ShiftBadge'
 import {
   EMPTY_DRAFT,
+  activeChanges,
   dailyInputError,
   dayState,
+  estimateStep,
   lineEditable,
-  previewDaily,
+  markField,
+  markProblem,
+  previewSteps,
+  stepOf,
+  withoutEstimates,
   type DailyInputError,
   type DailyPreview,
   type Draft,
+  type MarkField,
 } from './kunlik/calc'
 import './kunlik/kunlik.css'
 import { useKunlikSotuv, useOpenKassaShift, usePumpMeters, useSaveDailySale } from './queries'
-import type { DailyLine, DailyMode, KassaFuel, KunlikDay } from './types'
+import type {
+  DailyLine,
+  DailyMode,
+  DayPriceChange,
+  KassaFuel,
+  KunlikDay,
+  LinePriceChange,
+  MarkSource,
+} from './types'
 
 /** Bitta qatorning sahifadagi hisobi: kiritilgan qiymat, narx, oldindan ko'rinish, xato */
 interface LineCalc {
@@ -54,6 +80,9 @@ interface LineCalc {
   price: number
   /** Rahbar o'tgan kunga boshqa narx yozgan bo'lsa */
   customPrice: number | null
+  /** Narx o'zgargan paytdagi ko'rsatkichlar */
+  marks: MarkField[]
+  markIssue: { id: string; error: 'markRequired' | 'markRange' } | null
   value: number | null
   preview: DailyPreview | null
   error: DailyInputError | 'invalid' | null
@@ -80,13 +109,28 @@ function calcLine(
   const draft = draftOf(drafts, line)
   const mode: DailyMode = line.hasMeter ? 'meter' : draft.mode
   const editable = lineEditable(line, data)
-  // Qulfi ochilgan yozuv saqlangan narxida qoladi; yangisi — joriy narxda
-  const basePrice = line.row?.unitPrice ?? fuel?.price ?? 0
   const priceText = showPrice ? draft.price.trim() : ''
   const customPrice = priceText ? parseDecimal(priceText) : null
   const priceInvalid =
     priceText !== '' && validateDecimal(priceText, { positive: true, decimals: 2 }) !== null
-  const price = customPrice ?? basePrice
+  const changes = activeChanges(line, draft.untilNow)
+  // Bitta narx: rahbar yozgani yoki narx tarixidan oldin saqlangan eski yozuvniki
+  const fixedPrice =
+    customPrice ??
+    (line.row && (line.row.manualPrice || (line.row.parts.length === 0 && changes.length === 0))
+      ? line.row.unitPrice
+      : null)
+  // Aks holda — oldingi ko'rsatkich paytidagi narx va undan keyingi har o'zgarish
+  const basePrice = fixedPrice ?? line.prices?.basePrice ?? fuel?.price ?? 0
+  const fields = (list: readonly LinePriceChange[]) =>
+    list.map((change) => markField(change, mode, draft, data.manager))
+  const asked = editable && fixedPrice === null ? fields(changes) : []
+  // Qulflangan yozuvda — undan keyin o'zgargan narx: raqam ertangi hisob uchun yozib qo'yiladi
+  const marks = line.row?.isLocked
+    ? fields(line.prices?.changes ?? []).filter((field) => data.canEnter || field.change.mark)
+    : asked
+  const steps = asked.map(stepOf)
+  const price = steps[steps.length - 1]?.change.price ?? basePrice
   const raw = draft.value.trim()
   const fieldError =
     raw === ''
@@ -97,13 +141,14 @@ function calcLine(
           decimals: mode === 'amount' ? 2 : 3,
         })
   const value = raw === '' || fieldError ? null : parseDecimal(raw)
-  const preview = previewDaily(mode, value, line.prevReading, price)
+  const preview = previewSteps(mode, value, line.prevReading, basePrice, steps)
+  const markIssue = markProblem(mode, value, line.prevReading, steps)
   const error: LineCalc['error'] =
     fieldError || priceInvalid
       ? 'invalid'
       : raw === ''
         ? null
-        : dailyInputError(mode, value, line.prevReading, price)
+        : (dailyInputError(mode, value, line.prevReading, price) ?? markIssue?.error ?? null)
   return {
     line,
     fuel,
@@ -112,6 +157,8 @@ function calcLine(
     editable,
     price,
     customPrice,
+    marks,
+    markIssue,
     value,
     preview,
     error,
@@ -132,7 +179,8 @@ interface Kpi {
 
 /**
  * Kunlik sotuv (avvalgi "Kassir paneli"): har kolonka uchun kuniga BITTA yakuniy ko'rsatkich.
- *   sotilgan litr = hozirgi − oldingi;  summa = litr × narx (saqlangan paytdagi narx qoladi);
+ *   sotilgan litr = hozirgi − oldingi;  summa = litr × narx (o'sha paytdagi narx qoladi);
+ *   kun davomida narx o'zgarsa — o'zgargan paytdagi ko'rsatkichgacha eski, keyin yangi narxda;
  *   kassada naqd = jami sotuv − terminal − xarajatlar.
  * Saqlanganda yozuv qulflanadi; ochish — faqat Administrator / Rahbar, sabab bilan.
  * Kassir faqat o'z smenasida (bugun) kiritadi; smenada bo'lmasa — faqat ko'radi.
@@ -155,16 +203,21 @@ export function KassaPage() {
   const meters = usePumpMeters(can(profile, 'kassa', 'create') && !isPast)
   const save = useSaveDailySale()
   const openShift = useOpenKassaShift()
+  const saveMark = useSavePriceMark()
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const [draftDay, setDraftDay] = useState(day)
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [pricing, setPricing] = useState<string | null>(null)
+  const [savingMark, setSavingMark] = useState<string | null>(null)
+  const [markErrors, setMarkErrors] = useState<Record<string, string>>({})
   if (draftDay !== day) {
     setDraftDay(day)
     setDrafts({})
     setServerErrors({})
+    setMarkErrors({})
   }
 
   // Smena vaqti kelgan (jadval bo'yicha) — sahifa ochilganda smena o'zi boshlanadi
@@ -208,6 +261,75 @@ export function KassaPage() {
     })
   }
 
+  /** Narx o'zgargan paytdagi ko'rsatkich: hozircha faqat sahifada */
+  const setMark = (item: LineCalc, field: MarkField, value: string, source: MarkSource) => {
+    setDraft(item.line.key, {
+      ...item.draft,
+      marks: { ...item.draft.marks, [field.change.id]: { value, source, mode: field.mode } },
+    })
+    setMarkErrors((current) => {
+      const rest = { ...current }
+      delete rest[`${item.line.key}|${field.change.id}`]
+      return rest
+    })
+  }
+
+  /** "Yozib qo'yish" — kun oxirini kutmasdan, narx o'zgargan paytda */
+  const storeMark = (item: LineCalc, field: MarkField) => {
+    if (field.value === null || savingMark !== null) return
+    const key = `${item.line.key}|${field.change.id}`
+    setSavingMark(key)
+    saveMark.mutate(
+      {
+        changeId: field.change.id,
+        pumpId: item.line.pumpId,
+        value: field.value,
+        mode: field.mode,
+        source: field.source,
+      },
+      {
+        onSuccess: () => {
+          toast(t('panels.kunlik.price.markSaved'))
+          setDrafts((current) => {
+            const draft = current[item.line.key]
+            if (!draft) return current
+            const marks = { ...draft.marks }
+            delete marks[field.change.id]
+            return { ...current, [item.line.key]: { ...draft, marks } }
+          })
+        },
+        onError: (error) =>
+          setMarkErrors((current) => ({
+            ...current,
+            [key]: t(`errors.${toAppError(error).code}`),
+          })),
+        onSettled: () => setSavingMark(null),
+      },
+    )
+  }
+
+  const lineMarks = (item: LineCalc): LineMark[] =>
+    item.marks.map((field) => {
+      const key = `${item.line.key}|${field.change.id}`
+      const prices = item.line.prices
+      // Yangi yozuvda hisob hozirgacha, qayta kiritishda — avvalgi saqlangan vaqtgacha
+      const until =
+        !isPast && (!item.line.row || item.draft.untilNow)
+          ? now.toISOString()
+          : (prices?.until ?? now.toISOString())
+      return {
+        field,
+        estimate: prices
+          ? estimateStep(item.marks, field.change.id, item.line.prevReading, item.value, {
+              prevAt: prices.prevAt,
+              until,
+            })
+          : null,
+        saving: savingMark === key,
+        serverError: markErrors[key] ?? null,
+      }
+    })
+
   const askConfirm = () => {
     if (ready.length > 0 && !saving) setConfirming(true)
   }
@@ -226,6 +348,19 @@ export function KassaPage() {
           mode: item.mode,
           day: isPast ? day : null,
           unitPrice: item.customPrice,
+          marks: item.marks.flatMap((field) =>
+            field.dirty && field.value !== null
+              ? [
+                  {
+                    changeId: field.change.id,
+                    value: field.value,
+                    mode: field.mode,
+                    source: field.source,
+                  },
+                ]
+              : [],
+          ),
+          untilNow: item.draft.untilNow,
         })
         saved += 1
         setDrafts((current) => {
@@ -234,7 +369,10 @@ export function KassaPage() {
           return rest
         })
       } catch (error) {
-        failed[item.line.key] = t(`errors.${toAppError(error).code}`)
+        const { code } = toAppError(error)
+        failed[item.line.key] = t(`errors.${code}`)
+        // Sahifa ochiq turganda narx o'zgargan — yangi o'zgarish qatorda ko'rinsin
+        if (code === 'priceMarkRequired') void query.refetch()
       }
     }
     setServerErrors((current) => ({ ...current, ...failed }))
@@ -251,6 +389,23 @@ export function KassaPage() {
     const last = groups[groups.length - 1]
     if (last && last.fuelId === item.line.fuelId) last.items.push(item)
     else groups.push({ fuelId: item.line.fuelId, fuel: item.fuel, items: [item] })
+  }
+
+  /** Shu kundagi narx: bugun — joriy, o'tgan kunda — o'sha kundagi oxirgi narx */
+  const dayPrice = (fuel: KassaFuel, items: readonly LineCalc[]): number => {
+    if (!isPast) return fuel.price
+    const changed = shownDay?.priceChanges.filter((change) => change.fuelId === fuel.id) ?? []
+    const last = changed[changed.length - 1]
+    if (last) return last.price
+    for (const { line } of items) {
+      const { row } = line
+      const known =
+        row && !row.manualPrice
+          ? (row.parts[row.parts.length - 1]?.price ?? row.unitPrice)
+          : line.prices?.basePrice
+      if (known) return known
+    }
+    return fuel.price
   }
 
   const kpis: Kpi[] = shownDay
@@ -464,10 +619,26 @@ export function KassaPage() {
                             {t('panels.kunlik.counter.pricePer', {
                               unit: formatUnit(group.fuel.unit, language),
                             })}{' '}
-                            <b>{formatNumber(group.fuel.price, 2)}</b> {t('panels.som')}
+                            <b>{formatNumber(dayPrice(group.fuel, group.items), 2)}</b>{' '}
+                            {t('panels.som')}
+                            {shownDay.canPrice && !isPast ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => setPricing(group.fuelId)}
+                              >
+                                <Tag aria-hidden="true" />
+                                {t('narx.change')}
+                              </button>
+                            ) : null}
                           </span>
                         ) : null}
                       </div>
+                      <PriceTimeline
+                        changes={shownDay.priceChanges.filter(
+                          (change) => change.fuelId === group.fuelId,
+                        )}
+                      />
                       {group.items.map((item) => (
                         <DailyLineRow
                           key={item.line.key}
@@ -476,7 +647,15 @@ export function KassaPage() {
                           price={item.price}
                           editable={item.editable && !saving}
                           draft={item.draft}
-                          onDraft={(next) => setDraft(item.line.key, next)}
+                          onDraft={(next) =>
+                            setDraft(
+                              item.line.key,
+                              next.value === item.draft.value &&
+                                next.untilNow === item.draft.untilNow
+                                ? next
+                                : { ...next, marks: withoutEstimates(next.marks) },
+                            )
+                          }
                           onEnter={askConfirm}
                           preview={item.preview}
                           error={item.error}
@@ -487,6 +666,12 @@ export function KassaPage() {
                               : meters.data?.find((meter) => meter.pumpId === item.line.pumpId)
                           }
                           showPrice={showPrice}
+                          day={day}
+                          marks={lineMarks(item)}
+                          markIssue={item.markIssue}
+                          canMark={shownDay.canEnter && !saving}
+                          onMark={(field, value, source) => setMark(item, field, value, source)}
+                          onMarkSave={(field) => storeMark(item, field)}
                         />
                       ))}
                     </div>
@@ -610,9 +795,10 @@ export function KassaPage() {
                 {item.mode === 'meter'
                   ? `${formatNumber(item.line.prevReading ?? 0, 3)} → ${formatNumber(item.value ?? 0, 3)} · `
                   : ''}
-                {formatQuantity(item.preview?.quantity ?? 0, item.fuel?.unit ?? 'l', language)} ×{' '}
-                {formatNumber(item.price, 2)}
+                {formatQuantity(item.preview?.quantity ?? 0, item.fuel?.unit ?? 'l', language)}
+                {(item.preview?.parts.length ?? 0) > 1 ? null : ` × ${formatNumber(item.price, 2)}`}
               </small>
+              <PartsList parts={item.preview?.parts ?? []} unit={item.fuel?.unit ?? 'l'} />
             </div>
           ))}
           <div className="ks-confirm-total">
@@ -623,6 +809,27 @@ export function KassaPage() {
           </div>
         </div>
       </Modal>
+
+      {pricing ? <PriceDialog fuelId={pricing} onClose={() => setPricing(null)} /> : null}
     </div>
+  )
+}
+
+/** Shu kundagi narx o'zgarishlari: "14:30 · 4 300 → 4 500 · Rustam" */
+function PriceTimeline({ changes }: { changes: readonly DayPriceChange[] }) {
+  const { t } = useTranslation()
+  if (changes.length === 0) return null
+  return (
+    <ul className="ks-timeline" aria-label={t('panels.kunlik.price.timeline')}>
+      {changes.map((change) => (
+        <li key={change.id}>
+          <b>{formatTime(new Date(change.startsAt))}</b>
+          <span className="num">
+            {formatNumber(change.oldPrice, 2)} → <b>{formatNumber(change.price, 2)}</b>
+          </span>
+          {change.byName ? <span className="muted">{change.byName}</span> : null}
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -1,18 +1,30 @@
 import { addDays, dateFromKey, toDateKey } from '@/lib/dates'
 import { demoRole as demoRoleOf } from '@/lib/demo'
 import { AppError } from '@/lib/errors'
-import { previewDaily } from './kunlik/calc'
+import { currentItem, priceAt } from '@/features/narx/calc'
+import type {
+  PriceHistory,
+  PriceItem,
+  SaveMarkInput,
+  SetPriceInput,
+  SetPriceResult,
+} from '@/features/narx/types'
+import { estimateMark, markProblem, previewSteps, type PriceStep } from './kunlik/calc'
 import type {
   RahbarDay,
   BankArrival,
   Correction,
   DailyLine,
+  DailyMode,
+  DailyPart,
   DailyRow,
   DailySaleInput,
   FuelBatch,
   KassaDay,
   KassaFuel,
   KunlikDay,
+  LinePrices,
+  PriceMark,
   Pump,
   PumpMeter,
   TerminalDayRow,
@@ -215,6 +227,7 @@ export function demoKassaDay(day: string | null, now: Date): KassaDay {
       const own = entries.filter((entry) => entry.fuelId === fuel.id)
       return {
         ...fuel,
+        price: demoFuelPrice(fuel.id),
         quantity: own.reduce((sum, entry) => sum + entry.quantity, 0),
         amount: own.reduce((sum, entry) => sum + entry.amount, 0),
         entries: own.length,
@@ -367,6 +380,157 @@ export function demoCorrections(now: Date): Correction[] {
   ]
 }
 
+// ── Narx tarixi (namuna) ───────────────────────────────────────────────────
+// Metan narxi bugun (2 soat oldin), propan narxi kecha 14:30 da o'zgargan.
+
+const dayStart = (key: string) => new Date(dateFromKey(key).getTime() - 12 * 3_600_000)
+
+function demoPrice(
+  id: string,
+  fuelId: string,
+  oldPrice: number | null,
+  price: number,
+  at: Date,
+  note: string | null = null,
+): PriceItem {
+  return {
+    id,
+    fuelId,
+    oldPrice,
+    price,
+    startsAt: at.toISOString(),
+    createdAt: at.toISOString(),
+    note,
+    byName: OWNER_NAME,
+    cancelledAt: null,
+    cancelReason: null,
+    isLast: false,
+  }
+}
+
+let priceStore: PriceItem[] | null = null
+const markStore = new Map<string, PriceMark>()
+
+function demoPrices(): PriceItem[] {
+  if (priceStore) return priceStore
+  const now = new Date()
+  const start = new Date(now.getTime() - 60 * 24 * 3_600_000)
+  const yesterday = toDateKey(addDays(now, -1))
+  const morning = dayStart(toDateKey(now)).getTime() + 30 * 60_000
+  priceStore = [
+    demoPrice('demo-price-1', 'demo-methane', null, 4300, start),
+    demoPrice('demo-price-2', 'demo-propane', null, 6300, start),
+    demoPrice('demo-price-3', 'demo-ai92', null, 12_500, start),
+    demoPrice(
+      'demo-price-4',
+      'demo-propane',
+      6300,
+      6500,
+      new Date(dateFromKey(yesterday).getTime() + 2.5 * 3_600_000),
+      'Yetkazib beruvchi narxi oshdi',
+    ),
+    demoPrice(
+      'demo-price-5',
+      'demo-methane',
+      4300,
+      4500,
+      new Date(Math.max(morning, now.getTime() - 2 * 3_600_000)),
+    ),
+  ]
+  return priceStore
+}
+
+function demoFuelPrice(fuelId: string, at: Date | string = new Date()): number {
+  return priceAt(demoPrices(), fuelId, at) ?? FUELS.find((fuel) => fuel.id === fuelId)?.price ?? 0
+}
+
+/** Shu oraliqdagi narx o'zgarishlari (eskisidan yangisiga); fuelId bo'sh — hamma yoqilg'i */
+function demoChanges(fuelId: string, from: string, to: string): PriceItem[] {
+  return demoPrices()
+    .filter(
+      (item) =>
+        (fuelId === '' || item.fuelId === fuelId) &&
+        item.oldPrice !== null &&
+        item.cancelledAt === null &&
+        item.startsAt > from &&
+        item.startsAt <= to,
+    )
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+}
+
+export function demoPriceHistory(now: Date): PriceHistory {
+  const items = demoPrices()
+  const last = new Set(
+    FUELS.map(
+      (fuel) =>
+        items
+          .filter((item) => item.fuelId === fuel.id && item.cancelledAt === null)
+          .sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0]?.id,
+    ),
+  )
+  const today = toDateKey(now)
+  const device = demoPumpMeters(now)[0]
+  return {
+    canEdit: demoRole() === 'manager',
+    items: items
+      .map((item) => ({ ...item, isLast: last.has(item.id) }))
+      .sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
+    pumps: DEMO_PUMPS.map((pump) => ({
+      id: pump.id,
+      name: pump.name,
+      fuelId: pump.fuelId,
+      hasMeter: pump.hasMeter,
+      lastMeter: demoRowOf(today, pump.id, now)?.currReading ?? demoPrevMeter(pump.id, today, now),
+      deviceMeter: device?.pumpId === pump.id ? device.meter : null,
+    })),
+  }
+}
+
+/** Namuna: narxni o'zgartirish (serverdagi fuel_price_set qoidalari bilan) */
+export function demoSetPrice(input: SetPriceInput, now: Date): SetPriceResult {
+  if (demoRole() !== 'manager') throw new AppError('forbidden')
+  const at = input.at ? new Date(input.at) : now
+  const current = currentItem(demoPriceHistory(now).items, input.fuelId)
+  if (input.price <= 0) throw new AppError('noPrice')
+  if (current?.price === input.price) throw new AppError('priceSame')
+  if (at.getTime() > now.getTime() + 120_000) throw new AppError('timeInFuture')
+  if (current && current.startsAt >= at.toISOString()) throw new AppError('priceOrder')
+  const id = `demo-price-${demoPrices().length + 1}`
+  demoPrices().push(
+    demoPrice(id, input.fuelId, current?.price ?? null, input.price, at, input.note),
+  )
+  for (const mark of input.marks) {
+    demoSaveMark({ changeId: id, ...mark }, now)
+  }
+  return { startsAt: at.toISOString(), laterSales: 0 }
+}
+
+export function demoCancelPrice(id: string, reason: string, now: Date): void {
+  if (demoRole() !== 'manager') throw new AppError('forbidden')
+  const item = demoPrices().find((price) => price.id === id)
+  if (!item) throw new AppError('notFound')
+  const used = [...dailyStore.values()].some(
+    (row) => row.fuelId === item.fuelId && row.soldAt >= item.startsAt,
+  )
+  if (used) throw new AppError('priceUsed')
+  item.cancelledAt = now.toISOString()
+  item.cancelReason = reason
+}
+
+/** Namuna: narx o'zgargan paytdagi ko'rsatkichni yozib qo'yish */
+export function demoSaveMark(input: SaveMarkInput, now: Date): void {
+  const item = demoPrices().find((price) => price.id === input.changeId)
+  if (!item) throw new AppError('notFound')
+  markStore.set(`${input.changeId}|${input.pumpId ?? item.fuelId}`, {
+    mode: input.mode,
+    value: input.value,
+    source: input.source,
+    mine: true,
+    byName: demoRole() === 'manager' ? OWNER_NAME : CASHIER_NAME,
+    at: now.toISOString(),
+  })
+}
+
 // ── Kunlik sotuv (namuna) ──────────────────────────────────────────────────
 // Saqlash, qulflash va ochish namuna rejimida ham ishlaydi (sahifa xotirasida, qayta yuklanguncha).
 
@@ -405,7 +569,7 @@ function demoRole(): 'manager' | 'cashier' {
 }
 
 /** Namunadagi kiritish qatorlari: hamma kolonkalar + kolonkasi yo'q AI-92 */
-function demoLines(): Omit<DailyLine, 'prevReading' | 'hasLater' | 'row'>[] {
+function demoLines(): Omit<DailyLine, 'prevReading' | 'hasLater' | 'prices' | 'row'>[] {
   const pumps = DEMO_PUMPS.filter((pump) => pump.isActive).map((pump) => ({
     key: pump.id,
     fuelId: pump.fuelId,
@@ -427,6 +591,93 @@ function demoLines(): Omit<DailyLine, 'prevReading' | 'hasLater' | 'row'>[] {
   return [...pumps, ...pumpless]
 }
 
+/** Namunadagi kunlik yozuv vaqti: bugun — ertalab 09:12, o'tgan kun — 20:54 */
+const generatedAt = (key: string, today: string) =>
+  new Date(dateFromKey(key).getTime() + (key === today ? -2.8 : 8.9) * 3_600_000)
+
+/** Oldingi ko'rsatkich olingan vaqt (hisoblagichsizda — kun boshi) */
+function demoPrevAt(line: ReturnType<typeof demoLines>[number], key: string, now: Date): string {
+  if (!line.hasMeter) return dayStart(key).toISOString()
+  const before = toDateKey(addDays(dateFromKey(key), -1))
+  return (
+    dailyStore.get(`${before}|${line.key}`)?.soldAt ??
+    generatedAt(before, toDateKey(now)).toISOString()
+  )
+}
+
+/** Qatorga tegishli narx o'zgarishlari (serverdagi daily_line_prices kabi) */
+function demoLinePrices(
+  line: ReturnType<typeof demoLines>[number],
+  key: string,
+  row: DailyRow | null,
+  now: Date,
+): LinePrices | null {
+  const isToday = key === toDateKey(now)
+  const until =
+    row?.soldAt ??
+    (isToday ? now : new Date(dayStart(key).getTime() + 24 * 3_600_000 - 60_000)).toISOString()
+  if (row?.isLocked && (!isToday || !line.hasMeter)) return null
+  const prevAt = row?.isLocked ? row.soldAt : demoPrevAt(line, key, now)
+  const to = row && isToday ? now.toISOString() : until
+  return {
+    prevAt,
+    until,
+    basePrice: demoFuelPrice(line.fuelId, prevAt),
+    changes: demoChanges(line.fuelId, prevAt, to).map((item) => ({
+      id: item.id,
+      startsAt: item.startsAt,
+      oldPrice: item.oldPrice ?? 0,
+      price: item.price,
+      later: row !== null && item.startsAt > row.soldAt,
+      device:
+        line.key === 'demo-p2' ? roundMeter(demoPrevMeter(line.key, key, now) + 96.4) : null,
+      mark: markStore.get(`${item.id}|${line.key}`) ?? null,
+    })),
+  }
+}
+
+/** Hisob va narx bo'yicha qismlar (serverdagi daily_sale_save formulasi) */
+function demoCompute(
+  mode: DailyMode,
+  value: number,
+  prev: number | null,
+  base: number,
+  times: { from: string; to: string },
+  changes: readonly PriceItem[],
+  steps: readonly PriceStep[],
+): { quantity: number; amount: number; unitPrice: number; parts: DailyPart[] } | null {
+  const preview = previewSteps(mode, value, prev, base, steps)
+  if (!preview) return null
+  const bounds = [times.from, ...changes.map((item) => item.startsAt), times.to]
+  let start = prev
+  const parts = preview.parts.map((part, index): DailyPart => {
+    const mark = steps[index]?.mark ?? null
+    const end = mark ? mark.value : value
+    const from = start
+    if (mode === 'meter') start = end
+    return {
+      price: part.price,
+      fromAt: bounds[index] ?? times.from,
+      toAt: bounds[index + 1] ?? times.to,
+      mode: mark?.mode ?? mode,
+      from: mode === 'meter' ? from : null,
+      to: mode === 'meter' ? end : null,
+      quantity: part.quantity,
+      amount: part.amount,
+      source: mark?.source ?? null,
+    }
+  })
+  const single = parts.length === 1 || preview.quantity === 0
+  return {
+    quantity: preview.quantity,
+    amount: preview.amount,
+    unitPrice: single
+      ? (parts[parts.length - 1]?.price ?? base)
+      : Math.round((preview.amount / preview.quantity) * 100) / 100,
+    parts,
+  }
+}
+
 function demoGeneratedRow(
   line: ReturnType<typeof demoLines>[number],
   key: string,
@@ -436,23 +687,49 @@ function demoGeneratedRow(
   // Bugun — faqat 1-kolonka ertalab kiritilgan; o'tgan kunlar — hammasi qulflangan
   if (key === today && line.key !== 'demo-p1') return null
   if (key > today) return null
-  const price = FUELS.find((fuel) => fuel.id === line.fuelId)?.price ?? 0
-  const quantity = demoDailyQuantity(line.key, key)
+  const sold = demoDailyQuantity(line.key, key)
   const prev = line.hasMeter ? demoPrevMeter(line.key, key, now) : null
-  const at = new Date(dateFromKey(key).getTime() + (key === today ? -2.8 : 8.9) * 3_600_000)
+  const at = generatedAt(key, today)
+  const times = { from: demoPrevAt(line, key, now), to: at.toISOString() }
+  const changes = demoChanges(line.fuelId, times.from, times.to)
+  const mode: DailyMode = prev === null ? 'quantity' : 'meter'
+  const curr = prev === null ? sold : roundMeter(prev + sold)
+  const result = demoCompute(
+    mode,
+    curr,
+    prev,
+    demoFuelPrice(line.fuelId, times.from),
+    times,
+    changes,
+    changes.map((change) => ({
+      change,
+      mark: {
+        mode,
+        source: 'manual',
+        value:
+          prev === null
+            ? roundMeter(sold / 2)
+            : (estimateMark(prev, curr, {
+                prevAt: times.from,
+                changeAt: change.startsAt,
+                until: times.to,
+              }) ?? prev),
+      },
+    })),
+  )
+  if (!result) return null
   const reopened = key === toDateKey(addDays(now, -1)) && line.key === 'demo-p2'
   return {
     id: `dd|${key}|${line.key}`,
     day: key,
     fuelId: line.fuelId,
     pumpId: line.pumpId,
-    mode: line.hasMeter ? 'meter' : 'quantity',
+    mode,
     visible: true,
     prevReading: prev,
-    currReading: prev === null ? null : roundMeter(prev + quantity),
-    quantity,
-    unitPrice: price,
-    amount: Math.round(quantity * price * 100) / 100,
+    currReading: prev === null ? null : curr,
+    ...result,
+    manualPrice: false,
     soldAt: at.toISOString(),
     transactionId: `demo-tx-${key}-${line.key}`,
     shiftId: 'demo-shift',
@@ -489,6 +766,7 @@ export function demoKunlikDay(day: string | null, now: Date): KunlikDay {
       ...line,
       prevReading: line.hasMeter ? (row?.prevReading ?? demoPrevMeter(line.key, key, now)) : null,
       hasLater: line.hasMeter && key < today && !manager,
+      prices: demoLinePrices(line, key, row, now),
       row,
     }
   })
@@ -516,6 +794,19 @@ export function demoKunlikDay(day: string | null, now: Date): KunlikDay {
       }
     }),
     lines,
+    priceChanges: demoChanges(
+      '',
+      dayStart(key).toISOString(),
+      new Date(dayStart(key).getTime() + 24 * 3_600_000).toISOString(),
+    ).map((item) => ({
+      id: item.id,
+      fuelId: item.fuelId,
+      oldPrice: item.oldPrice ?? 0,
+      price: item.price,
+      startsAt: item.startsAt,
+      byName: item.byName,
+    })),
+    canPrice: manager,
     manager,
     seeAll: manager,
     canCreate: true,
@@ -554,15 +845,28 @@ export function demoSaveDaily(input: DailySaleInput, now: Date): DailyRow {
   if (!line) throw new AppError('pumpUnavailable')
   const existing = demoRowOf(key, lineKey, now)
   if (existing?.isLocked) throw new AppError('dayLocked')
-  const price =
-    input.unitPrice ??
-    existing?.unitPrice ??
-    FUELS.find((fuel) => fuel.id === line.fuelId)?.price ??
-    0
   const prev = line.hasMeter ? (existing?.prevReading ?? demoPrevMeter(lineKey, key, now)) : null
   const mode = line.hasMeter ? 'meter' : input.mode
-  const preview = previewDaily(mode, input.value, prev, price)
-  if (!preview) throw new AppError(mode === 'meter' ? 'meterNotIncreased' : 'quantityRequired')
+  const isToday = key === toDateKey(now)
+  const soldAt =
+    existing && !input.untilNow
+      ? existing.soldAt
+      : (isToday ? now : new Date(dayStart(key).getTime() + 24 * 3_600_000 - 60_000)).toISOString()
+  const times = { from: demoPrevAt(line, key, now), to: soldAt }
+  const fixed = input.unitPrice ?? (existing?.manualPrice ? existing.unitPrice : null)
+  const changes = fixed === null ? demoChanges(line.fuelId, times.from, soldAt) : []
+  for (const mark of input.marks) demoSaveMark({ ...mark, pumpId: line.pumpId }, now)
+  const steps: PriceStep[] = changes.map((change) => ({
+    change,
+    mark: markStore.get(`${change.id}|${lineKey}`) ?? null,
+  }))
+  const problem = markProblem(mode, input.value, prev, steps)
+  if (problem) {
+    throw new AppError(problem.error === 'markRequired' ? 'priceMarkRequired' : 'markRange')
+  }
+  const base = fixed ?? demoFuelPrice(line.fuelId, times.from)
+  const result = demoCompute(mode, input.value, prev, base, times, changes, steps)
+  if (!result) throw new AppError(mode === 'meter' ? 'meterNotIncreased' : 'quantityRequired')
   const name = demoRole() === 'manager' ? OWNER_NAME : CASHIER_NAME
   const row: DailyRow = {
     id: `dd|${key}|${lineKey}`,
@@ -575,11 +879,10 @@ export function demoSaveDaily(input: DailySaleInput, now: Date): DailyRow {
     mode,
     prevReading: prev,
     currReading: mode === 'meter' ? roundMeter(input.value) : null,
-    quantity: preview.quantity,
-    unitPrice: price,
-    amount: preview.amount,
-    soldAt: existing?.soldAt ?? now.toISOString(),
-    transactionId: preview.quantity > 0 ? `demo-tx-${key}-${lineKey}` : null,
+    ...result,
+    manualPrice: fixed !== null,
+    soldAt,
+    transactionId: result.quantity > 0 ? `demo-tx-${key}-${lineKey}` : null,
     mine: true,
     isLocked: true,
     lockedAt: now.toISOString(),
