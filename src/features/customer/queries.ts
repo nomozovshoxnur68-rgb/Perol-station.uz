@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isDemoMode } from '@/lib/demo'
-import { AppError } from '@/lib/errors'
 import {
   addMyPlate,
   customerToStaff,
@@ -9,6 +8,7 @@ import {
   fetchAdminCustomers,
   fetchBranches,
   fetchCustomerStats,
+  fetchFuelSources,
   fetchMyPlates,
   importBranchFuels,
   quickUpdateFuel,
@@ -26,6 +26,7 @@ import type {
   BranchStatusMode,
   CustomerPlate,
   CustomerStats,
+  FuelSource,
 } from './types'
 
 /**
@@ -43,6 +44,7 @@ const mode = (demo: boolean) => (demo ? 'demo' : 'live')
 export const CUSTOMER_KEYS = {
   all: ['customer'] as const,
   branches: (demo: boolean) => ['customer', 'branches', mode(demo)],
+  sources: (demo: boolean, branchId: string) => ['customer', 'sources', mode(demo), branchId],
   stats: (demo: boolean) => ['customer', 'stats', mode(demo)],
   plates: (demo: boolean) => ['customer', 'plates', mode(demo)],
   adminCustomers: (demo: boolean) => ['customer', 'admin-customers', mode(demo)],
@@ -61,6 +63,20 @@ export function useBranches() {
         : fetchBranches(),
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
+  })
+}
+
+/** Admin: shoxobchaning yoqilg'i turlari — mijozlar ro'yxatidagi narxni bog'lash uchun */
+export function useFuelSources(branchId: string) {
+  const demo = useDemo()
+  return useQuery<FuelSource[]>({
+    queryKey: CUSTOMER_KEYS.sources(demo, branchId),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoFuelSources(branchId))
+        : fetchFuelSources(branchId),
+    // Oyna ochilganda narx eskirgan bo'lmasin
+    staleTime: 0,
   })
 }
 
@@ -194,7 +210,7 @@ export function useQuickUpdateFuel() {
       values,
     }: {
       id: string
-      values: { price: number; pressure: number | null; isAvailable: boolean }
+      values: { price: number | null; pressure: number | null; isAvailable: boolean }
     }) =>
       import.meta.env.DEV && demo
         ? demoModule().then((module) => module.demoQuickFuel(id, values))
@@ -221,7 +237,7 @@ export function useImportBranchFuels() {
   return useMutation({
     mutationFn: (branchId: string) =>
       import.meta.env.DEV && demo
-        ? Promise.reject(new AppError('demo'))
+        ? demoModule().then((module) => module.demoImportFuels(branchId))
         : importBranchFuels(branchId),
     onSuccess: refresh,
   })

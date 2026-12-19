@@ -33,7 +33,7 @@ function openedFromHomeScreen(): boolean {
 
 function Card({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-auto rounded-2xl border border-line bg-panel p-3 text-sm text-ink shadow-lg">
+    <div className="app-offer pointer-events-auto rounded-2xl border border-line bg-panel p-3 text-sm text-ink shadow-lg">
       {children}
     </div>
   )

@@ -633,6 +633,11 @@ export type Database = {
         Args: { p_user: string; p_station: string; p_branches: string[] }
         Returns: undefined
       }
+      /** Shoxobchaning yoqilg'i turlari: mijozlar ro'yxatidagi narxni bog'lash uchun */
+      branch_fuel_sources: {
+        Args: { p_branch: string }
+        Returns: Record<string, unknown>[]
+      }
       branch_fuels_import: {
         Args: { p_branch: string }
         Returns: number

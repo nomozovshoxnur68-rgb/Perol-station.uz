@@ -166,6 +166,8 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('customer_vehicles_plate_key')) return new AppError('plateTaken', message)
   if (message.includes('TOO_MANY_PLATES')) return new AppError('tooManyPlates', message)
   if (message.includes('MULTI_LINE_SALE')) return new AppError('multiLineSale', message)
+  // Mijozlar narxi (20261231120000_mijoz_narxi.sql): yoqilg'i turi o'chirilgan yoki boshqaniki
+  if (message.includes('FUEL_BRANCH_MISMATCH')) return new AppError('notFound', message)
   // Shoxobchalar (20261216120000_shoxobchalar.sql)
   if (message.includes('BRANCH_FORBIDDEN')) return new AppError('branchForbidden', message)
   if (message.includes('BRANCH_NOT_FOUND')) return new AppError('notFound', message)

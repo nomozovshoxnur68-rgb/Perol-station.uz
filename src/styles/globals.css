@@ -283,7 +283,7 @@
   }
 }
 
-/* Oyna (modal) ochiq bo'lsa, AI tugmasi uning tugmalari va maydonlari ustiga chiqmaydi */
-body:has(.modal-backdrop) .ai-launcher {
+/* Oyna (modal) ochiq bo'lsa, AI tugmasi va ilova taklifi uning maydonlari ustiga chiqmaydi */
+body:has(.modal-backdrop) :is(.ai-launcher, .app-offer) {
   display: none;
 }
