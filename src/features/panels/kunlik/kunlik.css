@@ -801,3 +801,121 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Narx tarixi: yoqilg'i sarlavhasi ostida va har qatorda */
+.adm .ks-fuel-price .btn {
+  margin-left: 8px;
+}
+.adm .ks-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 18px 6px;
+  padding: 0;
+  list-style: none;
+}
+.adm .ks-timeline li {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 12.5px;
+}
+.adm .ks-mark {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed color-mix(in srgb, var(--info) 45%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--info-bg) 45%, var(--card));
+}
+.adm .ks-mark.is-bad {
+  border-color: color-mix(in srgb, var(--bad) 55%, var(--line));
+}
+.adm .ks-mark-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13.5px;
+}
+.adm .ks-mark-head > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--info);
+}
+.adm .ks-mark .lbl {
+  margin: 0;
+  font-size: 12px;
+}
+.adm .ks-mark-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.adm .ks-mark-row .field {
+  flex: 1 1 150px;
+  width: auto;
+  min-width: 0;
+  max-width: 260px;
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.adm .ks-mark-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .ks-mark-note.is-bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+.adm .ks-mark-note svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.adm .ks-until {
+  font-size: 13px;
+}
+.adm .ks-parts {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+.adm .ks-parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.adm .ks-parts li b {
+  font-weight: 650;
+}
+.adm .ks-confirm-row .ks-parts {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+.adm .ks-log .ks-parts {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.adm .ks-log .ks-parts li {
+  justify-content: flex-end;
+}
+@container (max-width: 560px) {
+  .adm .ks-mark-row .field {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

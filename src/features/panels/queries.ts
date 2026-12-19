@@ -253,6 +253,8 @@ export function useKunlikSotuv(day: string | null) {
         ? demoModule().then((module) => module.demoKunlikDay(day, new Date()))
         : fetchKunlikSotuv(day),
     placeholderData: keepPreviousData,
+    // Rahbar narxni o'zgartirsa, kassirning ochiq sahifasida ham bir daqiqada ko'rinadi
+    refetchInterval: day === null ? 60_000 : false,
   })
 }
 

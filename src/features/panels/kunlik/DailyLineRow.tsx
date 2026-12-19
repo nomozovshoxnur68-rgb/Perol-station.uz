@@ -14,17 +14,29 @@ import { Seg } from '@/features/admin/kit'
 import { useTimeAgo } from '@/features/customer/hooks'
 import { useLanguage } from '@/i18n/useLanguage'
 import { cn } from '@/lib/cn'
-import { formatDateTime } from '@/lib/dates'
+import { formatDateTime, formatTime } from '@/lib/dates'
 import { formatNumber, formatQuantity, formatUnit, type FuelUnit } from '@/lib/format'
 import { decimalToInput } from '@/lib/validation'
-import type { DailyLine, DailyMode, PumpMeter } from '../types'
-import type { DailyInputError, DailyPreview, Draft } from './calc'
+import type { DailyLine, DailyMode, MarkSource, PumpMeter } from '../types'
+import type { DailyInputError, DailyPreview, Draft, MarkField } from './calc'
+import { PartsList } from './PartsList'
+import { PriceMarkRow } from './PriceMarkRow'
+
+/** Bitta narx o'zgarishi: maydon, taxminiy qiymat va saqlash holati */
+export interface LineMark {
+  field: MarkField
+  estimate: number | null
+  saving: boolean
+  serverError: string | null
+}
 
 /**
  * Bitta kolonka (yoki kolonkasiz yoqilg'i) qatori:
  *   - kiritilmagan / ochilgan — oldingi ko'rsatkich (faqat o'qish) va katta "Hozirgi ko'rsatkich"
  *     maydoni; yozilishi bilan pastda yashil "Sotildi: X L · Y so'm";
  *   - qulflangan — kiritilgan raqamlar, kim va qachon.
+ * Narx shu orada o'zgargan bo'lsa — har o'zgarish uchun o'sha paytdagi ko'rsatkich so'raladi
+ * va hisob har narxda alohida yuradi.
  */
 export function DailyLineRow({
   line,
@@ -39,6 +51,12 @@ export function DailyLineRow({
   serverError,
   device,
   showPrice,
+  day,
+  marks,
+  markIssue,
+  canMark,
+  onMark,
+  onMarkSave,
   inputRef,
 }: {
   line: DailyLine
@@ -55,6 +73,16 @@ export function DailyLineRow({
   /** Kolonka qurilmasi yuborgan ko'rsatkich (bo'lsa) */
   device?: PumpMeter
   showPrice: boolean
+  /** Ochilgan kun (2026-12-18) */
+  day: string
+  /** Narx o'zgarishlari: kiritishda — shu hisobga, qulflanganda — keyingi hisobga kerakli */
+  marks: LineMark[]
+  /** Qaysi o'zgarishning raqami yetishmaydi yoki noto'g'ri */
+  markIssue: { id: string; error: 'markRequired' | 'markRange' } | null
+  /** Ko'rsatkichni yozib qo'ya oladi */
+  canMark: boolean
+  onMark: (field: MarkField, value: string, source: MarkSource) => void
+  onMarkSave: (field: MarkField) => void
   inputRef?: RefObject<HTMLInputElement | null>
 }) {
   const { t } = useTranslation()
@@ -96,6 +124,32 @@ export function DailyLineRow({
   )
 
   const locked = row !== null && (row.isLocked || !editable)
+  const lastMark = marks[marks.length - 1]?.field.change ?? null
+  const laterChange = line.prices?.changes.find((change) => change.later) ?? null
+  const markRows = marks.map(({ field, estimate, saving, serverError: markServerError }) => (
+    <PriceMarkRow
+      key={field.change.id}
+      field={field}
+      unit={unit}
+      day={day}
+      prevReading={locked ? (row?.currReading ?? null) : line.prevReading}
+      nextHint={locked}
+      editable={locked ? canMark : editable}
+      estimate={estimate}
+      estimateBlocked={draft.value.trim() === ''}
+      error={
+        field.invalid
+          ? 'invalid'
+          : markIssue?.id === field.change.id && draft.value.trim() !== ''
+            ? markIssue.error
+            : null
+      }
+      serverError={markServerError}
+      saving={saving}
+      onChange={(value, source) => onMark(field, value, source)}
+      onSave={() => onMarkSave(field)}
+    />
+  ))
   // Qulfi ochilgan yozuvda — avvalgi kiritilgan qiymat, aks holda oldingi ko'rsatkich yoki 0
   const previous =
     row?.visible === true
@@ -161,6 +215,11 @@ export function DailyLineRow({
           ) : (
             <div className="muted sm">{t('panels.kunlik.counter.hidden')}</div>
           )}
+          <PartsList
+            unit={unit}
+            parts={row.parts.map((part) => ({ ...part, estimate: part.source === 'estimate' }))}
+          />
+          {markRows}
           <div className="ks-meta">
             <span>
               <UserRound aria-hidden="true" /> {row.lockedByName ?? row.createdByName ?? '—'}
@@ -190,7 +249,7 @@ export function DailyLineRow({
               <Seg<DailyMode>
                 label={t('panels.kunlik.counter.modeLabel')}
                 value={draft.mode}
-                onChange={(next) => onDraft({ ...draft, mode: next, value: '' })}
+                onChange={(next) => onDraft({ ...draft, mode: next, value: '', marks: {} })}
                 options={[
                   { value: 'quantity', label: unitLabel },
                   { value: 'amount', label: t('panels.som') },
@@ -198,6 +257,19 @@ export function DailyLineRow({
               />
             </div>
           )}
+          {reopened && laterChange ? (
+            <label className="check ks-until">
+              <input
+                type="checkbox"
+                checked={draft.untilNow}
+                onChange={(event) => onDraft({ ...draft, untilNow: event.target.checked })}
+              />
+              {t('panels.kunlik.price.untilNow', {
+                time: formatTime(new Date(laterChange.startsAt)),
+              })}
+            </label>
+          ) : null}
+          {markRows}
           <div className={cn('ks-inputs', showPrice && 'with-price')}>
             {line.hasMeter ? (
               <div className="ks-field">
@@ -218,9 +290,15 @@ export function DailyLineRow({
               <label className="lbl" htmlFor={inputId}>
                 {line.hasMeter
                   ? t('panels.kunlik.counter.curr')
-                  : mode === 'amount'
-                    ? t('panels.kunlik.counter.amountInput')
-                    : t('panels.kunlik.counter.quantityInput', { unit: unitLabel })}
+                  : lastMark
+                    ? t('panels.kunlik.price.afterLabel', {
+                        time: formatTime(new Date(lastMark.startsAt)),
+                        price: formatNumber(lastMark.price, 2),
+                        unit: mode === 'amount' ? t('panels.som') : unitLabel,
+                      })
+                    : mode === 'amount'
+                      ? t('panels.kunlik.counter.amountInput')
+                      : t('panels.kunlik.counter.quantityInput', { unit: unitLabel })}
               </label>
               <input
                 id={inputId}
@@ -294,7 +372,9 @@ export function DailyLineRow({
                     })
                   : error === 'noPrice'
                     ? t('errors.noPrice')
-                    : t('validation.numberInvalid')}
+                    : error === 'markRequired' || error === 'markRange'
+                      ? t(`errors.${error === 'markRange' ? 'markRange' : 'priceMarkRequired'}`)
+                      : t('validation.numberInvalid')}
               </>
             ) : preview && draft.value.trim() ? (
               <>
@@ -316,6 +396,9 @@ export function DailyLineRow({
               </span>
             )}
           </div>
+          {preview && !error && !serverError && draft.value.trim() ? (
+            <PartsList parts={preview.parts} unit={unit} />
+          ) : null}
         </>
       )}
     </div>

@@ -365,7 +365,8 @@ describe('mashina va sotuvni saqlash (save_vehicle_sale)', () => {
       },
     ])
 
-    // Boshqa yoqilg'iga o'tkazilsa — o'sha yoqilg'ining joriy narxi
+    // Boshqa yoqilg'iga o'tkazilsa — o'sha yoqilg'ining SOTUV PAYTIDAGI narxi (kecha 6 500 edi,
+    // bugun 7 000 ga oshdi — narx tarixi, 20261230120000_narx_tarixi.sql)
     await saveSale(users.admin, {
       vehicleId: firstSaleId,
       recordedAt: yesterday,
@@ -378,13 +379,13 @@ describe('mashina va sotuvni saqlash (save_vehicle_sale)', () => {
       recordedAt: yesterday,
       fuelCategoryId: propaneId,
       quantity: 25,
-      amount: 175_000,
+      amount: 162_500,
     })
     const price = await db.query<{ unit_price: number }>(
       'select unit_price::float8 as unit_price from public.fuel_transactions where vehicle_id = $1',
       [firstSaleId],
     )
-    expect(price.rows).toEqual([{ unit_price: 7000 }])
+    expect(price.rows).toEqual([{ unit_price: 6500 }])
 
     await expect(
       saveSale(users.admin, {

@@ -1,4 +1,5 @@
 import type { PermModule } from '@/features/auth/permissions'
+import { PricePanel } from '@/features/narx/PricePanel'
 import {
   camerasDef,
   cashDef,
@@ -46,7 +47,9 @@ export function AdminResourcePage({
     case 'sales':
       return <ResourcePage key={resource} build={salesDef} module={module} />
     case 'fuelTypes':
-      return <ResourcePage key={resource} build={fuelTypesDef} module={module} />
+      return (
+        <ResourcePage key={resource} build={fuelTypesDef} module={module} intro={<PricePanel />} />
+      )
     case 'deliveries':
       return <ResourcePage key={resource} build={deliveriesDef} module={module} />
     case 'stock':

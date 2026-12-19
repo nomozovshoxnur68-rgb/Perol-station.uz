@@ -1,0 +1,126 @@
+/* Narxlar: hozirgi narx kartalari, tarix va narx oynasi. Ranglar — admin.css o'zgaruvchilari. */
+.adm .nx-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 4px 0 18px;
+}
+.adm .nx-card {
+  display: grid;
+  gap: 5px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--k);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .nx-card .btn {
+  justify-self: start;
+  margin-top: 5px;
+}
+.adm .nx-card-name,
+.adm .nx-fuel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+}
+.adm .nx-card-name i,
+.adm .nx-fuel i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--k);
+}
+.adm .nx-card-price {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.adm .nx-card-price small {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.adm .nx-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.adm .nx-change svg {
+  width: 13px;
+  height: 13px;
+}
+.adm .nx-change.is-up {
+  color: var(--warn);
+}
+.adm .nx-change.is-down {
+  color: var(--info);
+}
+.adm .nx-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-size: 14.5px;
+}
+.adm .nx-sub svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.adm .nx-cancelled {
+  color: var(--bad);
+}
+.adm .nx-more {
+  margin-top: 10px;
+}
+
+/* Narx oynasi */
+.adm .nx-big.field {
+  height: 54px;
+  font-size: 23px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.adm .nx-at.field {
+  margin-top: 8px;
+}
+.adm .nx-pumps {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.adm .nx-pump {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.6fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+.adm .nx-pump label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.adm .nx-pump .err {
+  grid-column: 2 / -1;
+}
+@container (max-width: 480px) {
+  .adm .nx-pump {
+    grid-template-columns: minmax(74px, 0.5fr) minmax(0, 1fr);
+  }
+  .adm .nx-pump .btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

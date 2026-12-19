@@ -11,11 +11,14 @@ import {
   type BankArrivalInput,
   type Correction,
   type DailyMode,
+  type DailyPart,
   type DailyRow,
   type DailySaleInput,
   type FuelBatch,
   type KassaDay,
   type KunlikDay,
+  type LinePrices,
+  type MarkSource,
   type PaymentInput,
   type Pump,
   type PumpInput,
@@ -138,6 +141,56 @@ const dailyMode = (value: unknown): DailyMode =>
   DAILY_MODES.includes(value as DailyMode) ? (value as DailyMode) : 'quantity'
 const SHIFT_STATES = ['open', 'scheduled', 'none', 'manager'] as const
 
+const MARK_SOURCES = ['manual', 'device', 'estimate'] as const
+const markSource = (value: unknown): MarkSource | null =>
+  MARK_SOURCES.find((item) => item === value) ?? null
+
+function mapDailyPart(raw: Raw): DailyPart {
+  return {
+    price: toNumber(raw.price),
+    fromAt: str(raw.from_at),
+    toAt: str(raw.to_at),
+    mode: dailyMode(raw.mode),
+    from: toNullableNumber(raw.from),
+    to: toNullableNumber(raw.to),
+    quantity: toNumber(raw.quantity),
+    amount: toNumber(raw.amount),
+    source: markSource(raw.source),
+  }
+}
+
+/** Qatorga tegishli narx o'zgarishlari (eski bazada yoki kerak bo'lmasa — null) */
+function mapLinePrices(value: unknown): LinePrices | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Raw
+  return {
+    prevAt: str(raw.prev_at),
+    until: str(raw.until),
+    basePrice: toNumber(raw.base_price),
+    changes: list(raw.changes).map((change) => {
+      const mark = change.mark && typeof change.mark === 'object' ? (change.mark as Raw) : null
+      return {
+        id: str(change.id),
+        startsAt: str(change.starts_at),
+        oldPrice: toNumber(change.old_price),
+        price: toNumber(change.price),
+        later: change.later === true,
+        device: toNullableNumber(change.device),
+        mark: mark
+          ? {
+              mode: dailyMode(mark.mode),
+              value: toNumber(mark.value),
+              source: markSource(mark.source) ?? 'manual',
+              mine: mark.mine === true,
+              byName: strOrNull(mark.by_name),
+              at: str(mark.at),
+            }
+          : null,
+      }
+    }),
+  }
+}
+
 export function mapDailyRow(raw: Raw): DailyRow {
   return {
     id: str(raw.id),
@@ -151,6 +204,8 @@ export function mapDailyRow(raw: Raw): DailyRow {
     quantity: toNullableNumber(raw.quantity),
     unitPrice: toNumber(raw.unit_price),
     amount: toNullableNumber(raw.amount),
+    parts: list(raw.parts).map(mapDailyPart),
+    manualPrice: raw.manual_price === true,
     soldAt: str(raw.sold_at),
     transactionId: strOrNull(raw.transaction_id),
     shiftId: strOrNull(raw.shift_id),
@@ -184,8 +239,18 @@ export function mapKunlikDay(raw: Raw): KunlikDay {
       isActive: line.is_active !== false,
       prevReading: toNullableNumber(line.prev_reading),
       hasLater: line.has_later === true,
+      prices: mapLinePrices(line.prices),
       row: line.row && typeof line.row === 'object' ? mapDailyRow(line.row as Raw) : null,
     })),
+    priceChanges: list(raw.price_changes).map((change) => ({
+      id: str(change.id),
+      fuelId: str(change.fuel_category_id),
+      oldPrice: toNumber(change.old_price),
+      price: toNumber(change.price),
+      startsAt: str(change.starts_at),
+      byName: strOrNull(change.by_name),
+    })),
+    canPrice: raw.can_price === true,
     manager: raw.manager === true,
     seeAll: raw.see_all === true,
     canCreate: raw.can_create === true,
@@ -225,6 +290,18 @@ export async function saveDailySale(input: DailySaleInput): Promise<DailyRow> {
     p_day: input.day,
     p_unit_price: input.unitPrice,
     p_note: null,
+    // Faqat kerak bo'lganda yuboriladi: narx o'zgarmagan kunda chaqiruv avvalgidek
+    ...(input.marks.length > 0
+      ? {
+          p_marks: input.marks.map((mark) => ({
+            change_id: mark.changeId,
+            value: mark.value,
+            mode: mark.mode,
+            source: mark.source,
+          })),
+        }
+      : null),
+    ...(input.untilNow ? { p_until_now: true } : null),
   })
   if (error) throw toAppError(error)
   return mapDailyRow((data ?? {}) as Raw)

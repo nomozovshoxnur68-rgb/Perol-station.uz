@@ -111,9 +111,73 @@ export interface KassaDay {
 /** Kunlik sotuv qatori qanday kiritilgan: hisoblagich, litr (m³) yoki so'm */
 export type DailyMode = 'meter' | 'quantity' | 'amount'
 
+/** Narx o'zgargan paytdagi ko'rsatkich qayerdan olingan: qo'lda, kolonka qurilmasidan, taxminiy */
+export type MarkSource = 'manual' | 'device' | 'estimate'
+
+/**
+ * Narx o'zgargan paytdagi ko'rsatkich: hisoblagichli kolonkada — raqamning o'zi,
+ * hisoblagichsizda — shu paytgacha ESKI narxda sotilgani (litr yoki so'm).
+ */
+export interface PriceMark {
+  mode: DailyMode
+  value: number
+  source: MarkSource
+  /** Shu odam yozgan — o'zi tuzata oladi */
+  mine: boolean
+  byName: string | null
+  at: string
+}
+
+/** Oldingi ko'rsatkichdan beri narxning bitta o'zgarishi */
+export interface LinePriceChange {
+  id: string
+  startsAt: string
+  oldPrice: number
+  price: number
+  /** Kunlik yozuv saqlangandan KEYIN o'zgargan */
+  later: boolean
+  /** Kolonka qurilmasining o'sha paytdagi ko'rsatkichi (±15 daqiqa) */
+  device: number | null
+  mark: PriceMark | null
+}
+
+export interface LinePrices {
+  /** Oldingi ko'rsatkich olingan vaqt (hisoblagichsizda — kun boshi) */
+  prevAt: string
+  /** Hisob shu paytgacha */
+  until: string
+  /** Oldingi ko'rsatkich paytidagi narx */
+  basePrice: number
+  changes: LinePriceChange[]
+}
+
+/** Kunlik yozuvning bitta narxdagi qismi */
+export interface DailyPart {
+  price: number
+  fromAt: string
+  toAt: string
+  mode: DailyMode
+  from: number | null
+  to: number | null
+  quantity: number
+  amount: number
+  /** Qism oxiridagi ko'rsatkich qayerdan olingan (oxirgi qismda — null) */
+  source: MarkSource | null
+}
+
+/** Shu kundagi narx o'zgarishi (sahifa tepasida: "14:30 · 4 000 → 4 300") */
+export interface DayPriceChange {
+  id: string
+  fuelId: string
+  oldPrice: number
+  price: number
+  startsAt: string
+  byName: string | null
+}
+
 /**
  * Kunlik sotuv: bitta kolonka (yoki kolonkasiz yoqilg'i) uchun shu kunning BITTA yozuvi.
- * Saqlanganda qulflanadi; narx shu paytda yoziladi va keyin o'zgarmaydi.
+ * Saqlanganda qulflanadi; narxlar shu paytda yoziladi va keyin o'zgarmaydi.
  */
 export interface DailyRow {
   id: string
@@ -126,9 +190,13 @@ export interface DailyRow {
   prevReading: number | null
   currReading: number | null
   quantity: number | null
-  /** Saqlangan paytdagi 1 birlik narxi (keyin narx o'zgarsa ham shu qoladi) */
+  /** 1 birlik narxi; kun davomida narx o'zgargan bo'lsa — o'rtachasi (summa qismlardan aniq) */
   unitPrice: number
   amount: number | null
+  /** Har narx bo'yicha qismlar (eski yozuvda — bo'sh) */
+  parts: DailyPart[]
+  /** Rahbar bitta narx yozgan — hammasi shu narxda */
+  manualPrice: boolean
   soldAt: string
   transactionId: string | null
   shiftId: string | null
@@ -161,6 +229,8 @@ export interface DailyLine {
   prevReading: number | null
   /** Keyingi kunning ko'rsatkichi bor — bu kunga yozib ham, ochib ham bo'lmaydi */
   hasLater: boolean
+  /** Shu qatorga tegishli narx o'zgarishlari (kerak bo'lmasa — null) */
+  prices: LinePrices | null
   row: DailyRow | null
 }
 
@@ -181,6 +251,10 @@ export interface KassaShift {
 /** kunlik_sotuv(): kassa_day + kunlik qatorlar, smena holati va kassa hisobi */
 export interface KunlikDay extends KassaDay {
   lines: DailyLine[]
+  /** Shu kundagi narx o'zgarishlari (hamma yoqilg'i) */
+  priceChanges: DayPriceChange[]
+  /** Narxni shu yerdan o'zgartira oladi (yoqilg'i bo'limini tahrirlash ruxsati) */
+  canPrice: boolean
   /** Administrator yoki Rahbar: smenasiz kiritadi, qulfni sabab bilan ochadi */
   manager: boolean
   seeAll: boolean
@@ -202,8 +276,19 @@ export interface DailySaleInput {
   mode: DailyMode
   /** null — bugun */
   day: string | null
-  /** null — joriy narx (boshqa narx — faqat rahbar) */
+  /** null — o'sha paytdagi narxlar; son — hammasi bitta narxda (faqat rahbar) */
   unitPrice: number | null
+  /** Narx o'zgargan paytdagi ko'rsatkichlar (shu yerda yozilgani) */
+  marks: MarkInput[]
+  /** Qulfi ochilgan yozuv: ko'rsatkich hozirgi, saqlangandan keyingi sotuv va narx ham kiradi */
+  untilNow: boolean
+}
+
+export interface MarkInput {
+  changeId: string
+  value: number
+  mode: DailyMode
+  source: MarkSource
 }
 
 export interface SaleInput {

@@ -697,6 +697,7 @@ export function fuelTypesDef(ctx: ResourceCtx): ResourceDef<FuelTypeRow> {
       type: 'number',
       required: true,
       decimals: 2,
+      hint: t('narx.fieldHint'),
     },
     {
       name: 'tank_capacity',

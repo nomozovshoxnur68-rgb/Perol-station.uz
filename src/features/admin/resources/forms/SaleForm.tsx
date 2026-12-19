@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Seg } from '@/features/admin/kit'
+import { priceAt } from '@/features/narx/calc'
+import { useFuelPrices } from '@/features/narx/queries'
+import { fromTashkentInputValue } from '@/lib/dates'
 import { formatNumber, formatUnit } from '@/lib/format'
 import { decimalToInput, parseDecimal, roundTo } from '@/lib/validation'
 import type { SaleRow } from '../rows'
@@ -18,6 +21,7 @@ const QUICK: Record<SaleBy, readonly number[]> = {
 /**
  * Sotuv: mijoz "30 litr" desa — hajm bo'yicha, "200 mingga" desa — summa bo'yicha.
  * Ikkinchisi narxdan o'zi hisoblanadi (chegirma bo'lsa, summani tuzatish mumkin).
+ * Narx — sotuv vaqtidagi narx: vaqt o'zgartirilsa, summa ham qayta hisoblanadi.
  */
 export function SaleForm({ row, values, set, errors, field, ctx }: ResourceFormProps<SaleRow>) {
   const { t } = useTranslation()
@@ -25,8 +29,11 @@ export function SaleForm({ row, values, set, errors, field, ctx }: ResourceFormP
   const [by, setBy] = useState<SaleBy>('quantity')
   const fuelId = String(values.categoryId ?? '')
   const fuel = ctx.names.fuelItem(fuelId)
+  const history = useFuelPrices()
+  const soldAt = fromTashkentInputValue(String(values.recordedAt ?? ''))
   const priceOf = (id: string) =>
     (row && row.categoryId === id ? row.unitPrice : null) ??
+    (soldAt ? priceAt(history.data?.items ?? [], id, soldAt) : null) ??
     ctx.names.fuelItem(id)?.price_per_unit ??
     0
   const price = priceOf(fuelId)
@@ -43,6 +50,16 @@ export function SaleForm({ row, values, set, errors, field, ctx }: ResourceFormP
     const litres = number !== null && unitPrice > 0 ? roundTo(number / unitPrice, 3) : null
     return { amount: text, quantity: decimalToInput(litres, 3) }
   }
+
+  // Vaqt o'zgarib, o'sha paytdagi narx boshqacha bo'lsa — hisoblangan maydon yangilanadi
+  const shownPrice = useRef({ fuelId, price })
+  useEffect(() => {
+    const last = shownPrice.current
+    shownPrice.current = { fuelId, price }
+    if (last.fuelId === fuelId && last.price !== price && String(values[by] ?? '').trim()) {
+      set(derive(by, String(values[by]), price))
+    }
+  })
 
   const input = (name: SaleBy, label: string) => {
     const id = `sale-${name}`
@@ -91,6 +108,7 @@ export function SaleForm({ row, values, set, errors, field, ctx }: ResourceFormP
         value={fuelId}
         error={errors.categoryId}
         fuels={tanks?.fuels ?? []}
+        priceOf={priceOf}
         onChange={(id) =>
           set({ categoryId: id, ...derive(by, String(values[by] ?? ''), priceOf(id)) })
         }

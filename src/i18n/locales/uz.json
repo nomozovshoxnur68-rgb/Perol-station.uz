@@ -523,7 +523,15 @@
     "pumpRequired": "Bu yoqilgʻi kolonkalar orqali kiritiladi — kolonka koʻrsatkichini yozing.",
     "useUnlock": "Bu sotuv kunlik yozuvga bogʻlangan. Oʻzgartirish uchun “Kunlik sotuv” → “Smena yozuvlari”da qulfni sabab bilan oching.",
     "countLocked": "Bu kunning naqd pul sanogʻi qulflangan. Oʻzgartirishni faqat administrator qiladi.",
-    "countInvalid": "Kupyura soni notoʻgʻri: butun son, 0 dan 100 000 gacha boʻlishi kerak."
+    "countInvalid": "Kupyura soni notoʻgʻri: butun son, 0 dan 100 000 gacha boʻlishi kerak.",
+    "priceMarkRequired": "Kun davomida narx oʻzgargan. Oʻsha paytdagi koʻrsatkichni yuqoridagi maydonga yozing.",
+    "markRange": "Narx oʻzgargan paytdagi koʻrsatkich oldingi va hozirgi koʻrsatkich orasida boʻlishi kerak.",
+    "markLocked": "Bu koʻrsatkichni boshqa xodim yozgan. Uni faqat rahbar oʻzgartiradi.",
+    "priceSame": "Yangi narx hozirgisi bilan bir xil.",
+    "priceOrder": "Bu vaqtdan keyin narx yana oʻzgargan. Keyingi vaqtni tanlang yoki avval oxirgi narxni bekor qiling.",
+    "priceAfterLock": "Shu vaqtdan keyingi kunlik sotuv eski narxda qulflangan. Avval oʻsha yozuvni sabab bilan oching.",
+    "priceTooOld": "Narxni 31 kundan eski sana bilan kiritib boʻlmaydi.",
+    "priceUsed": "Bu narxda sotuv yozilgan, shuning uchun bekor qilib boʻlmaydi. Toʻgʻri narxni yangi oʻzgarish qilib kiriting."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -1185,7 +1193,11 @@
       "shift_templates": "Smena turlari",
       "work_logs": "Ish jurnali",
       "services": "Xizmatlar narxi",
-      "money_rules": "Takrorlanadigan yozuvlar"
+      "money_rules": "Takrorlanadigan yozuvlar",
+      "fuel_price_changes": "Narx oʻzgarishlari",
+      "fuel_price_marks": "Narx oʻzgargan paytdagi koʻrsatkichlar",
+      "daily_sales": "Kunlik sotuv",
+      "cash_counts": "Naqd pul sanogʻi"
     },
     "system": {
       "title": "Tizim holati",
@@ -2264,7 +2276,7 @@
     "kunlik": {
       "saved": "{{n}} ta yozuv saqlandi va qulflandi",
       "failed": "{{n}} ta yozuv saqlanmadi — sababi qatorning oʻzida yozilgan",
-      "pastNote": "Oʻtgan kun ochilgan. Bu kunga yozuv kun oxiri vaqti bilan saqlanadi; narxni oʻzgartirmasangiz — joriy narx olinadi.",
+      "pastNote": "Oʻtgan kun ochilgan. Yozuv kun oxiri vaqti bilan saqlanadi va oʻsha kundagi narxda hisoblanadi. Boshqa narx yozsangiz — hammasi shu narxda boʻladi.",
       "kpi": {
         "sales": "Kunlik sotuv",
         "salesSub": "{{done}} / {{total}} kolonka kiritildi",
@@ -2323,7 +2335,7 @@
         "amountInput": "Kunlik tushum, soʻm",
         "quantityInput": "Sotilgan, {{unit}}",
         "price": "Narx",
-        "priceHint": "Boshqa narx (boʻsh qolsa — joriy narx)",
+        "priceHint": "Boshqa narx (boʻsh qolsa — oʻsha paytdagi narx)",
         "meterBelowPrev": "Hozirgi koʻrsatkich oldingisidan ({{prev}}) kichik boʻlishi mumkin emas",
         "soldLine": "Sotildi: {{quantity}} · {{amount}} soʻm",
         "readOnly": "Faqat koʻrish",
@@ -2333,6 +2345,31 @@
         "readyN": "Saqlashga tayyor: {{n}} ta",
         "saveHint": "Koʻrsatkichni yozing — summa shu zahoti hisoblanadi",
         "save": "Saqlash va qulflash"
+      },
+      "price": {
+        "timeline": "Shu kundagi narx oʻzgarishlari",
+        "changed": "da narx oʻzgardi:",
+        "estimated": "Taxminiy",
+        "fromDevice": "Qurilmadan",
+        "meterLabel": "Soat {{time}} dagi koʻrsatkich",
+        "soldLabel": "{{time}} gacha {{price}} soʻmdan sotilgani, {{unit}}",
+        "afterLabel": "{{time}} dan keyin {{price}} soʻmdan sotilgani, {{unit}}",
+        "useDevice": "Qurilmadan: {{value}}",
+        "estimate": "Taxminiy hisoblash",
+        "estimateHint": "Sotuv bir tekis boʻlgan deb, vaqtga qarab hisoblaydi. Yozuvda “Taxminiy” deb belgilanadi.",
+        "estimateFirst": "Raqamni bilmasangiz — avval hozirgi koʻrsatkichni yozing, keyin “Taxminiy hisoblash”ni bosing.",
+        "saveMark": "Yozib qoʻyish",
+        "markSaved": "Koʻrsatkich yozib qoʻyildi",
+        "savedBy": "Yozdi: {{name}} · {{time}}",
+        "onlyManager": "faqat rahbar oʻzgartiradi",
+        "meterHint": "Shu raqamgacha sotilgani eski narxda, undan keyingisi yangi narxda hisoblanadi.",
+        "soldHint": "Narx oʻzgarguncha eski narxda qancha sotilganini yozing.",
+        "nextHint": "Shu paytdagi raqamni yozib qoʻying — keyingi kunlik hisob shundan boʻlinadi.",
+        "untilNow": "Koʻrsatkich hozirgi: {{time}} dan keyingi sotuv va yangi narx ham kiradi",
+        "markRequired": "{{time}} dagi raqamni yozing yoki “Taxminiy hisoblash”ni bosing",
+        "soldRequired": "{{time}} gacha eski narxda sotilganini yozing (sotilmagan boʻlsa — 0)",
+        "markRange": "{{time}} dagi raqam oldingi va hozirgi koʻrsatkich orasida boʻlishi kerak",
+        "invalid": "Raqam notoʻgʻri yozilgan"
       },
       "confirm": {
         "title": "Saqlash va qulflash",
@@ -2735,6 +2772,48 @@
       "issueBody": "Qurilma uchun yangi maxfiy kalit yaratiladi. U faqat bir marta koʻrsatiladi.",
       "issueConfirm": "Kalit berish"
     }
+  },
+  "narx": {
+    "change": "Narxni oʻzgartirish",
+    "title": "{{fuel}} narxini oʻzgartirish",
+    "now": "Hozir 1 {{unit}} = {{price}} soʻm · {{since}} dan beri",
+    "newPrice": "Yangi narx, 1 {{unit}} uchun soʻm",
+    "up": "{{amount}} soʻmga qimmat (+{{percent}}%)",
+    "down": "{{amount}} soʻmga arzon (−{{percent}}%)",
+    "when": "Qachondan",
+    "whenNow": "Hozirdan",
+    "whenOther": "Boshqa vaqtdan",
+    "whenNowHint": "Sana va soat oʻzi yoziladi. Shungacha sotilgani eski narxda qoladi.",
+    "whenOtherHint": "Narx qaysi kuni va soatda oʻzgargan boʻlsa, oʻshani yozing.",
+    "readings": "Kolonkalarning shu paytdagi koʻrsatkichi",
+    "readingsHint": "Yozib qoʻysangiz, kunlik sotuv oʻzi aniq boʻlinadi. Boʻsh qoldirsangiz, kassir kun oxirida yozadi.",
+    "note": "Izoh (ixtiyoriy)",
+    "notePlaceholder": "Masalan: yetkazib beruvchi narxi oshdi",
+    "save": "Narxni saqlash",
+    "saved": "Yangi narx {{price}} soʻm · {{time}} dan",
+    "laterSales": "Narx saqlandi. Bu vaqtdan keyin eski narxda {{n}} ta sotuv yozilgan — ular oʻzgarmadi",
+    "panelTitle": "Narxlar",
+    "panelSub": "Har bir oʻzgarish sanasi va soati bilan saqlanadi, sotuv oʻsha paytdagi narxda hisoblanadi.",
+    "since": "{{time}} dan beri",
+    "noHistory": "Hali oʻzgarmagan",
+    "history": "Narxlar tarixi",
+    "all": "Hammasi",
+    "empty": "Hali narx oʻzgarishi yoʻq.",
+    "showAll": "Hammasini koʻrsatish ({{n}})",
+    "cols": {
+      "when": "Sana va soat",
+      "fuel": "Yoqilgʻi",
+      "old": "Eski narx",
+      "new": "Yangi narx",
+      "by": "Kim oʻzgartirdi"
+    },
+    "cancel": "Bekor qilish",
+    "cancelTitle": "Narxni bekor qilish",
+    "cancelSub": "{{price}} soʻm bekor boʻladi, {{old}} soʻm qaytadi. Shu narxda sotuv yozilgan boʻlsa, bekor qilib boʻlmaydi.",
+    "cancelOk": "Oldingi narxni qaytarish",
+    "cancelDone": "Narx bekor qilindi, oldingisi qaytdi",
+    "cancelled": "Bekor qilingan: {{reason}}",
+    "fieldHint": "Narx shu yerda oʻzgartirilsa, vaqti “hozir” deb yoziladi. Boshqa vaqt uchun “Narxni oʻzgartirish” tugmasini bosing."
   },
   "customer": {
     "nav": {
@@ -4972,7 +5051,15 @@
     "you": "siz",
     "pages": "Asosiy sahifalari",
     "canBeAuto": "Avtomatik rejimda oʻzi bajariladi",
-    "weekDays": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
+    "weekDays": [
+      "dushanba",
+      "seshanba",
+      "chorshanba",
+      "payshanba",
+      "juma",
+      "shanba",
+      "yakshanba"
+    ],
     "col": {
       "task": "Vazifa",
       "who": "Kimga",
@@ -5154,6 +5241,10 @@
       "pay_items": "Oylik yozuvi",
       "fuel_categories": "Yoqilgʻi turi",
       "banks": "Bank",
+      "fuel_price_changes": "Narx oʻzgarishi",
+      "fuel_price_marks": "Narx oʻzgargan paytdagi koʻrsatkich",
+      "daily_sales": "Kunlik sotuv yozuvi",
+      "cash_counts": "Naqd pul sanogʻi",
       "other": "Boshqa ({{name}})"
     }
   },
@@ -5765,6 +5856,10 @@
       "login": {
         "q": "Ilova har safar qayta kirishni soʻrayaptimi?",
         "a": "Yoʻq. Ilovada bir marta kirsangiz, chiqish tugmasini bosmaguncha kirgan holda qolasiz. Saytda esa xavfsizlik uchun uzoq vaqt ishlatilmasa, qayta kirish soʻraladi."
+      },
+      "price": {
+        "q": "Kun davomida yoqilgʻi narxi oʻzgarsa nima qilaman?",
+        "a": "Rahbar Kunlik sotuv yoki Yoqilgʻi turlari boʻlimida “Narxni oʻzgartirish”ni bosib, yangi narxni yozadi. Sana va soat oʻzi yoziladi. Shu paytda kolonkadagi raqamni ham yozib qoʻying: unga qadar sotilgani eski narxda, keyingisi yangi narxda hisoblanadi. Raqam yozilmay qolsa, kun oxirida “Taxminiy hisoblash”ni bosing. Bir kunda necha marta oʻzgarsa ham shunday ishlaydi."
       },
       "tank": {
         "q": "Rezervuardagi yoqilgʻi qanday kamayadi?",

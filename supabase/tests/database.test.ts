@@ -216,7 +216,8 @@ describe('profillar va foydalanuvchilar', () => {
     // + 4 ta rezervuar jadvali + 10 ta jamoa va moliya jadvali + banks (nazorat)
     // + payroll_ai_reports (davomat) + expense_receipts (kassa va xarajat)
     // + daily_sales (kunlik sotuv) + cash_counts (naqd pul)
-    expect(hidden.rows.length).toBe(52)
+    // + fuel_price_changes, fuel_price_marks (narx tarixi)
+    expect(hidden.rows.length).toBe(54)
     for (const row of hidden.rows) {
       expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
     }

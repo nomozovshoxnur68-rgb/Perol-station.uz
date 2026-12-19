@@ -76,6 +76,14 @@ export type AppErrorCode =
   | 'useUnlock' // kunlik yozuvni tuzatish uchun avval qulfni sabab bilan ochish kerak
   | 'countLocked' // kunlik naqd pul sanog'i qulflangan — faqat administrator o'zgartiradi
   | 'countInvalid' // kupyura soni noto'g'ri (butun son, 0 … 100 000)
+  | 'priceMarkRequired' // kun davomida narx o'zgargan — o'sha paytdagi ko'rsatkich yozilmagan
+  | 'markRange' // narx o'zgargan paytdagi ko'rsatkich oldingi va hozirgi ko'rsatkich orasida emas
+  | 'markLocked' // bu ko'rsatkichni boshqa xodim yozgan — faqat rahbar o'zgartiradi
+  | 'priceSame' // yangi narx hozirgisi bilan bir xil
+  | 'priceOrder' // bu vaqtdan keyin boshqa narx o'zgarishi bor
+  | 'priceAfterLock' // shu vaqtdan keyingi kunlik yozuv eski narxda qulflangan
+  | 'priceTooOld' // narxni 31 kundan eski sana bilan kiritib bo'lmaydi
+  | 'priceUsed' // shu narxda savdo yozilgan — bekor qilib bo'lmaydi
   | 'unknown'
 
 export class AppError extends Error {
@@ -135,6 +143,15 @@ export function toAppError(error: unknown): AppError {
   // Naqd pul paneli (20261229120000_naqd_pul.sql)
   if (message.includes('COUNT_LOCKED')) return new AppError('countLocked', message)
   if (message.includes('COUNT_INVALID')) return new AppError('countInvalid', message)
+  // Narx tarixi (20261230120000_narx_tarixi.sql)
+  if (message.includes('PRICE_MARK_REQUIRED')) return new AppError('priceMarkRequired', message)
+  if (message.includes('MARK_RANGE')) return new AppError('markRange', message)
+  if (message.includes('MARK_LOCKED')) return new AppError('markLocked', message)
+  if (message.includes('PRICE_SAME')) return new AppError('priceSame', message)
+  if (message.includes('PRICE_ORDER')) return new AppError('priceOrder', message)
+  if (message.includes('PRICE_AFTER_LOCK')) return new AppError('priceAfterLock', message)
+  if (message.includes('PRICE_TOO_OLD')) return new AppError('priceTooOld', message)
+  if (message.includes('PRICE_USED')) return new AppError('priceUsed', message)
   if (message.includes('BRANCH_MISSING')) return new AppError('branchMissing', message)
   if (message.includes('NO_PRICE')) return new AppError('noPrice', message)
   if (message.includes('METER_REQUIRED')) return new AppError('meterRequired', message)

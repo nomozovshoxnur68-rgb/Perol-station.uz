@@ -12,12 +12,15 @@ export function FuelPicker({
   value,
   error,
   fuels,
+  priceOf,
   onChange,
 }: {
   ctx: ResourceCtx
   value: string
   error: string | undefined
   fuels: readonly TankFuel[]
+  /** Narx boshqa vaqtniki bo'lsa (sotuv vaqtidagi narx); berilmasa — joriy narx */
+  priceOf?: (id: string) => number
   onChange: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -44,7 +47,9 @@ export function FuelPicker({
               onClick={() => onChange(fuel.id)}
             >
               <strong>{ctx.language === 'ru' ? fuel.name_ru : fuel.name_uz}</strong>
-              <span className="muted sm">{ctx.money(fuel.price_per_unit)}</span>
+              <span className="muted sm">
+                {ctx.money(priceOf ? priceOf(fuel.id) : fuel.price_per_unit)}
+              </span>
               {left !== null ? (
                 <>
                   {share !== null ? (
