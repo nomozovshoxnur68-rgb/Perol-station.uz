@@ -1,0 +1,466 @@
+/* Terminal → Kunma-kun: kunlar ro'yxati, bir kunning hisobi va har bir to'lov */
+
+.adm .fl-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.adm .fl-kind i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--k);
+}
+
+/* ── Davr jami ── */
+.adm .bk-all.fl-all {
+  margin-bottom: 0;
+}
+.adm .fl-all-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 28px;
+}
+.adm .fl-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+.adm .fl-facts dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .fl-facts dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ── Kunlar ── */
+.adm .fl-days {
+  list-style: none;
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+.adm .fl-days li + li {
+  border-top: 1px solid var(--line);
+}
+.adm .fl-day {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) auto 176px 18px;
+  align-items: center;
+  gap: 6px 16px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .fl-day:hover {
+  background: var(--card-2);
+}
+.adm .fl-day:focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: -2px;
+}
+.adm .fl-date,
+.adm .fl-sum {
+  display: grid;
+  gap: 1px;
+}
+.adm .fl-date strong,
+.adm .fl-sum strong {
+  font-size: 15.5px;
+}
+.adm .fl-date small,
+.adm .fl-sum small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .fl-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13.5px;
+}
+.adm .fl-kinds > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.adm .fl-kinds .fl-kind {
+  color: var(--muted);
+}
+.adm .fl-kinds b {
+  font-weight: 600;
+}
+.adm .fl-sum {
+  text-align: right;
+}
+.adm .fl-state .badge svg,
+.adm .fl-check .badge svg {
+  width: 13px;
+  height: 13px;
+}
+.adm .fl-go {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+/* ── Bir kun: tepadagi yo'l ── */
+.adm .fl-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.adm .fl-nav-day {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm .fl-nav-day .field {
+  width: 150px;
+  min-height: 36px;
+}
+.adm .fl-hero-fuel {
+  font-size: 14px;
+  opacity: 0.9;
+}
+.adm .fl-foot-end {
+  margin-left: auto;
+}
+.adm .fl-moved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* ── Karta turi va terminal bo'yicha ── */
+.adm .fl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 16px;
+}
+.adm .fl-grid .section-title {
+  margin-bottom: 12px;
+}
+.adm .fl-calc {
+  margin-top: 10px;
+}
+.adm .fl-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+.adm .fl-terminals {
+  list-style: none;
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+.adm .fl-terminals li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+.adm .fl-terminals li + li {
+  border-top: 1px solid var(--line);
+}
+.adm .fl-terminals div {
+  display: grid;
+  gap: 1px;
+}
+
+/* Soatlar: bitta rang, eng band soat yozuvi bilan */
+.adm .fl-hours {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.adm .fl-hours-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.adm .fl-bars {
+  display: flex;
+  gap: 2px;
+  height: 132px;
+}
+.adm .fl-bar {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  min-width: 0;
+  max-width: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.adm .fl-bar-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 0;
+  padding-top: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.adm .fl-bar-box i {
+  flex: none;
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--c1) 45%, var(--card));
+}
+.adm .fl-bar.on .fl-bar-box i {
+  background: var(--c1);
+}
+.adm .fl-bar-box em {
+  width: 0;
+  display: flex;
+  justify-content: center;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.adm .fl-bar small {
+  font-size: 11px;
+  text-align: center;
+}
+.adm .fl-bar:focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+/* ── Har bir to'lov ── */
+.adm .fl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.adm .fl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm .fl-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm .fl-chip.on {
+  border-color: var(--c1);
+  background: color-mix(in srgb, var(--c1) 10%, var(--card));
+  color: var(--ink);
+}
+.adm .fl-chip:focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 2px;
+}
+.adm .fl-terminal-pick {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+}
+.adm .fl-search {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 340px;
+  margin-left: auto;
+}
+.adm .fl-search svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.adm .fl-search .field {
+  min-height: 36px;
+  padding-left: 34px;
+}
+.adm .fl-picked {
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.adm .fl-time i {
+  color: var(--muted);
+  font-size: 0.85em;
+  font-style: normal;
+}
+.adm .fl-list td small {
+  display: block;
+  font-size: 12px;
+}
+.adm .fl-list .fl-off strong {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.adm .fl-more {
+  justify-content: center;
+  margin-top: 12px;
+}
+.adm .fl-move-sum {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card-2);
+}
+
+/* Bank faylini yuklash: kunlar va karta turlari */
+.adm .ta-import-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.adm .ta-import-range .field {
+  width: auto;
+}
+
+@container (max-width: 900px) {
+  .adm .fl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .fl-day {
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+    grid-template-areas:
+      'date sum go'
+      'kinds kinds kinds'
+      'state state state';
+    padding: 12px 4px;
+  }
+  .adm .fl-date {
+    grid-area: date;
+  }
+  .adm .fl-sum {
+    grid-area: sum;
+  }
+  .adm .fl-go {
+    grid-area: go;
+  }
+  .adm .fl-kinds {
+    grid-area: kinds;
+  }
+  .adm .fl-state {
+    grid-area: state;
+  }
+}
+
+/* Telefon: har to'lov — ikki qatorli karta, yon tomonga surish yo'q */
+@container (max-width: 640px) {
+  .adm .fl-search {
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+  .adm .fl-terminal-pick {
+    width: 100%;
+  }
+  .adm .fl-list,
+  .adm .fl-list tbody {
+    display: block;
+  }
+  .adm .fl-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .adm .fl-list tr {
+    display: grid;
+    grid-template-columns: 62px auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'time card card amount'
+      'time what what act'
+      'time term rrn act';
+    gap: 2px 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .adm .fl-list td {
+    padding: 0;
+    border: 0;
+  }
+  .adm .fl-time {
+    grid-area: time;
+  }
+  .adm .fl-card {
+    grid-area: card;
+  }
+  .adm .fl-list .fl-card small,
+  .adm .fl-list .fl-what small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .adm .fl-what {
+    grid-area: what;
+    font-size: 13px;
+  }
+  .adm .fl-rrn {
+    grid-area: rrn;
+  }
+  .adm .fl-term {
+    grid-area: term;
+  }
+  .adm .fl-amount {
+    grid-area: amount;
+  }
+  .adm .fl-act {
+    grid-area: act;
+    align-self: center;
+  }
+}

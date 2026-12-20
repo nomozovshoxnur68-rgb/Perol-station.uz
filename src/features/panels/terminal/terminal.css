@@ -281,16 +281,6 @@
 .adm .ta-out {
   color: var(--bad);
 }
-.adm .ta-dir {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-}
-.adm .ta-dir svg {
-  width: 14px;
-  height: 14px;
-}
 .adm .ta-empty {
   display: grid;
   justify-items: center;

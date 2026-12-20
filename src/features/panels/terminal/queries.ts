@@ -9,7 +9,6 @@ import {
   deleteTerminalSource,
   fetchReconcile,
   fetchTerminalSources,
-  fetchTerminalTransactions,
   importStatement,
   issueTerminalKey,
   revokeTerminalKey,
@@ -17,7 +16,6 @@ import {
   type ReconcileRow,
   type TerminalSource,
   type TerminalSourceInput,
-  type TerminalTransaction,
 } from './api'
 import type { StatementItem } from './bankStatement'
 import {
@@ -27,6 +25,7 @@ import {
   type BankInput,
   type TerminalBanks,
 } from './banks'
+import { fetchFlow, fetchFlowDay, moveFlow, type FlowDay, type FlowItem } from './flow'
 import {
   addReceipt,
   attachReceipt,
@@ -49,11 +48,17 @@ const mode = (demo: boolean) => (demo ? 'demo' : 'live')
 const demoModule = () => import('./demo')
 
 export const TERMINAL_AUTO_KEYS = {
-  transactions: (span: Span, demo: boolean) => [
+  flow: (span: Span, demo: boolean) => [
     ...PANEL_KEYS.all,
-    'terminal-auto',
+    'terminal-flow',
     span.from,
     span.to,
+    mode(demo),
+  ],
+  flowDay: (day: string, demo: boolean) => [
+    ...PANEL_KEYS.all,
+    'terminal-flow-day',
+    day,
     mode(demo),
   ],
   reconcile: (span: Span, demo: boolean) => [
@@ -66,15 +71,40 @@ export const TERMINAL_AUTO_KEYS = {
   sources: (demo: boolean) => [...PANEL_KEYS.all, 'terminal-sources', mode(demo)],
 }
 
-export function useTerminalTransactions(span: Span) {
+/** Kunma-kun karta tushumi */
+export function useTerminalFlow(span: Span) {
   const demo = useDemo()
-  return useQuery<TerminalTransaction[]>({
-    queryKey: TERMINAL_AUTO_KEYS.transactions(span, demo),
+  return useQuery<FlowDay[]>({
+    queryKey: TERMINAL_AUTO_KEYS.flow(span, demo),
     queryFn: () =>
       import.meta.env.DEV && demo
-        ? demoModule().then((module) => module.demoTransactions(span.from, span.to, new Date()))
-        : fetchTerminalTransactions(span.from, span.to),
+        ? demoModule().then((module) => module.demoFlow(span.from, span.to, new Date()))
+        : fetchFlow(span.from, span.to),
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Bir kunning har bir to'lovi */
+export function useTerminalFlowDay(day: string) {
+  const demo = useDemo()
+  return useQuery<FlowItem[]>({
+    queryKey: TERMINAL_AUTO_KEYS.flowDay(day, demo),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoFlowDay(day, new Date()))
+        : fetchFlowDay(day),
+  })
+}
+
+export function useMoveFlow() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<number, Error, { ids: string[]; day: string | null; reason: string }>({
+    mutationFn: (input) =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoMoveFlow(input))
+        : moveFlow(input),
+    onSuccess: () => refreshPanelData(queryClient),
   })
 }
 

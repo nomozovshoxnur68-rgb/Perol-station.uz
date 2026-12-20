@@ -27,6 +27,7 @@ import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
 import { Diff, KindBadge, Money, ReasonModal } from './components/shared'
 import type { Bank } from './terminal/banks'
 import { BanksTab } from './terminal/BanksTab'
+import { FlowTab } from './terminal/FlowTab'
 import { PayCard } from './terminal/PayCard'
 import { PaymentForm } from './terminal/PaymentForm'
 import { useReceipts, useTerminalBanks } from './terminal/queries'
@@ -36,7 +37,7 @@ import { canEnterDay } from './terminal/receipts'
 import { ReceiptScanner } from './terminal/ReceiptScanner'
 import { ReceiptsTab } from './terminal/ReceiptsTab'
 import type { ScanEntry } from './terminal/ScanItem'
-import { AutoTab, CheckTab, TerminalHero } from './terminal/TerminalAuto'
+import { CheckTab, TerminalHero } from './terminal/TerminalAuto'
 import './terminal/terminal.css'
 import {
   useBankArrivals,
@@ -59,7 +60,7 @@ import {
   type ZReport,
 } from './types'
 
-type Tab = 'banks' | 'payments' | 'receipts' | 'auto' | 'check' | 'zreport' | 'days'
+type Tab = 'flow' | 'banks' | 'payments' | 'receipts' | 'check' | 'zreport' | 'days'
 
 /** Ega/admin: to'lovni tuzatish (sabab bilan) */
 function EditPaymentModal({
@@ -1036,11 +1037,11 @@ export function TerminalPage() {
   // Terminalni ulash (kalit, manbalar) — admin panelda (Qurilmalar)
   const canManage = adminItemsFor(profile).some((item) => item.key === 'devices')
   const seesAll = canSeeAll(profile, 'terminal')
-  const [tab, setTab] = useState<Tab>(seesAll ? 'banks' : 'payments')
+  const [tab, setTab] = useState<Tab>(seesAll ? 'flow' : 'payments')
   const [day, setDay] = useState(todayKey)
   const [scans, setScans] = useState<ScanEntry[]>([])
   const isToday = day === todayKey
-  const datedTab = tab === 'payments' || tab === 'auto' || tab === 'zreport'
+  const datedTab = tab === 'payments' || tab === 'zreport'
 
   return (
     <div className="view">
@@ -1097,10 +1098,10 @@ export function TerminalPage() {
         value={tab}
         onChange={setTab}
         options={[
+          ...(seesAll ? [{ value: 'flow' as const, label: t('panels.terminal.tabs.flow') }] : []),
           { value: 'banks', label: t('panels.terminal.tabs.banks') },
           { value: 'payments', label: t('panels.terminal.tabs.payments') },
           { value: 'receipts', label: t('panels.terminal.tabs.receipts') },
-          { value: 'auto', label: t('panels.terminal.tabs.auto') },
           ...(seesAll ? [{ value: 'check' as const, label: t('panels.terminal.tabs.check') }] : []),
           { value: 'zreport', label: t('panels.terminal.tabs.zreport') },
           { value: 'days', label: t('panels.terminal.tabs.days') },
@@ -1123,7 +1124,9 @@ export function TerminalPage() {
         </div>
       ) : null}
 
-      {tab === 'banks' ? (
+      {tab === 'flow' && seesAll ? (
+        <FlowTab manager={manager} canImport={canCreate} />
+      ) : tab === 'banks' ? (
         <BanksTab manager={manager} canCreate={canCreate} />
       ) : tab === 'payments' ? (
         <PaymentsTab
@@ -1137,8 +1140,6 @@ export function TerminalPage() {
         />
       ) : tab === 'receipts' ? (
         <ReceiptsTab manager={manager} canCreate={canCreate} />
-      ) : tab === 'auto' ? (
-        <AutoTab day={day} canImport={canCreate} />
       ) : tab === 'check' && seesAll ? (
         <CheckTab today={todayKey} />
       ) : tab === 'zreport' ? (

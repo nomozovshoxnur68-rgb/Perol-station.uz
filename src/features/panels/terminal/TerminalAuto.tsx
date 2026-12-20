@@ -1,25 +1,15 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Bot,
-  CircleCheck,
-  FileSpreadsheet,
-  Plug,
-  Sparkles,
-  TriangleAlert,
-} from 'lucide-react'
+import { CircleCheck, Sparkles, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Seg, Skel } from '@/features/admin/kit'
 import { useLanguage } from '@/i18n/useLanguage'
-import { addDays, dateFromKey, formatDayMonth, formatTime, toDateKey } from '@/lib/dates'
+import { addDays, dateFromKey, formatDayMonth, toDateKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { KindBadge, Money } from '../components/shared'
 import type { ReconcileRow } from './api'
-import { ImportModal } from './ImportModal'
-import { useReconcile, useTerminalSources, useTerminalTransactions } from './queries'
+import { useReconcile, useTerminalSources } from './queries'
 
 /** Farq shu summadan kichik bo'lsa — "mos" (yaxlitlash, tiyinlar) */
 const TOLERANCE = 1000
@@ -106,131 +96,6 @@ export function TerminalHero({ day }: { day: string }) {
   )
 }
 
-// ── Avtomatik kelganlar ─────────────────────────────────────────────────────
-
-export function AutoTab({ day, canImport }: { day: string; canImport: boolean }) {
-  const { t } = useTranslation()
-  const transactions = useTerminalTransactions({ from: day, to: day })
-  const [importing, setImporting] = useState(false)
-  const rows = transactions.data ?? []
-  const totalIn = rows
-    .filter((row) => row.direction === 'in')
-    .reduce((total, row) => total + row.amount, 0)
-  const totalOut = rows
-    .filter((row) => row.direction === 'out')
-    .reduce((total, row) => total + row.amount, 0)
-
-  return (
-    <>
-      <div className="ad-grid mini-stats">
-        <div className="card">
-          <div className="stat-label">{t('panels.terminal.auto.in')}</div>
-          <div className="stat-value num ta-in">
-            {totalIn > 0 ? '+' : ''}
-            {formatNumber(totalIn)}
-          </div>
-          <div className="stat-sub">
-            {t('panels.terminal.countN', {
-              n: rows.filter((row) => row.direction === 'in').length,
-            })}
-          </div>
-        </div>
-        <div className="card">
-          <div className="stat-label">{t('panels.terminal.auto.out')}</div>
-          <div className="stat-value num ta-out">
-            {totalOut > 0 ? '−' : ''}
-            {formatNumber(totalOut)}
-          </div>
-          <div className="stat-sub">{t('panels.terminal.auto.outSub')}</div>
-        </div>
-        <div className="card">
-          <div className="stat-label">{t('panels.terminal.auto.net')}</div>
-          <div className="stat-value num">{formatNumber(totalIn - totalOut)}</div>
-          <div className="stat-sub">{t('panels.terminal.auto.netSub')}</div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="section-head">
-          <div>
-            <h2 className="section-title">{t('panels.terminal.auto.title')}</h2>
-            <div className="muted sm">{t('panels.terminal.auto.sub')}</div>
-          </div>
-          {canImport ? (
-            <button type="button" className="btn btn-sm" onClick={() => setImporting(true)}>
-              <FileSpreadsheet aria-hidden="true" />
-              {t('panels.terminal.import.button')}
-            </button>
-          ) : null}
-        </div>
-        {transactions.isPending ? (
-          <Skel height={200} />
-        ) : transactions.isError ? (
-          <div className="alert">{t(`errors.${toAppError(transactions.error).code}`)}</div>
-        ) : rows.length === 0 ? (
-          <div className="empty ta-empty">
-            <Bot aria-hidden="true" />
-            <p>{t('panels.terminal.auto.empty')}</p>
-          </div>
-        ) : (
-          <div className="table-wrap">
-            <table className="tbl" style={{ minWidth: 720 }}>
-              <thead>
-                <tr>
-                  <th>{t('panels.terminal.auto.time')}</th>
-                  <th>{t('panels.terminal.kind')}</th>
-                  <th className="right">{t('panels.terminal.amount')}</th>
-                  <th>{t('panels.terminal.auto.card')}</th>
-                  <th>{t('panels.terminal.auto.reference')}</th>
-                  <th>{t('panels.terminal.auto.source')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="num">{formatTime(new Date(row.occurredAt))}</td>
-                    <td>
-                      <KindBadge kind={row.kind} />
-                    </td>
-                    <td className={`right num ${row.direction === 'out' ? 'ta-out' : 'ta-in'}`}>
-                      <span className="ta-dir">
-                        {row.direction === 'out' ? (
-                          <ArrowUpRight aria-hidden="true" />
-                        ) : (
-                          <ArrowDownLeft aria-hidden="true" />
-                        )}
-                        {row.direction === 'out' ? '−' : '+'}
-                        {formatNumber(row.amount)}
-                      </span>
-                    </td>
-                    <td className="muted num">{row.cardMask ?? '—'}</td>
-                    <td className="muted">{row.reference ?? '—'}</td>
-                    <td>
-                      {row.origin === 'bank_file' ? (
-                        <span className="badge badge-info" title={row.importFile ?? undefined}>
-                          <FileSpreadsheet aria-hidden="true" />
-                          {t('panels.terminal.auto.fromFile')}
-                        </span>
-                      ) : (
-                        <span className="badge badge-ok">
-                          <Plug aria-hidden="true" />
-                          {row.sourceName ?? t('panels.terminal.auto.fromDevice')}
-                        </span>
-                      )}
-                      {row.description ? <div className="muted sm">{row.description}</div> : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-      {importing ? <ImportModal open onClose={() => setImporting(false)} /> : null}
-    </>
-  )
-}
-
 // ── Solishtirish ────────────────────────────────────────────────────────────
 
 type CheckRange = 'week' | 'month'
@@ -262,10 +127,14 @@ export function CheckTab({ today }: { today: string }) {
   const from = toDateKey(addDays(dateFromKey(today), range === 'week' ? -6 : -29))
   const reconcile = useReconcile({ from, to: today })
   const rows = reconcile.data ?? []
+  // Sof tushum solishtiriladi: bankda qaytarilgan to'lov ikki qator bo'lib keladi (kirim va
+  // chiqim), kassir esa uni odatda umuman yozmaydi
+  const autoGap = (row: ReconcileRow) =>
+    row.autoIn - row.autoOut - (row.manualIn - row.manualRefund)
   const gaps = rows.filter(
     (row) =>
-      (row.autoCount > 0 && Math.abs(row.autoIn - row.manualIn) >= TOLERANCE) ||
-      (row.zTotal !== null && Math.abs(row.zTotal - row.manualIn) >= TOLERANCE),
+      (row.autoCount > 0 && Math.abs(autoGap(row)) >= TOLERANCE) ||
+      (row.zTotal !== null && Math.abs(row.zTotal - row.manualIn + row.manualRefund) >= TOLERANCE),
   ).length
 
   return (
@@ -327,24 +196,28 @@ export function CheckTab({ today }: { today: string }) {
                         <KindBadge kind={row.kind} />
                       </td>
                       <td className="right">
-                        <Money value={row.manualIn} />
+                        <Money value={row.manualIn - row.manualRefund} />
                       </td>
                       <td className="right">
                         {row.autoCount > 0 ? (
-                          <Money value={row.autoIn} />
+                          <Money value={row.autoIn - row.autoOut} />
                         ) : (
                           <span className="muted">—</span>
                         )}
                       </td>
                       <td>
-                        <StateCell diff={row.autoIn - row.manualIn} has={row.autoCount > 0} />
+                        <StateCell diff={autoGap(row)} has={row.autoCount > 0} />
                       </td>
                       <td className="right">
                         <Money value={row.zTotal} />
                       </td>
                       <td>
                         <StateCell
-                          diff={row.zTotal === null ? null : row.zTotal - row.manualIn}
+                          diff={
+                            row.zTotal === null
+                              ? null
+                              : row.zTotal - (row.manualIn - row.manualRefund)
+                          }
                           has={row.zTotal !== null}
                         />
                       </td>

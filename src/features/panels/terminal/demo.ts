@@ -10,13 +10,9 @@ import {
 import { parseDecimal } from '@/lib/validation'
 import { demoAddPayment, demoPayments } from '../demo'
 import type { TerminalKind } from '../types'
-import type {
-  ReconcileRow,
-  TerminalSource,
-  TerminalSourceInput,
-  TerminalTransaction,
-} from './api'
+import type { ReconcileRow, TerminalSource, TerminalSourceInput } from './api'
 import type { Bank, BankLine, TerminalBanks } from './banks'
+import { sumItems, type FlowDay, type FlowItem } from './flow'
 import type {
   AddReceiptInput,
   AddReceiptResult,
@@ -25,47 +21,123 @@ import type {
   Slip,
 } from './receipts'
 
-/** Namuna rejimi (?demo=1): avtomatik kelgan terminal to'lovlari. Faqat ishlab chiqishda. */
+/** Namuna rejimi (?demo=1): terminal to'lovlari. Faqat ishlab chiqishda. */
 
-const AMOUNTS = [
-  150_000, 90_000, 230_000, 45_000, 120_000, 310_000, 60_000, 75_000, 185_000, 98_000,
-]
-const KINDS: TerminalKind[] = [
-  'uzcard',
-  'humo',
-  'uzcard',
-  'click',
-  'uzcard',
-  'payme',
-  'humo',
-  'uzcard',
-  'uzcard',
-  'click',
-]
+// ── Kunma-kun to'lovlar ─────────────────────────────────────────────────────
 
-export function demoTransactions(from: string, to: string, now: Date): TerminalTransaction[] {
-  const rows: TerminalTransaction[] = []
-  for (let key = from; key <= to; key = toDateKey(addDays(dateFromKey(key), 1))) {
-    const start = new Date(getTashkentDayRange(dateFromKey(key)).start).getTime()
-    AMOUNTS.forEach((amount, index) => {
-      const at = start + (8 * 60 + index * 67) * 60_000
-      if (at > now.getTime()) return
-      rows.push({
-        id: `demo-t-${key}-${index}`,
-        origin: index === 9 ? 'bank_file' : 'device',
-        sourceName: index === 9 ? null : 'Uzcard terminal',
-        kind: KINDS[index] ?? 'uzcard',
-        direction: index === 6 ? 'out' : 'in',
-        amount: index === 6 ? 20_000 : amount,
-        occurredAt: new Date(at).toISOString(),
-        reference: `RRN${41_2230 + index}`,
-        cardMask: KINDS[index] === 'humo' ? '9860 ** **** 4411' : '8600 ** **** 1234',
-        description: index === 6 ? 'Qaytarish' : null,
-        importFile: index === 9 ? 'vypiska.xlsx' : null,
+const FLOW_KINDS: [TerminalKind, string][] = [
+  ['uzcard', '92001234'],
+  ['humo', '12D001GA'],
+  ['uzcard', '92001234'],
+  ['humo', '12D001GA'],
+  ['visa', '12D001GA'],
+  ['uzcard', '92001234'],
+  ['other', '92001234'],
+  ['humo', '12D001GA'],
+]
+/** Namunada ko'chirilgan to'lovlar: id → savdo kuni (sahifa yangilansa, yo'qoladi) */
+const movedFlow = new Map<string, string>()
+
+function flowOfBankDay(key: string, now: Date): FlowItem[] {
+  const rand = seededRandom(`flow-${key}`)
+  const start = new Date(getTashkentDayRange(dateFromKey(key)).start).getTime()
+  const size = 26 + Math.floor(rand() * 30)
+  const items: FlowItem[] = []
+  for (let index = 0; index < size; index += 1) {
+    const at = start + (7 * 60 + (index * 16 * 60) / size + rand() * 12) * 60_000
+    const [kind, terminalNo] = FLOW_KINDS[Math.floor(rand() * FLOW_KINDS.length)] ?? ['uzcard', '']
+    const amount = (4 + Math.floor(rand() * rand() * 60)) * 10_000
+    const reference = `6${String(Math.floor(rand() * 1e11)).padStart(11, '0')}`
+    const digits = String(Math.floor(rand() * 10_000)).padStart(4, '0')
+    if (at > now.getTime()) break
+    const item: FlowItem = {
+      id: `demo-f-${key}-${index}`,
+      origin: 'bank_file',
+      kind,
+      direction: 'in',
+      amount,
+      at: new Date(at).toISOString(),
+      moved: false,
+      terminalNo,
+      terminal: terminalNo === '92001234' ? 'Kassa terminali' : null,
+      card: kind === 'other' ? null : `**** ${digits}`,
+      reference,
+      description: kind === 'other' ? 'QR' : null,
+      file: 'vypiska.xlsx',
+    }
+    items.push(item)
+    if (index === 9) {
+      items.push({
+        ...item,
+        id: `${item.id}-r`,
+        direction: 'out',
+        at: new Date(at + 4 * 60_000).toISOString(),
       })
+    }
+  }
+  return items
+}
+
+export function demoFlowDay(day: string, now: Date): FlowItem[] {
+  // Boshqa kundan shu kunga ko'chirilganlar bilan birga
+  const days = new Set([day, ...[...movedFlow.keys()].map((id) => id.slice(7, 17))])
+  return [...days]
+    .flatMap((key) => flowOfBankDay(key, now).map((item) => ({ item, key })))
+    .filter(({ item, key }) => (movedFlow.get(item.id) ?? key) === day)
+    .map(({ item }) => ({ ...item, moved: movedFlow.has(item.id) }))
+    .sort((a, b) => a.at.localeCompare(b.at))
+}
+
+export function demoFlow(from: string, to: string, now: Date): FlowDay[] {
+  const days: FlowDay[] = []
+  for (let key = to; key >= from; key = toDateKey(addDays(dateFromKey(key), -1))) {
+    const items = demoFlowDay(key, now)
+    const totals = sumItems(items)
+    if (items.length === 0) continue
+    const terminals = [...new Set(items.map((item) => item.terminalNo))].map((no) => {
+      const own = sumItems(items.filter((item) => item.terminalNo === no))
+      return { no, count: own.count, net: own.net }
+    })
+    const today = key === toDateKey(now)
+    // Chorshanba kunlari kassir bitta Humo to'lovini kiritmay qoldirgan
+    const missed = dateFromKey(key).getUTCDay() === 3 ? 340_000 : 0
+    const enteredKinds = today
+      ? []
+      : totals.kinds.map((item) =>
+          item.kind === 'humo' ? { ...item, net: item.net - missed } : item,
+        )
+    days.push({
+      day: key,
+      count: totals.count,
+      paid: totals.net + totals.refunded,
+      refunds: totals.refunds,
+      refunded: totals.refunded,
+      moved: items.filter((item) => item.moved).length,
+      kinds: totals.kinds,
+      terminals: terminals.sort((a, b) => b.net - a.net),
+      entered: today ? null : enteredKinds.reduce((sum, item) => sum + item.net, 0),
+      enteredCount: enteredKinds.length,
+      enteredKinds,
+      sale: today ? null : Math.round((totals.net * 1.9) / 100_000) * 100_000,
+      fuel: { name: { uz: 'Propan', ru: 'Пропан' }, unit: 'l', price: 5_600 },
     })
   }
-  return rows.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+  return days
+}
+
+export async function demoMoveFlow({
+  ids,
+  day,
+}: {
+  ids: string[]
+  day: string | null
+}): Promise<number> {
+  await new Promise((resolve) => window.setTimeout(resolve, 300))
+  for (const id of ids) {
+    if (day === null || id.slice(7, 17) === day) movedFlow.delete(id)
+    else movedFlow.set(id, day)
+  }
+  return ids.length
 }
 
 export function demoReconcile(from: string, to: string, now: Date): ReconcileRow[] {
