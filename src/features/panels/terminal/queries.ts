@@ -7,13 +7,11 @@ import { AppError } from '@/lib/errors'
 import { PANEL_KEYS, refreshPanelData, type Span } from '../queries'
 import {
   deleteTerminalSource,
-  fetchReconcile,
   fetchTerminalSources,
   importStatement,
   issueTerminalKey,
   revokeTerminalKey,
   saveTerminalSource,
-  type ReconcileRow,
   type TerminalSource,
   type TerminalSourceInput,
 } from './api'
@@ -61,18 +59,11 @@ export const TERMINAL_AUTO_KEYS = {
     day,
     mode(demo),
   ],
-  reconcile: (span: Span, demo: boolean) => [
-    ...PANEL_KEYS.all,
-    'terminal-reconcile',
-    span.from,
-    span.to,
-    mode(demo),
-  ],
   sources: (demo: boolean) => [...PANEL_KEYS.all, 'terminal-sources', mode(demo)],
 }
 
 /** Kunma-kun karta tushumi */
-export function useTerminalFlow(span: Span) {
+export function useTerminalFlow(span: Span, enabled = true) {
   const demo = useDemo()
   return useQuery<FlowDay[]>({
     queryKey: TERMINAL_AUTO_KEYS.flow(span, demo),
@@ -81,6 +72,7 @@ export function useTerminalFlow(span: Span) {
         ? demoModule().then((module) => module.demoFlow(span.from, span.to, new Date()))
         : fetchFlow(span.from, span.to),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 
@@ -105,18 +97,6 @@ export function useMoveFlow() {
         ? demoModule().then((module) => module.demoMoveFlow(input))
         : moveFlow(input),
     onSuccess: () => refreshPanelData(queryClient),
-  })
-}
-
-export function useReconcile(span: Span) {
-  const demo = useDemo()
-  return useQuery<ReconcileRow[]>({
-    queryKey: TERMINAL_AUTO_KEYS.reconcile(span, demo),
-    queryFn: () =>
-      import.meta.env.DEV && demo
-        ? demoModule().then((module) => module.demoReconcile(span.from, span.to, new Date()))
-        : fetchReconcile(span.from, span.to),
-    placeholderData: keepPreviousData,
   })
 }
 
@@ -147,11 +127,23 @@ function useAutoMutation<T, R = void>(fn: (input: T) => Promise<R>) {
   })
 }
 
-export const useImportStatement = () =>
-  useAutoMutation<
-    { items: StatementItem[]; file: string },
-    Awaited<ReturnType<typeof importStatement>>
-  >(({ items, file }) => importStatement(items, file))
+/** Bank ko'chirmasini yuklash (namunada — hech narsa yozilmaydi, faqat natija oynasi ko'rinadi) */
+export function useImportStatement() {
+  const demo = useDemo()
+  const queryClient = useQueryClient()
+  return useMutation<
+    Awaited<ReturnType<typeof importStatement>>,
+    Error,
+    { items: StatementItem[]; file: string }
+  >({
+    mutationFn: ({ items, file }) =>
+      import.meta.env.DEV && demo
+        ? Promise.resolve({ received: items.length, saved: 0, duplicates: items.length })
+        : importStatement(items, file),
+    // Yarmida uzilsa ham yuklangan qismi ko'rinsin
+    onSettled: () => refreshPanelData(queryClient),
+  })
+}
 /** Terminalni saqlaydi va id sini qaytaradi (namunada — faqat shu oynada ko'rinadi) */
 export function useSaveTerminalSource() {
   const demo = useDemo()

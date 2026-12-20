@@ -27,6 +27,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000, // 30 soniya ichida qayta so'ramaydi
+      // Yopilgan sahifa raqamlari 30 daqiqa xotirada turadi: qaytilganda darhol ko'rinadi va
+      // orqada yangilanadi (brauzer yopilsa yoki odam chiqsa — o'chadi)
+      gcTime: 30 * 60_000,
       retry: 1, // xato bo'lsa 1 marta qayta urinadi
       refetchOnWindowFocus: false,
     },

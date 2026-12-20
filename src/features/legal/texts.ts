@@ -4,8 +4,7 @@
  * (masalan, boshqa AI yoki xarita) qo'shilsa — shu yerni ham yangilang va UPDATED sanasini o'zgartiring.
  */
 
-export type LegalKind = 'privacy' | 'terms'
-export type LegalLang = 'uz' | 'ru'
+import { LEGAL_TITLES, type LegalKind, type LegalLang } from './links'
 
 export interface LegalSection {
   title: string
@@ -19,15 +18,11 @@ export interface LegalDoc {
   sections: LegalSection[]
 }
 
-/** Hammaga ochiq manzillar (Google OAuth sozlamasiga shular yoziladi) */
-export const PRIVACY_PATH = '/maxfiylik'
-export const TERMS_PATH = '/shartlar'
-
 /** Oxirgi o'zgartirilgan sana (YYYY-MM-DD) */
 export const LEGAL_UPDATED = '2026-12-13'
 
 const privacyUz: LegalDoc = {
-  title: 'Maxfiylik siyosati',
+  title: LEGAL_TITLES.privacy.uz,
   intro:
     'Zapravka Manager — yoqilgʻi quyish shoxobchasini boshqarish tizimi (sayt va telefon ilovasi). Bu sahifada tizim qanday shaxsiy maʼlumotlarni yigʻishi, ulardan nima uchun foydalanishi, kimga uzatishi va siz qanday huquqlarga ega ekaningiz yozilgan. Maʼlumotlar egasi — tizimdan foydalanayotgan zapravka maʼmuriyati.',
   sections: [
@@ -115,7 +110,7 @@ const privacyUz: LegalDoc = {
 }
 
 const privacyRu: LegalDoc = {
-  title: 'Политика конфиденциальности',
+  title: LEGAL_TITLES.privacy.ru,
   intro:
     'Zapravka Manager — система управления автозаправочной станцией (сайт и мобильное приложение). На этой странице описано, какие персональные данные собирает система, зачем они используются, кому передаются и какие у вас есть права. Владелец данных — администрация заправки, которая пользуется системой.',
   sections: [
@@ -203,7 +198,7 @@ const privacyRu: LegalDoc = {
 }
 
 const termsUz: LegalDoc = {
-  title: 'Foydalanish shartlari',
+  title: LEGAL_TITLES.terms.uz,
   intro:
     'Zapravka Manager’dan (sayt va telefon ilovasi) foydalanish orqali siz quyidagi shartlarga rozilik bildirasiz.',
   sections: [
@@ -253,7 +248,7 @@ const termsUz: LegalDoc = {
 }
 
 const termsRu: LegalDoc = {
-  title: 'Условия использования',
+  title: LEGAL_TITLES.terms.ru,
   intro:
     'Пользуясь Zapravka Manager (сайтом и мобильным приложением), вы соглашаетесь со следующими условиями.',
   sections: [

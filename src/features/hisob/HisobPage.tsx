@@ -10,16 +10,17 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { getNavItem, type NavKey } from '@/app/navigation'
+import { panelPath, type NavKey } from '@/app/navigation'
 import { SectionHead, Skel } from '@/features/admin/kit'
 import { canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useLanguage } from '@/i18n/useLanguage'
 import { seriesColor } from '@/lib/chart-colors'
 import { addDays, dateFromKey, formatLongDate, isDateKey, toDateKey } from '@/lib/dates'
+import { useDayParam } from '@/lib/dayParam'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -51,14 +52,7 @@ const CHECK_LINK: Record<AuditCode, NavKey> = {
 }
 
 type SourceKey =
-  | 'kassa'
-  | 'device'
-  | 'vehicles'
-  | 'terminal'
-  | 'credit'
-  | 'income'
-  | 'expense'
-  | 'deliveries'
+  'kassa' | 'device' | 'vehicles' | 'terminal' | 'credit' | 'income' | 'expense' | 'deliveries'
 
 /** Ro'yxatli tekshiruvda har bir yoqilg'i qatori qaysi ko'rinishda yoziladi */
 const LINE_KIND: Partial<Record<AuditCode, 'credit' | 'tanks' | 'fifo' | 'book'>> = {
@@ -76,7 +70,8 @@ export function HisobPage() {
   const { t } = useTranslation()
   const language = useLanguage()
   const today = toDateKey(useNow())
-  const [day, setDay] = useState(today)
+  const [picked, setDay] = useDayParam(today)
+  const day = picked ?? today
   const query = useCalcAudit(day)
   const audit = query.data
   const move = (count: number) => setDay(toDateKey(addDays(dateFromKey(day), count)))
@@ -176,7 +171,7 @@ function AuditView({ audit }: { audit: CalcAudit }) {
         <SectionHead title={t('hisob.formulas.title')} sub={t('hisob.formulas.sub')} />
         <div className="hb-formulas">
           {formulas.map((formula) => (
-            <FormulaCard key={formula.key} formula={formula} />
+            <FormulaCard key={formula.key} formula={formula} day={audit.day} />
           ))}
         </div>
       </section>
@@ -185,7 +180,7 @@ function AuditView({ audit }: { audit: CalcAudit }) {
         <SectionHead title={t('hisob.checks.title')} sub={t('hisob.checks.sub')} />
         <ul className="hb-checks">
           {audit.checks.map((check) => (
-            <CheckRow key={check.code} check={check} />
+            <CheckRow key={check.code} check={check} day={audit.day} />
           ))}
         </ul>
       </section>
@@ -210,11 +205,11 @@ function AuditView({ audit }: { audit: CalcAudit }) {
   )
 }
 
-/** Bo'limga havola (ruxsat bo'lmasa — oddiy matn) */
-function PanelLink({ panel, children }: { panel: NavKey; children: ReactNode }) {
+/** Bo'limning shu kuniga havola (ruxsat bo'lmasa — oddiy matn) */
+function PanelLink({ panel, day, children }: { panel: NavKey; day: string; children: ReactNode }) {
   const profile = useCurrentProfile()
   if (!canAccess(profile, panel)) return <span>{children}</span>
-  return <Link to={getNavItem(panel).path}>{children}</Link>
+  return <Link to={panelPath(panel, day)}>{children}</Link>
 }
 
 function money(value: number | null): string {
@@ -248,7 +243,9 @@ function Scheme({ audit, formulas }: { audit: CalcAudit; formulas: Formula[] }) 
         <ul>
           {items.map((item) => (
             <li key={item.key}>
-              <PanelLink panel={item.panel}>{t(`hisob.source.${item.key}`)}</PanelLink>
+              <PanelLink panel={item.panel} day={audit.day}>
+                {t(`hisob.source.${item.key}`)}
+              </PanelLink>
               <b>{money(item.value)}</b>
             </li>
           ))}
@@ -278,7 +275,9 @@ function Scheme({ audit, formulas }: { audit: CalcAudit; formulas: Formula[] }) 
         <ul>
           {[...shown.entries()].map(([panel, keys]) => (
             <li key={panel} className="stack">
-              <PanelLink panel={panel}>{t(`nav.${panel}`)}</PanelLink>
+              <PanelLink panel={panel} day={audit.day}>
+                {t(`nav.${panel}`)}
+              </PanelLink>
               <small>{keys.map((key) => t(`hisob.formula.${key}.short`)).join(' · ')}</small>
             </li>
           ))}
@@ -288,7 +287,7 @@ function Scheme({ audit, formulas }: { audit: CalcAudit; formulas: Formula[] }) 
   )
 }
 
-function FormulaCard({ formula }: { formula: Formula }) {
+function FormulaCard({ formula, day }: { formula: Formula; day: string }) {
   const { t } = useTranslation()
   const currency = t('common.currency')
   return (
@@ -300,10 +299,14 @@ function FormulaCard({ formula }: { formula: Formula }) {
       <ol>
         {formula.terms.map((term, index) => (
           <li key={term.key} className={term.sign < 0 ? 'minus' : 'plus'}>
-            <i aria-hidden="true">{index === 0 && term.sign > 0 ? '' : term.sign < 0 ? '−' : '+'}</i>
+            <i aria-hidden="true">
+              {index === 0 && term.sign > 0 ? '' : term.sign < 0 ? '−' : '+'}
+            </i>
             <span>
               {term.link ? (
-                <PanelLink panel={term.link}>{t(`hisob.term.${term.key}`)}</PanelLink>
+                <PanelLink panel={term.link} day={day}>
+                  {t(`hisob.term.${term.key}`)}
+                </PanelLink>
               ) : (
                 t(`hisob.term.${term.key}`)
               )}
@@ -344,7 +347,7 @@ function FormulaCard({ formula }: { formula: Formula }) {
   )
 }
 
-function CheckRow({ check }: { check: AuditCheck }) {
+function CheckRow({ check, day }: { check: AuditCheck; day: string }) {
   const { t } = useTranslation()
   const language = useLanguage()
   const Icon = STATUS_ICON[check.status]
@@ -382,7 +385,9 @@ function CheckRow({ check }: { check: AuditCheck }) {
         </p>
       </div>
       {check.status !== 'ok' ? (
-        <PanelLink panel={CHECK_LINK[check.code]}>{t('hisob.checks.open')}</PanelLink>
+        <PanelLink panel={CHECK_LINK[check.code]} day={day}>
+          {t('hisob.checks.open')}
+        </PanelLink>
       ) : null}
     </li>
   )

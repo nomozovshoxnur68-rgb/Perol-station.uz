@@ -174,6 +174,21 @@
   height: 17px;
   color: var(--k, var(--accent));
 }
+/* Havola tugmasi katakcha balandligini o'zgartirmasin: summalar bir chiziqda tursin */
+.adm .ks-kpi-top .btn {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  position: relative;
+  margin: -6px -4px -6px 0;
+  padding: 0;
+}
+/* Barmoq bilan bosishga qulay: tugma kichik, bosiladigan joyi kattaroq */
+.adm .ks-kpi-top .btn::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
 .adm .ks-kpi-value {
   font-size: 22px;
   font-weight: 750;
@@ -462,8 +477,9 @@
 }
 .adm .ks-done {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  /* Ko'rsatkichda ikkita raqam bor (avvalgi → yangi) — unga kengroq joy */
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
 }
 .adm .ks-done > div {
   display: grid;

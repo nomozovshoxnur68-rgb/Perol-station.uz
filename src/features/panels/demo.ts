@@ -10,9 +10,9 @@ import type {
   SetPriceResult,
 } from '@/features/narx/types'
 import { estimateMark, markProblem, previewSteps, type PriceStep } from './kunlik/calc'
+import { TERMINAL_KINDS } from './types'
 import type {
   RahbarDay,
-  BankArrival,
   Correction,
   DailyLine,
   DailyMode,
@@ -27,7 +27,6 @@ import type {
   PriceMark,
   Pump,
   PumpMeter,
-  TerminalDayRow,
   TerminalKind,
   TerminalPayment,
 } from './types'
@@ -110,13 +109,24 @@ export const DEMO_PUMPS: Pump[] = [
   },
 ]
 
-const KINDS: TerminalKind[] = ['uzcard', 'humo', 'click', 'payme']
+/** Karta turlari: Uzcard va Humo ko'proq (takrori — og'irligi) */
+const KINDS: TerminalKind[] = [
+  'uzcard',
+  'uzcard',
+  'humo',
+  'humo',
+  'humo',
+  'visa',
+  'mastercard',
+  'click',
+  'other',
+]
 
 export function demoPayments(from: string, to: string): TerminalPayment[] {
   const out: TerminalPayment[] = []
   for (let key = to; key >= from; key = toDateKey(addDays(dateFromKey(key), -1))) {
     const rand = seeded(`pay-${key}`)
-    const count = 6 + Math.floor(rand() * 10)
+    const count = 14 + Math.floor(rand() * 18)
     for (let index = 0; index < count; index += 1) {
       const minutes = 7 * 60 + Math.floor(rand() * 14 * 60)
       const at = new Date(dateFromKey(key).getTime() - 12 * 3_600_000 + minutes * 60_000)
@@ -127,9 +137,9 @@ export function demoPayments(from: string, to: string): TerminalPayment[] {
         kind,
         // Namuna banklari: terminal/demo.ts (karta — 1- yoki 2-bank, QR — 3-bank)
         bankId:
-          kind === 'click' || kind === 'payme'
+          kind === 'click' || kind === 'other'
             ? 'demo-bank-3'
-            : rand() < 0.6
+            : rand() < 0.6 || kind === 'visa' || kind === 'mastercard'
               ? 'demo-bank-1'
               : 'demo-bank-2',
         amount: Math.round((40_000 + rand() * 360_000) / 1000) * 1000,
@@ -146,7 +156,7 @@ export function demoPayments(from: string, to: string): TerminalPayment[] {
       // Bugungi kunda hali kelmagan vaqtdagi to'lov ko'rsatilmaydi
       if (at.getTime() <= Date.now()) out.push(payment)
     }
-    if (out.length > 400) break
+    if (out.length > 1200) break
   }
   // Namuna rejimida chekdan qo'shilganlar (sahifa xotirasida)
   out.push(
@@ -218,7 +228,7 @@ export function demoKassaDay(day: string | null, now: Date): KassaDay {
   })
 
   const payments = demoPayments(key, key)
-  const terminal = KINDS.map((kind) => {
+  const terminal = TERMINAL_KINDS.map((kind) => {
     const own = payments.filter((payment) => payment.kind === kind)
     return {
       kind,
@@ -262,49 +272,6 @@ export function demoKassaDay(day: string | null, now: Date): KassaDay {
             zCount: line.count,
           })),
   }
-}
-
-export function demoTerminalDays(from: string, to: string, now: Date): TerminalDayRow[] {
-  const today = toDateKey(now)
-  const rows: TerminalDayRow[] = []
-  for (let key = to; key >= from; key = toDateKey(addDays(dateFromKey(key), -1))) {
-    const day = demoKassaDay(key, now)
-    for (const line of day.terminal) {
-      const net = line.paid - line.refunded
-      const z = day.zreports.find((report) => report.kind === line.kind)
-      const arrived = key < toDateKey(addDays(now, -1)) ? Math.round(net * 0.99) : null
-      rows.push({
-        day: key,
-        kind: line.kind,
-        count: line.count,
-        paid: line.paid,
-        refundCount: line.refunded > 0 ? 1 : 0,
-        refunded: line.refunded,
-        net,
-        zTotal: z?.zTotal ?? null,
-        zCount: z?.zCount ?? null,
-        zDiff: z ? z.zTotal - net : null,
-        arrived,
-        arrivedOn: arrived === null ? null : toDateKey(addDays(dateFromKey(key), 1)),
-        commission: arrived === null ? null : net - arrived,
-      })
-    }
-    if (key < toDateKey(addDays(dateFromKey(today), -40))) break
-  }
-  return rows
-}
-
-export function demoBankArrivals(from: string, to: string, now: Date): BankArrival[] {
-  return demoTerminalDays(from, to, now)
-    .filter((row) => row.arrived !== null)
-    .map((row) => ({
-      id: `demo-bank-${row.day}-${row.kind}`,
-      kind: row.kind,
-      salesDay: row.day,
-      arrivedOn: row.arrivedOn ?? row.day,
-      amount: row.arrived ?? 0,
-      note: null,
-    }))
 }
 
 export function demoBatches(now: Date): FuelBatch[] {
@@ -657,8 +624,7 @@ function demoLinePrices(
       oldPrice: item.oldPrice ?? 0,
       price: item.price,
       later: row !== null && item.startsAt > row.soldAt,
-      device:
-        line.key === 'demo-p2' ? roundMeter(demoPrevMeter(line.key, key, now) + 96.4) : null,
+      device: line.key === 'demo-p2' ? roundMeter(demoPrevMeter(line.key, key, now) + 96.4) : null,
       mark: markStore.get(`${item.id}|${line.key}`) ?? null,
     })),
   }
@@ -984,6 +950,7 @@ export function demoRahbarDays(from: string, to: string, now: Date): RahbarDay[]
       sales: day.salesTotal,
       cash: day.cashExpected ?? 0,
       terminal: day.terminalNet,
+      terminalNet: day.terminalNet,
       transfer: 0,
       otherIncome: Math.round(rand() * 400) * 1000,
       expense: Math.round(rand() * 2500) * 1000,

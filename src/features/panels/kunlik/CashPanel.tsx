@@ -2,7 +2,7 @@ import { ArrowRight, EyeOff, Plus, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { getNavItem } from '@/app/navigation'
+import { panelPath } from '@/app/navigation'
 import { Modal } from '@/features/admin/kit'
 import { can, canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
@@ -70,7 +70,7 @@ export function CashPanel({ data, isPast }: { data: KunlikDay; isPast: boolean }
         {canAccess(profile, 'terminal') ? (
           <Link
             className="btn btn-sm btn-icon"
-            to={getNavItem('terminal').path}
+            to={panelPath('terminal', data.day)}
             aria-label={t('nav.terminal')}
             title={t('nav.terminal')}
           >

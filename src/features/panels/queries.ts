@@ -19,7 +19,6 @@ import {
   deleteDailySale,
   deletePump,
   deleteTerminalPayment,
-  fetchBankArrivals,
   fetchCorrections,
   fetchFuelBatches,
   fetchKassaDay,
@@ -27,7 +26,6 @@ import {
   fetchPumpMeters,
   fetchPumps,
   fetchRahbarDays,
-  fetchTerminalDays,
   fetchTerminalPayments,
   lockDailySale,
   openKassaShift,
@@ -40,7 +38,6 @@ import {
   updateTerminalPayment,
 } from './api'
 import type {
-  BankArrival,
   BankArrivalInput,
   Correction,
   DailyRow,
@@ -55,7 +52,6 @@ import type {
   RahbarDay,
   SaleCorrection,
   SaleInput,
-  TerminalDayRow,
   TerminalPayment,
   ZReportInput,
 } from './types'
@@ -77,14 +73,6 @@ export const PANEL_KEYS = {
   kassa: (day: string | null, demo: boolean) => ['panels', 'kassa', day ?? 'today', mode(demo)],
   kunlik: (day: string | null, demo: boolean) => ['panels', 'kunlik', day ?? 'today', mode(demo)],
   payments: (span: Span, demo: boolean) => ['panels', 'payments', span.from, span.to, mode(demo)],
-  terminalDays: (span: Span, demo: boolean) => [
-    'panels',
-    'terminal-days',
-    span.from,
-    span.to,
-    mode(demo),
-  ],
-  bank: (span: Span, demo: boolean) => ['panels', 'bank', span.from, span.to, mode(demo)],
   batches: (demo: boolean) => ['panels', 'batches', mode(demo)],
   pumps: (demo: boolean) => ['panels', 'pumps', mode(demo)],
   corrections: (demo: boolean) => ['panels', 'corrections', mode(demo)],
@@ -92,13 +80,14 @@ export const PANEL_KEYS = {
   fuels: (demo: boolean) => ['panels', 'fuels', mode(demo)],
 }
 
-/** Panel ma'lumoti o'zgargach: panellar, bosh sahifa, kunlik hisob va yoqilg'i qoldig'i yangilanadi */
+/** Panel ma'lumoti o'zgargach: panellar, bosh sahifa, hisobotlar va yoqilg'i qoldig'i yangilanadi */
 export function refreshPanelData(queryClient: QueryClient): Promise<void> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: PANEL_KEYS.all }),
     queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     queryClient.invalidateQueries({ queryKey: ['finance'] }),
     queryClient.invalidateQueries({ queryKey: ['fuel'] }),
+    queryClient.invalidateQueries({ queryKey: ['report'] }),
   ]).then(() => undefined)
 }
 
@@ -131,31 +120,6 @@ export function useTerminalPayments(span: Span) {
       import.meta.env.DEV && demo
         ? demoModule().then((module) => module.demoPayments(span.from, span.to))
         : fetchTerminalPayments(span.from, span.to, profile.id),
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function useTerminalDays(span: Span) {
-  const demo = useDemo()
-  return useQuery<TerminalDayRow[]>({
-    queryKey: PANEL_KEYS.terminalDays(span, demo),
-    queryFn: () =>
-      import.meta.env.DEV && demo
-        ? demoModule().then((module) => module.demoTerminalDays(span.from, span.to, new Date()))
-        : fetchTerminalDays(span.from, span.to),
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function useBankArrivals(span: Span, enabled = true) {
-  const demo = useDemo()
-  return useQuery<BankArrival[]>({
-    queryKey: PANEL_KEYS.bank(span, demo),
-    queryFn: () =>
-      import.meta.env.DEV && demo
-        ? demoModule().then((module) => module.demoBankArrivals(span.from, span.to, new Date()))
-        : fetchBankArrivals(span.from, span.to),
-    enabled,
     placeholderData: keepPreviousData,
   })
 }

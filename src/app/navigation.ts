@@ -37,6 +37,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { AppRole } from '@/types/database'
+import { dayLink } from '@/lib/dayParam'
 
 export type NavKey =
   | 'dashboard'
@@ -234,6 +235,15 @@ export function getNavItem(key: NavKey): NavItem {
   const item = NAV_ITEMS.find((candidate) => candidate.key === key)
   if (!item) throw new Error(`Menyu bo'limi topilmadi: ${key}`)
   return item
+}
+
+/** Kunni manzilidan o'qiydigan panellar (?kun=…) */
+const DAY_PANELS: readonly NavKey[] = ['kassa', 'terminal', 'cash', 'kunlik', 'hisob']
+
+/** Panelga havola: kun bilan ishlaydigan panel aynan shu kunda ochiladi */
+export function panelPath(key: NavKey, day: string | null): string {
+  const { path } = getNavItem(key)
+  return DAY_PANELS.includes(key) ? dayLink(path, day) : path
 }
 
 /** Ochiq sahifaning menyudagi bandi (eng uzun mos manzil) */

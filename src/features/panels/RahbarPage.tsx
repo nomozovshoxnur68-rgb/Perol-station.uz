@@ -1,8 +1,10 @@
 import { Banknote, CreditCard, Crown, Fuel, Gauge, Wallet, type LucideIcon } from 'lucide-react'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { panelPath } from '@/app/navigation'
 import { Seg, Skel, Switch, Tabs } from '@/features/admin/kit'
-import { can } from '@/features/auth/permissions'
+import { can, canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { TeamStrip } from '@/features/jamoa/TeamStrip'
 import { TankStrip } from '@/features/rezervuar/TankStrip'
@@ -172,6 +174,7 @@ function DayBars({
 
 function OverviewTab() {
   const { t } = useTranslation()
+  const seesTerminal = canAccess(useCurrentProfile(), 'terminal')
   const language = useLanguage()
   const now = useNow()
   const [range, setRange] = useState<Range>('last30')
@@ -428,7 +431,17 @@ function OverviewTab() {
                       <Money value={day.cash} />
                     </td>
                     <td className="right">
-                      <Money value={day.terminal} />
+                      {seesTerminal ? (
+                        <Link
+                          className="link-btn"
+                          to={panelPath('terminal', day.day)}
+                          title={t('panels.rahbar.openTerminal')}
+                        >
+                          <Money value={day.terminal} />
+                        </Link>
+                      ) : (
+                        <Money value={day.terminal} />
+                      )}
                     </td>
                     <td className="right">
                       {day.expense > 0 ? (

@@ -109,6 +109,22 @@ export default defineConfig(({ mode }) => {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
           authRedirect: fileURLToPath(new URL('./auth-redirect.html', import.meta.url)),
         },
+        output: {
+          // Boshlang'ich kod bo'laklarga ajratiladi: ular bir vaqtda yuklanadi, sayt yangilanganda
+          // esa faqat o'zgargan bo'lak qayta olinadi (kutubxonalar deyarli o'zgarmaydi)
+          codeSplitting: {
+            groups: [
+              { name: 'uz', test: /locales[\\/]uz\.json/, priority: 3 },
+              {
+                name: 'supabase',
+                test: /node_modules[\\/]@supabase/,
+                tags: ['$initial'],
+                priority: 2,
+              },
+              { name: 'vendor', test: /node_modules/, tags: ['$initial'], priority: 1 },
+            ],
+          },
+        },
       },
     },
     // Vitest (avtomatik testlar) sozlamalari

@@ -5,6 +5,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 12px;
 }
 .adm .hb-daybar strong {
   min-width: 150px;

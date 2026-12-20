@@ -6,22 +6,23 @@ import {
   Pencil,
   Plus,
   Settings2,
+  Trash2,
   TriangleAlert,
 } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, Seg, Skel, Switch } from '@/features/admin/kit'
+import { Modal, Skel, Switch } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { useLanguage } from '@/i18n/useLanguage'
-import { addDays, dateFromKey, formatDayMonth, toDateKey } from '@/lib/dates'
+import { dateFromKey, formatDayMonth, toDateKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
 import { Field } from '../components/Field'
-import { KindBadge, Money } from '../components/shared'
+import { Money, ReasonModal } from '../components/shared'
 import { KIND_COLOR } from '../kindColors'
-import { useSaveBankArrival, useSaveZReport, type Span } from '../queries'
+import { useDeleteBankArrival, useSaveBankArrival, useSaveZReport, type Span } from '../queries'
 import { TERMINAL_KINDS, type TerminalKind } from '../types'
 import {
   addDayKey,
@@ -33,10 +34,12 @@ import {
   type BankLine,
   type BankTotals,
 } from './banks'
-import { PayCard } from './PayCard'
+import { KindName } from './FlowParts'
 import { useDeleteBank, useSaveBank, useTerminalBanks } from './queries'
+import { signedNumber, type Scope } from './scope'
 
-type Range = 'today' | 'week' | 'month'
+/** Bir martada ko'rsatiladigan qatorlar */
+const PAGE = 40
 
 const bankColor = (color: BankColor) => `var(--bk-${color})`
 
@@ -52,143 +55,64 @@ function lineState(line: BankLine, today: string): LineState {
 }
 
 /**
- * Banklar: tepada alohida «Jami», pastida har bir bank — o'z bo'limi, ichida har karta turi
- * haqiqiy karta ko'rinishida: tushgan pul, komissiya va bankdan kelgani.
- * Pastda — kunma-kun qatorlar: Z-hisobot va bankdan tushgan pulni shu yerdan kiritish.
+ * Bank puli: terminal puli bankdan hisob raqamiga tushdimi. Tepada jami (komissiya, kutilgan,
+ * tushgan, kechikkan), keyin har bir bank, pastda kunma-kun qatorlar — Z-hisobot va tushgan pul
+ * shu yerdan kiritiladi. Davr va karta turi sahifa tepasida tanlanadi.
  */
 export function BanksTab({
+  span,
+  scope,
   manager,
   canCreate,
 }: {
+  span: Span
+  scope: Scope
   /** Bank sozlash, tushum kiritish (terminal: edit) */
   manager: boolean
   /** Z-hisobot kiritish (terminal: create) */
   canCreate: boolean
 }) {
   const { t } = useTranslation()
-  const now = useNow()
-  const todayKey = toDateKey(now)
-  const [range, setRange] = useState<Range>('week')
-  const span: Span = useMemo(() => {
-    const days = range === 'today' ? 0 : range === 'week' ? 6 : 29
-    return { from: toDateKey(addDays(dateFromKey(todayKey), -days)), to: todayKey }
-  }, [range, todayKey])
+  const todayKey = toDateKey(useNow())
   const query = useTerminalBanks(span)
   const [managing, setManaging] = useState(false)
   const data = query.data
+  const today = data?.today || todayKey
+  const lines = useMemo(
+    () =>
+      (data?.lines ?? []).filter(
+        (line) =>
+          (scope === null || line.kind === scope) &&
+          // Faqat bank faylida bor, kassaga kiritilmagan qatorlar «Kunma-kun» da tekshiriladi
+          (line.payCount > 0 || line.net !== 0 || line.zId !== null || line.arrived !== null),
+      ),
+    [data, scope],
+  )
 
   const groups = useMemo(() => {
     if (!data) return []
     const ids: (string | null)[] = data.banks.map((bank) => bank.id)
-    if (data.lines.some((line) => line.bankId === null)) ids.push(null)
+    if (lines.some((line) => line.bankId === null)) ids.push(null)
     return ids
       .map((id) => ({
         bank: data.banks.find((item) => item.id === id) ?? null,
-        totals: bankTotals(id, data.lines, data.today || todayKey),
+        totals: bankTotals(id, lines, today),
       }))
-      .filter((group) => group.bank?.isActive !== false || group.totals.kinds.length > 0)
-  }, [data, todayKey])
+      .filter((group) => group.totals.kinds.length > 0)
+  }, [data, lines, today])
+  const sum = (pick: (totals: BankTotals) => number) =>
+    groups.reduce((total, group) => total + pick(group.totals), 0)
+  const late = sum((totals) => totals.late)
 
-  const all = groups.reduce(
-    (sum, group) => ({
-      net: sum.net + group.totals.net,
-      commission: sum.commission + group.totals.commission,
-      expected: sum.expected + group.totals.expected,
-      arrived: sum.arrived + group.totals.arrived,
-      late: sum.late + group.totals.late,
-    }),
-    { net: 0, commission: 0, expected: 0, arrived: 0, late: 0 },
-  )
-  // Barcha banklar bo'yicha har bir karta turining ulushi
-  const byKind = TERMINAL_KINDS.map((kind) => ({
-    kind,
-    net: groups.reduce(
-      (sum, group) => sum + (group.totals.kinds.find((item) => item.kind === kind)?.net ?? 0),
-      0,
-    ),
-  })).filter((item) => item.net !== 0)
-  const positive = byKind.reduce((sum, item) => sum + Math.max(item.net, 0), 0)
+  const manageButton = manager ? (
+    <button type="button" className="btn btn-sm" onClick={() => setManaging(true)}>
+      <Settings2 aria-hidden="true" />
+      {t('banks.manage')}
+    </button>
+  ) : null
 
   return (
     <>
-      <div className="card bk-head">
-        <div className="section-head">
-          <div>
-            <h2 className="section-title">{t('banks.title')}</h2>
-            <div className="muted sm">{t('banks.sub')}</div>
-          </div>
-          <div className="btn-row">
-            <Seg
-              label={t('admin.daily.range')}
-              value={range}
-              onChange={setRange}
-              options={[
-                { value: 'today', label: t('banks.ranges.today') },
-                { value: 'week', label: t('banks.ranges.week') },
-                { value: 'month', label: t('banks.ranges.month') },
-              ]}
-            />
-            {manager ? (
-              <button type="button" className="btn btn-sm" onClick={() => setManaging(true)}>
-                <Settings2 aria-hidden="true" />
-                {t('banks.manage')}
-              </button>
-            ) : null}
-          </div>
-        </div>
-        {data && !data.all ? <div className="alert info">{t('banks.ownOnly')}</div> : null}
-        {data && groups.length > 0 ? (
-          <div className="bk-all">
-            <div className="bk-all-main">
-              <span>{t('banks.all')}</span>
-              <strong className="num">
-                {formatNumber(all.net)} <small>{t('common.currency')}</small>
-              </strong>
-            </div>
-            {positive > 0 ? (
-              <>
-                <div className="bk-share" aria-hidden="true">
-                  {byKind.map((item) =>
-                    item.net > 0 ? (
-                      <i
-                        key={item.kind}
-                        style={
-                          { '--k': KIND_COLOR[item.kind], flexGrow: item.net } as CSSProperties
-                        }
-                      />
-                    ) : null,
-                  )}
-                </div>
-                <ul className="bk-share-list">
-                  {byKind.map((item) => (
-                    <li key={item.kind} style={{ '--k': KIND_COLOR[item.kind] } as CSSProperties}>
-                      <i aria-hidden="true" />
-                      <span>{t(`panels.kinds.${item.kind}`)}</span>
-                      <strong className="num">{formatNumber(item.net)}</strong>
-                      <small className="num">
-                        {formatNumber((Math.max(item.net, 0) / positive) * 100, 0)}%
-                      </small>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-        {data && groups.length > 0 ? (
-          <div className="bk-sum">
-            <SumTile label={t('banks.sum.commission')} value={all.commission} />
-            <SumTile label={t('banks.sum.expected')} value={all.expected} />
-            <SumTile label={t('banks.sum.arrived')} value={all.arrived} tone="ok" />
-            <SumTile
-              label={t('banks.sum.late')}
-              value={all.late}
-              tone={all.late > 0 ? 'bad' : undefined}
-            />
-          </div>
-        ) : null}
-      </div>
-
       {query.isPending ? (
         <Skel height={320} />
       ) : query.isError ? (
@@ -207,16 +131,44 @@ export function BanksTab({
         </div>
       ) : (
         <>
-          <div className="bk-list-all">
-            {groups.map((group) => (
-              <BankCard key={group.bank?.id ?? 'none'} bank={group.bank} totals={group.totals} />
-            ))}
+          <div className="card bk-head">
+            <div className="section-head">
+              <div>
+                <h2 className="section-title">{t('banks.title')}</h2>
+                <div className="muted sm">{t('banks.sub')}</div>
+              </div>
+              {manageButton}
+            </div>
+            {data && !data.all ? <div className="alert info">{t('banks.ownOnly')}</div> : null}
+            <div className="bk-sum">
+              <SumTile label={t('banks.sum.commission')} value={sum((item) => item.commission)} />
+              <SumTile label={t('banks.sum.expected')} value={sum((item) => item.expected)} />
+              <SumTile
+                label={t('banks.sum.arrived')}
+                value={sum((item) => item.arrived)}
+                tone="ok"
+              />
+              <SumTile
+                label={t('banks.sum.late')}
+                value={late}
+                tone={late > 0 ? 'bad' : undefined}
+              />
+            </div>
+            {groups.length > 0 ? (
+              <ul className="tm-banks">
+                {groups.map((group) => (
+                  <BankRow key={group.bank?.id ?? 'none'} bank={group.bank} totals={group.totals} />
+                ))}
+              </ul>
+            ) : (
+              <div className="empty">{t('banks.noPayments')}</div>
+            )}
           </div>
-          {data ? (
+          {lines.length > 0 ? (
             <LinesCard
-              lines={data.lines}
-              banks={data.banks}
-              today={data.today || todayKey}
+              lines={lines}
+              banks={data?.banks ?? []}
+              today={today}
               manager={manager}
               canCreate={canCreate}
             />
@@ -240,80 +192,38 @@ function SumTile({ label, value, tone }: { label: string; value: number; tone?: 
   )
 }
 
-/** Bitta bank: nomi va jami tushumi, ichida — har bir karta turi haqiqiy karta ko'rinishida */
-function BankCard({ bank, totals }: { bank: Bank | null; totals: BankTotals }) {
+/** Bitta bank — bitta qator: sof tushum, komissiya, kutilgan, tushgan va ogohlantirishlar */
+function BankRow({ bank, totals }: { bank: Bank | null; totals: BankTotals }) {
   const { t } = useTranslation()
   const color = bank ? bankColor(bank.color) : 'var(--kc-other)'
-  const deviceGap = totals.autoNet !== null ? totals.autoNet - totals.net : null
-  const idle = bank?.kinds.filter((kind) => !totals.kinds.some((item) => item.kind === kind)) ?? []
+  const zGap = Math.abs(totals.zGap) >= 1
   return (
-    <article className="card bk-bank" style={{ '--bk': color } as CSSProperties}>
-      <header className="bk-bank-head">
-        <span className="bk-logo sm" aria-hidden="true">
-          {bank ? (bank.shortName ?? bank.name.slice(0, 2)).toUpperCase() : '?'}
+    <li style={{ '--bk': color } as CSSProperties}>
+      <span className="bk-logo sm" aria-hidden="true">
+        {bank ? (bank.shortName ?? bank.name.slice(0, 2)).toUpperCase() : '?'}
+      </span>
+      <div className="bk-card-title">
+        <h3>{bank ? bank.name : t('banks.noBank')}</h3>
+        <span>
+          {bank ? t('banks.arrivalDays', { count: bank.arrivalDays }) : t('banks.noBankHint')}
         </span>
-        <div className="bk-card-title">
-          <h3>
-            {bank ? bank.name : t('banks.noBank')}
-            {bank && !bank.isActive ? <span className="badge">{t('banks.inactive')}</span> : null}
-          </h3>
-          <span>
-            {bank ? t('banks.arrivalDays', { count: bank.arrivalDays }) : t('banks.noBankHint')}
-          </span>
-        </div>
-        <div className="pc-total">
-          <span>{t('banks.bankTotal')}</span>
-          <strong className="num">
-            {formatNumber(totals.net)} <small>{t('common.currency')}</small>
-          </strong>
-        </div>
-      </header>
-      {totals.kinds.length === 0 ? (
-        <p className="muted sm">{t('banks.noPayments')}</p>
-      ) : (
-        <ul className="pc-grid">
-          {totals.kinds.map((item) => (
-            <li key={item.kind}>
-              <PayCard
-                kind={item.kind}
-                bank={bank?.name ?? null}
-                amount={item.net}
-                count={item.payCount}
-              />
-              <dl className="pc-facts">
-                <div>
-                  <dt>{t('banks.cols.commission')}</dt>
-                  <dd className="num">
-                    {item.commission > 0 ? `−${formatNumber(item.commission)}` : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t('banks.cols.arrived')}</dt>
-                  <dd className="num">
-                    {item.arrived === null ? '—' : formatNumber(item.arrived)}
-                  </dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ul>
-      )}
-      {idle.length > 0 ? (
-        <div className="bk-chips">
-          <span className="muted sm">{t('banks.idle')}</span>
-          {idle.map((kind) => (
-            <span
-              key={kind}
-              className="bk-chip"
-              style={{ '--k': KIND_COLOR[kind] } as CSSProperties}
-            >
-              <i aria-hidden="true" />
-              {t(`panels.kinds.${kind}`)}
-            </span>
-          ))}
-        </div>
-      ) : null}
-      <footer className="bk-flags">
+      </div>
+      <dl className="tm-bank-facts">
+        {(
+          [
+            ['net', totals.net],
+            ['commission', totals.commission],
+            ['expected', totals.expected],
+            ['arrived', totals.arrived],
+          ] as const
+        ).map(([key, value]) => (
+          <div key={key}>
+            <dt>{t(`banks.cols.${key}`)}</dt>
+            <dd className="num">{formatNumber(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="bk-flags">
         {totals.late > 0 ? (
           <span className="bk-flag bad">
             <CircleAlert aria-hidden="true" />
@@ -326,33 +236,20 @@ function BankCard({ bank, totals }: { bank: Bank | null; totals: BankTotals }) {
             {t('banks.flags.waiting', { amount: formatNumber(totals.waiting) })}
           </span>
         ) : null}
-        {Math.abs(totals.zGap) >= 1 ? (
+        {zGap ? (
           <span className="bk-flag warn">
             <TriangleAlert aria-hidden="true" />
-            {t('banks.flags.zGap', {
-              amount: `${totals.zGap > 0 ? '+' : '−'}${formatNumber(Math.abs(totals.zGap))}`,
-            })}
+            {t('banks.flags.zGap', { amount: signedNumber(totals.zGap) })}
           </span>
         ) : null}
-        {deviceGap !== null && Math.abs(deviceGap) >= 1 ? (
-          <span className="bk-flag warn">
-            <TriangleAlert aria-hidden="true" />
-            {t('banks.flags.deviceGap', {
-              amount: `${deviceGap > 0 ? '+' : '−'}${formatNumber(Math.abs(deviceGap))}`,
-            })}
-          </span>
-        ) : null}
-        {totals.late === 0 &&
-        Math.abs(totals.zGap) < 1 &&
-        (deviceGap === null || Math.abs(deviceGap) < 1) &&
-        totals.kinds.length > 0 ? (
+        {totals.late === 0 && totals.waiting === 0 && !zGap ? (
           <span className="bk-flag ok">
             <CircleCheck aria-hidden="true" />
             {t('banks.flags.ok')}
           </span>
         ) : null}
-      </footer>
-    </article>
+      </div>
+    </li>
   )
 }
 
@@ -374,6 +271,10 @@ function LinesCard({
   const language = useLanguage()
   const [zLine, setZLine] = useState<BankLine | null>(null)
   const [arrivalLine, setArrivalLine] = useState<BankLine | null>(null)
+  const [voiding, setVoiding] = useState<BankLine | null>(null)
+  const [limit, setLimit] = useState(PAGE)
+  const toast = useToast()
+  const remove = useDeleteBankArrival()
   const nameOf = (id: string | null) =>
     id === null ? t('banks.noBank') : (banks.find((bank) => bank.id === id)?.name ?? '—')
   const colorOf = (id: string | null) => {
@@ -421,7 +322,7 @@ function LinesCard({
               </tr>
             </thead>
             <tbody>
-              {rows.map((line) => {
+              {rows.slice(0, limit).map((line) => {
                 const state = lineState(line, today)
                 const zDiff = line.zTotal === null ? null : line.zTotal - line.net
                 const canZ = canCreate && line.zId === null && line.day <= today
@@ -439,15 +340,10 @@ function LinesCard({
                       </span>
                     </td>
                     <td>
-                      <KindBadge kind={line.kind} />
+                      <KindName kind={line.kind} />
                     </td>
                     <td className="right">
                       <Money value={line.net} strong />
-                      {line.autoNet !== null && Math.abs(line.autoNet - line.net) >= 1 ? (
-                        <div className="xs bad-text">
-                          {t('banks.lines.device', { amount: formatNumber(line.autoNet) })}
-                        </div>
-                      ) : null}
                     </td>
                     <td className="right">
                       {line.zTotal === null ? (
@@ -498,14 +394,27 @@ function LinesCard({
                           <span className="muted">—</span>
                         )
                       ) : (
-                        <>
-                          <Money value={line.arrived} />
-                          {line.arrivedOn ? (
-                            <div className="xs muted">
-                              {formatDayMonth(dateFromKey(line.arrivedOn), language)}
-                            </div>
+                        <span className="tm-arrived">
+                          <span>
+                            <Money value={line.arrived} />
+                            {line.arrivedOn ? (
+                              <span className="xs muted">
+                                {formatDayMonth(dateFromKey(line.arrivedOn), language)}
+                              </span>
+                            ) : null}
+                          </span>
+                          {manager && line.arrivalId !== null ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon"
+                              aria-label={t('banks.lines.removeArrival')}
+                              title={t('banks.lines.removeArrival')}
+                              onClick={() => setVoiding(line)}
+                            >
+                              <Trash2 aria-hidden="true" />
+                            </button>
                           ) : null}
-                        </>
+                        </span>
                       )}
                     </td>
                     <td>
@@ -518,6 +427,45 @@ function LinesCard({
           </table>
         </div>
       )}
+      {rows.length > limit ? (
+        <div className="btn-row fl-more">
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setLimit((value) => value + PAGE)}
+          >
+            {t('panels.terminal.flow.more', { n: formatNumber(rows.length - limit) })}
+          </button>
+        </div>
+      ) : null}
+      <ReasonModal
+        open={voiding !== null}
+        title={t('void.title')}
+        sub={
+          voiding
+            ? t('void.body', {
+                name: `${nameOf(voiding.bankId)}, ${t(`panels.kinds.${voiding.kind}`)}, ${formatNumber(voiding.arrived ?? 0)}`,
+              })
+            : null
+        }
+        confirmLabel={t('void.confirm')}
+        danger
+        pending={remove.isPending}
+        onClose={() => setVoiding(null)}
+        onConfirm={(reason) => {
+          if (!voiding?.arrivalId) return
+          remove.mutate(
+            { id: voiding.arrivalId, reason },
+            {
+              onSuccess: () => {
+                setVoiding(null)
+                toast(t('void.done'))
+              },
+              onError: (err) => toast(t(`errors.${toAppError(err).code}`), true),
+            },
+          )
+        }}
+      />
       <ZModal
         line={zLine}
         bankName={zLine ? nameOf(zLine.bankId) : ''}

@@ -26,6 +26,7 @@ import './terminal.css'
 export function PaymentForm({
   bare = false,
   day,
+  preset = null,
   manager = false,
   onDay,
   onDone,
@@ -34,6 +35,8 @@ export function PaymentForm({
   bare?: boolean
   /** Sahifada ochiq kun; berilmasa — bugun */
   day?: string
+  /** Ochiq karta paneli: forma shu kartaga tayyor turadi */
+  preset?: TerminalKind | null
   /** Ega/admin istalgan o'tgan kunni kirita oladi, kassir — bugun va kechani */
   manager?: boolean
   /** Boshqa kunga yozildi — sahifa shu kunni ko'rsatsin */
@@ -61,9 +64,15 @@ export function PaymentForm({
   const banksQuery = useTerminalBanks({ from: today, to: today })
   const banks = (banksQuery.data?.banks ?? []).filter((bank) => bank.isActive)
   const [pickedBank, setPickedBank] = useState<string | null>(usualBank)
-  const bank = banks.find((item) => item.id === pickedBank) ?? banks[0] ?? null
+  // Karta tanlangan bo'lsa — shu kartani qabul qiladigan bank
+  const fits = (item: (typeof banks)[number]) => preset === null || item.kinds.includes(preset)
+  const bank =
+    banks.find((item) => item.id === pickedBank && fits(item)) ??
+    banks.find(fits) ??
+    banks[0] ??
+    null
   const kinds = bank ? TERMINAL_KINDS.filter((item) => bank.kinds.includes(item)) : TERMINAL_KINDS
-  const [pickedKind, setKind] = useState<TerminalKind>('uzcard')
+  const [pickedKind, setKind] = useState<TerminalKind>(preset ?? 'uzcard')
   const kind = kinds.includes(pickedKind) ? pickedKind : (kinds[0] ?? 'other')
   const [amount, setAmount] = useState('')
   const [receipt, setReceipt] = useState('')
