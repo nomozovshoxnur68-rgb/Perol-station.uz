@@ -54,7 +54,7 @@ describe("bank ko'chirmasi", () => {
         type: 'payment',
         kind: 'uzcard',
         id: '412233',
-        card: '8600 12** **** 1234',
+        card: '**** 1234',
         description: 'Оплата',
       },
       {
@@ -63,7 +63,7 @@ describe("bank ko'chirmasi", () => {
         type: 'refund',
         kind: 'humo',
         id: '412240',
-        card: '9860 33** **** 0001',
+        card: '**** 0001',
         description: 'Возврат',
       },
       {

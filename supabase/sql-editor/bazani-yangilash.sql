@@ -13,7 +13,7 @@
 --
 -- Ichida, tartib bilan, quyidagi 1 ta migratsiya bor (ularni alohida ishga
 --   tushirish shart emas):
---     20270103120000_qr_kirish
+--     20270104120000_har_tolov
 --
 -- Qayta ishga tushirilsa — "ALLAQACHON QOʻSHILGAN" degan xabar chiqadi va hech narsa
 --   o'zgarmaydi (fayl bazaga bir marta qo'shiladi).
@@ -32,10 +32,10 @@ begin
   if to_regtype('public.app_role') is null or to_regclass('public.profiles') is null then
     raise exception 'NOTOʻGʻRI LOYIHA: bu bazada Zapravka jadvallari yoʻq. Supabase''da yuqoridagi loyiha tanlagichdan Zapravka loyihasini tanlang (manzili .env.local dagi VITE_SUPABASE_URL bilan bir xil) va shu faylni qayta Run qiling';
   end if;
-  if to_regprocedure('public.camera_ping(text)') is null then
-    raise exception 'OLDINGI MIGRATSIYA YOʻQ: avval supabase/migrations/20270102120000_qurilma_qoshish.sql ni Run qiling, keyin shu faylni';
+  if to_regprocedure('public.qr_login_start(text)') is null then
+    raise exception 'OLDINGI MIGRATSIYA YOʻQ: avval supabase/migrations/20270103120000_qr_kirish.sql ni Run qiling, keyin shu faylni';
   end if;
-  if to_regprocedure('public.qr_login_start(text)') is not null then
+  if to_regprocedure('public.terminal_flow(date, date)') is not null then
     raise exception 'ALLAQACHON QOʻSHILGAN: bu fayl bazaga avval qoʻshilgan, qayta ishga tushirish shart emas (hech narsa oʻzgarmadi)';
   end if;
 end
@@ -49,457 +49,493 @@ $guard$;
 begin;
 
 -- ════════════════════════════════════════════════════════════════════════════
--- A. QR KOD BILAN KIRISH (faqat admin)
---   (manba: supabase/migrations/20270103120000_qr_kirish.sql)
+-- A. HAR BIR KARTA TOʻLOVI, KUNMA-KUN
+--   (manba: supabase/migrations/20270104120000_har_tolov.sql)
 -- ════════════════════════════════════════════════════════════════════════════
 
--- ────────────────────────────────────────────────────────────────────────────
--- 1. Jadvallar (private: API orqali hech kim ko'rmaydi)
--- ────────────────────────────────────────────────────────────────────────────
-
--- Adminning ulangan telefonlari. Kalitning o'zi faqat telefonda.
-create table if not exists private.admin_phones (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.profiles (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 60),
-  key_hash bytea not null unique,
-  created_at timestamptz not null default now(),
-  last_used_at timestamptz
-);
-create index if not exists admin_phones_user_idx on private.admin_phones (user_id);
-
--- Telefon ulash uchun bir martalik kod (5 daqiqa)
-create table if not exists private.admin_phone_pairs (
-  user_id uuid primary key references public.profiles (id) on delete cascade,
-  code_hash bytea not null unique,
-  expires_at timestamptz not null
-);
-
--- Kompyuterning kirish so'rovi. Bir brauzerda bir nechta varaq ochiq bo'lishi mumkin:
--- har biri o'z QR kodini ko'rsatadi, lekin hammasi bitta sessiyaga tegishli.
-create table if not exists private.admin_login_requests (
-  token_hash bytea primary key,
-  session_id uuid not null,
-  user_id uuid not null references public.profiles (id) on delete cascade,
-  state text not null default 'waiting' check (state in ('waiting', 'approved', 'denied')),
-  ip text,
-  user_agent text,
-  created_at timestamptz not null default now(),
-  expires_at timestamptz not null
-);
-create index if not exists admin_login_requests_user_idx on private.admin_login_requests (user_id);
-create index if not exists admin_login_requests_session_idx
-  on private.admin_login_requests (session_id, created_at desc);
-
--- Telefon tasdiqlagan sessiyalar ("kod kiritilgan" bilan teng)
-create table if not exists private.admin_sessions (
-  session_id uuid primary key,
-  user_id uuid not null references public.profiles (id) on delete cascade,
-  phone_id uuid not null references private.admin_phones (id) on delete cascade,
-  approved_at timestamptz not null default now()
-);
-create index if not exists admin_sessions_user_idx on private.admin_sessions (user_id);
-create index if not exists admin_sessions_phone_idx on private.admin_sessions (phone_id);
-
-alter table private.admin_phones enable row level security;
-alter table private.admin_phone_pairs enable row level security;
-alter table private.admin_login_requests enable row level security;
-alter table private.admin_sessions enable row level security;
-revoke all on private.admin_phones from public, anon, authenticated;
-revoke all on private.admin_phone_pairs from public, anon, authenticated;
-revoke all on private.admin_login_requests from public, anon, authenticated;
-revoke all on private.admin_sessions from public, anon, authenticated;
-
--- Kirishlar tarixi: yangi hodisalar (ularni brauzer emas, faqat quyidagi funksiyalar yozadi)
-alter table public.login_events drop constraint if exists login_events_kind_check;
-alter table public.login_events add constraint login_events_kind_check check (
-  kind in (
-    'login', 'mfa_ok', 'mfa_failed', 'mfa_enrolled', 'mfa_removed', 'logout', 'idle_logout',
-    'qr_ok', 'qr_denied', 'qr_phone_added', 'qr_phone_removed'
-  )
-);
-
--- ────────────────────────────────────────────────────────────────────────────
--- 2. Yordamchilar
--- ────────────────────────────────────────────────────────────────────────────
-
--- Joriy sessiya (Supabase tokenidagi session_id: token yangilansa ham o'zgarmaydi)
-create or replace function private.jwt_session()
-returns uuid
-language sql
-stable
+-- Oldingi funksiyaning bitta joyini almashtiradi (oxirida o'chiriladi)
+create or replace function private.patch_function(p_signature text, p_old text, p_new text)
+returns void
+language plpgsql
 set search_path = ''
 as $$
-  select case
-    when auth.jwt() ->> 'session_id' ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
-    then (auth.jwt() ->> 'session_id')::uuid
-  end
+declare
+  -- Windows'dan joylangan funksiyalarda satr oxiri CRLF bo'ladi — chr(13) olib tashlanadi
+  v_def text := replace(pg_get_functiondef(p_signature::regprocedure), chr(13), '');
+begin
+  if position(p_new in v_def) > 0 then
+    return;
+  end if;
+  if position(p_old in v_def) = 0 then
+    raise exception 'PATCH_NOT_FOUND: % in %', p_old, p_signature;
+  end if;
+  execute replace(v_def, p_old, p_new);
+end;
 $$;
 
--- So'rov kelgan IP manzil (brauzer emas, server aniqlaydi)
-create or replace function private.request_ip()
+-- ────────────────────────────────────────────────────────────────────────────
+-- 1. Ustunlar
+-- ────────────────────────────────────────────────────────────────────────────
+
+alter table data.terminal_transactions
+  add column if not exists terminal_no text,
+  add column if not exists sales_day date;
+alter table data.terminal_transactions drop constraint if exists terminal_transactions_terminal_no_check;
+alter table data.terminal_transactions add constraint terminal_transactions_terminal_no_check check (
+  terminal_no is null or terminal_no ~ '^[0-9A-Za-z-]{2,40}$'
+);
+comment on column data.terminal_transactions.terminal_no is 'Qaysi terminaldan (chekdagi TID)';
+comment on column data.terminal_transactions.sales_day is
+  'Savdo kuni — bank sanasidan farq qilsa. Bo''sh: to''lov vaqtining Toshkent kuni';
+create index if not exists terminal_transactions_sales_day_idx
+  on data.terminal_transactions (branch_id, sales_day) where sales_day is not null;
+
+-- Yangi ustunlar ko'rinishlarga ham chiqsin
+create or replace view public.terminal_transactions with (security_invoker = true) as
+  select * from data.terminal_transactions
+  where branch_id = (select private.current_branch()) and voided_at is null
+  with local check option;
+alter view public.terminal_transactions alter column branch_id set default private.current_branch();
+
+create or replace view private.fuel_terminal_transactions as
+  select t.* from public.terminal_transactions t
+  where not exists (
+    select 1 from public.terminal_sources s where s.id = t.source_id and s.income_category_id is not null
+  );
+revoke all on private.fuel_terminal_transactions from public, anon, authenticated;
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 2. To'lovni yozish: terminal raqami, yashirin karta, qaytarishning o'z kaliti
+-- ────────────────────────────────────────────────────────────────────────────
+
+-- To'liq karta raqami → "**** 1234". Allaqachon yashirilgani (8600 **** **** 1234) o'zgarmaydi.
+create or replace function private.card_mask(p_value text)
 returns text
-language plpgsql
-stable
-set search_path = ''
-as $$
-declare
-  v_headers jsonb;
-begin
-  begin
-    v_headers := nullif(current_setting('request.headers', true), '')::jsonb;
-  exception when others then
-    v_headers := null;
-  end;
-  return left(coalesce(
-    nullif(btrim(v_headers ->> 'cf-connecting-ip'), ''),
-    nullif(btrim(split_part(coalesce(v_headers ->> 'x-forwarded-for', ''), ',', 1)), ''),
-    nullif(btrim(v_headers ->> 'x-real-ip'), '')
-  ), 100);
-end;
-$$;
-
--- Ikki bosqichli tasdiqdan o'tganmi: telefondagi kod ("aal2") YOKI shu sessiyani adminning
--- ulangan telefoni tasdiqlagan. Barcha admin huquqlari shu funksiyaga tayanadi (user_role()).
-create or replace function private.mfa_verified()
-returns boolean
 language sql
-stable
-security definer
+immutable
 set search_path = ''
 as $$
   select case
-    when coalesce(auth.jwt() ->> 'aal', '') = 'aal2' then true
-    else exists (
-      select 1 from private.admin_sessions s
-      where s.session_id = private.jwt_session() and s.user_id = auth.uid()
-    )
+    when char_length(regexp_replace(coalesce(p_value, ''), '[^0-9]', '', 'g')) > 10
+      then '**** ' || right(regexp_replace(p_value, '[^0-9]', '', 'g'), 4)
+    else nullif(btrim(coalesce(p_value, '')), '')
   end
 $$;
 
--- Parol bilan kirgan faol admin (hali tasdiqlanmagan bo'lishi ham mumkin)
-create or replace function private.is_admin_account(p_user uuid)
+-- (20261221120000_nazorat.sql dagi funksiyaning o'zi; terminal raqami, karta va izohni yashirish,
+--  qaytarishning alohida kaliti qo'shildi.)
+create or replace function private.terminal_add(
+  p_item jsonb,
+  p_index integer,
+  p_origin text,
+  p_source_id uuid,
+  p_default_kind text,
+  p_file text
+)
 returns boolean
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = ''
 as $$
-  select exists (
-    select 1 from public.profiles p where p.id = p_user and p.role = 'admin' and p.is_active
+declare
+  v_at timestamptz;
+  v_amount numeric;
+  v_kind text;
+  v_direction text;
+  v_ref text;
+  v_card text;
+  v_desc text;
+  v_terminal text;
+  v_bank uuid;
+  v_dedup text;
+  v_rows integer;
+begin
+  if jsonb_typeof(p_item) is distinct from 'object' then
+    raise exception 'TRANSACTION_INVALID %', p_index using errcode = '22023';
+  end if;
+  begin
+    v_at := coalesce((p_item ->> 'time')::timestamptz, now());
+    v_amount := (p_item ->> 'amount')::numeric;
+  exception when others then
+    raise exception 'TRANSACTION_INVALID %', p_index using errcode = '22023';
+  end;
+  v_kind := lower(btrim(coalesce(p_item ->> 'kind', p_default_kind)));
+  v_direction := case lower(btrim(coalesce(p_item ->> 'type', p_item ->> 'direction', 'payment')))
+    when 'payment' then 'in' when 'in' then 'in' when 'income' then 'in'
+    when 'refund' then 'out' when 'out' then 'out' when 'withdrawal' then 'out' when 'expense' then 'out'
+  end;
+  -- Manfiy summa — chiqim
+  if v_amount is not null and v_amount < 0 then
+    v_amount := -v_amount;
+    v_direction := 'out';
+  end if;
+  v_ref := nullif(btrim(coalesce(p_item ->> 'id', p_item ->> 'rrn', p_item ->> 'reference', '')), '');
+  -- Karta raqami to'liq kelsa ham faqat oxirgi 4 tasi yoziladi
+  v_card := private.card_mask(p_item ->> 'card');
+  -- Izohdagi 13 va undan uzun raqamlar (karta, hisob raqami) yashiriladi
+  v_desc := nullif(btrim(regexp_replace(coalesce(p_item ->> 'description', ''), '[0-9]{13,}', '***', 'g')), '');
+  -- Terminal raqami: tushunarsiz yozuv xato emas — shunchaki yozilmaydi
+  v_terminal := btrim(coalesce(p_item ->> 'terminal', p_item ->> 'tid', ''));
+  if v_terminal !~ '^[0-9A-Za-z-]{2,40}$' then
+    v_terminal := null;
+  end if;
+
+  if v_amount is null or v_amount <= 0 or v_amount > 10000000000
+    or v_direction is null
+    or not (v_kind = any (private.terminal_kinds()))
+    or v_at > now() + interval '10 minutes' or v_at < now() - interval '400 days'
+    or (v_ref is not null and char_length(v_ref) > 80)
+    or (v_card is not null and v_card !~ '^[0-9*xX ]{4,24}$')
+    or (v_desc is not null and char_length(v_desc) > 300)
+  then
+    raise exception 'TRANSACTION_INVALID %', p_index using errcode = '22023';
+  end if;
+
+  v_dedup := case
+    when v_ref is not null then 'ref:' || v_kind || ':' || v_ref
+    else 'h:' || md5(v_kind || '|' || v_direction || '|' || v_amount::text || '|'
+      || to_char(v_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS'))
+  end;
+  -- Qaytarish bankda o'z to'lovining RRN raqami bilan keladi: u takror emas, alohida yozuv.
+  -- (Oldin saqlangan qaytarishlar eski kalitda turibdi — ikkinchi marta yozilmaydi.)
+  if v_ref is not null and v_direction = 'out' and not exists (
+    select 1 from data.terminal_transactions t
+    where t.branch_id = private.current_branch() and t.dedup_key = v_dedup and t.direction = 'out'
+  ) then
+    v_dedup := v_dedup || ':out';
+  end if;
+
+  -- Ko'chirmadagi to'lov: bank ro'yxatdagi terminal raqamidan topiladi
+  if p_source_id is null and v_terminal is not null then
+    select s.bank_id into v_bank from public.terminal_sources s
+    where private.terminal_no_key(s.terminal_no) = private.terminal_no_key(v_terminal)
+    limit 1;
+  end if;
+
+  insert into public.terminal_transactions (
+    origin, source_id, kind, direction, amount, occurred_at, reference, card_mask, description,
+    dedup_key, import_file, terminal_no, bank_id
   )
+  values (
+    p_origin, p_source_id, v_kind, v_direction, round(v_amount, 2), v_at, v_ref, v_card, v_desc,
+    v_dedup, p_file, v_terminal, v_bank
+  )
+  on conflict (branch_id, dedup_key) do nothing;
+  get diagnostics v_rows = row_count;
+  return v_rows > 0;
+end;
 $$;
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 3. Telefonni ulash
+-- 3. Taxminiy litr uchun: shu kuni sotilgan yoqilg'i va uning narxi
 -- ────────────────────────────────────────────────────────────────────────────
 
--- Kompyuterda: ulash uchun bir martalik kod (QR kodda turadi, 5 daqiqa)
-create or replace function public.qr_phone_pair_start()
-returns jsonb
+-- Faqat bitta tur sotilgan bo'lsa qaytaradi: ikki xil yoqilg'ida karta to'lovi qaysi biriniki
+-- ekanini bilib bo'lmaydi. Narx: shu kunning o'rtacha sotuv narxi → narx tarixi → eng yaqin sotuv.
+create or replace function private.flow_fuel(p_day date)
+returns table (name_uz text, name_ru text, unit text, price numeric)
 language plpgsql
-volatile
+stable
 security definer
 set search_path = ''
 as $$
 declare
-  v_code text;
-  v_expires timestamptz := now() + interval '5 minutes';
+  v_start timestamptz := private.tashkent_day_start(p_day);
+  v_end timestamptz := private.tashkent_day_start(p_day + 1);
+  v_ids uuid[];
+  v_price numeric;
 begin
-  if not private.has_role('admin') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
+  select array_agg(distinct t.fuel_category_id), sum(t.amount) / nullif(sum(t.quantity), 0)
+  into v_ids, v_price
+  from public.fuel_transactions t
+  where t.sold_at >= v_start and t.sold_at < v_end and t.amount > 0;
+
+  if v_ids is null then
+    select array_agg(distinct t.fuel_category_id) into v_ids
+    from public.fuel_transactions t
+    where t.sold_at >= v_start - interval '31 days' and t.sold_at < v_end + interval '31 days' and t.amount > 0;
+    if v_ids is null then
+      select array_agg(c.id) into v_ids from public.fuel_categories c where c.is_active;
+    end if;
+    if cardinality(v_ids) = 1 then
+      if exists (
+        select 1 from data.fuel_price_changes h
+        where h.fuel_category_id = v_ids[1] and h.cancelled_at is null and h.price > 0 and h.starts_at < v_end
+      ) then
+        v_price := private.fuel_price_at(v_ids[1], least(v_end, now()));
+      else
+        select t.unit_price into v_price from public.fuel_transactions t
+        where t.fuel_category_id = v_ids[1] and t.unit_price > 0
+          and t.sold_at >= v_start - interval '31 days' and t.sold_at < v_end + interval '31 days'
+        order by abs(extract(epoch from t.sold_at - v_start)) limit 1;
+        v_price := coalesce(v_price, private.fuel_price_at(v_ids[1], v_start));
+      end if;
+    end if;
   end if;
-  -- Yangi telefon ulash — eng muhim amal: sessiya 6 xonali kod bilan ochilgan bo'lishi shart
-  if coalesce(auth.jwt() ->> 'aal', '') <> 'aal2' then
-    raise exception 'CODE_SESSION_REQUIRED' using errcode = '42501';
+
+  if cardinality(v_ids) = 1 and v_price > 0 then
+    return query
+      select c.name_uz, c.name_ru, c.unit::text, round(v_price, 2)
+      from public.fuel_categories c where c.id = v_ids[1];
   end if;
-  if (select count(*) from private.admin_phones where user_id = auth.uid()) >= 5 then
-    raise exception 'QR_PHONE_LIMIT' using errcode = 'P0001';
-  end if;
-  v_code := private.new_device_key('zu_');
-  insert into private.admin_phone_pairs (user_id, code_hash, expires_at)
-  values (auth.uid(), private.key_hash(v_code), v_expires)
-  on conflict (user_id) do update
-    set code_hash = excluded.code_hash, expires_at = excluded.expires_at;
-  return jsonb_build_object('code', v_code, 'expires_at', v_expires);
 end;
 $$;
 
--- Telefonda: kodni kalitga almashtirish. Kalit faqat shu javobda bir marta qaytadi.
-create or replace function public.qr_phone_pair_finish(p_code text, p_name text default null)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_user uuid;
-  v_key text;
-  v_phone uuid;
-  v_name text := left(coalesce(nullif(btrim(p_name), ''), 'Telefon'), 60);
-begin
-  -- Kod bir martalik: to'g'ri bo'lsa darhol o'chiriladi (ikki telefon birdan ulana olmaydi)
-  delete from private.admin_phone_pairs
-  where code_hash = private.key_hash(p_code) and expires_at > now()
-  returning user_id into v_user;
-  if v_user is null or not private.is_admin_account(v_user) then
-    raise exception 'QR_EXPIRED' using errcode = 'P0001';
-  end if;
+-- ────────────────────────────────────────────────────────────────────────────
+-- 4. Kunma-kun va har bir to'lov
+-- ────────────────────────────────────────────────────────────────────────────
 
-  v_key := private.new_device_key('zq_');
-  insert into private.admin_phones (user_id, name, key_hash)
-  values (v_user, v_name, private.key_hash(v_key))
-  returning id into v_phone;
-
-  insert into public.login_events (user_id, kind, ip, user_agent)
-  values (v_user, 'qr_phone_added', private.request_ip(), v_name);
-  insert into public.audit_logs (actor_id, actor_role, action, table_name, record_id, old_data, new_data)
-  values (v_user, 'admin', 'insert', 'admin_phones', v_phone, null, jsonb_build_object('name', v_name));
-  return jsonb_build_object('key', v_key, 'name', v_name);
-end;
-$$;
-
-create or replace function public.qr_phones()
+create or replace function public.terminal_flow(p_from date, p_to date)
 returns jsonb
 language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
+declare
+  v_from date := least(p_from, p_to);
+  v_to date := greatest(p_from, p_to);
+  v_start timestamptz := private.tashkent_day_start(least(p_from, p_to));
+  v_end timestamptz := private.tashkent_day_start(greatest(p_from, p_to) + 1);
 begin
-  if not private.has_role('admin') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
+  if not private.can('terminal', 'view') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  perform private.require_all('terminal');
+  if v_from is null or v_to - v_from > 92 then
+    raise exception 'RANGE_TOO_LONG' using errcode = '22023';
   end if;
   return coalesce((
+    with
+    tx as materialized (
+      select coalesce(t.sales_day, private.tashkent_date(t.occurred_at)) as day, t.kind, t.direction,
+        t.amount, t.sales_day, coalesce(t.terminal_no, s.terminal_no) as terminal_no, s.name as source
+      from private.fuel_terminal_transactions t
+      left join public.terminal_sources s on s.id = t.source_id
+      where t.sales_day between v_from and v_to
+        or (t.sales_day is null and t.occurred_at >= v_start and t.occurred_at < v_end)
+    ),
+    flow as (
+      select x.day,
+        count(*) filter (where x.direction = 'in') as n,
+        coalesce(sum(x.amount) filter (where x.direction = 'in'), 0) as paid,
+        count(*) filter (where x.direction = 'out') as refunds,
+        coalesce(sum(x.amount) filter (where x.direction = 'out'), 0) as refunded,
+        count(*) filter (where x.sales_day is not null) as moved
+      from tx x group by x.day
+    ),
+    by_kind as (
+      select g.day, jsonb_agg(jsonb_build_object('kind', g.kind, 'count', g.n, 'net', g.net)
+        order by g.net desc, g.kind) as list
+      from (
+        select x.day, x.kind, count(*) filter (where x.direction = 'in') as n,
+          sum(case when x.direction = 'in' then x.amount else -x.amount end) as net
+        from tx x group by x.day, x.kind
+      ) g group by g.day
+    ),
+    by_terminal as (
+      select g.day, jsonb_agg(jsonb_build_object('no', g.terminal_no, 'count', g.n, 'net', g.net)
+        order by g.net desc, g.terminal_no) as list
+      from (
+        select x.day, x.terminal_no, count(*) filter (where x.direction = 'in') as n,
+          sum(case when x.direction = 'in' then x.amount else -x.amount end) as net
+        from tx x group by x.day, x.terminal_no
+      ) g group by g.day
+    ),
+    entered as (
+      select g.day, sum(g.n) as n, sum(g.net) as net,
+        jsonb_agg(jsonb_build_object('kind', g.kind, 'count', g.n, 'net', g.net) order by g.net desc, g.kind) as list
+      from (
+        select private.tashkent_date(p.paid_at) as day, p.kind, count(*) filter (where not p.is_refund) as n,
+          sum(case when p.is_refund then -p.amount else p.amount end) as net
+        from public.terminal_payments p
+        where p.paid_at >= v_start and p.paid_at < v_end
+        group by 1, 2
+      ) g group by g.day
+    ),
+    sale as (
+      select private.tashkent_date(f.sold_at) as day, sum(f.amount) as amount
+      from public.fuel_transactions f
+      where f.sold_at >= v_start and f.sold_at < v_end
+      group by 1
+    ),
+    keys as (select f.day from flow f union select e.day from entered e)
     select jsonb_agg(jsonb_build_object(
-      'id', p.id, 'name', p.name, 'created_at', p.created_at, 'last_used_at', p.last_used_at
-    ) order by p.created_at)
-    from private.admin_phones p where p.user_id = auth.uid()
+      'day', k.day,
+      'count', coalesce(f.n, 0), 'paid', coalesce(f.paid, 0),
+      'refunds', coalesce(f.refunds, 0), 'refunded', coalesce(f.refunded, 0),
+      'moved', coalesce(f.moved, 0),
+      'kinds', coalesce(bk.list, '[]'::jsonb),
+      'terminals', coalesce(bt.list, '[]'::jsonb),
+      'entered', e.net, 'entered_count', coalesce(e.n, 0), 'entered_kinds', coalesce(e.list, '[]'::jsonb),
+      'sale', s.amount,
+      'fuel', (select to_jsonb(x) from private.flow_fuel(k.day) x)
+    ) order by k.day desc)
+    from keys k
+    left join flow f on f.day = k.day
+    left join by_kind bk on bk.day = k.day
+    left join by_terminal bt on bt.day = k.day
+    left join entered e on e.day = k.day
+    left join sale s on s.day = k.day
   ), '[]'::jsonb);
 end;
 $$;
 
--- Telefonni uzish: kaliti ham, u ochgan hamma sessiyalar ham shu zahoti bekor bo'ladi
-create or replace function public.qr_phone_remove(p_id uuid)
-returns void
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_name text;
-begin
-  if not private.has_role('admin') then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
-  delete from private.admin_phones where id = p_id and user_id = auth.uid() returning name into v_name;
-  if v_name is null then
-    raise exception 'NOT_FOUND' using errcode = 'P0002';
-  end if;
-  insert into public.login_events (user_id, kind, ip, user_agent)
-  values (auth.uid(), 'qr_phone_removed', private.request_ip(), v_name);
-  insert into public.audit_logs (actor_id, actor_role, action, table_name, record_id, old_data, new_data)
-  values (auth.uid(), 'admin', 'delete', 'admin_phones', p_id, jsonb_build_object('name', v_name), null);
-end;
-$$;
-
--- ────────────────────────────────────────────────────────────────────────────
--- 4. Kirish: kompyuter tomoni (parol to'g'ri, lekin sessiya hali tasdiqlanmagan)
--- ────────────────────────────────────────────────────────────────────────────
-
--- Yangi QR kod (3 daqiqa). Telefon ulanmagan bo'lsa — {"phones": 0}
-create or replace function public.qr_login_start(p_user_agent text default null)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_session uuid := private.jwt_session();
-  v_token text;
-  v_expires timestamptz := now() + interval '3 minutes';
-begin
-  if auth.uid() is null or v_session is null or not private.is_admin_account(auth.uid()) then
-    raise exception 'ONLY_ADMIN' using errcode = '42501';
-  end if;
-  if not exists (select 1 from private.admin_phones where user_id = auth.uid()) then
-    return jsonb_build_object('phones', 0);
-  end if;
-
-  -- Eskilari tozalanadi; bitta sessiyada ko'pi bilan 10 ta so'rov turadi
-  delete from private.admin_login_requests where expires_at < now() - interval '1 day';
-  delete from private.admin_login_requests where token_hash in (
-    select r.token_hash from private.admin_login_requests r
-    where r.session_id = v_session order by r.created_at desc offset 9
-  );
-  v_token := private.new_device_key('zl_');
-  insert into private.admin_login_requests (token_hash, session_id, user_id, ip, user_agent, expires_at)
-  values (
-    private.key_hash(v_token), v_session, auth.uid(), private.request_ip(),
-    left(nullif(btrim(p_user_agent), ''), 400), v_expires
-  );
-  return jsonb_build_object(
-    'phones', (select count(*) from private.admin_phones where user_id = auth.uid()),
-    'token', v_token, 'expires_at', v_expires
-  );
-end;
-$$;
-
--- Holat: verified — kirsa bo'ladi; qr — QR bilan kirish mumkinmi (telefon ulangan);
--- request — shu QR kodning holati: waiting | approved | denied | expired | null (topilmadi)
-create or replace function public.qr_login_state(p_token text default null)
+-- Bir kunning har bir to'lovi (savdo kuni bo'yicha), vaqt tartibida
+create or replace function public.terminal_flow_day(p_day date)
 returns jsonb
 language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_request text;
 begin
-  if auth.uid() is null or not private.is_admin_account(auth.uid()) then
-    return jsonb_build_object('verified', false, 'qr', false, 'request', null);
+  if not private.can('terminal', 'view') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
-  select case when r.state = 'waiting' and r.expires_at <= now() then 'expired' else r.state end
-    into v_request
-  from private.admin_login_requests r
-  where r.token_hash = private.key_hash(p_token)
-    and r.session_id = private.jwt_session() and r.user_id = auth.uid();
-  return jsonb_build_object(
-    'verified', private.mfa_verified(),
-    'qr', exists (select 1 from private.admin_phones where user_id = auth.uid()),
-    'request', v_request
-  );
+  perform private.require_all('terminal');
+  if p_day is null then
+    raise exception 'DATE_INVALID' using errcode = '22023';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', t.id, 'origin', t.origin, 'kind', t.kind, 'direction', t.direction, 'amount', t.amount,
+      'at', t.occurred_at, 'moved', t.sales_day is not null,
+      'terminal_no', coalesce(t.terminal_no, s.terminal_no),
+      -- Ro'yxatdagi terminal nomi: o'zi yuborgan bo'lsa — manbaniki, bo'lmasa — raqami bo'yicha
+      'terminal', coalesce(s.name, (
+        select x.name from public.terminal_sources x
+        where private.terminal_no_key(x.terminal_no) = private.terminal_no_key(t.terminal_no)
+        limit 1
+      )),
+      'card', t.card_mask, 'reference', t.reference, 'description', t.description, 'file', t.import_file
+    ) order by t.occurred_at, t.direction, t.id)
+    from private.fuel_terminal_transactions t
+    left join public.terminal_sources s on s.id = t.source_id
+    where t.sales_day = p_day
+      or (t.sales_day is null and t.occurred_at >= private.tashkent_day_start(p_day)
+        and t.occurred_at < private.tashkent_day_start(p_day + 1))
+  ), '[]'::jsonb);
 end;
 $$;
 
--- ────────────────────────────────────────────────────────────────────────────
--- 5. Kirish: telefon tomoni (telefonda akkauntga kirish shart emas — o'z kaliti bor)
--- ────────────────────────────────────────────────────────────────────────────
-
--- Kalit va so'rovni tekshiradi; ikkalasi bitta (hali ham faol) adminniki bo'lishi shart
-create or replace function private.qr_login_find(p_token text, p_key text)
-returns table (session_id uuid, user_id uuid, phone_id uuid, ip text, user_agent text, created_at timestamptz)
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_phone private.admin_phones;
-begin
-  select p.* into v_phone from private.admin_phones p where p.key_hash = private.key_hash(p_key);
-  if v_phone.id is null or not private.is_admin_account(v_phone.user_id) then
-    raise exception 'QR_PHONE_UNKNOWN' using errcode = 'P0001';
-  end if;
-  return query
-    select r.session_id, r.user_id, v_phone.id, r.ip, r.user_agent, r.created_at
-    from private.admin_login_requests r
-    where r.token_hash = private.key_hash(p_token) and r.user_id = v_phone.user_id
-      and r.state = 'waiting' and r.expires_at > now();
-  if not found then
-    raise exception 'QR_EXPIRED' using errcode = 'P0001';
-  end if;
-end;
-$$;
-
--- Telefonda ko'rsatish: qaysi kompyuter kirmoqchi
-create or replace function public.qr_login_info(p_token text, p_key text)
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_build_object('ip', f.ip, 'user_agent', f.user_agent, 'created_at', f.created_at)
-  from private.qr_login_find(p_token, p_key) f
-$$;
-
--- "Ruxsat berish" yoki "Bu men emas"
-create or replace function public.qr_login_answer(p_token text, p_key text, p_allow boolean)
-returns void
+-- To'lovlarni o'z savdo kuniga ko'chirish. p_day bo'sh — bankdagi kuniga qaytarish.
+-- Bankdagi vaqt o'zgarmaydi. Qaytaradi: nechta to'lov ko'chdi.
+create or replace function public.terminal_flow_move(p_ids uuid[], p_day date, p_reason text)
+returns integer
 language plpgsql
 volatile
 security definer
 set search_path = ''
 as $$
 declare
-  f record;
+  v_branch uuid := private.current_branch();
+  v_ids uuid[];
+  v_total numeric;
+  v_days jsonb;
+  v_far integer;
+  v_count integer;
 begin
-  select * into f from private.qr_login_find(p_token, p_key);
-  -- Bir martalik: ikki marta bosilsa, ikkinchisi "muddati o'tgan" bo'ladi
-  update private.admin_login_requests r
-    set state = case when p_allow then 'approved' else 'denied' end
-  where r.token_hash = private.key_hash(p_token) and r.state = 'waiting';
-  if not found then
-    raise exception 'QR_EXPIRED' using errcode = 'P0001';
+  if not private.can('terminal', 'edit') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  perform private.require_all('terminal');
+  if char_length(btrim(coalesce(p_reason, ''))) < 3 then
+    raise exception 'REASON_REQUIRED' using errcode = '22023';
+  end if;
+  select array_agg(distinct x) into v_ids from unnest(p_ids) x where x is not null;
+  if v_ids is null then
+    raise exception 'NOT_FOUND' using errcode = '22023';
+  end if;
+  if cardinality(v_ids) > 2000 then
+    raise exception 'TOO_MANY_TRANSACTIONS' using errcode = '22023';
+  end if;
+  if p_day > private.tashkent_date(now()) then
+    raise exception 'FUTURE_DAY' using errcode = '22023';
   end if;
 
-  update private.admin_phones set last_used_at = now() where id = f.phone_id;
-  if p_allow then
-    delete from private.admin_sessions where approved_at < now() - interval '180 days';
-    insert into private.admin_sessions (session_id, user_id, phone_id)
-    values (f.session_id, f.user_id, f.phone_id)
-    on conflict (session_id) do update
-      set user_id = excluded.user_id, phone_id = excluded.phone_id, approved_at = now();
+  select count(*), sum(t.amount),
+    jsonb_agg(distinct coalesce(t.sales_day, private.tashkent_date(t.occurred_at))),
+    count(*) filter (where abs(p_day - private.tashkent_date(t.occurred_at)) > 31)
+  into v_count, v_total, v_days, v_far
+  from data.terminal_transactions t
+  where t.id = any (v_ids) and t.branch_id = v_branch and t.voided_at is null;
+  if v_count <> cardinality(v_ids) then
+    raise exception 'NOT_FOUND' using errcode = '22023';
   end if;
-  -- Tarixga kompyuterning IP va qurilmasi yoziladi (telefonniki emas)
-  insert into public.login_events (user_id, kind, ip, user_agent)
-  values (f.user_id, case when p_allow then 'qr_ok' else 'qr_denied' end, f.ip, f.user_agent);
+  -- Bankdagi sanadan bir oydan uzoqqa ko'chirish — aniq xato
+  if v_far > 0 then
+    raise exception 'DATE_INVALID' using errcode = '22023';
+  end if;
+
+  update data.terminal_transactions t
+  set sales_day = nullif(p_day, private.tashkent_date(t.occurred_at))
+  where t.id = any (v_ids) and t.branch_id = v_branch and t.voided_at is null
+    and t.sales_day is distinct from nullif(p_day, private.tashkent_date(t.occurred_at));
+  get diagnostics v_count = row_count;
+
+  if v_count > 0 then
+    insert into public.audit_logs (actor_id, actor_role, action, table_name, record_id, old_data, new_data)
+    values (auth.uid(), private.user_role(), 'update', 'terminal_transactions', null,
+      jsonb_build_object('sales_days', v_days),
+      jsonb_build_object('sales_day', p_day, 'count', v_count, 'amount', v_total,
+        'edit_reason', left(btrim(p_reason), 300)));
+  end if;
+  return v_count;
 end;
 $$;
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 6. Server funksiyasi (admin-users) uchun: shu sessiyani telefon tasdiqlaganmi
+-- 5. Solishtirish ham savdo kuni bo'yicha
 -- ────────────────────────────────────────────────────────────────────────────
 
-create or replace function public.admin_session_approved(p_user uuid, p_session uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select private.is_admin_account(p_user) and exists (
-    select 1 from private.admin_sessions s where s.session_id = p_session and s.user_id = p_user
-  )
-$$;
+select private.patch_function('public.terminal_reconcile(date, date)',
+  'select private.tashkent_date(t.occurred_at) as day, t.kind,',
+  'select coalesce(t.sales_day, private.tashkent_date(t.occurred_at)) as day, t.kind,');
+select private.patch_function('public.terminal_reconcile(date, date)',
+  '    where t.occurred_at >= private.tashkent_day_start(s.d_from)' || chr(10)
+    || '      and t.occurred_at < private.tashkent_day_start(s.d_to + 1)',
+  '    where t.sales_day between s.d_from and s.d_to or (t.sales_day is null' || chr(10)
+    || '      and t.occurred_at >= private.tashkent_day_start(s.d_from)' || chr(10)
+    || '      and t.occurred_at < private.tashkent_day_start(s.d_to + 1))');
+
+select private.patch_function('private.terminal_reconcile_all(date, date)',
+  'select private.tashkent_date(t.occurred_at) as day, t.kind,',
+  'select coalesce(t.sales_day, private.tashkent_date(t.occurred_at)) as day, t.kind,');
+select private.patch_function('private.terminal_reconcile_all(date, date)',
+  '    where t.occurred_at >= private.tashkent_day_start(p_from)' || chr(10)
+    || '      and t.occurred_at < private.tashkent_day_start(p_to + 1)',
+  '    where t.sales_day between p_from and p_to or (t.sales_day is null' || chr(10)
+    || '      and t.occurred_at >= private.tashkent_day_start(p_from)' || chr(10)
+    || '      and t.occurred_at < private.tashkent_day_start(p_to + 1))');
+
+select private.patch_function('private.terminal_bank_lines(date, date)',
+  'select private.tashkent_date(t.occurred_at) as day, coalesce(t.bank_id, private.no_bank()) as bk, t.kind,',
+  'select coalesce(t.sales_day, private.tashkent_date(t.occurred_at)) as day, coalesce(t.bank_id, private.no_bank()) as bk, t.kind,');
+select private.patch_function('private.terminal_bank_lines(date, date)',
+  'where t.occurred_at >= private.tashkent_day_start(s.d_from) and t.occurred_at < private.tashkent_day_start(s.d_to + 1)',
+  'where (t.sales_day between s.d_from and s.d_to or (t.sales_day is null'
+    || ' and t.occurred_at >= private.tashkent_day_start(s.d_from)'
+    || ' and t.occurred_at < private.tashkent_day_start(s.d_to + 1)))');
+
+drop function private.patch_function(text, text, text);
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 7. Funksiyalar ruxsati
+-- 6. Ruxsatlar
 -- ────────────────────────────────────────────────────────────────────────────
 
-revoke all on function private.jwt_session() from public, anon;
-revoke all on function private.request_ip() from public, anon;
-revoke all on function private.is_admin_account(uuid) from public, anon, authenticated;
-revoke all on function private.qr_login_find(text, text) from public, anon, authenticated;
-grant execute on function private.jwt_session() to authenticated, service_role;
-grant execute on function private.request_ip() to authenticated, service_role;
+revoke all on function private.card_mask(text) from public, anon, authenticated;
+revoke all on function private.terminal_add(jsonb, integer, text, uuid, text, text) from public, anon, authenticated;
+revoke all on function private.flow_fuel(date) from public, anon, authenticated;
+revoke all on function public.terminal_flow(date, date) from public, anon;
+revoke all on function public.terminal_flow_day(date) from public, anon;
+revoke all on function public.terminal_flow_move(uuid[], date, text) from public, anon;
+grant execute on function public.terminal_flow(date, date) to authenticated, service_role;
+grant execute on function public.terminal_flow_day(date) to authenticated, service_role;
+grant execute on function public.terminal_flow_move(uuid[], date, text) to authenticated, service_role;
 
-revoke all on function public.qr_phone_pair_start() from public, anon;
-revoke all on function public.qr_phones() from public, anon;
-revoke all on function public.qr_phone_remove(uuid) from public, anon;
-revoke all on function public.qr_login_start(text) from public, anon;
-revoke all on function public.qr_login_state(text) from public, anon;
-grant execute on function public.qr_phone_pair_start() to authenticated, service_role;
-grant execute on function public.qr_phones() to authenticated, service_role;
-grant execute on function public.qr_phone_remove(uuid) to authenticated, service_role;
-grant execute on function public.qr_login_start(text) to authenticated, service_role;
-grant execute on function public.qr_login_state(text) to authenticated, service_role;
-
--- Telefon akkauntsiz chaqiradi: 256 bitli kalitsiz (kodsiz) hech narsa bermaydi
-revoke all on function public.qr_phone_pair_finish(text, text) from public;
-revoke all on function public.qr_login_info(text, text) from public;
-revoke all on function public.qr_login_answer(text, text, boolean) from public;
-grant execute on function public.qr_phone_pair_finish(text, text) to anon, authenticated, service_role;
-grant execute on function public.qr_login_info(text, text) to anon, authenticated, service_role;
-grant execute on function public.qr_login_answer(text, text, boolean) to anon, authenticated, service_role;
-
-revoke all on function public.admin_session_approved(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.admin_session_approved(uuid, uuid) to service_role;
+-- API yangi ustun va funksiyalarni darhol ko'rsin
 
 -- API yangi funksiya va jadvallarni darhol ko'rsin
 notify pgrst, 'reload schema';

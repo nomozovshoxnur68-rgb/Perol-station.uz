@@ -1,5 +1,7 @@
 import type { CellValue } from '@/lib/xlsx'
 import type { TerminalKind } from '../types'
+import { parseDetails } from './bankDetails'
+import { hideLongNumbers, maskCard } from './cards'
 
 /**
  * Bank ko'chirmasi (Excel yoki CSV) → terminal to'lovlari.
@@ -7,6 +9,8 @@ import type { TerminalKind } from '../types'
  * Banklarning fayli har xil: ustunlar nomidan (o'zbek, rus, ingliz) sana, summa, kirim/chiqim,
  * RRN, karta va to'lov turi topiladi. Sanasi yoki summasi yo'q qatorlar (masalan, "Итого")
  * tashlab ketiladi. Vaqt mintaqasi ko'rsatilmagan bo'lsa — Toshkent vaqti deb olinadi.
+ * Hamma ma'lumoti bitta "Детали" matnida keladigan hisob ko'chirmasi — bankDetails.ts.
+ * Karta raqami shu yerning o'zida yashiriladi: serverga faqat oxirgi 4 raqami ketadi.
  */
 
 export interface StatementItem {
@@ -16,15 +20,28 @@ export interface StatementItem {
   kind: TerminalKind
   id?: string
   card?: string
+  /** Terminal raqami (TID) */
+  terminal?: string
   description?: string
 }
 
 export type StatementColumn =
-  'date' | 'time' | 'amount' | 'credit' | 'debit' | 'reference' | 'card' | 'kind' | 'description'
+  | 'date'
+  | 'time'
+  | 'amount'
+  | 'credit'
+  | 'debit'
+  | 'reference'
+  | 'card'
+  | 'terminal'
+  | 'kind'
+  | 'description'
 
 export interface StatementResult {
   items: StatementItem[]
   skipped: number
+  /** To'lov emas: bank komissiyasi va savdo pulining hisobga o'tkazilishi */
+  service: number
   /** Topilgan ustunlar (0 dan) */
   columns: Partial<Record<StatementColumn, number>>
   headerRow: number
@@ -41,6 +58,7 @@ const PATTERNS: [StatementColumn, RegExp][] = [
     /\brrn\b|reference|референс|\bref\b|чек|chek|kvitansiya|квитанц|транзакц|tranzaksiya|номер операц|operation id|\bid\b/,
   ],
   ['card', /карт|karta|card|\bpan\b/],
+  ['terminal', /\btid\b|терминал|terminal/],
   [
     'kind',
     /платежн.*систем|payment system|тип карт|card type|tizim|система|\bturi\b|\bтип\b|\btype\b/,
@@ -208,8 +226,17 @@ export function detectKind(...values: string[]): TerminalKind | null {
 const REFUND = /возврат|qaytar|refund|отмена|bekor|reversal|сторно/
 
 export function parseStatement(rows: CellValue[][], defaultKind: TerminalKind): StatementResult {
+  const details = parseDetails(rows)
+  if (details) return details
   const { headerRow, columns } = detectColumns(rows)
-  const result: StatementResult = { items: [], skipped: 0, columns, headerRow, defaulted: 0 }
+  const result: StatementResult = {
+    items: [],
+    skipped: 0,
+    service: 0,
+    columns,
+    headerRow,
+    defaulted: 0,
+  }
   if (headerRow < 0) return result
 
   for (const row of rows.slice(headerRow + 1)) {
@@ -222,7 +249,7 @@ export function parseStatement(rows: CellValue[][], defaultKind: TerminalKind): 
     const debit = parseAmount(at('debit'))
     const amount = parseAmount(at('amount'))
     const kindText = text(at('kind'))
-    const description = text(at('description')).slice(0, 300)
+    const description = hideLongNumbers(text(at('description'))).slice(0, 300)
     const cardRaw = text(at('card'))
 
     let value: number | null = null
@@ -244,11 +271,8 @@ export function parseStatement(rows: CellValue[][], defaultKind: TerminalKind): 
 
     const detected = detectKind(kindText, description, cardRaw)
     if (!detected) result.defaulted += 1
-    const card = cardRaw
-      .replace(/[^0-9*xX ]/g, '*')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 24)
+    const card = maskCard(cardRaw)
+    const terminal = text(at('terminal'))
     const reference = text(at('reference')).slice(0, 80)
 
     result.items.push({
@@ -257,7 +281,8 @@ export function parseStatement(rows: CellValue[][], defaultKind: TerminalKind): 
       type: refund ? 'refund' : 'payment',
       kind: detected ?? defaultKind,
       ...(reference ? { id: reference } : {}),
-      ...(card.length >= 4 ? { card } : {}),
+      ...(card ? { card } : {}),
+      ...(/^[0-9A-Za-z-]{2,40}$/.test(terminal) ? { terminal } : {}),
       ...(description ? { description } : {}),
     })
   }

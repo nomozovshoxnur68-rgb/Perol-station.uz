@@ -1,12 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { spanToTimes } from '@/features/finance/api'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
 import { isTerminalKind, type TerminalKind } from '../types'
 import type { StatementItem } from './bankStatement'
 
 /**
- * Terminal pulining avtomatik qismi: bank/terminal yuborgan to'lovlar, bank ko'chirmasini
+ * Terminal pulining avtomatik qismi: bank ko'chirmasini
  * yuklash, solishtirish va ulash (manba + kalit). Himoya bazada:
  * supabase/migrations/20261215120000_ai_nazorat.sql
  */
@@ -22,20 +21,6 @@ const strOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null
 const list = (value: unknown): Raw[] => (Array.isArray(value) ? (value as Raw[]) : [])
 const kindOf = (value: unknown): TerminalKind => (isTerminalKind(value) ? value : 'other')
-
-export interface TerminalTransaction {
-  id: string
-  origin: 'device' | 'bank_file'
-  sourceName: string | null
-  kind: TerminalKind
-  direction: 'in' | 'out'
-  amount: number
-  occurredAt: string
-  reference: string | null
-  cardMask: string | null
-  description: string | null
-  importFile: string | null
-}
 
 export interface ReconcileRow {
   day: string
@@ -77,41 +62,6 @@ export type TerminalSourceInput = Pick<
   'name' | 'defaultKind' | 'bankId' | 'terminalNo' | 'intake' | 'isActive'
 >
 
-export function mapTransaction(row: Raw): TerminalTransaction {
-  const source = row.source as { name?: unknown } | null | undefined
-  return {
-    id: str(row.id),
-    origin: row.origin === 'bank_file' ? 'bank_file' : 'device',
-    sourceName: strOrNull(source?.name),
-    kind: kindOf(row.kind),
-    direction: row.direction === 'out' ? 'out' : 'in',
-    amount: toNumber(row.amount),
-    occurredAt: str(row.occurred_at),
-    reference: strOrNull(row.reference),
-    cardMask: strOrNull(row.card_mask),
-    description: strOrNull(row.description),
-    importFile: strOrNull(row.import_file),
-  }
-}
-
-export async function fetchTerminalTransactions(
-  from: string,
-  to: string,
-): Promise<TerminalTransaction[]> {
-  const { start, end } = spanToTimes(from, to)
-  const { data, error } = await untyped()
-    .from('terminal_transactions')
-    .select(
-      'id, origin, kind, direction, amount, occurred_at, reference, card_mask, description, import_file, source:terminal_sources(name)',
-    )
-    .gte('occurred_at', start)
-    .lt('occurred_at', end)
-    .order('occurred_at', { ascending: false })
-    .limit(2000)
-  if (error) throw toAppError(error)
-  return ((data ?? []) as Raw[]).map(mapTransaction)
-}
-
 export function mapReconcile(row: Raw): ReconcileRow {
   return {
     day: str(row.day).slice(0, 10),
@@ -134,8 +84,11 @@ export async function fetchReconcile(from: string, to: string): Promise<Reconcil
   return list(data).map(mapReconcile)
 }
 
-/** Bir so'rovda yuboriladigan qatorlar (bazadagi chegara — 5000) */
-const IMPORT_CHUNK = 2000
+/**
+ * Bir so'rovda yuboriladigan qatorlar (bazadagi chegara — 5000). Kichik bo'laklar: har qator
+ * alohida tekshiriladi va muhrlanadi, katta bo'lak server vaqt chegarasidan o'tib ketardi.
+ */
+const IMPORT_CHUNK = 400
 
 /** Bank ko'chirmasi: qatorlar bazada tekshiriladi, takrorlar tashlanadi */
 export async function importStatement(
