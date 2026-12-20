@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   Banknote,
   CalendarClock,
   CreditCard,
@@ -13,10 +14,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { panelPath } from '@/app/navigation'
 import { Modal, Skel } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { useCurrentProfile } from '@/features/auth/useAuth'
-import { can } from '@/features/auth/permissions'
+import { can, canAccess, canSeeAll } from '@/features/auth/permissions'
 import { TeamStrip } from '@/features/jamoa/TeamStrip'
 import { QuickIncome } from '@/features/moliya/QuickIncome'
 import { PriceDialog } from '@/features/narx/PriceDialog'
@@ -32,6 +35,7 @@ import {
   formatTime,
   toDateKey,
 } from '@/lib/dates'
+import { useDayParam } from '@/lib/dayParam'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -175,6 +179,8 @@ interface Kpi {
   icon: LucideIcon
   color: string
   tone?: 'ok' | 'bad' | 'muted'
+  /** Shu raqam qayerdan keladi: o'sha panelning shu kuni */
+  link?: string
 }
 
 /**
@@ -193,8 +199,11 @@ export function KassaPage() {
   const now = useNow(30_000)
   const todayKey = toDateKey(now)
   // null — har doim bugun (yarim tunda o'zi keyingi kunga o'tadi)
-  const [pickedDay, setPickedDay] = useState<string | null>(null)
-  const day = pickedDay !== null && pickedDay < todayKey ? pickedDay : todayKey
+  const [pickedDay, setPickedDay] = useDayParam(
+    todayKey,
+    canSeeAll(profile, 'kassa') || can(profile, 'kassa', 'edit'),
+  )
+  const day = pickedDay ?? todayKey
   const isPast = day < todayKey
   const query = useKunlikSotuv(isPast ? day : null)
   const data = query.data
@@ -431,6 +440,7 @@ export function KassaPage() {
           }),
           icon: CreditCard,
           color: 'var(--c2)',
+          ...(canAccess(profile, 'terminal') ? { link: panelPath('terminal', day) } : {}),
         },
         shownDay.cashInTill === null
           ? {
@@ -552,7 +562,18 @@ export function KassaPage() {
               >
                 <div className="ks-kpi-top">
                   <span>{kpi.label}</span>
-                  <kpi.icon aria-hidden="true" />
+                  {kpi.link ? (
+                    <Link
+                      className="btn btn-sm btn-icon"
+                      to={kpi.link}
+                      aria-label={t('nav.terminal')}
+                      title={t('nav.terminal')}
+                    >
+                      <ArrowUpRight aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <kpi.icon aria-hidden="true" />
+                  )}
                 </div>
                 <div className="ks-kpi-value">
                   {kpi.key === 'state' ? <span className="ks-state">{kpi.value}</span> : kpi.value}

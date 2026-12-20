@@ -7,7 +7,6 @@ import type { FuelUnit } from '@/lib/format'
 import type { FuelKind } from '@/features/dashboard/types'
 import {
   isTerminalKind,
-  type BankArrival,
   type BankArrivalInput,
   type Correction,
   type DailyMode,
@@ -26,7 +25,6 @@ import {
   type RahbarDay,
   type SaleCorrection,
   type SaleInput,
-  type TerminalDayRow,
   type TerminalKind,
   type TerminalPayment,
   type ZReportInput,
@@ -464,31 +462,6 @@ export async function deleteTerminalPayment(id: string, reason: string): Promise
   if (error) throw toAppError(error)
 }
 
-export function mapTerminalDay(row: Raw): TerminalDayRow {
-  return {
-    day: str(row.day).slice(0, 10),
-    kind: kindOf(row.kind),
-    count: toNumber(row.count),
-    paid: toNumber(row.paid),
-    refundCount: toNumber(row.refund_count),
-    refunded: toNumber(row.refunded),
-    net: toNumber(row.net),
-    zTotal: toNullableNumber(row.z_total),
-    zCount: toNullableNumber(row.z_count),
-    zDiff: toNullableNumber(row.z_diff),
-    arrived: toNullableNumber(row.arrived),
-    arrivedOn: strOrNull(row.arrived_on),
-    commission: toNullableNumber(row.commission),
-  }
-}
-
-/** Kun va turi bo'yicha: to'lovlar, Z-hisobot farqi, bank tushumi va komissiya */
-export async function fetchTerminalDays(from: string, to: string): Promise<TerminalDayRow[]> {
-  const { data, error } = await untyped().rpc('terminal_days', { p_from: from, p_to: to })
-  if (error) throw toAppError(error)
-  return list(data).map(mapTerminalDay)
-}
-
 /** Z-hisobot: kassir kiritadi; mavjudini ega/admin sabab bilan tuzatadi */
 export async function saveZReport(
   id: string | null,
@@ -514,29 +487,6 @@ export async function saveZReport(
     .select('id')
   if (error) throw toAppError(error)
   ensureAffected(data)
-}
-
-function mapArrival(row: Raw): BankArrival {
-  return {
-    id: str(row.id),
-    kind: kindOf(row.kind),
-    salesDay: str(row.sales_day),
-    arrivedOn: str(row.arrived_on),
-    amount: toNumber(row.amount),
-    note: strOrNull(row.note),
-  }
-}
-
-export async function fetchBankArrivals(from: string, to: string): Promise<BankArrival[]> {
-  const { data, error } = await untyped()
-    .from('terminal_bank_arrivals')
-    .select('id, kind, sales_day, arrived_on, amount, note')
-    .gte('sales_day', from)
-    .lte('sales_day', to)
-    .order('sales_day', { ascending: false })
-    .order('kind')
-  if (error) throw toAppError(error)
-  return ((data ?? []) as Raw[]).map(mapArrival)
 }
 
 export async function saveBankArrival(id: string | null, input: BankArrivalInput): Promise<void> {
@@ -738,6 +688,7 @@ export function mapRahbarDay(raw: Raw): RahbarDay {
     sales: toNumber(raw.fuel_total),
     cash: toNumber(raw.fuel_cash),
     terminal: toNumber(raw.fuel_card),
+    terminalNet: toNumber(raw.terminal_in) - toNumber(raw.terminal_refund),
     transfer: toNumber(raw.fuel_transfer),
     otherIncome: toNumber(raw.income_total),
     expense: toNumber(raw.expense_total),

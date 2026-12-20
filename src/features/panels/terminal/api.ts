@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
+import { ensureAffected, requireClient, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
 import { isTerminalKind, type TerminalKind } from '../types'
 import type { StatementItem } from './bankStatement'
@@ -21,19 +21,6 @@ const strOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null
 const list = (value: unknown): Raw[] => (Array.isArray(value) ? (value as Raw[]) : [])
 const kindOf = (value: unknown): TerminalKind => (isTerminalKind(value) ? value : 'other')
-
-export interface ReconcileRow {
-  day: string
-  kind: TerminalKind
-  manualIn: number
-  manualRefund: number
-  manualCount: number
-  autoIn: number
-  autoOut: number
-  autoCount: number
-  zTotal: number | null
-  bank: number | null
-}
 
 /**
  * Terminal puli tizimga qanday tushadi: chek (surat yoki qo'lda), bank ko'chirmasi (Excel)
@@ -61,28 +48,6 @@ export type TerminalSourceInput = Pick<
   TerminalSource,
   'name' | 'defaultKind' | 'bankId' | 'terminalNo' | 'intake' | 'isActive'
 >
-
-export function mapReconcile(row: Raw): ReconcileRow {
-  return {
-    day: str(row.day).slice(0, 10),
-    kind: kindOf(row.kind),
-    manualIn: toNumber(row.manual_in),
-    manualRefund: toNumber(row.manual_refund),
-    manualCount: toNumber(row.manual_count),
-    autoIn: toNumber(row.auto_in),
-    autoOut: toNumber(row.auto_out),
-    autoCount: toNumber(row.auto_count),
-    zTotal: toNullableNumber(row.z_total),
-    bank: toNullableNumber(row.bank),
-  }
-}
-
-/** Kun va to'lov turi bo'yicha: kassir, avtomatik, Z-hisobot va bank tushumi */
-export async function fetchReconcile(from: string, to: string): Promise<ReconcileRow[]> {
-  const { data, error } = await untyped().rpc('terminal_reconcile', { p_from: from, p_to: to })
-  if (error) throw toAppError(error)
-  return list(data).map(mapReconcile)
-}
 
 /**
  * Bir so'rovda yuboriladigan qatorlar (bazadagi chegara — 5000). Kichik bo'laklar: har qator

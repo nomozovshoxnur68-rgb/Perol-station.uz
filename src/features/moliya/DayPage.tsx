@@ -18,7 +18,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { getNavItem, type NavKey } from '@/app/navigation'
+import { panelPath, type NavKey } from '@/app/navigation'
 import { ChartTooltipBox } from '@/components/charts/ChartTooltip'
 import { AdminDailyPage } from '@/features/admin/AdminDailyPage'
 import { Modal, SectionHead, Skel, Tabs } from '@/features/admin/kit'
@@ -43,6 +43,7 @@ import {
   isDateKey,
   toDateKey,
 } from '@/lib/dates'
+import { useDayParam } from '@/lib/dayParam'
 import { toAppError } from '@/lib/errors'
 import { formatCompactNumber, formatNumber, formatQuantity } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -278,7 +279,7 @@ function Checks({
                   {t('money.check.count')}
                 </button>
               ) : check.status !== 'ok' && link && canAccess(profile, link) ? (
-                <Link className="link-btn ml-fix" to={getNavItem(link).path}>
+                <Link className="link-btn ml-fix" to={panelPath(link, report.day)}>
                   {t(`nav.${link}`)}
                 </Link>
               ) : null}
@@ -714,7 +715,8 @@ export function DayPage({ admin = false }: { admin?: boolean }) {
   const profile = useCurrentProfile()
   const today = toDateKey(useNow())
   const [tab, setTab] = useState<'day' | 'period'>('day')
-  const [day, setDay] = useState(today)
+  const [picked, setDay] = useDayParam(today)
+  const day = picked ?? today
   const [closing, setClosing] = useState(false)
   const query = useDayReport(day)
   const report = query.data

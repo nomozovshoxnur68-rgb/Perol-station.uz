@@ -1,64 +1,50 @@
-import { CircleCheck, CircleDashed, FileX, TriangleAlert } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  CircleCheck,
+  CircleDashed,
+  FileX,
+  SearchX,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatNumber } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { KIND_COLOR } from '../kindColors'
 import type { TerminalKind } from '../types'
-import { dayNet, flowState, type FlowDay, type KindSum } from './flow'
+import { signedNumber, type ScopeDay, type ScopeState } from './scope'
+import { useScopeName } from './useScopeName'
 
-const kindStyle = (kind: TerminalKind) => ({ '--k': KIND_COLOR[kind] }) as CSSProperties
-
-/** Karta turi: rangli nuqta va nomi. "Boshqa" bank fayllarida — QR orqali to'lov */
+/** Karta turi: rangli nuqta va nomi */
 export function KindName({ kind }: { kind: TerminalKind }) {
-  const { t } = useTranslation()
+  const name = useScopeName()
   return (
     <span className="fl-kind">
-      <i style={kindStyle(kind)} aria-hidden="true" />
-      {kind === 'other' ? t('panels.terminal.flow.qr') : t(`panels.kinds.${kind}`)}
+      <i style={{ '--k': KIND_COLOR[kind] } as CSSProperties} aria-hidden="true" />
+      {name(kind)}
     </span>
   )
 }
 
-/** Karta turlarining ulushi — bitta chiziqda */
-export function KindShare({ kinds }: { kinds: readonly KindSum[] }) {
-  return (
-    <div className="bk-share" aria-hidden="true">
-      {kinds.map((item) =>
-        item.net > 0 ? (
-          <i key={item.kind} style={{ ...kindStyle(item.kind), flexGrow: item.net }} />
-        ) : null,
-      )}
-    </div>
-  )
+const STATE_LOOK: Record<ScopeState, { icon: LucideIcon; tone: string | null }> = {
+  match: { icon: CircleCheck, tone: 'badge-ok' },
+  gap: { icon: TriangleAlert, tone: 'badge-warn' },
+  kinds: { icon: ArrowLeftRight, tone: 'badge-warn' },
+  missing: { icon: SearchX, tone: 'badge-warn' },
+  notEntered: { icon: CircleDashed, tone: 'badge-warn' },
+  noBank: { icon: FileX, tone: null },
 }
 
-/** Saytga kiritilgan pul bank to'lovlariga mosmi */
-export function FlowBadge({ day }: { day: FlowDay }) {
+/** Kun holati: kassaga kiritilgan pul bank to'lovlariga mosmi */
+export function StateBadge({ day }: { day: Pick<ScopeDay, 'state' | 'diff'> }) {
   const { t } = useTranslation()
-  const state = flowState(day)
-  if (state === 'match') {
-    return (
-      <span className="badge badge-ok">
-        <CircleCheck aria-hidden="true" />
-        {t('panels.terminal.flow.state.match')}
-      </span>
-    )
-  }
-  if (state === 'gap') {
-    const diff = dayNet(day) - (day.entered ?? 0)
-    return (
-      <span className="badge badge-warn">
-        <TriangleAlert aria-hidden="true" />
-        {t('panels.terminal.flow.state.gap', {
-          sum: `${diff > 0 ? '+' : '−'}${formatNumber(Math.abs(diff))}`,
-        })}
-      </span>
-    )
-  }
+  const { icon: Icon, tone } = STATE_LOOK[day.state]
   return (
-    <span className="badge">
-      {state === 'noBank' ? <FileX aria-hidden="true" /> : <CircleDashed aria-hidden="true" />}
-      {t(`panels.terminal.flow.state.${state}`)}
+    <span className={cn('badge', tone)} title={t(`panels.terminal.scope.hint.${day.state}`)}>
+      <Icon aria-hidden="true" />
+      {day.state === 'gap' && day.diff !== null
+        ? t('panels.terminal.scope.gap', { sum: signedNumber(day.diff) })
+        : t(`panels.terminal.scope.state.${day.state}`)}
     </span>
   )
 }

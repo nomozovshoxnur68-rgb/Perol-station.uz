@@ -20,6 +20,8 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { useTranslation } from 'react-i18next'
 import { Modal, Skel } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
+import { can, canSeeAll } from '@/features/auth/permissions'
+import { useCurrentProfile } from '@/features/auth/useAuth'
 import { ShiftBadge } from '@/features/panels/kunlik/ShiftBadge'
 import '@/features/panels/kunlik/kunlik.css'
 import { useLanguage } from '@/i18n/useLanguage'
@@ -34,6 +36,7 @@ import {
   formatTime,
   toDateKey,
 } from '@/lib/dates'
+import { useDayParam } from '@/lib/dayParam'
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -549,12 +552,16 @@ interface Kpi {
  */
 export function NaqdPage() {
   const { t } = useTranslation()
+  const profile = useCurrentProfile()
   const language = useLanguage()
   const toast = useToast()
   const now = useNow(30_000)
   const todayKey = toDateKey(now)
-  const [pickedDay, setPickedDay] = useState<string | null>(null)
-  const day = pickedDay !== null && pickedDay < todayKey ? pickedDay : todayKey
+  const [pickedDay, setPickedDay] = useDayParam(
+    todayKey,
+    canSeeAll(profile, 'cash') || can(profile, 'cash', 'edit'),
+  )
+  const day = pickedDay ?? todayKey
   const isPast = day < todayKey
   const query = useNaqdPul(isPast ? day : null)
   const data = query.data

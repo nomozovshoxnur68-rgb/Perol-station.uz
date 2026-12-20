@@ -4,6 +4,17 @@
  */
 import { lazy } from 'react'
 
+// Hamma uchun ochiq sahifalar: maxfiylik, shartlar, telefon ilovasi
+export const LegalPage = lazy(() =>
+  import('@/features/legal/LegalPage').then((module) => ({ default: module.LegalPage })),
+)
+
+export const AppDownloadPage = lazy(() =>
+  import('@/features/app-download/AppDownloadPage').then((module) => ({
+    default: module.AppDownloadPage,
+  })),
+)
+
 /** Bosh sahifa — "Mening ishim" (har kim o'z ishini ko'radi) */
 export const WorkHomePage = lazy(() =>
   import('@/features/ish/WorkHomePage').then((module) => ({

@@ -17,7 +17,7 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Alert } from '@/components/ui/Alert'
 import { buttonClasses } from '@/components/ui/button-styles'
 import { useLanguage } from '@/i18n/useLanguage'
-import { LEGAL_DOCS, PRIVACY_PATH, TERMS_PATH } from '@/features/legal/texts'
+import { LEGAL_TITLES, PRIVACY_PATH, TERMS_PATH } from '@/features/legal/links'
 import { cn } from '@/lib/cn'
 import { APP_APK_PATH, APP_PAGE_PATH, APP_VERSION, detectPlatform, isInsideApp } from './download'
 import { QrCode } from './QrCode'
@@ -43,7 +43,10 @@ function StepList({ steps }: { steps: readonly Step[] }) {
   return (
     <ol className="grid gap-3 sm:grid-cols-2">
       {steps.map((step, index) => (
-        <li key={step.title} className="flex gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+        <li
+          key={step.title}
+          className="flex gap-3 rounded-2xl border border-line bg-card p-4 shadow-card"
+        >
           <span
             aria-hidden="true"
             className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-bold text-brand dark:bg-brand/20 dark:text-accent"
@@ -114,7 +117,9 @@ export function AppDownloadPage() {
           <div
             className={cn(
               'grid gap-6 p-5 sm:p-8',
-              platform === 'desktop' && !inApp && 'md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
+              platform === 'desktop' &&
+                !inApp &&
+                'md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
             )}
           >
             <div className="min-w-0 space-y-5">
@@ -126,7 +131,9 @@ export function AppDownloadPage() {
                 />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-accent">{t('mobileApp.page.kicker')}</p>
-                  <h1 className="text-2xl leading-tight font-bold sm:text-3xl">{t('mobileApp.page.heading')}</h1>
+                  <h1 className="text-2xl leading-tight font-bold sm:text-3xl">
+                    {t('mobileApp.page.heading')}
+                  </h1>
                 </div>
               </div>
               <p className="leading-relaxed text-ink-muted">{t('mobileApp.page.lead')}</p>
@@ -149,9 +156,16 @@ export function AppDownloadPage() {
                 <Alert tone="success">{t('mobileApp.page.inApp')}</Alert>
               ) : (
                 <div className="space-y-3">
-                  {platform === 'ios' ? <Alert tone="info">{t('mobileApp.page.iosNote')}</Alert> : null}
                   {platform === 'ios' ? (
-                    <a href="#iphone" className={buttonClasses({ className: 'h-12 w-full px-6 text-base sm:w-auto' })}>
+                    <Alert tone="info">{t('mobileApp.page.iosNote')}</Alert>
+                  ) : null}
+                  {platform === 'ios' ? (
+                    <a
+                      href="#iphone"
+                      className={buttonClasses({
+                        className: 'h-12 w-full px-6 text-base sm:w-auto',
+                      })}
+                    >
                       <SquarePlus className="size-5" aria-hidden="true" />
                       {t('mobileApp.page.iosButton')}
                     </a>
@@ -159,14 +173,18 @@ export function AppDownloadPage() {
                     <a
                       href={APP_APK_PATH}
                       download="Zapravka-Manager.apk"
-                      className={buttonClasses({ className: 'h-12 w-full px-6 text-base sm:w-auto' })}
+                      className={buttonClasses({
+                        className: 'h-12 w-full px-6 text-base sm:w-auto',
+                      })}
                     >
                       <Download className="size-5" aria-hidden="true" />
                       {t('mobileApp.page.download')}
                     </a>
                   )}
                   {platform !== 'ios' ? (
-                    <p className="text-xs leading-relaxed text-ink-faint">{t('mobileApp.page.warning')}</p>
+                    <p className="text-xs leading-relaxed text-ink-faint">
+                      {t('mobileApp.page.warning')}
+                    </p>
                   ) : null}
                 </div>
               )}
@@ -176,7 +194,9 @@ export function AppDownloadPage() {
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-panel-2 p-5 text-center md:w-64">
                 <QrCode value={pageUrl} label={t('mobileApp.page.qrTitle')} className="size-44" />
                 <p className="font-semibold">{t('mobileApp.page.qrTitle')}</p>
-                <p className="text-xs leading-relaxed text-ink-muted">{t('mobileApp.page.qrBody')}</p>
+                <p className="text-xs leading-relaxed text-ink-muted">
+                  {t('mobileApp.page.qrBody')}
+                </p>
                 <p className="flex items-center gap-1.5 text-xs font-medium break-all text-accent">
                   <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
                   {shortUrl}
@@ -220,10 +240,10 @@ export function AppDownloadPage() {
           className="mx-auto flex max-w-4xl flex-wrap gap-x-5 gap-y-2 px-4 py-5 text-sm sm:px-6"
         >
           <Link className="text-accent hover:underline" to={PRIVACY_PATH}>
-            {LEGAL_DOCS.privacy[language].title}
+            {LEGAL_TITLES.privacy[language]}
           </Link>
           <Link className="text-accent hover:underline" to={TERMS_PATH}>
-            {LEGAL_DOCS.terms[language].title}
+            {LEGAL_TITLES.terms[language]}
           </Link>
           <Link className="text-accent hover:underline" to="/login">
             {t('legal.signIn')}

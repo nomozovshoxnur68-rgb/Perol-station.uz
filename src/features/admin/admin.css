@@ -495,15 +495,15 @@
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 20px;
-  margin-bottom: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
 }
 .card:last-child {
   margin-bottom: 0;
 }
 .ad-grid {
   display: grid;
-  gap: 18px;
+  gap: 14px;
 }
 .stat-label {
   font-size: 13px;
@@ -535,7 +535,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .section-title {
   font-size: 15px;
@@ -688,7 +688,7 @@ textarea.field {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   align-items: center;
 }
 .toolbar .field {
@@ -724,7 +724,7 @@ textarea.field {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .tab {
   padding: 6px 13px;
@@ -788,7 +788,7 @@ textarea.field {
   background: var(--card);
 }
 .tbl th {
-  padding: 10px 12px;
+  padding: 8px 12px;
   text-align: left;
   font-size: 12px;
   font-weight: 500;
@@ -798,7 +798,7 @@ textarea.field {
   white-space: nowrap;
 }
 .tbl td {
-  padding: 11px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -1126,11 +1126,11 @@ textarea.field {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 .dash-hero h1 {
-  margin: 4px 0 2px;
-  font-size: 24px;
+  margin: 2px 0;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -1141,13 +1141,13 @@ textarea.field {
 }
 .kpis {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .kpi {
   position: relative;
   overflow: hidden;
   margin: 0;
-  padding: 18px 18px 14px;
+  padding: 14px 16px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1183,7 +1183,7 @@ textarea.field {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 .kpi-foot {
   display: flex;
@@ -1626,8 +1626,8 @@ textarea.field {
   gap: 14px;
 }
 .res-ico {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   flex: none;
   border-radius: 12px;
   display: grid;
@@ -1641,11 +1641,11 @@ textarea.field {
 }
 .mini-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .mini-stats .card {
   margin: 0;
-  padding: 14px 16px;
+  padding: 11px 14px;
 }
 .mini-stats .stat-value {
   font-size: 22px;

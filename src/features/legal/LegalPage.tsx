@@ -7,7 +7,8 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { AppDownloadLink } from '@/features/app-download/AppDownloadLink'
 import { useLanguage } from '@/i18n/useLanguage'
 import { dateFromKey, formatLongDate } from '@/lib/dates'
-import { LEGAL_DOCS, LEGAL_UPDATED, PRIVACY_PATH, TERMS_PATH, type LegalKind } from './texts'
+import { LEGAL_TITLES, PRIVACY_PATH, TERMS_PATH, type LegalKind } from './links'
+import { LEGAL_DOCS, LEGAL_UPDATED } from './texts'
 
 /** Murojaat uchun aloqa (Vercel'da VITE_PRIVACY_CONTACT); bo'lmasa umumiy matn */
 function contact(): string | null {
@@ -90,10 +91,10 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
           className="mx-auto flex max-w-3xl flex-wrap gap-x-5 gap-y-2 px-4 py-5 text-sm sm:px-6"
         >
           <Link className="text-accent hover:underline" to={PRIVACY_PATH}>
-            {LEGAL_DOCS.privacy[language].title}
+            {LEGAL_TITLES.privacy[language]}
           </Link>
           <Link className="text-accent hover:underline" to={TERMS_PATH}>
-            {LEGAL_DOCS.terms[language].title}
+            {LEGAL_TITLES.terms[language]}
           </Link>
           <Link className="text-accent hover:underline" to="/login">
             {t('legal.signIn')}
@@ -102,21 +103,5 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
         </nav>
       </footer>
     </div>
-  )
-}
-
-/** Kirish sahifasi va mijoz sayti pastidagi havolalar */
-export function LegalLinks({ className }: { className?: string }) {
-  const language = useLanguage()
-  return (
-    <span className={className}>
-      <Link className="hover:underline" to={PRIVACY_PATH}>
-        {LEGAL_DOCS.privacy[language].title}
-      </Link>
-      {' · '}
-      <Link className="hover:underline" to={TERMS_PATH}>
-        {LEGAL_DOCS.terms[language].title}
-      </Link>
-    </span>
   )
 }

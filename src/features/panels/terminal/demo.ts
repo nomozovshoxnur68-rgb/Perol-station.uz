@@ -1,16 +1,9 @@
 import type { AiTaskResult } from '@/lib/ai-task'
-import {
-  addDays,
-  dateFromKey,
-  formatTime,
-  fromTashkentInputValue,
-  getTashkentDayRange,
-  toDateKey,
-} from '@/lib/dates'
+import { addDays, dateFromKey, formatTime, fromTashkentInputValue, toDateKey } from '@/lib/dates'
 import { parseDecimal } from '@/lib/validation'
-import { demoAddPayment, demoPayments } from '../demo'
+import { demoAddPayment, demoKassaDay, demoPayments } from '../demo'
 import type { TerminalKind } from '../types'
-import type { ReconcileRow, TerminalSource, TerminalSourceInput } from './api'
+import type { TerminalSource, TerminalSourceInput } from './api'
 import type { Bank, BankLine, TerminalBanks } from './banks'
 import { sumItems, type FlowDay, type FlowItem } from './flow'
 import type {
@@ -25,56 +18,62 @@ import type {
 
 // ── Kunma-kun to'lovlar ─────────────────────────────────────────────────────
 
-const FLOW_KINDS: [TerminalKind, string][] = [
-  ['uzcard', '92001234'],
-  ['humo', '12D001GA'],
-  ['uzcard', '92001234'],
-  ['humo', '12D001GA'],
-  ['visa', '12D001GA'],
-  ['uzcard', '92001234'],
-  ['other', '92001234'],
-  ['humo', '12D001GA'],
-]
+const TERMINAL_OF = (kind: TerminalKind) =>
+  kind === 'uzcard' || kind === 'click' || kind === 'other' ? '92001234' : '12D001GA'
+
 /** Namunada ko'chirilgan to'lovlar: id → savdo kuni (sahifa yangilansa, yo'qoladi) */
 const movedFlow = new Map<string, string>()
 
+/**
+ * Bank ko'chirmasi: kassaga kiritilgan to'lovlarning o'zi (bugungisi hali yuklanmagan). Tekshirib
+ * ko'rish uchun: chorshanba — bitta Humo kiritilmagan; har oyning 5-kuni — Visa yozilmagan turda.
+ */
 function flowOfBankDay(key: string, now: Date): FlowItem[] {
+  if (key >= toDateKey(now)) return []
   const rand = seededRandom(`flow-${key}`)
-  const start = new Date(getTashkentDayRange(dateFromKey(key)).start).getTime()
-  const size = 26 + Math.floor(rand() * 30)
-  const items: FlowItem[] = []
-  for (let index = 0; index < size; index += 1) {
-    const at = start + (7 * 60 + (index * 16 * 60) / size + rand() * 12) * 60_000
-    const [kind, terminalNo] = FLOW_KINDS[Math.floor(rand() * FLOW_KINDS.length)] ?? ['uzcard', '']
-    const amount = (4 + Math.floor(rand() * rand() * 60)) * 10_000
-    const reference = `6${String(Math.floor(rand() * 1e11)).padStart(11, '0')}`
-    const digits = String(Math.floor(rand() * 10_000)).padStart(4, '0')
-    if (at > now.getTime()) break
-    const item: FlowItem = {
-      id: `demo-f-${key}-${index}`,
-      origin: 'bank_file',
-      kind,
-      direction: 'in',
-      amount,
-      at: new Date(at).toISOString(),
-      moved: false,
-      terminalNo,
-      terminal: terminalNo === '92001234' ? 'Kassa terminali' : null,
-      card: kind === 'other' ? null : `**** ${digits}`,
-      reference,
-      description: kind === 'other' ? 'QR' : null,
-      file: 'vypiska.xlsx',
-    }
-    items.push(item)
-    if (index === 9) {
-      items.push({
-        ...item,
-        id: `${item.id}-r`,
-        direction: 'out',
-        at: new Date(at + 4 * 60_000).toISOString(),
-      })
-    }
+  const digits = (length: number) => Array.from({ length }, () => Math.floor(rand() * 10)).join('')
+  const item = (
+    id: string,
+    kind: TerminalKind,
+    amount: number,
+    at: string,
+    direction: 'in' | 'out' = 'in',
+  ): FlowItem => ({
+    id: `demo-f-${key}-${id}`,
+    origin: 'bank_file',
+    kind,
+    direction,
+    amount,
+    at,
+    moved: false,
+    terminalNo: TERMINAL_OF(kind),
+    terminal: TERMINAL_OF(kind) === '92001234' ? 'Kassa terminali' : null,
+    card: kind === 'other' || kind === 'click' ? null : `**** ${digits(4)}`,
+    reference: `6${digits(11)}`,
+    description: kind === 'other' ? 'QR' : null,
+    file: 'vypiska.xlsx',
+  })
+  const items = demoPayments(key, key).map((payment, index) =>
+    item(
+      String(index),
+      key.endsWith('-05') && payment.kind === 'visa' ? 'mastercard' : payment.kind,
+      payment.amount,
+      payment.paidAt,
+      payment.isRefund ? 'out' : 'in',
+    ),
+  )
+  const noon = dateFromKey(key).getTime()
+  if (dateFromKey(key).getUTCDay() === 3) {
+    items.push(item('missed', 'humo', 340_000, new Date(noon + 5 * 3_600_000).toISOString()))
   }
+  // Bekor qilingan to'lov: to'lov va qaytarish bir xil RRN bilan
+  const cancelled = item('cancel', 'uzcard', 120_000, new Date(noon).toISOString())
+  items.push(cancelled, {
+    ...cancelled,
+    id: `${cancelled.id}-r`,
+    direction: 'out',
+    at: new Date(noon + 4 * 60_000).toISOString(),
+  })
   return items
 }
 
@@ -93,19 +92,17 @@ export function demoFlow(from: string, to: string, now: Date): FlowDay[] {
   for (let key = to; key >= from; key = toDateKey(addDays(dateFromKey(key), -1))) {
     const items = demoFlowDay(key, now)
     const totals = sumItems(items)
-    if (items.length === 0) continue
+    const kassa = demoKassaDay(key, now)
+    if (items.length === 0 && kassa.terminal.length === 0) continue
     const terminals = [...new Set(items.map((item) => item.terminalNo))].map((no) => {
       const own = sumItems(items.filter((item) => item.terminalNo === no))
       return { no, count: own.count, net: own.net }
     })
-    const today = key === toDateKey(now)
-    // Chorshanba kunlari kassir bitta Humo to'lovini kiritmay qoldirgan
-    const missed = dateFromKey(key).getUTCDay() === 3 ? 340_000 : 0
-    const enteredKinds = today
-      ? []
-      : totals.kinds.map((item) =>
-          item.kind === 'humo' ? { ...item, net: item.net - missed } : item,
-        )
+    const enteredKinds = kassa.terminal.map((line) => ({
+      kind: line.kind,
+      count: line.count,
+      net: line.paid - line.refunded,
+    }))
     days.push({
       day: key,
       count: totals.count,
@@ -115,10 +112,10 @@ export function demoFlow(from: string, to: string, now: Date): FlowDay[] {
       moved: items.filter((item) => item.moved).length,
       kinds: totals.kinds,
       terminals: terminals.sort((a, b) => b.net - a.net),
-      entered: today ? null : enteredKinds.reduce((sum, item) => sum + item.net, 0),
-      enteredCount: enteredKinds.length,
+      entered: enteredKinds.length > 0 ? kassa.terminalNet : null,
+      enteredCount: enteredKinds.reduce((sum, item) => sum + item.count, 0),
       enteredKinds,
-      sale: today ? null : Math.round((totals.net * 1.9) / 100_000) * 100_000,
+      sale: kassa.salesTotal > 0 ? kassa.salesTotal : null,
       fuel: { name: { uz: 'Propan', ru: 'Пропан' }, unit: 'l', price: 5_600 },
     })
   }
@@ -138,34 +135,6 @@ export async function demoMoveFlow({
     else movedFlow.set(id, day)
   }
   return ids.length
-}
-
-export function demoReconcile(from: string, to: string, now: Date): ReconcileRow[] {
-  const rows: ReconcileRow[] = []
-  for (let key = to; key >= from; key = toDateKey(addDays(dateFromKey(key), -1))) {
-    const today = key === toDateKey(now)
-    const base: [TerminalKind, number, number][] = [
-      ['uzcard', 4_820_000, today ? 4_820_000 : 4_410_000],
-      ['humo', 2_140_000, 2_190_000],
-      ['click', 610_000, 610_000],
-    ]
-    for (const [kind, manual, auto] of base) {
-      rows.push({
-        day: key,
-        kind,
-        manualIn: today ? manual : manual - 260_000 * Number(kind === 'uzcard'),
-        manualRefund: 0,
-        manualCount: 30,
-        autoIn: auto,
-        autoOut: kind === 'humo' ? 20_000 : 0,
-        autoCount: 28,
-        zTotal: today ? null : auto,
-        bank: today ? null : auto - Math.round(auto * 0.01),
-      })
-    }
-    if (rows.length > 30) break
-  }
-  return rows
 }
 
 /** Namuna: shu oynada qo'shilgan terminallar (sahifa yangilansa, yo'qoladi) */
@@ -281,7 +250,7 @@ const DEMO_BANKS: Bank[] = [
     name: 'QR toʻlovlar',
     shortName: 'QR',
     color: 'teal',
-    kinds: ['click', 'payme', 'uzum'],
+    kinds: ['click', 'payme', 'uzum', 'other'],
     rates: { click: 1, payme: 1, uzum: 1 },
     arrivalDays: 1,
     note: 'Click, Payme, Uzum — bitta hisobga',
@@ -303,24 +272,25 @@ function seededRandom(seed: string): () => number {
 export function demoBanks(from: string, to: string, now: Date, all: boolean): TerminalBanks {
   const today = toDateKey(now)
   const lines: BankLine[] = []
-  const share = all ? 1 : 0.35
   for (let key = from; key <= to; key = toDateKey(addDays(dateFromKey(key), 1))) {
+    // Kassir faqat o'zi kiritganini ko'radi — namunada har uchinchi to'lov
+    const payments = demoPayments(key, key).filter((_, index) => all || index % 3 === 0)
     for (const bank of DEMO_BANKS) {
       for (const kind of bank.kinds) {
+        const own = payments.filter((item) => item.bankId === bank.id && item.kind === kind)
+        if (own.length === 0) continue
         const rand = seededRandom(`${key}-${bank.id}-${kind}`)
-        const big = kind === 'uzcard' || kind === 'humo'
-        const payCount = Math.round((big ? 18 + rand() * 30 : 2 + rand() * 9) * share)
-        if (payCount === 0) continue
-        const paid = Math.round((payCount * (90_000 + rand() * 120_000)) / 1000) * 1000
-        const refunded = rand() > 0.85 ? Math.round((40_000 + rand() * 80_000) / 1000) * 1000 : 0
+        const sumOf = (refund: boolean) =>
+          own.reduce((sum, item) => sum + (item.isRefund === refund ? item.amount : 0), 0)
+        const payCount = own.filter((item) => !item.isRefund).length
+        const paid = sumOf(false)
+        const refunded = sumOf(true)
         const net = paid - refunded
         const rate = bank.rates[kind] ?? 0
         const commission = Math.round(((net * rate) / 100) * 100) / 100
         const expected = net - commission
         const past = key < today
         const due = toDateKey(addDays(dateFromKey(key), bank.arrivalDays)) <= today
-        // Birinchi bank qurilmaga ulangan: bank yuborgan summa ham ko'rinadi
-        const autoNet = bank.id === 'demo-bank-1' ? net + (rand() > 0.9 ? 50_000 : 0) : null
         const zMissing = rand() > 0.9
         const arrivalMissing = rand() > 0.88
         const short = rand() > 0.9 ? 30_000 : 0
@@ -332,8 +302,8 @@ export function demoBanks(from: string, to: string, now: Date, all: boolean): Te
           paid,
           refunded,
           net,
-          autoNet,
-          autoCount: autoNet === null ? 0 : payCount,
+          autoNet: null,
+          autoCount: 0,
           zTotal: past && !zMissing ? net + (rand() > 0.92 ? 20_000 : 0) : null,
           zCount: past && !zMissing ? payCount : null,
           zId: past && !zMissing ? `demo-z-${key}-${bank.id}-${kind}` : null,

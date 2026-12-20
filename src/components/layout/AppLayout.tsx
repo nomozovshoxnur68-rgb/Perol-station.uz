@@ -2,6 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Suspense, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
+import type { NavKey } from '@/app/navigation'
+import { preloadWhenIdle } from '@/app/preload'
+import { useNavItems } from '@/app/useNavItems'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { AiChatLauncher } from '@/features/ai/AiChatLauncher'
 import { PANEL_KEYS as QUERY_KEYS } from '@/features/panels/queries'
@@ -48,6 +51,11 @@ export function AppLayout() {
     return () => window.clearInterval(timer)
   }, [queryClient])
 
+  // Shu xodim har kuni ochadigan sahifalar (menyuning birinchi guruhi) bo'sh paytda tayyorlanadi
+  const { groups } = useNavItems()
+  const workPages = (groups[0]?.items ?? []).map((item) => item.key).join(' ')
+  useEffect(() => preloadWhenIdle(workPages.split(' ') as NavKey[]), [workPages])
+
   // Boshqa sahifaga o'tilganda tepadan boshlansin
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -68,7 +76,7 @@ export function AppLayout() {
         <Header sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed(!collapsed)} />
         <main
           id="main"
-          className="@container mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 pt-4 pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-6 lg:pb-24 print:p-0"
+          className="@container mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 pt-3 pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:pt-4 lg:pb-24 print:p-0"
         >
           <Suspense fallback={<PageLoader />}>
             <Outlet />

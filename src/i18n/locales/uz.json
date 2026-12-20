@@ -2491,18 +2491,7 @@
       }
     },
     "terminal": {
-      "sub": "Karta terminali va QR orqali kelgan har bir toʻlov — sana va vaqti bilan",
-      "tabs": {
-        "banks": "Banklar",
-        "payments": "Toʻlovlar",
-        "zreport": "Z-hisobot",
-        "days": "Kunlar va bank",
-        "check": "Solishtirish",
-        "connect": "Ulash",
-        "receipts": "Cheklar",
-        "flow": "Kunma-kun"
-      },
-      "pastDay": "{{date}} koʻrsatilmoqda.",
+      "sub": "Har bir karta alohida: kassaga kiritilgan pul, bank toʻlovlari va farqi",
       "addTitle": "Yangi toʻlov",
       "addSub": "Terminal chekidagi summani kiriting. Eski chek boʻlsa — sana va soatini tanlang",
       "kind": "Turi",
@@ -2515,7 +2504,6 @@
       "added": "Qoʻshildi: {{amount}} soʻm, {{time}}",
       "refundAdded": "Qaytarish yozildi: {{amount}} soʻm, {{time}}",
       "countN": "{{n}} ta toʻlov",
-      "refundedN": "qaytarilgan {{amount}}",
       "dayNet": "Kun boʻyicha sof",
       "listTitle": "Toʻlovlar roʻyxati",
       "listSub": "Har bir toʻlov sana va vaqti bilan saqlanadi",
@@ -2535,82 +2523,48 @@
       "zEdit": "Z-hisobotni tuzatish",
       "zHint": "Farq 0 boʻlsa — hammasi toʻgʻri. Kam boʻlsa — qaysidir toʻlov kiritilmay qolgan.",
       "zSaved": "Z-hisobot saqlandi",
-      "daysTitle": "Kunlar boʻyicha",
-      "daysSub": "Terminal summasi, Z-hisobot farqi, bankdan tushgan pul va komissiya",
       "count": "Soni",
-      "net": "Sof summa",
-      "arrived": "Bankdan tushdi",
-      "commission": "Komissiya",
-      "bankAdd": "Bankdan tushdi",
-      "bankTitle": "Bankdan tushgan pul",
-      "bankSub": "{{kind}}, {{day}}: tizimda {{net}} soʻm",
-      "bankAmount": "Tushgan summa",
-      "bankDay": "Tushgan kun",
-      "bankSaved": "Saqlandi",
-      "bankList": "Bank tushumlari",
-      "bankListSub": "Hisob raqamiga tushgan pullar",
-      "salesDay": "Savdo kuni",
-      "hero": {
-        "label": "Kunlik karta tushumi",
-        "title": "Karta tushumi",
-        "currency": "soʻm",
-        "manual": "Kassir kiritdi",
-        "auto": "Bank/terminal",
-        "diff": "Farq",
-        "noAuto": "Ulanmagan",
-        "match": "Mos",
-        "noSources": "Bank yoki terminal hali ulanmagan — «Ulash» boʻlimiga qarang",
-        "sources": "Ulangan manbalar: {{live}} / {{total}} ishlayapti",
-        "ai": "AI har 10 daqiqada solishtiradi"
-      },
       "auto": {
-        "time": "Vaqt",
         "card": "Karta"
       },
       "import": {
-        "button": "Bank koʻchirmasini yuklash",
-        "title": "Bank koʻchirmasini yuklash",
-        "sub": "Excel (.xlsx) yoki CSV — ustunlar oʻzi aniqlanadi",
-        "pick": "Faylni tanlang",
-        "formats": ".xlsx yoki .csv (bank, Click yoki Payme kabinetidan)",
-        "readError": "Faylni oʻqib boʻlmadi. U .xlsx yoki .csv ekanini tekshiring.",
-        "noHeader": "Faylda sana va summa ustunlari topilmadi. Ustun nomlari «Sana», «Summa» (yoki «Дата», «Сумма», «Кредит») boʻlishi kerak.",
-        "found": "{{n}} ta toʻlov topildi",
-        "skipped": "{{n}} qator tashlab ketildi",
-        "defaultKind": "{{n}} ta qatorda toʻlov turi yoʻq — qaysi tur deb yozilsin?",
-        "more": "…yana {{n}} ta",
-        "note": "Bir xil toʻlov ikki marta yuklansa, takrori oʻzi tashlab ketiladi.",
-        "submit": "Yuklash ({{n}})",
-        "done": "Saqlandi: {{saved}} ta, takror: {{duplicates}} ta",
         "service": "{{n}} qator bank komissiyasi va oʻtkazmasi, sanalmadi",
+        "skipped": "{{n}} qator tashlab ketildi",
+        "submit": "Yuklash ({{n}})",
         "from": "Qaysi kundan",
         "to": "Qaysi kungacha",
         "branch": "Toʻlovlar «{{name}}» shoxobchasiga yoziladi. Boshqasi kerak boʻlsa, avval tepadan tanlang.",
-        "privacy": "Karta raqami toʻliq yuborilmaydi: faqat oxirgi 4 raqami saqlanadi. Hisob raqamlari yuborilmaydi."
-      },
-      "check": {
-        "title": "Solishtirish",
-        "sub": "Kassir kiritgani, bank/terminal yuborgani, Z-hisobot va bankka tushgan pul",
-        "week": "7 kun",
-        "month": "30 kun",
-        "empty": "Bu davrda toʻlov yoʻq",
-        "manual": "Kassir",
-        "auto": "Avtomatik",
-        "autoState": "Avtomatik bilan",
-        "z": "Z-hisobot",
-        "zState": "Z bilan",
-        "bank": "Bankka tushdi",
-        "match": "Mos",
-        "gaps": "{{n}} ta joyda farq bor — sariq belgili qatorlarni tekshiring",
-        "allGood": "Hammasi mos — farq topilmadi",
-        "note": "AI shu jadvalni har 10 daqiqada tekshiradi; farq 1000 soʻmdan oshsa, «AI nazorat» sahifasida ogohlantiradi."
+        "privacy": "Karta raqami toʻliq yuborilmaydi: faqat oxirgi 4 raqami saqlanadi. Hisob raqamlari yuborilmaydi.",
+        "button": "Bank koʻchirmasi",
+        "title": "Bank koʻchirmasini yuklash",
+        "sub": "Humo, Uzcard, Click, Payme: bir nechta faylni birdan yuklash mumkin",
+        "pick": "Fayllarni tanlang yoki shu yerga tashlang",
+        "pickMore": "Yana fayl qoʻshish",
+        "formats": "Excel (.xlsx) yoki CSV, ustunlari oʻzi aniqlanadi",
+        "problem": {
+          "old": "Bu eski Excel (.xls). Uni Excelda ochib, «Saqlash turi» ni .xlsx qilib saqlang va qayta tanlang.",
+          "type": "Bu Excel yoki CSV fayl emas.",
+          "read": "Faylni oʻqib boʻlmadi. U buzilgan yoki parol qoʻyilgan boʻlishi mumkin.",
+          "header": "Faylda sana va summa ustunlari topilmadi. Ustun nomlari «Sana», «Summa» (yoki «Дата», «Сумма», «Кредит») boʻlishi kerak.",
+          "empty": "Faylda yuklanadigan toʻlov yoʻq."
+        },
+        "found": "{{n}} ta toʻlov",
+        "remove": "{{name}} faylini olib tashlash",
+        "fileDone": "Yuklandi",
+        "onlyDays": "Faqat baʼzi kunlarni yuklash",
+        "defaultKind": "{{n}} ta qatorda karta turi yozilmagan. Ular qaysi karta?",
+        "note": "Bir faylni ikki marta yuklasangiz ham xavfi yoʻq: bor toʻlov qayta yozilmaydi. Bu fayl faqat tekshirish uchun, kassaga pul qoʻshmaydi.",
+        "retry": "Yuklangan qismi saqlandi. Tugmani yana bossangiz, qolgani qoʻshiladi.",
+        "resultTitle": "Koʻchirma yuklandi",
+        "done": "Yangi: {{saved}} ta. Oldin yuklangan: {{duplicates}} ta.",
+        "lost": "{{n}} ta toʻlov saqlanmadi. Faylni yana yuklang.",
+        "checkTitle": "Kassaga kiritilgani bilan solishtirish",
+        "allMatch": "{{n}} kunning hammasi mos",
+        "someGaps": "{{total}} kundan {{n}} tasini tekshiring. Kunni bossangiz, har bir toʻlovi ochiladi."
       },
       "connect": {
         "fields": "Maydonlar: id (RRN), amount (summa), time (vaqt), kind (uzcard, humo, click, payme), type (payment yoki refund), card (yashirilgan karta raqami). Bir soʻrovda 500 tagacha: {\"transactions\": [ … ]}"
       },
-      "nextDay": "Keyingi kun →",
-      "cardsTitle": "Kartalar boʻyicha tushum",
-      "cardsSub": "Har bir bankning har bir kartasi alohida",
       "when": {
         "label": "Toʻlov vaqti",
         "now": "Hozir",
@@ -2623,37 +2577,19 @@
         "cashierOld": "Bu kun uchun toʻlovni ega yoki admin kiritadi. Siz bugun va kechagi chekni kirita olasiz."
       },
       "flow": {
-        "title": "Kunma-kun karta toʻlovlari",
-        "sub": "Har kun alohida hisoblanadi. Kunni bossangiz, shu kunning har bir toʻlovi ochiladi.",
-        "total": "Davr jami",
         "payments": "Toʻlovlar",
-        "perDay": "Kuniga oʻrtacha",
-        "gapDays": "Farqli kunlar",
         "qr": "QR toʻlov",
-        "enteredOnly": "qoʻlda kiritilgan",
         "empty": "Bu davrda karta toʻlovi yoʻq. Bank koʻchirmasini yuklang, har bir toʻlov oʻz kuniga tushadi.",
-        "state": {
-          "match": "Kiritilganga mos",
-          "gap": "Farq {{sum}}",
-          "notEntered": "Kassaga kiritilmagan",
-          "noBank": "Bank fayli yoʻq"
-        },
         "back": "Hamma kunlar",
         "prev": "Oldingi kun",
         "next": "Keyingi kun",
-        "heroFuel": "taxminan {{volume}} {{fuel}}, narxi {{price}} soʻm",
         "average": "Oʻrtacha toʻlov",
-        "top": "Eng katta",
-        "share": "Kun savdosining {{percent}}% i karta orqali (savdo {{sale}} soʻm)",
-        "noSale": "Bu kunning yoqilgʻi savdosi hali kiritilmagan",
-        "refunds": "qaytarilgan: {{n}} ta, {{sum}} soʻm",
         "emptyDay": "Bu kunda karta toʻlovi yoʻq.",
         "emptyEntered": "Bu kunga {{sum}} soʻm qoʻlda kiritilgan, lekin bank fayli yuklanmagan. Har bir toʻlovni koʻrish uchun bank koʻchirmasini yuklang.",
         "byKind": "Karta turi boʻyicha",
         "byTerminal": "Terminal boʻyicha",
         "bankSum": "Bankda",
         "entered": "Kiritilgan",
-        "gapHint": "Bankdagi pul kiritilganidan farqi:",
         "terminal": "Terminal",
         "noTerminal": "raqami nomaʼlum",
         "allTerminals": "Hamma terminallar",
@@ -2687,6 +2623,72 @@
         "sameDay": "Boshqa kunni tanlang.",
         "movePick": "Bu oraliqda toʻlov yoʻq. Soat yoki terminalni oʻzgartiring.",
         "moveLast": "oxirgisi soat {{time}} da"
+      },
+      "enter": "Toʻlov kiritish",
+      "connectLabel": "Terminallarni ulash",
+      "sections": {
+        "days": "Kunma-kun",
+        "entry": "Kiritish",
+        "receipts": "Cheklar",
+        "bank": "Bank puli"
+      },
+      "periods": {
+        "week": "Oxirgi 7 kun",
+        "month": "Shu oy",
+        "last30": "Oxirgi 30 kun",
+        "previous": "Oʻtgan oy",
+        "custom": "Oraliqni tanlash"
+      },
+      "rail": {
+        "label": "Kartalar",
+        "all": "Umumiy",
+        "problems": "{{n}} kun",
+        "pieces": "ta",
+        "empty": "toʻlov yoʻq"
+      },
+      "scope": {
+        "entered": "Kassaga kiritilgan",
+        "own": "Siz kiritgan toʻlovlar",
+        "share": "umumiyning {{percent}}%",
+        "bank": "Bankda",
+        "diff": "Bank bilan farq",
+        "gap": "Farq {{sum}}",
+        "problemDays": "{{n}} kunni tekshiring",
+        "noBankDays": "{{n}} kunga bank fayli yoʻq",
+        "state": {
+          "match": "Mos",
+          "gap": "Farq bor",
+          "kinds": "Turi chalkash",
+          "missing": "Bankda yoʻq",
+          "notEntered": "Kiritilmagan",
+          "noBank": "Bank fayli yoʻq"
+        },
+        "hint": {
+          "match": "Kassaga kiritilgan pul bankdagi toʻlovlarga teng",
+          "gap": "Bankdagi pul kiritilganidan farq qiladi",
+          "kinds": "Jami toʻgʻri, lekin bir karta puli boshqa kartaga yozilgan",
+          "missing": "Kassaga kiritilgan, bank faylida bu karta yoʻq",
+          "notEntered": "Bankda bor, kassaga kiritilmagan",
+          "noBank": "Bu kunga bank koʻchirmasi yuklanmagan"
+        }
+      },
+      "days": {
+        "chart": "Kunlik tushum",
+        "check": "Bank bilan",
+        "onlyProblems": "Faqat tekshiriladigan kunlar",
+        "sum": "Jami, {{n}} kun",
+        "inBank": "bankda {{sum}}",
+        "emptyKind": "Bu davrda {{kind}} toʻlovi yoʻq.",
+        "missingHint": "Kassaga {{sum}} soʻm kiritilgan, lekin shu kungi bank faylida {{kind}} toʻlovi yoʻq. Karta turi adashtirilgan boʻlishi mumkin."
+      },
+      "linked": {
+        "sub": "Terminalga kiritilgan pul shu panellarda ham hisoblanadi.",
+        "same": "Rahbar panelida ham har bir kun xuddi shu summa. Farq yoʻq.",
+        "gap": "Rahbar panelida boshqa summa turibdi: {{days}}. Hisob markazini oching.",
+        "dayTitle": "Shu kunning kassasi",
+        "daySame": "Kunlik sotuvda ham xuddi shu terminal puli turibdi",
+        "dayGap": "Kunlik sotuvda terminal puli boshqacha: bu yerda {{here}}, u yerda {{there}}",
+        "dayError": "Kassa hisobini ochib boʻlmadi. Sahifani yangilang."
       }
     },
     "profit": {
@@ -2859,7 +2861,8 @@
         "sale": "Kunlik sotuv",
         "payment": "Terminal toʻlovi",
         "zreport": "Z-hisobot"
-      }
+      },
+      "openTerminal": "Shu kunning terminal toʻlovlarini ochish"
     },
     "device": {
       "copied": "Nusxa olindi",
@@ -5153,7 +5156,15 @@
     "you": "siz",
     "pages": "Asosiy sahifalari",
     "canBeAuto": "Avtomatik rejimda oʻzi bajariladi",
-    "weekDays": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
+    "weekDays": [
+      "dushanba",
+      "seshanba",
+      "chorshanba",
+      "payshanba",
+      "juma",
+      "shanba",
+      "yakshanba"
+    ],
     "col": {
       "task": "Vazifa",
       "who": "Kimga",
@@ -5343,8 +5354,8 @@
     }
   },
   "banks": {
-    "title": "Banklar boʻyicha",
-    "sub": "Har bir bank va karta turi alohida: kiritilgan, komissiya, bankdan kutilgan va tushgan pul.",
+    "title": "Bankdan tushgan pul",
+    "sub": "Terminal puli hisob raqamiga tushdimi: komissiya, kutilgan va tushgan summa",
     "ownOnly": "Bu yerda faqat siz kiritgan toʻlovlar. Butun zapravka hisobini rahbar koʻradi.",
     "manage": "Banklarni sozlash",
     "manageSub": "Qaysi bank terminali qaysi kartalarni qabul qiladi, komissiyasi va puli necha kunda tushadi.",
@@ -5357,13 +5368,7 @@
     "emptyTitle": "Hali bank qoʻshilmagan",
     "emptyBody": "Zapravkadagi har bir bank terminalini qoʻshing: qaysi kartalarni (Uzcard, Humo, Visa…) qabul qiladi, komissiyasi va puli necha kunda tushadi. Shunda har bir bank hisobi alohida yuritiladi va AI bankdan kam yoki kech tushgan pulni topadi.",
     "arrivalDays": "Puli {{count}} kunda tushadi",
-    "ranges": {
-      "today": "Bugun",
-      "week": "7 kun",
-      "month": "30 kun"
-    },
     "sum": {
-      "net": "Kiritilgan (sof)",
       "commission": "Komissiya",
       "expected": "Bankdan kutilgan",
       "arrived": "Tushgan",
@@ -5384,8 +5389,7 @@
       "ok": "Hammasi mos",
       "late": "Kechikdi: {{amount}}",
       "waiting": "Kutilmoqda: {{amount}}",
-      "zGap": "Z farqi: {{amount}}",
-      "deviceGap": "Bank yuborgani bilan farq: {{amount}}"
+      "zGap": "Z farqi: {{amount}}"
     },
     "state": {
       "arrived": "Tushdi",
@@ -5395,10 +5399,10 @@
     },
     "lines": {
       "title": "Kunma-kun",
-      "sub": "Har kun, bank va karta turi: Z-hisobot va bankdan tushgan pulni shu yerdan kiriting.",
+      "sub": "Z-hisobot va bankdan tushgan pulni shu yerdan kiriting",
       "addZ": "Z kiritish",
       "addArrival": "Tushdi",
-      "device": "Bankdan: {{amount}}"
+      "removeArrival": "Tushumni oʻchirish"
     },
     "z": {
       "title": "Z-hisobot",
@@ -5446,10 +5450,7 @@
       "navy": "Toʻq koʻk",
       "gray": "Kulrang"
     },
-    "pickBank": "Bank terminali",
-    "all": "Jami karta tushumi (barcha banklar)",
-    "bankTotal": "Shu bank jami",
-    "idle": "Bu davrda toʻlov yoʻq:"
+    "pickBank": "Bank terminali"
   },
   "legal": {
     "updated": "Oxirgi oʻzgarish: {{date}}",
@@ -6432,10 +6433,8 @@
     "tooMany": "Juda koʻp chek — qisqaroq davr tanlang",
     "export": "Excelga yuklash",
     "filter": {
-      "custom": "Sana tanlash",
       "from": "Qaysi kundan",
       "to": "Qaysi kungacha",
-      "allKinds": "Barcha kartalar",
       "search": "Summa, chek raqami, RRN yoki karta oxiri",
       "photoOnly": "Faqat suratlilar"
     },

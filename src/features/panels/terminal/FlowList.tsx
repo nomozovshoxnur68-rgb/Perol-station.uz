@@ -74,27 +74,29 @@ export function FlowList({
       </div>
 
       <div className="fl-filters">
-        <div className="fl-chips" role="group" aria-label={t('panels.terminal.kind')}>
-          <button
-            type="button"
-            className={cn('fl-chip', kind === null && 'on')}
-            aria-pressed={kind === null}
-            onClick={() => setKind(null)}
-          >
-            {t('panels.terminal.flow.all')}
-          </button>
-          {kinds.map((item) => (
+        {kinds.length > 1 ? (
+          <div className="fl-chips" role="group" aria-label={t('panels.terminal.kind')}>
             <button
-              key={item.kind}
               type="button"
-              className={cn('fl-chip', kind === item.kind && 'on')}
-              aria-pressed={kind === item.kind}
-              onClick={() => setKind(kind === item.kind ? null : item.kind)}
+              className={cn('fl-chip', kind === null && 'on')}
+              aria-pressed={kind === null}
+              onClick={() => setKind(null)}
             >
-              <KindName kind={item.kind} />
+              {t('panels.terminal.flow.all')}
             </button>
-          ))}
-        </div>
+            {kinds.map((item) => (
+              <button
+                key={item.kind}
+                type="button"
+                className={cn('fl-chip', kind === item.kind && 'on')}
+                aria-pressed={kind === item.kind}
+                onClick={() => setKind(kind === item.kind ? null : item.kind)}
+              >
+                <KindName kind={item.kind} />
+              </button>
+            ))}
+          </div>
+        ) : null}
         {terminals.length > 1 ? (
           <select
             className="field fl-terminal-pick"

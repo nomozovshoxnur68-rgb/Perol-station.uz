@@ -347,34 +347,6 @@ export interface PaymentInput {
   bankId?: string | null
 }
 
-/** terminal_days(): kun va turi bo'yicha */
-export interface TerminalDayRow {
-  day: string
-  kind: TerminalKind
-  count: number
-  paid: number
-  refundCount: number
-  refunded: number
-  net: number
-  zTotal: number | null
-  zCount: number | null
-  /** Z-hisobot − tizimdagi sof summa */
-  zDiff: number | null
-  arrived: number | null
-  arrivedOn: string | null
-  /** Sof summa − bankdan tushgan */
-  commission: number | null
-}
-
-export interface BankArrival {
-  id: string
-  kind: TerminalKind
-  salesDay: string
-  arrivedOn: string
-  amount: number
-  note: string | null
-}
-
 export interface BankArrivalInput {
   kind: TerminalKind
   salesDay: string
@@ -472,8 +444,10 @@ export interface RahbarDay {
   sales: number
   /** Naqd (kunlik sotuv − terminal + naqd sotuvlar) */
   cash: number
-  /** Terminal (karta, QR) */
+  /** Yoqilg'i uchun karta tushumi: terminal + karta bilan yozilgan sotuv − karta bilan qaytgan qarz */
   terminal: number
+  /** Terminal paneliga kiritilgan pulning o'zi (sof) — shu panel bilan solishtirish uchun */
+  terminalNet: number
   transfer: number
   otherIncome: number
   expense: number

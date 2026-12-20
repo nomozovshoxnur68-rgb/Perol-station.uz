@@ -1,7 +1,9 @@
 import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRouteError } from 'react-router'
 import { Button } from '@/components/ui/Button'
+import { isMissingPageCode, shouldReloadOnce } from './missingPage'
 
 /**
  * Sahifada kutilmagan xato bo'lsa, oq ekran o'rniga shu chiqadi.
@@ -11,6 +13,13 @@ export function RouteErrorPage() {
   const { t } = useTranslation()
   const error = useRouteError()
   const details = error instanceof Error ? error.message : String(error)
+  // Sayt yangilangan, ochiq turgan eski sahifa esa endi yo'q faylni so'ragan: bir marta o'zi
+  // yangilanadi. Yana takrorlansa — odatdagi xato oynasi va tugma ko'rinadi.
+  const [reloading] = useState(() => isMissingPageCode(error) && shouldReloadOnce())
+  useEffect(() => {
+    if (reloading) window.location.reload()
+  }, [reloading])
+  if (reloading) return <div className="min-h-dvh bg-app" aria-busy="true" />
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">

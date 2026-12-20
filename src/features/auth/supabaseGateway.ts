@@ -382,22 +382,21 @@ export function createSupabaseGateway(
 
     async fetchProfile(userId) {
       await stationReady
-      const { data, error } = await client
-        .from('profiles')
-        .select(PROFILE_COLUMNS)
-        .eq('id', userId)
-        .maybeSingle()
+      // Hammasi bir vaqtda so'raladi: ketma-ket so'ralsa, sayt ochilishi ikki baravar uzayadi.
+      // Profil yo'q yoki to'xtatilgan bo'lsa, qolgan javoblar ishlatilmaydi.
+      const [{ data, error }, permissions, branches, ownStation] = await Promise.all([
+        client.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle(),
+        client.rpc('my_permissions'),
+        client.rpc('my_branches'),
+        client.rpc('my_station'),
+      ])
       if (error) throw toAppError(error)
       if (!data) return null
       const profile = mapProfile(data)
       if (!profile.isActive) return profile
       // Haqiqiy ruxsatlar (admin panelda berilgan). Baza hali yangilanmagan bo'lsa —
       // rolning boshlang'ich ruxsatlari bilan davom etamiz (asosiy himoya baribir RLS'da).
-      const [permissions, branches, station] = await Promise.all([
-        client.rpc('my_permissions'),
-        client.rpc('my_branches'),
-        profile.role === 'admin' ? null : client.rpc('my_station'),
-      ])
+      const station = profile.role === 'admin' ? null : ownStation
       // Vaqtinchalik xato (internet) "zapravka yo'q" deb tushunilmasin. Funksiyaning o'zi
       // yo'q bo'lsa (baza yangilanmagan) — zapravkalarsiz, avvalgidek ishlaydi.
       if (station?.error && station.error.code !== 'PGRST202') throw toAppError(station.error)

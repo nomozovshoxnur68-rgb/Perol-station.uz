@@ -15,15 +15,13 @@
  *       /reports, /excel, /cameras, /settings      — RequireModule
  *     Eski manzillar (/vehicles, /fuel, /finance) yangi sahifalarga yo'naltiriladi.
  */
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
-import { LegalPage } from '@/features/legal/LegalPage'
-import { AppDownloadPage } from '@/features/app-download/AppDownloadPage'
 import { APP_PAGE_PATH } from '@/features/app-download/download'
 import { PHONE_CAMERA_PATH } from '@/features/qurilmalar/setup'
-import { PRIVACY_PATH, TERMS_PATH } from '@/features/legal/texts'
+import { PRIVACY_PATH, TERMS_PATH } from '@/features/legal/links'
 import { QR_LOGIN_PATH } from '@/features/auth/qrLogin'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireModule } from '@/features/auth/RequireModule'
@@ -45,6 +43,7 @@ import {
   AdminSystemPage,
   AdminUsersPage,
   AiPage,
+  AppDownloadPage,
   AutomationPage,
   CamerasPage,
   CreditPage,
@@ -60,6 +59,7 @@ import {
   KassaPage,
   NaqdPage,
   KolonkalarPage,
+  LegalPage,
   MoneyPage,
   NazoratPage,
   RahbarPage,
@@ -347,33 +347,34 @@ const customerRoutes: RouteObject[] = [
   { path: '*', element: <Navigate to={CUSTOMER_PATH} replace /> },
 ]
 
+/** Kirmasdan ochiladigan, kodi alohida yuklanadigan sahifa */
+const open = (page: ReactNode) => (
+  <Suspense fallback={<div className="min-h-dvh bg-app" />}>{page}</Suspense>
+)
+
 /** Marshrutlar ro'yxati (testlarda ham shu ro'yxat ishlatiladi) */
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage />, errorElement: <RouteErrorPage /> },
-  { path: PRIVACY_PATH, element: <LegalPage kind="privacy" />, errorElement: <RouteErrorPage /> },
-  { path: TERMS_PATH, element: <LegalPage kind="terms" />, errorElement: <RouteErrorPage /> },
+  {
+    path: PRIVACY_PATH,
+    element: open(<LegalPage kind="privacy" />),
+    errorElement: <RouteErrorPage />,
+  },
+  { path: TERMS_PATH, element: open(<LegalPage kind="terms" />), errorElement: <RouteErrorPage /> },
   { path: '/privacy', element: <Navigate to={PRIVACY_PATH} replace /> },
   { path: '/terms', element: <Navigate to={TERMS_PATH} replace /> },
-  { path: APP_PAGE_PATH, element: <AppDownloadPage />, errorElement: <RouteErrorPage /> },
+  { path: APP_PAGE_PATH, element: open(<AppDownloadPage />), errorElement: <RouteErrorPage /> },
   { path: '/app', element: <Navigate to={APP_PAGE_PATH} replace /> },
   // Telefon-kamera: kalit bilan ishlaydi, kirish shart emas
   {
     path: PHONE_CAMERA_PATH,
-    element: (
-      <Suspense fallback={<div className="min-h-dvh bg-app" />}>
-        <PhoneCameraPage />
-      </Suspense>
-    ),
+    element: open(<PhoneCameraPage />),
     errorElement: <RouteErrorPage />,
   },
   // Adminning telefoni: QR kod bilan kirishni tasdiqlash
   {
     path: QR_LOGIN_PATH,
-    element: (
-      <Suspense fallback={<div className="min-h-dvh bg-app" />}>
-        <QrPhonePage />
-      </Suspense>
-    ),
+    element: open(<QrPhonePage />),
     errorElement: <RouteErrorPage />,
   },
   { path: '/download', element: <Navigate to={APP_PAGE_PATH} replace /> },
