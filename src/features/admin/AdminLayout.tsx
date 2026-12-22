@@ -1,7 +1,10 @@
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import {
   ExternalLink,
+  Banknote,
+  Contact,
   Fuel,
+  LayoutDashboard,
   LoaderCircle,
   LogOut,
   Monitor,
@@ -10,6 +13,8 @@ import {
   RefreshCw,
   Settings,
   Sun,
+  Users,
+  type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +32,7 @@ import {
   adminItemsFor,
   adminPageFromPath,
   adminPath,
+  type AdminGroupKey,
   type AdminNavItem,
 } from './admin-nav'
 import { Skel, ToastProvider } from './kit'
@@ -34,7 +40,19 @@ import { initial } from './toast'
 import { setThemePref, useResolvedTheme, useThemePref, type ThemePref } from '@/lib/theme'
 import { setPref, useAdminPrefs } from './prefs'
 import { ADMIN_KEYS, useAdminUsers } from './queries'
+import { LogoMark } from '@/components/brand/Logo'
 import { BranchSwitcher } from '@/components/layout/BranchSwitcher'
+import { NavRail } from '@/components/layout/NavRail'
+
+/** Tor ustundagi guruh belgilari */
+const GROUP_ICONS: Record<AdminGroupKey, LucideIcon> = {
+  overview: LayoutDashboard,
+  clients: Contact,
+  people: Users,
+  sales: Fuel,
+  finance: Banknote,
+  settings: Settings,
+}
 
 const THEMES: readonly { value: ThemePref; icon: typeof Sun }[] = [
   { value: 'light', icon: Sun },
@@ -94,6 +112,7 @@ function Sidebar({
   const { t } = useTranslation()
   const profile = useCurrentProfile()
   const { signOut, pending } = useSignOut()
+  const current = adminPageFromPath(useLocation().pathname).key
   const groups = ADMIN_NAV.map((group) => ({
     ...group,
     items: group.items.filter((item) => allowed.includes(item)),
@@ -112,57 +131,67 @@ function Sidebar({
         onClick={onNavigate}
       >
         <span className="logo" aria-hidden="true">
-          <Fuel />
+          <LogoMark className="size-6" />
         </span>
         <div>
           <strong>Zapravka Manager</strong>
           <small>{isAdmin ? t('admin.title') : t('admin.delegate.title')}</small>
         </div>
       </Link>
-      <nav className="adm-nav">
-        {groups.map((group) => (
-          <div key={group.key}>
-            <div className="nav-label">{t(`admin.groups.${group.key}`)}</div>
-            {group.items.map((item) => (
-              <NavLink
-                key={item.key}
-                to={adminPath(item.segment)}
-                end={item.segment === ''}
-                onClick={onNavigate}
-                className={({ isActive }) => cn('nav-item', isActive && 'active')}
-              >
-                <item.icon aria-hidden="true" />
-                <span className="fill">{t(`admin.pages.${item.key}`)}</span>
-                {item.key === 'users' ? <PendingUsersPill /> : null}
-              </NavLink>
-            ))}
-          </div>
-        ))}
-        {panels.length > 0 ? <div className="nav-label">{t('nav.groups.panels')}</div> : null}
-        {panels.map((key) => {
-          const item = getNavItem(key)
-          return (
-            <Link key={key} className="nav-item" to={item.path} onClick={onNavigate}>
-              <item.icon aria-hidden="true" />
-              <span className="fill">{t(`nav.${key}`)}</span>
-            </Link>
-          )
-        })}
-        <div className="nav-label" aria-hidden="true" />
-        <Link className="nav-item" to="/" onClick={onNavigate}>
-          <ExternalLink aria-hidden="true" />
-          <span className="fill">{t('admin.backToApp')}</span>
-        </Link>
-        <button
-          type="button"
-          className="nav-item"
-          onClick={() => void signOut()}
-          disabled={pending}
-        >
-          {pending ? <LoaderCircle aria-hidden="true" /> : <LogOut aria-hidden="true" />}
-          <span className="fill">{t('auth.logout')}</span>
-        </button>
-      </nav>
+      <div className="adm-side-body">
+        <NavRail
+          decorative
+          items={groups.map((group) => ({
+            key: group.key,
+            label: t(`admin.groups.${group.key}`),
+            to: adminPath(group.items[0]!.segment),
+            icon: GROUP_ICONS[group.key],
+            active: group.items.some((item) => item.key === current),
+          }))}
+        />
+        <nav className="adm-nav">
+          {groups.map((group) => (
+            <div key={group.key}>
+              <div className="nav-label">{t(`admin.groups.${group.key}`)}</div>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.key}
+                  to={adminPath(item.segment)}
+                  end={item.segment === ''}
+                  onClick={onNavigate}
+                  className={({ isActive }) => cn('nav-item', isActive && 'active')}
+                >
+                  <span className="fill">{t(`admin.pages.${item.key}`)}</span>
+                  {item.key === 'users' ? <PendingUsersPill /> : null}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+          {panels.length > 0 ? <div className="nav-label">{t('nav.groups.panels')}</div> : null}
+          {panels.map((key) => {
+            const item = getNavItem(key)
+            return (
+              <Link key={key} className="nav-item" to={item.path} onClick={onNavigate}>
+                <span className="fill">{t(`nav.${key}`)}</span>
+              </Link>
+            )
+          })}
+          <div className="nav-label" aria-hidden="true" />
+          <Link className="nav-item" to="/" onClick={onNavigate}>
+            <ExternalLink aria-hidden="true" />
+            <span className="fill">{t('admin.backToApp')}</span>
+          </Link>
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => void signOut()}
+            disabled={pending}
+          >
+            {pending ? <LoaderCircle aria-hidden="true" /> : <LogOut aria-hidden="true" />}
+            <span className="fill">{t('auth.logout')}</span>
+          </button>
+        </nav>
+      </div>
     </aside>
   )
 }
@@ -197,7 +226,7 @@ function AdminForbidden() {
 }
 
 /**
- * Admin panel ko'rinishi — ielts-x.uz/admin bilan bir xil: chapda guruhlangan menyu,
+ * Admin panel ko'rinishi: chapda belgilar ustuni va guruhlangan menyu,
  * tepada menyuni yig'ish tugmasi, sahifa nomi, "Yangilash", mavzu tugmalari, sozlamalar va foydalanuvchi.
  */
 export function AdminLayout() {
@@ -257,7 +286,7 @@ export function AdminLayout() {
         prefs.motion === 'reduced' && 'reduce-motion',
       )}
       data-theme={theme}
-      style={{ '--side': '256px' } as CSSProperties}
+      style={{ '--side': '232px' } as CSSProperties}
     >
       <ToastProvider>
         <Sidebar

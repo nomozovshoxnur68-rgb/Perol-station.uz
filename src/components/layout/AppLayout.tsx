@@ -28,8 +28,8 @@ export function PageLoader() {
 }
 
 /**
- * Ilovaning umumiy ko'rinishi (admin paneldagidek oq/qora, ko'k urg'u):
- *  - kompyuterda: chapda guruhlangan menyu, tepada qidiruv paneli
+ * Ilovaning umumiy ko'rinishi (ixcham boshqaruv paneli):
+ *  - kompyuterda: tepada butun kenglikdagi panel, chapda belgilar ustuni va guruhlangan menyu
  *  - telefon/planshetda: tepada sarlavha, pastda "+" tugmali menyu
  * Har bir sahifa <Outlet /> o'rniga chiziladi.
  */
@@ -62,21 +62,20 @@ export function AppLayout() {
   }, [pathname])
 
   return (
-    <div className="relative isolate flex min-h-dvh bg-app">
+    <div className="relative isolate flex min-h-dvh flex-col bg-app">
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-lg bg-brand px-4 py-2 text-brand-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         {t('common.skipToContent')}
       </a>
 
-      <Sidebar collapsed={collapsed} />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed(!collapsed)} />
+      <Header />
+      <div className="flex min-w-0 flex-1">
+        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
         <main
           id="main"
-          className="@container mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 pt-3 pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-6 lg:pt-4 lg:pb-24 print:p-0"
+          className="@container mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-3 pt-3 pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-5 lg:pt-5 lg:pb-24 print:p-0"
         >
           <Suspense fallback={<PageLoader />}>
             <Outlet />

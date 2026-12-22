@@ -32,7 +32,6 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { STAT_TONES, type StatTone } from '@/components/ui/stat-tones'
 import { canAccess, canSeeAll } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { percentChange } from '@/features/dashboard/calc'
@@ -98,7 +97,6 @@ function dotted(key: string): string {
 /** Gorizontal ko'rsatkich kartasi (maketdagidek: chapda belgi, o'ngda raqam) */
 function ReportStat({
   icon: Icon,
-  tone,
   value,
   unit,
   label,
@@ -106,7 +104,6 @@ function ReportStat({
   upIsGood = true,
 }: {
   icon: LucideIcon
-  tone: StatTone
   value: string
   unit?: string
   label: string
@@ -114,25 +111,22 @@ function ReportStat({
   upIsGood?: boolean
 }) {
   const { t } = useTranslation()
-  const style = STAT_TONES[tone]
   const good = change !== null && (upIsGood ? change >= 0 : change <= 0)
   const TrendIcon = change !== null && change >= 0 ? ArrowUpRight : ArrowDownRight
   return (
     <article className="flex min-w-0 flex-col rounded-xl border border-line bg-card p-3.5 shadow-card sm:p-4">
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 text-xs font-medium text-ink-muted sm:text-sm">{label}</h3>
-        <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg sm:size-9', style.icon)}>
-          <Icon className="size-4 sm:size-[18px]" aria-hidden="true" />
-        </span>
+        <Icon className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
       </div>
       <div className="mt-1 min-w-0">
         {/* Raqam hech qachon "…" bilan kesilmaydi: joy yetmasa birlik keyingi qatorga o'tadi */}
-        <p className="text-lg font-bold tracking-tight break-words text-ink tabular-nums sm:text-xl">
+        <p className="font-mono text-[15px] font-semibold tracking-tight break-words text-ink sm:text-lg">
           {value}
           {unit && (
             <>
               {' '}
-              <span className="text-xs font-semibold whitespace-nowrap text-ink-muted sm:text-sm">
+              <span className="font-sans text-xs font-medium whitespace-nowrap text-ink-muted">
                 {unit}
               </span>
             </>
@@ -404,14 +398,12 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <ReportStat
           icon={Car}
-          tone="blue"
           value={formatNumber(current.vehicles)}
           label={t('reports.kpi.vehicles')}
           change={change(current.vehicles, before.vehicles)}
         />
         <ReportStat
           icon={Fuel}
-          tone="green"
           value={formatNumber(primaryQuantity, 1)}
           unit={formatUnit(primaryUnit, language)}
           label={t('reports.kpi.fuel')}
@@ -419,7 +411,6 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
         />
         <ReportStat
           icon={Wallet}
-          tone="violet"
           value={formatNumber(current.revenue)}
           unit={t('common.currency')}
           label={t('reports.kpi.revenue')}
@@ -427,7 +418,6 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
         />
         <ReportStat
           icon={Receipt}
-          tone="orange"
           value={formatNumber(current.expenses)}
           unit={t('common.currency')}
           label={t('reports.kpi.expenses')}

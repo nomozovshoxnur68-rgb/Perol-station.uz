@@ -35,11 +35,10 @@ export const CHART_CHROME = {
 } as const
 
 /**
- * Kirim va chiqim ranglari (ko'k va pushti-binafsha).
- * Yorug' va qorong'i fonda rang ko'rlik (CVD) tekshiruvidan o'tgan: ko'k ↔ binafsha juftligi o'tmadi,
- * shuning uchun chiqim uchun pushti-binafsha (series-5) tanlangan.
+ * Kirim va chiqim ranglari (yashil va to'q sariq).
+ * Ro'yxatda yonma-yon turgan 2- va 3-rang: rang ko'rlik (CVD) tekshiruvidan juft bo'lib o'tgan.
  */
 export const FLOW_COLORS = {
-  income: SERIES_COLORS[0],
-  expense: SERIES_COLORS[4],
+  income: SERIES_COLORS[2],
+  expense: SERIES_COLORS[1],
 } as const

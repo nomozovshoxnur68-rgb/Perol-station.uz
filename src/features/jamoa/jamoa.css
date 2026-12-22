@@ -411,7 +411,7 @@
   padding: 13px 16px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--faint);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card);
 }
 .adm .jm-me.on {
@@ -1092,7 +1092,7 @@
   margin: 14px 0;
   padding: 2px 14px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
 }
 .adm .jm-report h4 svg {

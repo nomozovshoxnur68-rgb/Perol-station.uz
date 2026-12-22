@@ -29,7 +29,7 @@ export function GlobalSearch() {
 
   return (
     <>
-      <div className="hidden w-full max-w-md md:block">
+      <div className="hidden w-full max-w-56 md:block">
         <SearchBox mode="inline" inputRef={inputRef} />
       </div>
 

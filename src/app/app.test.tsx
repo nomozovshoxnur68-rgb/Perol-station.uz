@@ -16,7 +16,7 @@ afterEach(() => cleanup())
 const GREETING = 'Assalomu alaykum, Test!'
 
 describe('Bosh sahifa (yozuvlar hali yoʻq)', () => {
-  it('salomlashish, 4 ta koʻrsatkich va boʻsh holatlarni koʻrsatadi', async () => {
+  it('salomlashish, koʻrsatkichlar va boʻsh holatlarni koʻrsatadi', async () => {
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
@@ -27,11 +27,13 @@ describe('Bosh sahifa (yozuvlar hali yoʻq)', () => {
       'Sotilgan yoqilgʻi',
       'Bugungi kirim',
       'Bugungi chiqim',
+      'Faol kolonka',
+      'Oʻrtacha chek',
     ]) {
       expect(screen.getByRole('heading', { name: title })).toBeTruthy()
     }
     // Soxta raqam yo'q: har bir kartada "Hali yozuv yo'q"
-    expect(screen.getAllByText('Hali yozuv yoʻq')).toHaveLength(4)
+    expect(screen.getAllByText('Hali yozuv yoʻq')).toHaveLength(6)
     expect(screen.getAllByText('Yoqilgʻi turlari hali qoʻshilmagan').length).toBeGreaterThan(0)
     expect(screen.getByText('Bu hafta hali yozuv yoʻq')).toBeTruthy()
     expect(await screen.findByText('Bugun hali mashina kelmagan')).toBeTruthy()

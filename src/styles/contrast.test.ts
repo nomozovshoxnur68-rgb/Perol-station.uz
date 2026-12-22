@@ -20,7 +20,9 @@ function vars(css: string, selector: string, prefix: string): Record<string, str
   expect(start, `${selector} topilmadi`).toBeGreaterThanOrEqual(0)
   const body = css.slice(start, css.indexOf('\n}', start))
   const out: Record<string, string> = {}
-  for (const match of body.matchAll(new RegExp(`${prefix}([\\w-]+):\\s*(#[0-9a-fA-F]{3,6})\\b`, 'g'))) {
+  for (const match of body.matchAll(
+    new RegExp(`${prefix}([\\w-]+):\\s*(#[0-9a-fA-F]{3,6})\\b`, 'g'),
+  )) {
     out[match[1]] = match[2]
   }
   return out
@@ -56,7 +58,10 @@ const admin = read('src/features/admin/admin.css')
 
 const site = {
   light: vars(globals, '@theme', '--color-'),
-  dark: { ...vars(globals, '@theme', '--color-'), ...vars(globals, ":root[data-theme='dark']", '--color-') },
+  dark: {
+    ...vars(globals, '@theme', '--color-'),
+    ...vars(globals, ":root[data-theme='dark']", '--color-'),
+  },
 }
 const panel = {
   light: vars(admin, '.adm', '--'),
@@ -84,8 +89,10 @@ describe.each(['light', 'dark'] as const)('sayt ranglari (%s)', (mode) => {
     }
   })
 
-  it.each(['brand', 'brand-hover', 'success', 'danger'])('%s tugmasidagi oq yozuv', (name) => {
-    expect(contrast('#ffffff', t[name])).toBeGreaterThanOrEqual(4.5)
+  it.each(['brand', 'brand-hover', 'success', 'danger'])('%s tugmasidagi yozuv', (name) => {
+    // Yashil tugma: qorong'i mavzuda to'q yozuv (brand-ink); qolgan tugmalarda oq
+    const ink = name.startsWith('brand') ? t['brand-ink'] : '#ffffff'
+    expect(contrast(ink, t[name])).toBeGreaterThanOrEqual(4.5)
   })
 
   it('asosiy tugma sahifa va kartadan ajralib turadi (≥ 3:1)', () => {

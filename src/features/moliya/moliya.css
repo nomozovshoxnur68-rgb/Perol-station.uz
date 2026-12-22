@@ -40,7 +40,7 @@
   min-height: 76px;
   padding: 12px 13px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card);
   font: inherit;
   color: inherit;
@@ -201,7 +201,7 @@
   margin-bottom: 14px;
   padding: 11px 14px;
   border: 1px dashed var(--line-2);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
   font: inherit;
   color: inherit;
@@ -276,7 +276,7 @@
   min-height: 64px;
   padding: 10px 6px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card);
   font: inherit;
   font-size: 13.5px;
@@ -326,7 +326,7 @@
   gap: 12px;
   padding: 14px;
   border: 1.5px dashed var(--accent-line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--accent-soft);
   font: inherit;
   text-align: left;
@@ -359,7 +359,7 @@
   gap: 12px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
 }
 .adm .ml-photo-card img {
@@ -400,7 +400,7 @@
   place-items: center;
   height: 96px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   color: var(--muted);
 }
 .adm .ml-time {
@@ -456,7 +456,7 @@
   place-items: center;
   min-height: 200px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
   overflow: hidden;
 }
@@ -735,7 +735,7 @@
   margin-top: 14px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
 }
 .adm .ml-count > div {

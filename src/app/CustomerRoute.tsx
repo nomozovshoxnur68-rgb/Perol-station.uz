@@ -10,7 +10,7 @@ function CustomerLoading() {
   return (
     <div
       className="grid min-h-dvh place-items-center"
-      style={{ background: dark ? '#212121' : '#ffffff', color: dark ? '#a3a3a3' : '#64748b' }}
+      style={{ background: dark ? '#121212' : '#f7f8f7', color: dark ? '#a9a9a9' : '#4f5752' }}
       aria-busy="true"
     >
       <LoaderCircle className="size-6 animate-spin" aria-label={t('common.loading')} />

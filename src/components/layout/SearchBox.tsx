@@ -94,7 +94,7 @@ export function SearchBox({ mode, inputRef, autoFocus, onNavigate }: SearchBoxPr
         className={cn(
           'w-full pr-3 pl-9 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none',
           mode === 'inline'
-            ? 'h-9 rounded-lg border border-line bg-card shadow-card'
+            ? 'h-8 rounded-lg border border-line bg-card text-[13px]'
             : 'h-11 rounded-lg border border-line bg-panel-2',
         )}
       />

@@ -305,14 +305,14 @@ export function LoginPage() {
   return (
     <div className="flex min-h-dvh bg-app">
       {/* Kompyuterda chap tomonda bezak panel */}
-      {/* Ikkala mavzuda ham bir xil to'q ko'k panel (tungi zapravka rasmi shunga mos) */}
-      <aside className="relative hidden w-[46%] max-w-3xl flex-col overflow-hidden bg-linear-to-br from-[#0b1a45] via-[#10287a] to-[#1d4ed8] p-10 lg:flex">
+      {/* Ikkala mavzuda ham bir xil to'q yashil panel (tungi zapravka rasmi shunga mos) */}
+      <aside className="relative hidden w-[46%] max-w-3xl flex-col overflow-hidden bg-linear-to-br from-[#101010] via-[#10231a] to-[#14553a] p-10 lg:flex">
         <Logo inverted />
         <div className="relative z-10 mt-16 max-w-md">
           <h2 className="text-3xl leading-tight font-bold text-white">{t('auth.heroTitle')}</h2>
-          <p className="mt-3 text-blue-100/80">{t('auth.heroText')}</p>
+          <p className="mt-3 text-white/75">{t('auth.heroText')}</p>
         </div>
-        <StationIllustration className="pointer-events-none absolute right-0 bottom-0 h-[55%] w-[95%]" />
+        <StationIllustration className="pointer-events-none absolute right-0 bottom-0 h-[55%] w-[95%] hue-rotate-[-70deg] saturate-50" />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

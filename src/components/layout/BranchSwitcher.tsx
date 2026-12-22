@@ -17,12 +17,15 @@ export function BranchSwitcher({
   className,
   size = 'md',
   compact = false,
+  bare = false,
 }: {
   className?: string
   /** sm — admin panel va panellarning ixcham yuqori qatori uchun */
   size?: 'md' | 'sm'
   /** Telefonda faqat belgi (sahifa nomiga joy qolsin); nomi tugma yorlig'ida va ochilgan ro'yxatda */
   compact?: boolean
+  /** Kompyuterdagi yuqori panelda: chetsiz, "zapravka / shoxobcha" ko'rinishida */
+  bare?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { state, switchBranch } = useAuth()
@@ -39,13 +42,14 @@ export function BranchSwitcher({
   // Qaysi zapravka ekani ham ko'rinsin (shoxobcha nomi bilan bir xil bo'lsa — takrorlanmaydi)
   const name =
     manyStations && current.stationName && current.stationName !== current.nameUz
-      ? `${current.stationName} · ${label}`
+      ? `${current.stationName} ${bare ? '/' : '·'} ${label}`
       : label
   const chipClass = cn(
     'flex max-w-36 items-center gap-1.5 rounded-lg border border-line bg-card font-semibold text-ink shadow-card',
     manyStations ? 'sm:max-w-48 xl:max-w-72' : 'sm:max-w-48',
-    size === 'sm' ? 'h-8 px-2 text-[13px]' : 'h-9 px-2.5 text-sm',
+    size === 'sm' ? 'h-8 px-2 text-[13px]' : 'h-8 px-2.5 text-[13px]',
     compact && 'max-sm:size-9 max-sm:justify-center max-sm:px-0',
+    bare && 'max-w-72 border-transparent bg-transparent px-1.5 font-medium shadow-none',
   )
   // compact: telefonda yozuv yashiriladi (ekran o'quvchi uchun qoladi)
   const nameClass = cn('min-w-0 truncate', compact && 'max-sm:sr-only')
@@ -53,7 +57,7 @@ export function BranchSwitcher({
   if (branches.length < 2) {
     return (
       <div className={cn(chipClass, className)} title={t('branch.current', { name })}>
-        <Building2 className="size-4 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
+        {!bare && <Building2 className="size-4 shrink-0 text-accent" aria-hidden="true" />}
         <span className={nameClass}>{name}</span>
       </div>
     )
@@ -77,14 +81,14 @@ export function BranchSwitcher({
   return (
     <div className={className}>
       <Popover
-        label={t('branch.switch', { name })}
+        label={t('branch.switch', { name: name.replace(' / ', ' · ') })}
         align="left"
         triggerClassName={cn(chipClass, 'transition-colors hover:bg-panel-3')}
         // Telefonda ro'yxat sarlavha ostida butun kenglikda ochiladi (ekrandan chiqib ketmasin)
-        panelClassName="max-h-[70dvh] w-64 overflow-y-auto max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto"
+        panelClassName="max-h-[70dvh] w-64 overflow-y-auto max-sm:fixed max-sm:inset-x-2 max-sm:top-12 max-sm:w-auto"
         trigger={
           <>
-            <Building2 className="size-4 shrink-0 text-brand dark:text-accent" aria-hidden="true" />
+            {!bare && <Building2 className="size-4 shrink-0 text-accent" aria-hidden="true" />}
             <span className={nameClass}>{name}</span>
             <ChevronDown
               className={cn('size-4 shrink-0 text-ink-muted', compact && 'max-sm:hidden')}

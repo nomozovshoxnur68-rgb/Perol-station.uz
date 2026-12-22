@@ -1,7 +1,7 @@
 /*
  * Global uslublar va dizayn ranglari (design tokens).
- * Uslub: admin panel (ielts-x.uz/admin) kabi toza kartalar, ingichka chiziqlar va ko'k urg'u rangi.
- * Ikki mavzu: yorug' (standart) va qorong'i — <html data-theme="dark">. Tanlov: src/lib/theme.ts
+ * Uslub: ixcham boshqaruv paneli — neytral qora fon, ingichka chiziqlar, yashil urg'u rangi.
+ * Ikki mavzu: qorong'i (standart) va yorug' — <html data-theme="dark">. Tanlov: src/lib/theme.ts
  *
  * Tailwind v4 da ranglar @theme ichida yoziladi va avtomatik class bo'ladi:
  *   --color-card  ->  bg-card, border-card ...
@@ -11,6 +11,8 @@
 
 /* Inter shrifti — internetsiz ham ishlaydi (fayllar loyiha ichida) */
 @import '@fontsource-variable/inter';
+/* Katta raqamlar (ko'rsatkich kartalari) uchun bir xil kenglikdagi shrift */
+@import '@fontsource-variable/jetbrains-mono';
 @import 'tailwindcss';
 
 /* "dark:" yordamchilari qurilma sozlamasiga emas, tanlangan mavzuga qaraydi */
@@ -18,39 +20,46 @@
 
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Burchaklar: ixcham dizayn — kartalar 8 px, tugmalar 6 px */
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
 
   /*
    * Ranglar hisoblab tanlangan (WCAG 2.2): har bir matn rangi har bir fonda (app, card, panel-2,
    * panel-3, sidebar) o'qiladi — asosiy matn ≥ 7:1, ikkinchi darajali va holat matnlari ≥ 4.5:1,
    * eng xira matn ≥ 4:1 (yorug') / 4.5:1 (qorong'i), tugmadagi oq yozuv ≥ 4.5:1, forma cheti ≥ 3:1.
    * Tekshiruv: src/styles/contrast.test.ts — rang o'zgarsa test shu qoidalarni qayta hisoblaydi.
-   * Ikkala mavzu ham bir xil ko'k-kulrang (slate) tusda, shuning uchun sayt va panellar bir xil ko'rinadi.
+   * Ikkala mavzu ham neytral kulrang tusda, shuning uchun sayt va panellar bir xil ko'rinadi.
    */
 
   /* Fon va panellar (yorug' mavzu) */
-  --color-app: #f3f5f8; /* sahifa foni — oq kartalar undan aniq ajralib tursin */
+  --color-app: #f7f8f7; /* sahifa foni — oq kartalar undan aniq ajralib tursin */
   --color-card: #ffffff; /* kartalar */
-  --color-sidebar: #f9fafb; /* chap menyu */
+  --color-sidebar: #fbfcfb; /* chap menyu */
   --color-panel: #ffffff; /* ochiladigan oynalar, menyular */
-  --color-panel-2: #f7f9fb; /* kartadagi ichki bloklar */
-  --color-panel-3: #eef2f6; /* hover holati */
-  --color-line: #e2e7ee; /* chegara chiziqlari */
-  --color-line-strong: #c9d2dd;
-  --color-glass-line: #e2e7ee; /* karta cheti */
+  --color-panel-2: #f6f8f7; /* kartadagi ichki bloklar */
+  --color-panel-3: #ecefed; /* hover holati */
+  --color-line: #e2e6e3; /* chegara chiziqlari */
+  --color-line-strong: #c8cfca;
+  --color-glass-line: #e2e6e3; /* karta cheti */
   --color-field: #ffffff; /* yozish maydoni foni */
-  --color-field-line: #8592a4; /* yozish maydoni cheti (≥ 3:1 — telefonda ham aniq ko'rinadi) */
+  --color-field-line: #838c86; /* yozish maydoni cheti (≥ 3:1 — telefonda ham aniq ko'rinadi) */
 
   /* Matn ranglari */
-  --color-ink: #0f172a; /* asosiy matn */
-  --color-ink-muted: #4f5d73; /* ikkinchi darajali matn */
-  --color-ink-faint: #677488; /* eng xira matn (izoh, placeholder) */
+  --color-ink: #171717; /* asosiy matn */
+  --color-ink-muted: #4f5752; /* ikkinchi darajali matn */
+  --color-ink-faint: #666f69; /* eng xira matn (izoh, placeholder) */
 
   /* Urg'u ranglar */
-  --color-brand: #2357e0; /* asosiy ko'k (tugmalar, faol menyu) */
-  --color-brand-hover: #1c47bf;
-  --color-brand-deep: #1a3a9c;
-  --color-brand-soft: #e9effd; /* tanlangan qator, yumshoq ko'k fon */
-  --color-accent: #2357e0; /* havolalar, ko'k matn */
+  --color-brand: #0f7a4d; /* asosiy yashil (tugmalar, chiziqlar) */
+  --color-brand-ink: #ffffff; /* yashil tugma ustidagi yozuv */
+  --color-brand-hover: #0b6540;
+  --color-brand-deep: #084d31;
+  --color-brand-soft: #e2f5eb; /* tanlangan qator, yumshoq yashil fon */
+  --color-accent: #0f7a4d; /* havolalar, yashil matn */
   --color-success: #15803d; /* kirim, foyda (fon va belgilar; oq yozuv 5:1) */
   --color-danger: #d42a2a; /* chiqim, zarar, xato (oq yozuv 5:1) */
   --color-warning: #c26a06; /* ogohlantirish (belgi) */
@@ -76,11 +85,11 @@
   --color-series-7: #9887ef; /* binafsha */
   --color-series-8: #eb6263; /* qizil */
 
-  /* Soyalar: yengil, admin paneldagidek */
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.04);
-  --shadow-glow: 0 1px 2px rgb(35 87 224 / 0.25), 0 4px 12px -4px rgb(35 87 224 / 0.35);
-  --shadow-glow-sm: 0 0 0 1px rgb(35 87 224 / 0.35);
-  --shadow-pop: 0 12px 28px -6px rgb(15 23 42 / 0.16), 0 8px 10px -6px rgb(15 23 42 / 0.06);
+  /* Soyalar: yengil */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-glow: 0 1px 2px rgb(15 122 77 / 0.25);
+  --shadow-glow-sm: 0 0 0 1px rgb(15 122 77 / 0.35);
+  --shadow-pop: 0 12px 28px -6px rgb(0 0 0 / 0.16), 0 8px 10px -6px rgb(0 0 0 / 0.06);
 
   /* Silliq paydo bo'lish animatsiyasi: class="animate-fade-in" */
   --animate-fade-in: fade-in 0.35s ease-out both;
@@ -153,42 +162,43 @@
   }
 }
 
-/* Qorong'i mavzu: ko'k-kulrang (slate) tusli to'q ranglar — admin panel ham xuddi shu qiymatlarda */
+/* Qorong'i mavzu: neytral qora ranglar — admin panel ham xuddi shu qiymatlarda */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-app: #0e1218;
-  --color-card: #161b23;
-  --color-sidebar: #0b0f14;
-  --color-panel: #1a2029;
-  --color-panel-2: #1a2029;
-  --color-panel-3: #232a35;
-  --color-line: #29313d;
-  --color-line-strong: #3a4453;
-  --color-glass-line: #29313d;
-  --color-field: #1a2029;
-  --color-field-line: #626d80;
+  --color-app: #121212;
+  --color-card: #1a1a1a;
+  --color-sidebar: #151515;
+  --color-panel: #1f1f1f;
+  --color-panel-2: #1f1f1f;
+  --color-panel-3: #282828;
+  --color-line: #2a2a2a;
+  --color-line-strong: #3d3d3d;
+  --color-glass-line: #2a2a2a;
+  --color-field: #1a1a1a;
+  --color-field-line: #6e6e6e;
 
-  --color-ink: #e8ecf2;
-  --color-ink-muted: #a6b0bf;
-  --color-ink-faint: #8994a5;
+  --color-ink: #ededed;
+  --color-ink-muted: #a9a9a9;
+  --color-ink-faint: #939393;
 
-  --color-brand: #3466ea;
-  --color-brand-hover: #2654d4;
-  --color-brand-deep: #1c47bf;
-  --color-brand-soft: #1b2a4a;
-  --color-accent: #6ea2fb;
+  --color-brand: #3ecf8e;
+  --color-brand-ink: #06251a;
+  --color-brand-hover: #5ad9a1;
+  --color-brand-deep: #1f8a5b;
+  --color-brand-soft: #12291f;
+  --color-accent: #3ecf8e;
   --color-success: #15803d;
   --color-danger: #dc2f2f;
   --color-warning: #d97706;
   --color-info: #0284c7;
-  --color-success-ink: #4ade80;
+  --color-success-ink: #3ecf8e;
   --color-danger-ink: #fb7c7c;
-  --color-warning-ink: #fbbf24;
+  --color-warning-ink: #f0b14a;
   --color-info-ink: #7dd3fc;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-glow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 14px -4px rgb(52 102 234 / 0.55);
-  --shadow-glow-sm: 0 0 0 1px rgb(110 162 251 / 0.45);
+  --shadow-card: none;
+  --shadow-glow: none;
+  --shadow-glow-sm: 0 0 0 1px rgb(62 207 142 / 0.45);
   --shadow-pop: 0 14px 32px -8px rgb(0 0 0 / 0.7);
 }
 

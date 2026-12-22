@@ -64,7 +64,7 @@
   min-height: 94px;
   padding: 10px 12px 9px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 10px;
   overflow: hidden;
   color: #fff;
   background: linear-gradient(125deg, var(--pc-a) 8%, var(--pc-b) 92%);
@@ -101,7 +101,7 @@
     0 0 0 4px var(--ink);
 }
 .adm .pc:focus-visible {
-  outline: 3px solid var(--c1);
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 /* Bu davrda to'lovi yo'q karta */
@@ -219,7 +219,7 @@
   gap: 12px 24px;
   margin-bottom: 14px;
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: 10px;
   overflow: hidden;
   color: #fff;
   background: linear-gradient(120deg, var(--pc-a), var(--pc-b));

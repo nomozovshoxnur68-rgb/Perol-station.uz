@@ -103,10 +103,10 @@
   width: 100%;
   max-width: 24px;
   border-radius: 4px 4px 0 0;
-  background: color-mix(in srgb, var(--c1) 45%, var(--card));
+  background: color-mix(in srgb, var(--accent) 45%, var(--card));
 }
 .adm .fl-bar.on .fl-bar-box i {
-  background: var(--c1);
+  background: var(--accent);
 }
 .adm .fl-bar-box em {
   width: 0;
@@ -124,7 +124,7 @@
   text-align: center;
 }
 .adm .fl-bar:focus-visible {
-  outline: 2px solid var(--c1);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
   border-radius: 4px;
 }
@@ -157,12 +157,12 @@
   cursor: pointer;
 }
 .adm .fl-chip.on {
-  border-color: var(--c1);
-  background: color-mix(in srgb, var(--c1) 10%, var(--card));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
   color: var(--ink);
 }
 .adm .fl-chip:focus-visible {
-  outline: 2px solid var(--c1);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .adm .fl-terminal-pick {
@@ -412,7 +412,7 @@
 }
 .adm .tm-day:focus-visible,
 .adm .tm-kind-link:focus-visible {
-  outline: 2px solid var(--c1);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 4px;
 }

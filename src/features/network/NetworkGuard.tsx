@@ -1,12 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  CheckCircle2,
-  RefreshCw,
-  Trash2,
-  TriangleAlert,
-  WifiOff,
-  X,
-} from 'lucide-react'
+import { CheckCircle2, RefreshCw, Trash2, TriangleAlert, WifiOff, X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -65,7 +58,7 @@ function OfflineScreen() {
           type="button"
           onClick={() => void checkConnection()}
           disabled={checking}
-          className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-70"
+          className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-hover disabled:opacity-70"
         >
           <RefreshCw className={checking ? 'size-4 animate-spin' : 'size-4'} aria-hidden="true" />
           {checking ? t('net.checking') : t('net.retry')}

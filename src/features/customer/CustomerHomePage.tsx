@@ -73,7 +73,7 @@ function VisitsChart({ stats }: { stats: CustomerStats }) {
   return (
     <LineChart
       days={months}
-      series={[{ key: 'visits', name: t('customer.home.visits'), color: 'var(--c1)', values }]}
+      series={[{ key: 'visits', name: t('customer.home.visits'), color: 'var(--accent)', values }]}
       label={t('customer.home.chartLabel', { n: values.reduce((sum, value) => sum + value, 0) })}
       dayLabel={(key) => formatShortMonth(monthDate(key), language)}
       dayTitle={(key) => {
@@ -385,7 +385,15 @@ export function CustomerHomePage() {
             />
             <Kpi
               label={t('customer.home.spent')}
-              value={data ? formatUZS(data.spent, language) : '…'}
+              value={
+                data ? (
+                  <>
+                    {formatNumber(data.spent)} <small>{t('common.currency')}</small>
+                  </>
+                ) : (
+                  '…'
+                )
+              }
               sub={totalQuantity || t('customer.home.spentSub')}
               icon={Wallet}
               color="var(--c4)"

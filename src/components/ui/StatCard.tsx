@@ -1,18 +1,12 @@
-import { ArrowDownRight, ArrowUpRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MiniBars } from '@/components/charts/MiniBars'
 import { Sparkline } from '@/components/charts/Sparkline'
 import { cn } from '@/lib/cn'
 import { formatPercent } from '@/lib/format'
 
-import { STAT_TONES, type StatTone } from './stat-tones'
-
-export type { StatTone }
-
 interface StatCardProps {
   title: string
-  icon: LucideIcon
-  tone: StatTone
   /** Formatlangan qiymat: "16 500 000" */
   value: string
   /** O'lchov birligi: "soʻm", "m³" */
@@ -22,109 +16,79 @@ interface StatCardProps {
   /** O'sish yaxshimi (kirim — ha, xarajat — yo'q) */
   upIsGood?: boolean
   trend?: readonly number[]
-  /** O'zgarish o'rnida chiqadigan izoh (masalan, "Hali yozuv yo'q") */
+  /** Tendensiya ko'rinishi: chiziq yoki ustunchalar */
+  chart?: 'line' | 'bars'
+  /** Kichik izoh (masalan, "6 ta ishlamoqda" yoki "Hali yozuv yo'q") */
   hint?: ReactNode
-  /** O'zgarish foizi nimaga nisbatan (ekran o'quvchilar uchun) */
-  changeLabel?: string
+  /** Kartaning o'ng pastidagi boshqa chizma (trend o'rniga) */
+  extra?: ReactNode
   className?: string
-  /** Ixcham ko'rinish (telefondagi 2×2 kartalar) */
-  compact?: boolean
 }
 
-/** Ko'rsatkich kartasi (admin uslubida): nomi, rangli belgi, katta raqam, o'zgarish va tendensiya chizig'i */
+/** Ko'rsatkich kartasi: nomi, bir xil kenglikdagi raqam, o'zgarish foizi va kichik chizma */
 export function StatCard({
   title,
-  icon: Icon,
-  tone,
   value,
   unit,
   change = null,
   upIsGood = true,
   trend = [],
+  chart = 'line',
   hint,
-  changeLabel,
+  extra,
   className,
-  compact = false,
 }: StatCardProps) {
   const { t } = useTranslation()
-  const style = STAT_TONES[tone]
-  const isUp = change !== null && change >= 0
   const isGood = change !== null && (upIsGood ? change >= 0 : change <= 0)
-  const TrendIcon = isUp ? ArrowUpRight : ArrowDownRight
   const hasTrend = trend.some((point) => point !== 0)
 
   return (
     <article
       className={cn(
-        'flex min-w-0 flex-col rounded-xl border border-line bg-card shadow-card',
-        compact ? 'p-3.5' : 'p-4 sm:p-5',
+        'flex min-w-0 flex-col rounded-xl border border-line bg-card p-3 shadow-card sm:px-4 sm:py-3',
         className,
       )}
     >
-      {/* Admin paneldagidek: tepada nomi va rangli belgi, ostida katta raqam */}
-      <div className="flex items-start justify-between gap-2">
-        <h3 className={cn('min-w-0 font-medium text-ink-muted', compact ? 'text-xs' : 'text-sm')}>
-          {title}
-        </h3>
-        <span
-          className={cn(
-            'grid shrink-0 place-items-center rounded-lg',
-            compact ? 'size-8' : 'size-9',
-            style.icon,
-          )}
-        >
-          <Icon className={compact ? 'size-4' : 'size-[18px]'} aria-hidden="true" />
-        </span>
-      </div>
-
-      {/* Qiymat va birlik orasida oddiy bo'sh joy: joy yetmasa birlik keyingi qatorga o'tadi */}
-      <p
-        className={cn(
-          'mt-1.5 font-bold tracking-tight break-words text-ink tabular-nums',
-          compact ? 'text-lg' : 'text-xl sm:text-2xl sm:leading-tight',
-        )}
-      >
+      <h3 className="truncate text-xs text-ink-muted sm:text-[13px]">{title}</h3>
+      <p className="mt-0.5 font-mono text-[15px] leading-6 font-semibold tracking-tight break-words text-ink sm:text-lg">
         {value}
         {unit && (
           <>
             {' '}
-            <span
-              className={cn(
-                'font-semibold whitespace-nowrap text-ink-muted',
-                compact ? 'text-xs' : 'text-sm',
-              )}
-            >
-              {unit}
-            </span>
+            <span className="font-sans whitespace-nowrap max-sm:text-xs">{unit}</span>
           </>
         )}
       </p>
-
-      <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-        {change !== null ? (
-          <p
-            className={cn(
-              'flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold',
-              isGood ? 'bg-success/10 text-success-ink' : 'bg-danger/10 text-danger-ink',
-            )}
-          >
-            <TrendIcon className="size-4 shrink-0" aria-hidden="true" />
-            <span>
-              {isUp ? '+' : '-'}
+      <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+        <div className="min-w-0 text-xs text-ink-muted">
+          {change !== null && (
+            <p
+              className={cn(
+                'inline-flex rounded-full border px-1.5 text-[11px] leading-[18px] font-medium whitespace-nowrap',
+                isGood
+                  ? 'border-success-ink/25 bg-success-ink/10 text-success-ink'
+                  : 'border-danger-ink/25 bg-danger-ink/10 text-danger-ink',
+              )}
+              title={t('dashboard.kpi.vsYesterday')}
+            >
+              {change >= 0 ? '+' : '−'}
               {formatPercent(change)}
-            </span>
-            <span className="sr-only">{changeLabel ?? t('dashboard.kpi.vsYesterday')}</span>
-          </p>
-        ) : (
-          <p className="text-xs text-ink-faint">{hint}</p>
-        )}
-        {hasTrend && (
-          <Sparkline
-            values={trend}
-            color={style.spark}
-            className={cn('shrink-0', compact ? 'h-7 w-14' : 'h-9 w-20 sm:w-28')}
-          />
-        )}
+              <span className="sr-only"> {t('dashboard.kpi.vsYesterday')}</span>
+            </p>
+          )}
+          {hint && <div className={cn(change !== null && 'mt-0.5')}>{hint}</div>}
+        </div>
+        {extra ??
+          (hasTrend &&
+            (chart === 'bars' ? (
+              <MiniBars values={trend} className="h-5 w-12 shrink-0 sm:w-[4.5rem]" />
+            ) : (
+              <Sparkline
+                values={trend}
+                color="var(--color-accent)"
+                className="h-5 w-12 shrink-0 sm:w-[4.5rem]"
+              />
+            )))}
       </div>
     </article>
   )

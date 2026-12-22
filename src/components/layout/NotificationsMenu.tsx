@@ -188,7 +188,9 @@ export function NotificationsMenu() {
     }
     const fresh = notes.filter(
       (note) =>
-        note.level !== 'info' && !known.current?.has(`${note.id}:${note.sig}`) && isUnseen(note, seen),
+        note.level !== 'info' &&
+        !known.current?.has(`${note.id}:${note.sig}`) &&
+        isUnseen(note, seen),
     )
     known.current = keys
     const top = fresh[0]
@@ -225,7 +227,7 @@ export function NotificationsMenu() {
         label={label}
         onOpenChange={handleOpenChange}
         triggerClassName="relative grid size-9 place-items-center rounded-lg border border-line bg-card text-ink-muted shadow-card transition-colors hover:bg-panel-3 hover:text-ink pointer-coarse:size-10"
-        panelClassName="w-[22rem] max-w-[calc(100vw-1rem)] p-0 max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto"
+        panelClassName="w-[22rem] max-w-[calc(100vw-1rem)] p-0 max-sm:fixed max-sm:inset-x-2 max-sm:top-12 max-sm:w-auto"
         trigger={
           <>
             {unseenCritical ? (
@@ -296,7 +298,10 @@ export function NotificationsMenu() {
                             <span className="sr-only">{t('header.new')}</span>
                           </span>
                         )}
-                        <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+                        <ChevronRight
+                          className="size-4 shrink-0 text-ink-faint"
+                          aria-hidden="true"
+                        />
                       </Link>
                     </li>
                   )
@@ -313,7 +318,9 @@ export function NotificationsMenu() {
                   className="flex w-full items-center justify-between gap-3 text-left"
                 >
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-ink">{t('header.pushTitle')}</span>
+                    <span className="block text-sm font-medium text-ink">
+                      {t('header.pushTitle')}
+                    </span>
                     <span className="block text-xs text-ink-muted">
                       {pushDenied() ? t('header.pushDenied') : t('header.pushSub')}
                     </span>
