@@ -1,4 +1,4 @@
-import { Lock, LockOpen, Pencil, Trash2 } from 'lucide-react'
+import { Lock, LockOpen, PenLine, Pencil, Trash2 } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/features/admin/toast'
@@ -11,6 +11,7 @@ import { Money, ReasonModal } from '../components/shared'
 import { PartsList } from './PartsList'
 import { useCorrectSale, useDeleteSale, useLockDailySale, useUnlockDailySale } from '../queries'
 import type { DailyLine, DailyRow, KassaEntry, KassaFuel, KunlikDay } from '../types'
+import { rowEditable } from './calc'
 
 /** Jadvaldagi vaqt: shu kunning o'zida — soat, boshqa kunda — sana bilan */
 function whenText(iso: string | null, day: string, language: ReturnType<typeof useLanguage>) {
@@ -24,12 +25,21 @@ type LogItem =
   | { type: 'legacy'; at: string; entry: KassaEntry }
 
 /**
- * "Smena yozuvlari": shu kunning kunlik yozuvlari (har kolonkaga bittadan) — vaqt, kolonka,
- * oldingi va yangi ko'rsatkich, hajm, summa, holat. Rahbar / Administrator qulfni sabab bilan
- * ochadi yoki qayta qulflaydi. Kunlik usulgacha mashina bo'yicha kiritilgan yozuvlar ham
- * shu yerda ("Oldingi usul") — ularni rahbar avvalgidek tuzatadi.
+ * "Smena yozuvlari": shu kunning hamma kunlik yozuvlari (kolonkaga kuniga bir necha) — vaqt,
+ * kolonka, boshlang'ich va yakuniy ko'rsatkich, hajm, summa, holat. Rahbar / Administrator
+ * qulfni sabab bilan ochadi, qayta qulflaydi yoki noto'g'ri yozuvni sabab bilan o'chiradi;
+ * ochilgan yozuvni o'sha smena xodimi (yoki rahbar) tuzatadi. Kunlik usulgacha mashina bo'yicha
+ * kiritilgan yozuvlar ham shu yerda ("Oldingi usul") — ularni rahbar avvalgidek tuzatadi.
  */
-export function DailyLog({ data }: { data: KunlikDay }) {
+export function DailyLog({
+  data,
+  onEdit,
+  onRemove,
+}: {
+  data: KunlikDay
+  onEdit: (line: DailyLine, row: DailyRow) => void
+  onRemove: (line: DailyLine, row: DailyRow) => void
+}) {
   const { t } = useTranslation()
   const language = useLanguage()
   const toast = useToast()
@@ -43,20 +53,13 @@ export function DailyLog({ data }: { data: KunlikDay }) {
   const fuelOf = (id: string) => data.fuels.find((fuel) => fuel.id === id)
 
   const linked = new Set(
-    data.lines.flatMap((line) => (line.row?.transactionId ? [line.row.transactionId] : [])),
+    data.lines.flatMap((line) =>
+      line.rows.flatMap((row) => (row.transactionId ? [row.transactionId] : [])),
+    ),
   )
   const items: LogItem[] = [
     ...data.lines.flatMap((line) =>
-      line.row
-        ? [
-            {
-              type: 'daily' as const,
-              at: line.row.lockedAt ?? line.row.createdAt ?? line.row.soldAt,
-              line,
-              row: line.row,
-            },
-          ]
-        : [],
+      line.rows.map((row) => ({ type: 'daily' as const, at: row.soldAt, line, row })),
     ),
     ...data.entries
       .filter((entry) => !linked.has(entry.id))
@@ -105,11 +108,9 @@ export function DailyLog({ data }: { data: KunlikDay }) {
               </th>
               <th scope="col">{t('panels.kunlik.log.status')}</th>
               <th scope="col">{t('panels.kunlik.log.by')}</th>
-              {manager ? (
-                <th scope="col" className="right">
-                  <span className="sr-only">{t('common.actions')}</span>
-                </th>
-              ) : null}
+              <th scope="col" className="right">
+                <span className="sr-only">{t('common.actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -169,7 +170,9 @@ export function DailyLog({ data }: { data: KunlikDay }) {
                           <Trash2 aria-hidden="true" />
                         </button>
                       </td>
-                    ) : null}
+                    ) : (
+                      <td />
+                    )}
                   </tr>
                 )
               }
@@ -177,12 +180,18 @@ export function DailyLog({ data }: { data: KunlikDay }) {
               const { line, row } = item
               const fuel = fuelOf(row.fuelId)
               const meter = row.mode === 'meter'
+              const canFix = rowEditable(row, data)
               return (
                 <tr key={row.id}>
                   <td className="nowrap num">{whenText(item.at, data.day, language)}</td>
                   <td>{fuelCell(row.fuelId, line.pumpName)}</td>
                   <td className="right num">
                     {meter && row.visible ? formatNumber(row.prevReading ?? 0, 3) : '—'}
+                    {meter && row.visible && row.prevManual ? (
+                      <div className="muted sm" title={t('panels.kunlik.card.prevManualHint')}>
+                        {t('panels.kunlik.card.prevManual')}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="right num">
                     {meter && row.visible ? (
@@ -239,42 +248,56 @@ export function DailyLog({ data }: { data: KunlikDay }) {
                       </div>
                     ) : null}
                   </td>
-                  {manager ? (
-                    <td className="right nowrap">
-                      {row.isLocked ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={line.hasLater}
-                          title={
-                            line.hasLater
-                              ? t('panels.kunlik.counter.hasLater')
-                              : t('panels.kunlik.unlock.title')
-                          }
-                          onClick={() => setUnlocking({ line, row })}
-                        >
-                          <LockOpen aria-hidden="true" />
-                          {t('panels.kunlik.log.unlock')}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={relock.isPending}
-                          onClick={() =>
-                            relock.mutate(row.id, {
-                              onSuccess: () => toast(t('panels.kunlik.log.relocked')),
-                              onError: (error) =>
-                                toast(t(`errors.${toAppError(error).code}`), true),
-                            })
-                          }
-                        >
-                          <Lock aria-hidden="true" />
-                          {t('panels.kunlik.log.lock')}
-                        </button>
-                      )}
-                    </td>
-                  ) : null}
+                  <td className="right nowrap">
+                    {canFix ? (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onEdit(line, row)}
+                      >
+                        <PenLine aria-hidden="true" />
+                        {t('panels.kunlik.card.fix')}
+                      </button>
+                    ) : null}
+                    {manager && row.isLocked ? (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        title={t('panels.kunlik.unlock.title')}
+                        onClick={() => setUnlocking({ line, row })}
+                      >
+                        <LockOpen aria-hidden="true" />
+                        {t('panels.kunlik.log.unlock')}
+                      </button>
+                    ) : null}
+                    {manager && !row.isLocked ? (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={relock.isPending}
+                        onClick={() =>
+                          relock.mutate(row.id, {
+                            onSuccess: () => toast(t('panels.kunlik.log.relocked')),
+                            onError: (error) => toast(t(`errors.${toAppError(error).code}`), true),
+                          })
+                        }
+                      >
+                        <Lock aria-hidden="true" />
+                        {t('panels.kunlik.log.lock')}
+                      </button>
+                    ) : null}
+                    {manager ? (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-icon"
+                        aria-label={t('panels.kunlik.remove.title')}
+                        title={t('panels.kunlik.remove.title')}
+                        onClick={() => onRemove(line, row)}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </td>
                 </tr>
               )
             })}
@@ -287,7 +310,7 @@ export function DailyLog({ data }: { data: KunlikDay }) {
               <td className="right">
                 <Money value={data.salesTotal} strong />
               </td>
-              <td colSpan={manager ? 3 : 2} />
+              <td colSpan={3} />
             </tr>
           </tfoot>
         </table>
@@ -302,6 +325,7 @@ export function DailyLog({ data }: { data: KunlikDay }) {
               unlocking
                 ? t('panels.kunlik.unlock.sub', {
                     pump: unlocking.line.pumpName ?? t('panels.kunlik.counter.noPump'),
+                    time: formatTime(new Date(unlocking.row.soldAt)),
                   })
                 : null
             }

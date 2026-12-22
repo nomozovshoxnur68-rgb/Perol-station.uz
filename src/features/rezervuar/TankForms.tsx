@@ -2,13 +2,20 @@ import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, Seg, Switch } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
+import { isEarlier, useCanBackdate } from '@/features/admin/when'
+import { WhenInput } from '@/features/admin/WhenInput'
 import { can } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { recordStockCount } from '@/features/fuel/api'
 import { useLanguage } from '@/i18n/useLanguage'
 import { seriesColor } from '@/lib/chart-colors'
 import { cn } from '@/lib/cn'
-import { fromTashkentInputValue, toTashkentInputValue } from '@/lib/dates'
+import {
+  formatDateTime,
+  fromTashkentInputValue,
+  toDateKey,
+  toTashkentInputValue,
+} from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber, formatQuantity, formatUnit } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -19,7 +26,7 @@ import {
   volumeFromLevel,
   volumeFromPressure,
 } from './geometry'
-import { useAddTankReading, useSaveTank } from './queries'
+import { useAddTankReading, useSaveTank, useTankVolumeAt } from './queries'
 import { TankScheme } from './TankScheme'
 import { TANK_SHAPES, type Tank, type TankFuel, type TankPlacement, type TankShape } from './types'
 
@@ -238,7 +245,11 @@ export function TankModal({
   }
   const invalid = Object.values(errors).some(Boolean) || !capacity
   const errorOf = (key: keyof typeof errors) =>
-    shown && errors[key] ? t(`validation.${errors[key] as 'required'}`) : null
+    shown && errors[key]
+      ? errors[key] === 'onlyToday'
+        ? t('errors.onlyToday')
+        : t(`validation.${errors[key] as 'required'}`)
+      : null
 
   function chooseFuel(id: string) {
     const next = fuels.find((item) => item.id === id)
@@ -574,6 +585,7 @@ export function ReadingModal({
   const toast = useToast()
   const profile = useCurrentProfile()
   const now = useNow(30_000)
+  const backdate = useCanBackdate()
   const save = useAddTankReading()
   const [chosen, setChosen] = useState(tankId)
   const tank = tanks.find((item) => item.id === chosen) ?? tanks[0]
@@ -595,6 +607,13 @@ export function ReadingModal({
   const [sync, setSync] = useState(false)
   const [shown, setShown] = useState(false)
   const [busy, setBusy] = useState(false)
+  const when = fromTashkentInputValue(at)
+  // Eski o'lchov (o'tgan kun, o'tgan oy — Administrator / Rahbar): taqqoslash o'sha paytdagi hisob bilan
+  const earlier = when !== null && isEarlier(at, now)
+  const then = useTankVolumeAt(
+    earlier && tank && !cascade ? tank.id : null,
+    earlier && when ? when.toISOString() : null,
+  )
 
   if (!tank) return null
   const unit = fuel ? formatUnit(fuel.unit, language) : ''
@@ -611,7 +630,7 @@ export function ReadingModal({
             ? main
             : volumeFromPressure(tank, main, temp)
   const share = volume === null ? null : volume / tank.capacity
-  const when = fromTashkentInputValue(at)
+  const beforeVolume = earlier ? (then.data?.volume ?? null) : tank.state.volume
   const limit = {
     mm: tank.heightMm ?? 40_000,
     percent: 100,
@@ -626,7 +645,9 @@ export function ReadingModal({
       ? 'dateInvalid'
       : when.getTime() > now.getTime() + 10 * 60_000
         ? 'dateInFuture'
-        : null,
+        : !backdate && toDateKey(when) < toDateKey(now)
+          ? 'onlyToday'
+          : null,
     pressure: validateDecimal(pressure, { required: false, max: 400, decimals: 1 }),
     temperature:
       temperature.trim() && (temp === null || temp < -60 || temp > 90) ? 'numberInvalid' : null,
@@ -642,7 +663,8 @@ export function ReadingModal({
     (sum, item) => (sum === null || item.state.volume === null ? null : sum + item.state.volume),
     volume,
   )
-  const canSync = can(profile, 'fuel', 'edit') && total !== null && !cascade
+  // Boshqa rezervuarlarning hozirgi holati bilan qo'shiladi — eski o'lchovda qoldiq tuzatilmaydi
+  const canSync = can(profile, 'fuel', 'edit') && total !== null && !cascade && !earlier
 
   async function submit() {
     setShown(true)
@@ -706,7 +728,7 @@ export function ReadingModal({
         <aside className="tk-form-view">
           <TankScheme
             shape={tank.shape}
-            level={levelFromFraction(tank.shape, share ?? (tank.state.volume ?? 0) / tank.capacity)}
+            level={levelFromFraction(tank.shape, share ?? (beforeVolume ?? 0) / tank.capacity)}
             water={(parseDecimal(water) ?? 0) / (tank.heightMm ?? 2000)}
             min={levelFromFraction(tank.shape, tank.minPercent / 100)}
             max={levelFromFraction(tank.shape, tank.maxPercent / 100)}
@@ -725,13 +747,22 @@ export function ReadingModal({
                     capacity: formatNumber(tank.capacity),
                     unit,
                   })
-                : t('tank.reading.before', {
+                : t(earlier ? 'tank.reading.beforeThen' : 'tank.reading.before', {
                     value:
-                      tank.state.volume !== null && fuel
-                        ? formatQuantity(tank.state.volume, fuel.unit, language)
+                      beforeVolume !== null && fuel
+                        ? formatQuantity(beforeVolume, fuel.unit, language)
                         : '—',
                   })}
             </span>
+            {earlier && share !== null && beforeVolume !== null && fuel && volume !== null ? (
+              <span className="muted sm">
+                {t('tank.reading.vsThen', {
+                  when: when ? formatDateTime(when, language, now) : '',
+                  value: formatQuantity(beforeVolume, fuel.unit, language),
+                  diff: `${volume - beforeVolume >= 0 ? '+' : '−'}${formatQuantity(Math.abs(volume - beforeVolume), fuel.unit, language)}`,
+                })}
+              </span>
+            ) : null}
           </div>
         </aside>
 
@@ -828,13 +859,7 @@ export function ReadingModal({
           ) : null}
           <Field label={t('admin.f.when')} error={errorOf('at')}>
             {(id) => (
-              <input
-                id={id}
-                type="datetime-local"
-                className="field"
-                value={at}
-                onChange={(event) => setAt(event.target.value)}
-              />
+              <WhenInput id={id} value={at} invalid={Boolean(errorOf('at'))} onChange={setAt} />
             )}
           </Field>
           <Field label={t('tank.form.note')} span>

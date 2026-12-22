@@ -9,6 +9,7 @@ import type {
   TankHistoryPoint,
   TankOverview,
   TankReading,
+  TankVolumeAt,
 } from './types'
 
 /**
@@ -175,7 +176,11 @@ export function demoTankOverview(now: Date, admin: boolean): TankOverview {
       const at = ago(device ? 2 * 60_000 : 5 * HOUR)
       // Qo'lda o'lchangan rezervuar: o'lchovdan keyin sotilgani hajmdan ayirilgan (hozirgi hajm)
       const gas = tank.shape === 'cascade'
-      const sold = gas ? 0 : device ? Math.round((rate ?? 0) / 30) : Math.round(tank.capacity * 0.03)
+      const sold = gas
+        ? 0
+        : device
+          ? Math.round((rate ?? 0) / 30)
+          : Math.round(tank.capacity * 0.03)
       return {
         ...tank,
         keyHint: admin && device ? 'zr_…4e1c' : null,
@@ -376,6 +381,22 @@ export function demoTankHistory(
     const at = start + ((end - start) * (index + 1)) / count
     return { at: new Date(at).toISOString(), ...pointAt(tank, at, Date.now()) }
   })
+}
+
+/** Namuna: o'tgan paytdagi hajm — hozirgidan, o'tgan soatlar uchun soatiga sotuv qo'shib */
+export function demoTankVolumeAt(tankId: string, at: string, now: Date): TankVolumeAt | null {
+  const tank = TANKS.find((item) => item.id === tankId)
+  if (!tank || tank.shape === 'cascade') return null
+  const hours = Math.max(0, (now.getTime() - new Date(at).getTime()) / HOUR)
+  const perHour = (tank.rate ?? Math.round(tank.capacity * 0.012)) / 2
+  const volume = Math.min(tank.capacity, Math.round(tank.volume + (hours % 72) * perHour))
+  return {
+    at,
+    base: 'reading',
+    baseAt: new Date(new Date(at).getTime() - 6 * HOUR).toISOString(),
+    volume,
+    percent: Math.round((volume / tank.capacity) * 1000) / 10,
+  }
 }
 
 export function demoTankReadings(

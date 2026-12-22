@@ -11,6 +11,7 @@ import {
   fetchTankHistory,
   fetchTankOverview,
   fetchTankReadings,
+  fetchTankVolumeAt,
   issueTankKey,
   revokeTankKey,
   runTankAi,
@@ -24,6 +25,7 @@ import type {
   TankOverview,
   TankReading,
   TankReadingInput,
+  TankVolumeAt,
 } from './types'
 
 function useDemo(): boolean {
@@ -61,6 +63,23 @@ export function useTankHistory(tankId: string, range: { start: string; end: stri
     // Boshqa rezervuar tanlansa, oldingisining grafigi ko'rinib qolmasin
     placeholderData: (previous, query) =>
       query?.queryKey[3] === tankId ? keepPreviousData(previous) : undefined,
+  })
+}
+
+/**
+ * Rezervuarda o'tgan paytda qancha bo'lgani — faqat eski sana tanlanganda so'raladi
+ * (hozirgi payt uchun rezervuarning joriy holati ishlatiladi).
+ */
+export function useTankVolumeAt(tankId: string | null, at: string | null) {
+  const demo = useDemo()
+  return useQuery<TankVolumeAt | null>({
+    queryKey: key('volume-at', tankId ?? '', at ?? '', mode(demo)),
+    queryFn: () =>
+      import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoTankVolumeAt(tankId ?? '', at ?? '', new Date()))
+        : fetchTankVolumeAt(tankId ?? '', at ?? ''),
+    enabled: tankId !== null && at !== null,
+    staleTime: 60_000,
   })
 }
 

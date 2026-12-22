@@ -198,6 +198,8 @@ export interface DailyRow {
   /** Rahbar bitta narx yozgan — hammasi shu narxda */
   manualPrice: boolean
   soldAt: string
+  /** Boshlang'ich ko'rsatkichni rahbar qo'lda yozgan (eski sana, daftardan) */
+  prevManual: boolean
   transactionId: string | null
   shiftId: string | null
   /** Shu odam (yoki uning hozirgi smenasi) kiritgan */
@@ -225,13 +227,51 @@ export interface DailyLine {
   pumpName: string | null
   hasMeter: boolean
   isActive: boolean
-  /** Hisoblagichli kolonka: oldingi ko'rsatkich (avvalgi kunning hozirgi ko'rsatkichi) */
+  /** Kolonka o'rnatilgandagi ko'rsatkich (hisoblagichsizda — null) */
+  initialMeter: number | null
+  /**
+   * Hisoblagichli kolonka: yangi yozuvning boshlang'ichi — shu paytgacha (o'tgan kunda — kun
+   * oxirigacha) eng oxirgi ko'rsatkich
+   */
   prevReading: number | null
-  /** Keyingi kunning ko'rsatkichi bor — bu kunga yozib ham, ochib ham bo'lmaydi */
+  /** O'sha ko'rsatkich olingan vaqt (hech narsa yo'q — null) */
+  prevAt: string | null
+  /** Keyinroq ko'rsatkich bor (eski kun): yangi yozuvning yakuniysi undan oshmaydi */
   hasLater: boolean
+  nextReading: number | null
+  nextAt: string | null
   /** Shu qatorga tegishli narx o'zgarishlari (kerak bo'lmasa — null) */
   prices: LinePrices | null
+  /** Shu kunning hamma yozuvlari, vaqt bo'yicha */
+  rows: DailyRow[]
+  /** Shu kunning oxirgi yozuvi (yo'q — null) */
   row: DailyRow | null
+}
+
+/** Qo'shish oynasi: tanlangan kun va paytdagi hisoblagich zanjiri (daily_entry_context) */
+export interface EntryPoint {
+  reading: number
+  at: string | null
+  /** daily — kunlik yozuv, sale — mashina bo'yicha sotuv, initial — o'rnatilgandagi, none — yo'q */
+  kind: 'daily' | 'sale' | 'initial' | 'none'
+}
+
+export interface EntryContext {
+  day: string
+  /** Yozuv vaqti (bo'sh tanlansa — bugun hozir, o'tgan kunda kun oxiri) */
+  at: string
+  today: boolean
+  dayStart: string
+  hasMeter: boolean
+  /** Shu paytdan oldingi oxirgi ko'rsatkich (hisoblagichsizda — null) */
+  prev: EntryPoint | null
+  /** Shu paytdan keyingi birinchi ko'rsatkich (yo'q — null) */
+  next: EntryPoint | null
+  prices: LinePrices | null
+  /** Shu daqiqada shu kolonkada boshqa yozuv bor */
+  taken: boolean
+  /** "Sotuvlar" bo'limida shu kunga shu yoqilg'idan yozilgan sotuv */
+  otherSales: { count: number; quantity: number; amount: number }
 }
 
 /** open — smenada; scheduled — smena vaqti keldi, hali boshlanmagan; none — smenada emas */
@@ -282,6 +322,13 @@ export interface DailySaleInput {
   marks: MarkInput[]
   /** Qulfi ochilgan yozuv: ko'rsatkich hozirgi, saqlangandan keyingi sotuv va narx ham kiradi */
   untilNow: boolean
+  /** Ochilgan yozuvni tuzatish (bo'sh — yangi yozuv qo'shiladi) */
+  id?: string | null
+  /** Yozuv vaqti — faqat rahbar (bo'sh — bugun hozir, o'tgan kunda kun oxiri) */
+  at?: string | null
+  /** Boshlang'ich ko'rsatkich, daftardan — faqat rahbar (bo'sh — avtomatik) */
+  prev?: number | null
+  note?: string | null
 }
 
 export interface MarkInput {
