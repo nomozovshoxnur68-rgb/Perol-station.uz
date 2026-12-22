@@ -34,6 +34,10 @@ export type AppErrorCode =
   | 'meterOrder' // kolonkada undan keyingi ko'rsatkich bor
   | 'pumpTankMismatch' // kolonka boshqa yoqilg'idagi rezervuarga ulanmoqda
   | 'meterHasLater' // faqat kolonkaning eng oxirgi ko'rsatkichini tuzatish mumkin
+  | 'meterOverlapPrev' // boshlang'ich ko'rsatkich oldingi yozuvning yakuniysidan kichik
+  | 'meterOverlapNext' // yakuniy ko'rsatkich keyingi yozuvning boshlang'ichidan katta
+  | 'entryTimeTaken' // shu kolonkada shu daqiqada boshqa yozuv bor
+  | 'entryTimeDay' // yozuv vaqti tanlangan kun ichida emas
   | 'pumpUnavailable' // kolonka topilmadi, faol emas yoki boshqa yoqilg'iniki
   | 'reasonRequired' // tuzatish yoki o'chirish sababi yozilmagan
   | 'notFound' // yozuv topilmadi (o'chirilgan bo'lishi mumkin)
@@ -179,6 +183,11 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('METER_NOT_INCREASED')) return new AppError('meterNotIncreased', message)
   if (message.includes('METER_ORDER')) return new AppError('meterOrder', message)
   if (message.includes('METER_HAS_LATER')) return new AppError('meterHasLater', message)
+  // Kunlik sotuv: kuniga bir necha yozuv va eski sanalar (20270105120000_kunlik_qoshish.sql)
+  if (message.includes('METER_OVERLAP_PREV')) return new AppError('meterOverlapPrev', message)
+  if (message.includes('METER_OVERLAP_NEXT')) return new AppError('meterOverlapNext', message)
+  if (message.includes('ENTRY_TIME_TAKEN')) return new AppError('entryTimeTaken', message)
+  if (message.includes('ENTRY_TIME_DAY')) return new AppError('entryTimeDay', message)
   if (message.includes('PUMP_TANK_MISMATCH')) return new AppError('pumpTankMismatch', message)
   if (message.includes('PUMP_')) return new AppError('pumpUnavailable', message)
   if (message.includes('REASON_REQUIRED')) return new AppError('reasonRequired', message)

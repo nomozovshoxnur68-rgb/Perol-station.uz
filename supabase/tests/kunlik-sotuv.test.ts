@@ -414,17 +414,20 @@ describe('Har bir kun alohida', () => {
     expect(Number(mid.quantity)).toBe(150)
     // Bugun ham, kassir uchun ham — kechagi hozirgi ko'rsatkich
     expect(lineOf(await day(users.cashier), meter).prev_reading).toBe(2250)
-    // Ikki kun oldingi yozuvni endi ochib bo'lmaydi (keyingi kun undan boshlangan)
+    // Keyingi kun undan boshlangan bo'lsa ham ochiladi (AA bosqich): qayta saqlashda yakuniy
+    // keyingi kunning boshlang'ichidan oshmaydi
     const first = lineOf(await day(users.owner, twoDaysAgo), meter)
     expect(first.has_later).toBe(true)
-    await expect(unlock(users.owner, String(first.row?.id), 'Tekshirish')).rejects.toThrow(
-      /METER_HAS_LATER/,
-    )
-    // Keyingi kuni bor bo'lsa, eski kunga yangi ko'rsatkich ham yozilmaydi
+    await unlock(users.owner, String(first.row?.id), 'Tekshirish')
+    await expect(
+      save(users.owner, { fuel: fuel.propane, pump: meter, value: 2120, day: twoDaysAgo }),
+    ).rejects.toThrow(/METER_OVERLAP_NEXT/)
+    await save(users.owner, { fuel: fuel.propane, pump: meter, value: 2100, day: twoDaysAgo })
+    // Keyingi kuni bor eski kunga: yakuniy keyingi yozuvning boshlang'ichidan oshmaydi
     const old = await raw<string>(`select (private.tashkent_date(now()) - 5)::text as v`)
     await expect(
       save(users.owner, { fuel: fuel.propane, pump: meter, value: 2050, day: old }),
-    ).rejects.toThrow(/METER_ORDER/)
+    ).rejects.toThrow(/METER_OVERLAP_NEXT/)
   })
 })
 

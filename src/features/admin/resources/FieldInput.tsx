@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
+import { WhenInput } from '../WhenInput'
 import type { FieldDef } from './types'
 
 /** Formaning bitta maydoni: yozuvi, kiritish joyi, xatosi yoki izohi */
@@ -63,6 +64,16 @@ export function FieldInput({
           </option>
         ))}
       </select>
+    )
+  } else if (field.type === 'datetime' && field.when) {
+    input = (
+      <WhenInput
+        id={id}
+        value={text}
+        invalid={Boolean(error)}
+        describedBy={describedBy}
+        onChange={onChange}
+      />
     )
   } else if (field.type === 'textarea') {
     input = (

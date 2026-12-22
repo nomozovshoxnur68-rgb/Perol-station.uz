@@ -1,14 +1,18 @@
-import { Radio, Wand2 } from 'lucide-react'
+import { History, Radio, Wand2 } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Seg } from '@/features/admin/kit'
+import { isEarlier } from '@/features/admin/when'
 import { fillFraction, levelFromFraction } from '@/features/rezervuar/geometry'
 import { refillPrefill } from '@/features/rezervuar/prefill'
+import { useTankVolumeAt } from '@/features/rezervuar/queries'
 import { TankScheme } from '@/features/rezervuar/TankScheme'
 import type { Tank } from '@/features/rezervuar/types'
 import { seriesColor } from '@/lib/chart-colors'
 import { cn } from '@/lib/cn'
+import { formatDateTime, fromTashkentInputValue } from '@/lib/dates'
 import { formatNumber, formatUnit } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
 import { decimalToInput, parseDecimal, roundTo } from '@/lib/validation'
 import type { DeliveryEntryMethod } from '@/types/database'
 import type { DeliveryRow } from '../rows'
@@ -36,6 +40,8 @@ function toVolume(value: string, unit: LevelUnit, tank: Tank | undefined): numbe
  *  - o'lchov: quyishdan oldingi va keyingi daraja, miqdor o'zi hisoblanadi;
  *  - sensor: rezervuar sensori topgan qabul tanlanadi, hammasi tayyor keladi.
  * Chapdagi sxema quyilgandan keyin rezervuar qanday bo'lishini ko'rsatadi.
+ * Eski sana (o'tgan oy ham — Administrator / Rahbar) tanlansa, "qabuldan oldin" rezervuarning
+ * joriy holatidan emas, o'sha paytdagi holatidan olinadi.
  */
 export function DeliveryForm({
   row,
@@ -60,13 +66,21 @@ export function DeliveryForm({
   const fromSensor = row?.entry_method === 'sensor'
   const refills = (overview?.refills ?? []).filter((item) => item.status === 'pending')
   const levelUnit = (text(values.level_unit) || 'volume') as LevelUnit
+  const now = useNow(60_000)
+  const atText = text(values.delivered_at)
+  const atDate = fromTashkentInputValue(atText)
+  // Yangi qabul o'tgan paytga yozilyapti — rezervuar o'sha paytda qancha bo'lgani so'raladi
+  const earlier = !row && method !== 'sensor' && atDate !== null && isEarlier(atText, now)
+  const then = useTankVolumeAt(
+    earlier && tank ? tank.id : null,
+    earlier && atDate ? atDate.toISOString() : null,
+  )
+  const startVolume = earlier ? (then.data?.volume ?? null) : (tank?.state.volume ?? null)
 
   const quantity = parseDecimal(text(values.quantity))
   const documented = parseDecimal(text(values.document_quantity))
   const before =
-    method === 'quantity' && !row
-      ? (tank?.state.volume ?? null)
-      : parseDecimal(text(values.volume_before))
+    method === 'quantity' && !row ? startVolume : parseDecimal(text(values.volume_before))
   const after =
     method === 'quantity' && !row
       ? before !== null && quantity !== null
@@ -213,6 +227,19 @@ export function DeliveryForm({
               {t('tank.delivery.overMax', { percent: formatNumber(tank?.maxPercent ?? 0) })}
             </span>
           ) : null}
+          {earlier && tank ? (
+            <span className="muted sm tk-then">
+              <History aria-hidden="true" />
+              {then.isFetching && !then.data
+                ? t('common.loading')
+                : then.data?.volume != null
+                  ? t('tank.delivery.then', {
+                      when: atDate ? formatDateTime(atDate, ctx.language, now) : '',
+                      value: ctx.qty(then.data.volume, fuel?.unit),
+                    })
+                  : t('tank.delivery.thenUnknown')}
+            </span>
+          ) : null}
         </div>
         {gap !== null && documented ? (
           <div className="tk-form-total">
@@ -348,7 +375,7 @@ export function DeliveryForm({
                     label: item === 'volume' ? unit : item === 'mm' ? t('tank.mm') : '%',
                   }))}
                 />
-                {tank && tank.state.volume !== null && !row ? (
+                {tank && startVolume !== null && !row ? (
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -356,14 +383,14 @@ export function DeliveryForm({
                       set(
                         levels({
                           level_unit: 'volume',
-                          before_raw: decimalToInput(tank.state.volume),
+                          before_raw: decimalToInput(startVolume),
                           after_raw: '',
                         }),
                       )
                     }
                   >
                     <Wand2 aria-hidden="true" />
-                    {t('tank.delivery.useCurrent')}
+                    {earlier ? t('tank.delivery.useThen') : t('tank.delivery.useCurrent')}
                   </button>
                 ) : null}
               </div>

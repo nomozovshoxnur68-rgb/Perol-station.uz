@@ -57,5 +57,6 @@ export const GUIDE_FAQ = [
   'cash',
   'profit',
   'mistake',
+  'pastDate',
   'offline',
 ] as const

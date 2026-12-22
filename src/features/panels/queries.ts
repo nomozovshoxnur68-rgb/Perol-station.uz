@@ -20,6 +20,7 @@ import {
   deletePump,
   deleteTerminalPayment,
   fetchCorrections,
+  fetchDailyEntryContext,
   fetchFuelBatches,
   fetchKassaDay,
   fetchKunlikSotuv,
@@ -30,6 +31,7 @@ import {
   lockDailySale,
   openKassaShift,
   recordDailySale,
+  removeDailySale,
   saveBankArrival,
   saveDailySale,
   unlockDailySale,
@@ -42,6 +44,7 @@ import type {
   Correction,
   DailyRow,
   DailySaleInput,
+  EntryContext,
   FuelBatch,
   KassaDay,
   KunlikDay,
@@ -254,6 +257,47 @@ export const useLockDailySale = () =>
   useKunlikMutation<string, void>(lockDailySale, (module, id) =>
     module.demoLockDaily(id, new Date()),
   )
+export const useRemoveDailySale = () =>
+  useKunlikMutation<{ id: string; reason: string }, void>(
+    ({ id, reason }) => removeDailySale(id, reason),
+    (module, { id }) => module.demoRemoveDaily(id),
+  )
+
+export interface EntryContextInput {
+  fuelId: string
+  pumpId: string | null
+  /** null — bugun */
+  day: string | null
+  /** null — bugun hozir, o'tgan kunda kun oxiri */
+  at: string | null
+  /** Tuzatilayotgan (ochilgan) yozuv */
+  id: string | null
+}
+
+/** Qo'shish oynasi: tanlangan paytdagi oldingi / keyingi ko'rsatkich, narxlar va "Sotuvlar" */
+export function useDailyEntryContext(input: EntryContextInput | null) {
+  const demo = useDemo()
+  return useQuery<EntryContext>({
+    queryKey: [
+      ...PANEL_KEYS.all,
+      'entry-context',
+      input?.fuelId,
+      input?.pumpId,
+      input?.day,
+      input?.at,
+      input?.id,
+      mode(demo),
+    ],
+    queryFn: () => {
+      if (!input) throw new AppError('invalidInput')
+      return import.meta.env.DEV && demo
+        ? demoModule().then((module) => module.demoEntryContext(input, new Date()))
+        : fetchDailyEntryContext(input)
+    },
+    enabled: input !== null,
+    placeholderData: keepPreviousData,
+  })
+}
 /** Jadvaldagi smenasi vaqti kelgan kassir: smena boshlanadi */
 export const useOpenKassaShift = () =>
   useKunlikMutation<void, string | null>(

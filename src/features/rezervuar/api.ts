@@ -24,6 +24,7 @@ import {
   type TankReport,
   type TankReportText,
   type TankShape,
+  type TankVolumeAt,
 } from './types'
 
 /**
@@ -219,6 +220,26 @@ export async function fetchTankOverview(): Promise<TankOverview> {
   const { data, error } = await untyped().rpc('tank_overview')
   if (error) throw toAppError(error)
   return mapOverview(data)
+}
+
+/** Rezervuarda shu paytda qancha bo'lgani (gaz kaskadi — null) */
+export async function fetchTankVolumeAt(tankId: string, at: string): Promise<TankVolumeAt | null> {
+  const { data, error } = await untyped().rpc('tank_volume_at', { p_tank_id: tankId, p_at: at })
+  if (error) throw toAppError(error)
+  return mapVolumeAt(data)
+}
+
+export function mapVolumeAt(value: unknown): TankVolumeAt | null {
+  if (typeof value !== 'object' || value === null) return null
+  const row = value as Raw
+  const base = row.base === 'reading' || row.base === 'book' ? row.base : 'none'
+  return {
+    at: str(row.at),
+    base,
+    baseAt: strOrNull(row.base_at),
+    volume: toNullableNumber(row.volume),
+    percent: toNullableNumber(row.percent),
+  }
 }
 
 /** Grafik uchun tarix (baza o'zi siqib beradi — ko'pi bilan ~160 nuqta) */

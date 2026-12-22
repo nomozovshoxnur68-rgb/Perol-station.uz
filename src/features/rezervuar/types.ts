@@ -205,6 +205,16 @@ export interface TankReading {
   createdAt: string
 }
 
+/** Rezervuarda o'tgan paytda qancha bo'lgani (eski qabul / o'lchov uchun) */
+export interface TankVolumeAt {
+  at: string
+  /** reading — oxirgi o'lchovdan; book — hisobdagi qoldiqdan; none — ma'lumot yo'q */
+  base: 'reading' | 'book' | 'none'
+  baseAt: string | null
+  volume: number | null
+  percent: number | null
+}
+
 export interface TankReadingInput {
   tankId: string
   recordedAt: string

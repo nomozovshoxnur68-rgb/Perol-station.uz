@@ -861,7 +861,13 @@ export function deliveriesDef(ctx: ResourceCtx): ResourceDef<DeliveryRow> {
     },
     { name: 'supplier', label: t('admin.f.supplier'), type: 'text', maxLength: 120 },
     { name: 'document_number', label: t('admin.f.document'), type: 'text', maxLength: 60 },
-    { name: 'delivered_at', label: t('admin.f.when'), type: 'datetime', required: true },
+    {
+      name: 'delivered_at',
+      label: t('admin.f.when'),
+      type: 'datetime',
+      required: true,
+      when: true,
+    },
     // Quyidagilarni DeliveryForm to'ldiradi
     { name: 'tank_id', label: t('tank.delivery.tank'), type: 'text' },
     { name: 'entry_method', label: t('tank.delivery.method'), type: 'text' },
@@ -1069,7 +1075,7 @@ export function stockDef(ctx: ResourceCtx): ResourceDef<StockCountRow> {
       required: true,
       hint: t('admin.f.measuredHint'),
     },
-    { name: 'counted_at', label: t('admin.f.when'), type: 'datetime', required: true },
+    { name: 'counted_at', label: t('admin.f.when'), type: 'datetime', required: true, when: true },
     notesField(ctx),
   ]
   return {

@@ -248,7 +248,6 @@
 }
 
 /* Hisoblagich kartasi */
-/* overflow: hidden yo'q — aks holda pastdagi "Saqlash" bandi yopishib turmaydi (sticky) */
 .adm .ks-counter {
   padding: 0;
 }
@@ -269,21 +268,7 @@
   margin: 0;
   font-size: 16px;
 }
-.adm .ks-once {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 99px;
-  background: var(--info-bg);
-  color: var(--info);
-  font-size: 11.5px;
-  font-weight: 650;
-}
-.adm .ks-once svg {
-  width: 12px;
-  height: 12px;
-}
+
 .adm .ks-fuels {
   display: grid;
 }
@@ -320,45 +305,6 @@
   color: var(--text, inherit);
 }
 
-/* Bitta kolonka qatori */
-.adm .ks-line {
-  display: grid;
-  gap: 8px;
-  margin: 6px 12px 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--k);
-  border-radius: 10px;
-  background: var(--card);
-}
-.adm .ks-line.is-locked {
-  background: var(--card-2);
-}
-.adm .ks-line.is-reopened {
-  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
-  border-left-color: var(--warn);
-}
-.adm .ks-line.has-error {
-  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
-}
-.adm .ks-line-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-}
-.adm .ks-pump {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 650;
-}
-.adm .ks-pump svg {
-  width: 16px;
-  height: 16px;
-  color: var(--k);
-}
 .adm .ks-status {
   display: inline-flex;
   align-items: center;
@@ -389,15 +335,7 @@
   background: var(--ok-bg);
   color: var(--ok);
 }
-.adm .ks-inputs {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 10px;
-  align-items: end;
-}
-.adm .ks-inputs.with-price {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 0.7fr);
-}
+
 .adm .ks-field {
   display: grid;
   gap: 4px;
@@ -407,40 +345,7 @@
   margin: 0;
   font-size: 12px;
 }
-.adm .ks-readonly {
-  display: flex;
-  align-items: center;
-  height: 52px;
-  padding: 0 12px;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  background: var(--card-2);
-  color: var(--muted);
-  font-size: 18px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.adm .ks-input.field {
-  height: 52px;
-  padding: 0 14px;
-  border-radius: 10px;
-  font-size: 22px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-.adm .ks-input.field:focus {
-  border-color: var(--accent-text);
-}
-.adm .ks-price.field {
-  height: 52px;
-  font-variant-numeric: tabular-nums;
-}
-.adm .ks-mode {
-  justify-self: start;
-}
+
 .adm .ks-preview {
   display: flex;
   flex-wrap: wrap;
@@ -475,101 +380,13 @@
 .adm .ks-device {
   justify-self: start;
 }
-.adm .ks-done {
-  display: grid;
-  /* Ko'rsatkichda ikkita raqam bor (avvalgi → yangi) — unga kengroq joy */
-  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
-}
-.adm .ks-done > div {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-.adm .ks-done small {
-  color: var(--faint);
-  font-size: 11.5px;
-}
-.adm .ks-done b {
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.adm .ks-done .ks-money {
-  color: var(--ok);
-}
-.adm .ks-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  color: var(--faint);
-  font-size: 12px;
-}
-.adm .ks-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.adm .ks-meta svg {
-  width: 13px;
-  height: 13px;
-}
+
 .adm .ks-note {
   padding: 7px 10px;
   border-radius: 8px;
   background: var(--warn-bg);
   color: var(--warn);
   font-size: 12.5px;
-}
-
-/* Pastki tugma bandi */
-.adm .ks-savebar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 14px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: color-mix(in srgb, var(--card) 94%, transparent);
-  backdrop-filter: blur(6px);
-}
-/* Telefon va planshetda pastki menyu (64px) ustida turadi */
-@media (max-width: 1023.98px) {
-  .adm .ks-savebar {
-    bottom: calc(64px + env(safe-area-inset-bottom));
-  }
-}
-.adm .ks-savebar-sum {
-  display: grid;
-  gap: 1px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.adm .ks-savebar-sum b {
-  color: var(--ok);
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.adm .ks-save.btn {
-  min-height: 46px;
-  padding: 0 20px;
-  font-size: 15px;
-  font-weight: 700;
-}
-.adm .ks-save kbd {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgb(255 255 255 / 18%);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
 }
 
 /* Kassa hisobi */
@@ -717,41 +534,7 @@
   font-size: 13px;
 }
 
-/* Tasdiqlash oynasi */
-.adm .ks-confirm {
-  display: grid;
-  gap: 6px;
-  margin: 4px 0 2px;
-}
-.adm .ks-confirm-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--k);
-  border-radius: 9px;
-}
-.adm .ks-confirm-row small {
-  grid-column: 1 / -1;
-  color: var(--faint);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.adm .ks-confirm-row b {
-  font-variant-numeric: tabular-nums;
-}
-.adm .ks-confirm-total {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 11px 0;
-  font-weight: 700;
-}
-.adm .ks-confirm-total b {
-  color: var(--ok);
-  font-variant-numeric: tabular-nums;
-}
+/* "Oldingi usul" yozuvini tuzatish oynasidagi forma */
 .adm .pay-form.bare {
   display: grid;
   gap: 12px;
@@ -788,28 +571,6 @@
   }
   .adm .ks-kpi-sub {
     font-size: 11px;
-  }
-  .adm .ks-line {
-    margin: 6px 8px 8px;
-  }
-  .adm .ks-inputs,
-  .adm .ks-inputs.with-price {
-    grid-template-columns: 1fr;
-  }
-  .adm .ks-done {
-    grid-template-columns: 1fr 1fr;
-  }
-  /* O'ngda AI yordamchi tugmasi uchun joy */
-  .adm .ks-savebar {
-    padding-right: 76px;
-  }
-  .adm .ks-savebar .ks-save.btn {
-    flex: 1;
-    justify-content: center;
-  }
-  /* Telefonda Enter klavishi yo'q — belgisi ham kerak emas */
-  .adm .ks-save kbd {
-    display: none;
   }
 }
 @container (max-width: 300px) {
@@ -899,9 +660,7 @@
   width: 14px;
   height: 14px;
 }
-.adm .ks-until {
-  font-size: 13px;
-}
+
 .adm .ks-parts {
   display: grid;
   gap: 2px;
@@ -918,10 +677,7 @@
 .adm .ks-parts li b {
   font-weight: 650;
 }
-.adm .ks-confirm-row .ks-parts {
-  grid-column: 1 / -1;
-  color: var(--muted);
-}
+
 .adm .ks-log .ks-parts {
   color: var(--muted);
   white-space: nowrap;
@@ -933,5 +689,569 @@
   .adm .ks-mark-row .field {
     flex-basis: 100%;
     max-width: none;
+  }
+}
+
+/* ── Kunma-kun yurish va "Qo'shish" (sarlavhada) ── */
+.adm .ks-daynav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.adm .ks-hero .ks-hero-add {
+  border-color: var(--ks-green);
+  background: var(--ks-green);
+  color: #052e16;
+  font-weight: 700;
+}
+.adm .ks-hero .ks-hero-add:hover {
+  background: #4ade80;
+}
+.adm .ks-hero .ks-hero-add:disabled {
+  opacity: 0.55;
+}
+
+/* ── Kolonka kartalari (yoqilg'i quyish kolonkasi ko'rinishida) ── */
+.adm .ks-pumps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+  padding: 8px 18px 16px;
+}
+.adm .ks-pc {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--k);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.adm .ks-pc.is-open {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  border-top-color: var(--k);
+}
+.adm .ks-pc.is-off {
+  opacity: 0.6;
+}
+.adm .ks-pc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 10px;
+}
+.adm .ks-pc-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--k) 16%, transparent);
+  color: var(--k);
+}
+.adm .ks-pc-ico svg {
+  width: 19px;
+  height: 19px;
+}
+.adm .ks-pc-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.adm .ks-pc-title b {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .ks-pc-title small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .ks-pc-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.adm .ks-pc-state svg {
+  width: 12px;
+  height: 12px;
+}
+.adm .ks-pc-state.is-locked {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.adm .ks-pc-state.is-open {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+/* Displey: ikkala mavzuda ham to'q, raqamlar yashil (kolonka tablosi kabi) */
+.adm .ks-lcd {
+  margin: 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ks-slate-line);
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--ks-slate-1), var(--ks-slate-2));
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 35%);
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+.adm .ks-lcd small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.adm .ks-lcd b {
+  display: block;
+  overflow: hidden;
+  color: #4ade80;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 0 10px rgb(74 222 128 / 35%);
+}
+.adm .ks-lcd-main b {
+  font-size: 24px;
+  line-height: 1.25;
+}
+.adm .ks-lcd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ks-slate-line);
+}
+.adm .ks-lcd-grid b {
+  font-size: 13.5px;
+}
+.adm .ks-lcd-grid > div:last-child b {
+  color: #fbbf24;
+  text-shadow: 0 0 10px rgb(251 191 36 / 30%);
+}
+
+/* Shu kunning yozuvlari */
+.adm .ks-pc-rows {
+  display: grid;
+  gap: 0;
+  margin: 10px 0 0;
+  padding: 0 12px;
+  list-style: none;
+}
+.adm .ks-pc-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+.adm .ks-pc-row:last-child {
+  border-bottom: 0;
+}
+.adm .ks-pc-row.is-open .ks-pc-time {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.adm .ks-pc-time {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--chip);
+  font-size: 12px;
+  font-weight: 650;
+}
+.adm .ks-pc-what {
+  display: grid;
+  min-width: 0;
+}
+.adm .ks-pc-what > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .ks-pc-what small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.adm .ks-pc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 650;
+  vertical-align: 1px;
+}
+.adm .ks-pc-tag svg {
+  width: 10px;
+  height: 10px;
+}
+.adm .ks-pc-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.adm .ks-pc-lock {
+  width: 15px;
+  height: 15px;
+  margin: 0 4px;
+  color: var(--ok);
+}
+.adm .ks-pc-lock.is-open {
+  color: var(--warn);
+}
+.adm .ks-pc-none {
+  margin: 10px 12px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .ks-pc-alert {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 12px 0;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .ks-pc-alert svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.adm .ks-pc-foot {
+  margin-top: auto;
+  padding: 12px;
+}
+.adm .ks-pc-add {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ── "Qo'shish" oynasi ── */
+.adm .ks-sheet {
+  display: grid;
+  gap: 14px;
+}
+.adm .ks-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.adm .ks-sheet-head .fill {
+  flex: 1;
+  min-width: 0;
+}
+.adm .ks-sheet-head h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .ks-sheet-pumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm .ks-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm .ks-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--k);
+}
+.adm .ks-chip small {
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 11px;
+}
+.adm .ks-chip.on {
+  border-color: var(--k);
+  background: color-mix(in srgb, var(--k) 14%, var(--card));
+}
+.adm .ks-chip:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.adm .ks-sheet-when {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.adm .ks-static {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.adm .ks-when-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .ks-when-note.is-bad,
+.adm .ks-sheet .hint.is-bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+.adm .ks-sheet .ks-field .lbl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.adm .ks-field .lbl svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.adm .ks-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.adm .ks-note svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 1px;
+}
+.adm .ks-note.is-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.adm .ks-start-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Hisoblagich raqamini yozadigan katta maydon (displey kabi) */
+.adm .ks-sheet .ks-lcd-input {
+  min-height: 52px;
+  padding: 8px 14px;
+  border-color: var(--ks-slate-line);
+  border-radius: 10px;
+  background: var(--ks-slate-1);
+  color: #4ade80;
+  caret-color: #4ade80;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+.adm .ks-sheet .ks-lcd-input::placeholder {
+  color: rgb(74 222 128 / 30%);
+}
+.adm .ks-sheet .ks-lcd-input[aria-invalid='true'] {
+  border-color: var(--bad);
+  color: #fca5a5;
+}
+.adm .ks-sheet .ks-lcd-input.is-small {
+  min-height: 42px;
+  font-size: 18px;
+}
+.adm .ks-sheet .ks-lcd-input.is-readonly {
+  display: flex;
+  align-items: center;
+  color: #94a3b8;
+}
+
+/* Zanjir: oldingi → shu yozuv → keyingi */
+.adm .ks-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 6px;
+  transition: opacity 0.15s;
+}
+.adm .ks-chain.is-loading {
+  opacity: 0.55;
+}
+.adm .ks-chain-node {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+  font-size: 12px;
+}
+.adm .ks-chain-node small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.adm .ks-chain-node small svg {
+  width: 12px;
+  height: 12px;
+}
+.adm .ks-chain-node b {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .ks-chain-node span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .ks-chain-node.is-this {
+  border-color: var(--k);
+  background: color-mix(in srgb, var(--k) 10%, var(--card));
+}
+.adm .ks-chain-node.is-empty {
+  border-style: dashed;
+  background: transparent;
+}
+.adm .ks-chain-link {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+.adm .ks-chain-link svg {
+  width: 16px;
+  height: 16px;
+}
+.adm .ks-chain-link.is-gap {
+  max-width: 80px;
+  color: var(--warn);
+}
+.adm .ks-chain-link.is-bad {
+  max-width: 80px;
+  color: var(--bad);
+}
+.adm .ks-sheet-foot {
+  position: sticky;
+  bottom: -22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px -22px -22px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.adm .ks-sheet-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .ks-sheet-lock svg {
+  width: 14px;
+  height: 14px;
+}
+.adm .ks-sheet-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Telefonda: shu yozuv tepada, oldingi va keyingisi yonma-yon; bo'shliq yoki ustma-ust — pastda */
+@container (max-width: 520px) {
+  .adm .ks-chain {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm .ks-chain-node.is-this {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .adm .ks-chain-link {
+    display: none;
+  }
+  .adm .ks-chain-link.is-gap,
+  .adm .ks-chain-link.is-bad {
+    display: block;
+    grid-column: 1 / -1;
+    order: 1;
+    max-width: none;
+    text-align: left;
+  }
+  .adm .ks-sheet-btns {
+    width: 100%;
+  }
+  .adm .ks-sheet-btns .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@container (max-width: 380px) {
+  .adm .ks-sheet-when {
+    grid-template-columns: 1fr;
+  }
+  .adm .ks-pumps {
+    padding: 8px 12px 14px;
   }
 }

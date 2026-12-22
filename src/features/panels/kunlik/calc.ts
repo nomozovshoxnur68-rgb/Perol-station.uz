@@ -1,5 +1,13 @@
 import { parseDecimal, roundTo, validateDecimal } from '@/lib/validation'
-import type { DailyLine, DailyMode, KunlikDay, LinePriceChange, MarkSource } from '../types'
+import type {
+  DailyLine,
+  DailyMode,
+  DailyRow,
+  KunlikDay,
+  LinePriceChange,
+  LinePrices,
+  MarkSource,
+} from '../types'
 
 /**
  * Kunlik sotuv formulalari — bazadagi public.daily_sale_save bilan BIR XIL yaxlitlash:
@@ -86,10 +94,56 @@ export function withoutEstimates(marks: Draft['marks']): Draft['marks'] {
   return Object.fromEntries(Object.entries(marks).filter(([, mark]) => mark.source !== 'estimate'))
 }
 
-/** Shu yozuvga kiradigan narx o'zgarishlari (saqlangandan keyingisi — faqat "hozirgi" tanlansa) */
-export function activeChanges(line: DailyLine, untilNow: boolean): LinePriceChange[] {
-  const changes = line.prices?.changes ?? []
-  return line.row && !untilNow ? changes.filter((change) => !change.later) : changes
+/**
+ * Boshlang'ich ko'rsatkichni rahbar qo'lda yozgan (eski sana, daftardan): hisob o'sha kun
+ * boshidan (yoki undan keyingi oxirgi ko'rsatkichdan) — undan oldingi narx o'zgarishlari kirmaydi.
+ * Serverdagi daily_sale_save bilan bir xil: o'zgarish paytdan KEYIN bo'lsa kiradi.
+ */
+export function pricesFrom(prices: LinePrices | null, from: string | null): LinePrices | null {
+  if (!prices || !from) return prices
+  const start = new Date(from).getTime()
+  const kept = prices.changes.filter((change) => new Date(change.startsAt).getTime() > start)
+  if (kept.length === prices.changes.length) return prices
+  const dropped = prices.changes[prices.changes.length - kept.length - 1]
+  return {
+    ...prices,
+    prevAt: from,
+    basePrice: dropped?.price ?? prices.basePrice,
+    changes: kept,
+  }
+}
+
+/** Hisoblagich zanjiri: yozuv oldingi va keyingi ko'rsatkich bilan ustma-ust tushmasin */
+export interface ChainCheck {
+  issue: 'overlapPrev' | 'overlapNext' | null
+  /** Oldingi ko'rsatkich bilan boshlang'ich orasida yozilmay qolgan (qo'lda yozilganda) */
+  gapBefore: number | null
+  /** Yakuniy bilan keyingi yozuvning boshlang'ichi orasida yozilmay qolgan */
+  gapAfter: number | null
+}
+
+export function chainCheck(
+  start: number | null,
+  end: number | null,
+  before: number | null,
+  next: number | null,
+): ChainCheck {
+  const gap = (from: number | null, to: number | null) => {
+    if (from === null || to === null) return null
+    const value = roundTo(roundTo(to, 3) - roundTo(from, 3), 3)
+    return value > 0 ? value : null
+  }
+  const issue =
+    start !== null && before !== null && roundTo(start, 3) < roundTo(before, 3)
+      ? 'overlapPrev'
+      : end !== null && next !== null && roundTo(end, 3) > roundTo(next, 3)
+        ? 'overlapNext'
+        : null
+  return {
+    issue,
+    gapBefore: issue ? null : gap(before, start),
+    gapAfter: issue ? null : gap(end, next),
+  }
 }
 
 /** Maydonda ko'rinadigan ko'rsatkich: hozir yozilgani yoki avval saqlangani */
@@ -311,8 +365,9 @@ export function cashMatches(day: KunlikDay): boolean {
 export type DayState = 'empty' | 'open' | 'locked'
 
 /**
- * Kun holati: hamma faol qatorlar kiritilib qulflangan bo'lsa — "locked";
- * biror qator kiritilmagan yoki qulfi ochilgan bo'lsa — "open"; qator yo'q — "empty".
+ * Kun holati: har faol kolonkada kamida bitta yozuv bor va hammasi qulflangan — "locked";
+ * biror kolonka kiritilmagan yoki yozuvi ochilgan — "open"; qator yo'q — "empty".
+ * reopened — qulfi ochilgan yozuvlar soni.
  */
 export function dayState(lines: readonly DailyLine[]): {
   state: DayState
@@ -320,9 +375,14 @@ export function dayState(lines: readonly DailyLine[]): {
   total: number
   reopened: number
 } {
-  const relevant = lines.filter((line) => line.isActive || line.row !== null)
-  const done = relevant.filter((line) => line.row?.isLocked === true).length
-  const reopened = relevant.filter((line) => line.row !== null && !line.row.isLocked).length
+  const relevant = lines.filter((line) => line.isActive || line.rows.length > 0)
+  const done = relevant.filter(
+    (line) => line.rows.length > 0 && line.rows.every((row) => row.isLocked),
+  ).length
+  const reopened = relevant.reduce(
+    (sum, line) => sum + line.rows.filter((row) => !row.isLocked).length,
+    0,
+  )
   const total = relevant.length
   return {
     state: total === 0 ? 'empty' : done === total ? 'locked' : 'open',
@@ -332,11 +392,28 @@ export function dayState(lines: readonly DailyLine[]): {
   }
 }
 
-/** Qatorni kiritish mumkinmi: yozuvi yo'q yoki qulfi ochilgan (va keyingi kun undan boshlanmagan) */
-export function lineEditable(line: DailyLine, day: KunlikDay): boolean {
-  if (!day.canEnter || line.hasLater) return false
-  if (!line.row) return line.isActive
-  if (line.row.isLocked) return false
-  // Ochilgan yozuvni faqat o'sha smena xodimi yoki rahbar qayta kiritadi
-  return day.manager || line.row.mine
+/** Kolonkaga yangi yozuv qo'shish mumkinmi (kuniga bir necha marta) */
+export function canAddTo(line: DailyLine, day: KunlikDay): boolean {
+  return day.canEnter && line.isActive
+}
+
+/** Ochilgan yozuvni tuzatish: faqat o'sha smena xodimi yoki rahbar */
+export function rowEditable(row: DailyRow, day: KunlikDay): boolean {
+  return day.canEnter && !row.isLocked && (day.manager || row.mine)
+}
+
+/** Kolonkaning shu kundagi jami: litr va so'm (ko'rinmaydigan yozuvlar — kirmaydi) */
+export function lineTotals(line: DailyLine): { quantity: number; amount: number; hidden: number } {
+  let quantity = 0
+  let amount = 0
+  let hidden = 0
+  for (const row of line.rows) {
+    if (!row.visible) {
+      hidden += 1
+      continue
+    }
+    quantity += row.quantity ?? 0
+    amount += row.amount ?? 0
+  }
+  return { quantity: roundTo(quantity, 3), amount: roundTo(amount, 2), hidden }
 }

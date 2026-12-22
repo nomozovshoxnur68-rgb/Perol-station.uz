@@ -13,6 +13,8 @@ import {
   type DailyPart,
   type DailyRow,
   type DailySaleInput,
+  type EntryContext,
+  type EntryPoint,
   type FuelBatch,
   type KassaDay,
   type KunlikDay,
@@ -205,6 +207,7 @@ export function mapDailyRow(raw: Raw): DailyRow {
     parts: list(raw.parts).map(mapDailyPart),
     manualPrice: raw.manual_price === true,
     soldAt: str(raw.sold_at),
+    prevManual: raw.prev_manual === true,
     transactionId: strOrNull(raw.transaction_id),
     shiftId: strOrNull(raw.shift_id),
     mine: raw.mine === true,
@@ -228,18 +231,27 @@ export function mapKunlikDay(raw: Raw): KunlikDay {
   const state = SHIFT_STATES.find((item) => item === shift.state) ?? 'none'
   return {
     ...mapKassaDay(raw),
-    lines: list(raw.lines).map((line) => ({
-      key: str(line.key),
-      fuelId: str(line.fuel_category_id),
-      pumpId: strOrNull(line.pump_id),
-      pumpName: strOrNull(line.pump_name),
-      hasMeter: line.has_meter === true,
-      isActive: line.is_active !== false,
-      prevReading: toNullableNumber(line.prev_reading),
-      hasLater: line.has_later === true,
-      prices: mapLinePrices(line.prices),
-      row: line.row && typeof line.row === 'object' ? mapDailyRow(line.row as Raw) : null,
-    })),
+    lines: list(raw.lines).map((line) => {
+      const row = line.row && typeof line.row === 'object' ? mapDailyRow(line.row as Raw) : null
+      return {
+        key: str(line.key),
+        fuelId: str(line.fuel_category_id),
+        pumpId: strOrNull(line.pump_id),
+        pumpName: strOrNull(line.pump_name),
+        hasMeter: line.has_meter === true,
+        isActive: line.is_active !== false,
+        initialMeter: toNullableNumber(line.initial_meter),
+        prevReading: toNullableNumber(line.prev_reading),
+        prevAt: strOrNull(line.prev_at),
+        hasLater: line.has_later === true,
+        nextReading: toNullableNumber(line.next_reading),
+        nextAt: strOrNull(line.next_at),
+        prices: mapLinePrices(line.prices),
+        // Eski bazada (kuniga bitta yozuv) "rows" yo'q — o'sha bitta yozuv
+        rows: Array.isArray(line.rows) ? list(line.rows).map(mapDailyRow) : row ? [row] : [],
+        row,
+      }
+    }),
     priceChanges: list(raw.price_changes).map((change) => ({
       id: str(change.id),
       fuelId: str(change.fuel_category_id),
@@ -278,7 +290,10 @@ export async function fetchKunlikSotuv(day: string | null): Promise<KunlikDay> {
   return mapKunlikDay((data ?? {}) as Raw)
 }
 
-/** Kunlik yozuvni saqlash — server hisoblaydi va darhol qulflaydi */
+/**
+ * Kunlik yozuvni saqlash — server hisoblaydi va darhol qulflaydi. id berilsa — ochilgan yozuv
+ * tuzatiladi, aks holda har doim YANGI yozuv qo'shiladi (kuniga bir necha).
+ */
 export async function saveDailySale(input: DailySaleInput): Promise<DailyRow> {
   const { data, error } = await untyped().rpc('daily_sale_save', {
     p_fuel_category_id: input.fuelId,
@@ -287,7 +302,10 @@ export async function saveDailySale(input: DailySaleInput): Promise<DailyRow> {
     p_mode: input.mode,
     p_day: input.day,
     p_unit_price: input.unitPrice,
-    p_note: null,
+    p_note: input.note ?? null,
+    ...(input.id ? { p_id: input.id } : { p_add: true }),
+    ...(input.at ? { p_at: input.at } : null),
+    ...(input.prev != null ? { p_prev: input.prev } : null),
     // Faqat kerak bo'lganda yuboriladi: narx o'zgarmagan kunda chaqiruv avvalgidek
     ...(input.marks.length > 0
       ? {
@@ -315,6 +333,58 @@ export async function unlockDailySale(id: string, reason: string): Promise<void>
 export async function lockDailySale(id: string): Promise<void> {
   const { error } = await untyped().rpc('daily_sale_lock', { p_id: id })
   if (error) throw toAppError(error)
+}
+
+/** Administrator / Rahbar: noto'g'ri qo'shilgan yozuvni sabab bilan o'chirish (sotuvi bekor) */
+export async function removeDailySale(id: string, reason: string): Promise<void> {
+  const { error } = await untyped().rpc('daily_sale_remove', { p_id: id, p_reason: reason })
+  if (error) throw toAppError(error)
+}
+
+function mapEntryPoint(value: unknown): EntryPoint | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Raw
+  const kind = (['daily', 'sale', 'initial', 'none'] as const).find((item) => item === raw.kind)
+  return { reading: toNumber(raw.reading), at: strOrNull(raw.at), kind: kind ?? 'none' }
+}
+
+export function mapEntryContext(raw: Raw): EntryContext {
+  const other = (raw.other_sales ?? {}) as Raw
+  return {
+    day: str(raw.day).slice(0, 10),
+    at: str(raw.at),
+    today: raw.today === true,
+    dayStart: str(raw.day_start),
+    hasMeter: raw.has_meter === true,
+    prev: mapEntryPoint(raw.prev),
+    next: mapEntryPoint(raw.next),
+    prices: mapLinePrices(raw.prices),
+    taken: raw.taken === true,
+    otherSales: {
+      count: toNumber(other.count),
+      quantity: toNumber(other.quantity),
+      amount: toNumber(other.amount),
+    },
+  }
+}
+
+/** Qo'shish oynasi: tanlangan kun va paytdagi oldingi / keyingi ko'rsatkich va narxlar */
+export async function fetchDailyEntryContext(input: {
+  fuelId: string
+  pumpId: string | null
+  day: string | null
+  at: string | null
+  id: string | null
+}): Promise<EntryContext> {
+  const { data, error } = await untyped().rpc('daily_entry_context', {
+    p_fuel: input.fuelId,
+    p_pump: input.pumpId,
+    p_day: input.day,
+    p_at: input.at,
+    p_id: input.id,
+  })
+  if (error) throw toAppError(error)
+  return mapEntryContext((data ?? {}) as Raw)
 }
 
 /** Jadvaldagi smenasi vaqti kelgan kassir: smenani boshlaydi (smenada bo'lmasa — null) */

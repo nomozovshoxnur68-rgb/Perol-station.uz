@@ -36,6 +36,11 @@ export interface FieldDef {
   decimals?: number
   /** Faqat shu shart bajarilsa ko'rinadi */
   visible?: (values: FormValues) => boolean
+  /**
+   * Sana-vaqt: tez tanlash tugmalari ("Hozir", "Kecha", "O'tgan oy oxiri"); o'tgan kunni
+   * faqat Administrator / Rahbar tanlaydi (server ham shunday tekshiradi)
+   */
+  when?: boolean
 }
 
 export interface ColumnDef<R> {

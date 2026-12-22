@@ -2,18 +2,21 @@ import { describe, expect, it } from 'vitest'
 import type { DailyLine, DailyMode, DailyRow, KunlikDay, LinePriceChange } from '../types'
 import {
   EMPTY_DRAFT,
-  activeChanges,
+  canAddTo,
   cashBreakdown,
   cashMatches,
+  chainCheck,
   dailyInputError,
   dayState,
   estimateMark,
   estimateStep,
-  lineEditable,
+  lineTotals,
   markField,
   markProblem,
   previewDaily,
   previewSteps,
+  pricesFrom,
+  rowEditable,
   withoutEstimates,
   type PriceStep,
 } from './calc'
@@ -47,6 +50,7 @@ const row = (over: Partial<DailyRow> = {}): DailyRow => ({
   note: null,
   parts: [],
   manualPrice: false,
+  prevManual: false,
   ...over,
 })
 
@@ -57,8 +61,13 @@ const line = (over: Partial<DailyLine> = {}): DailyLine => ({
   pumpName: '1-kolonka',
   hasMeter: true,
   isActive: true,
+  initialMeter: 0,
   prevReading: 1000,
+  prevAt: null,
+  nextReading: null,
+  nextAt: null,
   hasLater: false,
+  rows: [],
   row: null,
   prices: null,
   ...over,
@@ -263,18 +272,31 @@ describe('Narx kun davomida o‘zgarsa', () => {
     expect(markField(saved, 'quantity', EMPTY_DRAFT, false).value).toBeNull()
   })
 
-  it('saqlangandan keyingi o‘zgarish qayta hisobga faqat "hozirgi" tanlansa kiradi', () => {
+  it('boshlang‘ich qo‘lda yozilsa — undan oldingi narx o‘zgarishlari kirmaydi', () => {
     const prices = {
-      prevAt: '2026-12-13T18:00:00Z',
-      until: '2026-12-14T10:00:00Z',
-      basePrice: 4300,
-      changes: [change(), change({ id: 'c2', later: true })],
+      prevAt: '2026-12-10T18:00:00Z',
+      until: '2026-12-14T23:59:00Z',
+      basePrice: 4100,
+      changes: [
+        change({ id: 'c0', startsAt: '2026-12-12T07:00:00Z', oldPrice: 4100, price: 4300 }),
+        change({ id: 'c1', startsAt: '2026-12-14T07:00:00Z', oldPrice: 4300, price: 4500 }),
+      ],
     }
-    const reopened = line({ row: row({ isLocked: false }), prices })
-    expect(activeChanges(reopened, false).map((item) => item.id)).toEqual(['c1'])
-    expect(activeChanges(reopened, true).map((item) => item.id)).toEqual(['c1', 'c2'])
-    expect(activeChanges(line({ prices }), false)).toHaveLength(2)
-    expect(activeChanges(line(), false)).toEqual([])
+    // Kun boshidan: 12-dekabrdagi o'zgarish tushib qoladi, boshlanish narxi — 4 300
+    expect(pricesFrom(prices, '2026-12-13T19:00:00Z')).toMatchObject({
+      prevAt: '2026-12-13T19:00:00Z',
+      basePrice: 4300,
+      changes: [{ id: 'c1' }],
+    })
+    // Aynan o'zgarish paytidan — u ham kirmaydi (serverdagidek: KEYIN bo'lsa kiradi)
+    expect(pricesFrom(prices, '2026-12-14T07:00:00Z')).toMatchObject({
+      basePrice: 4500,
+      changes: [],
+    })
+    // Hech narsa tushmasa — o'sha obyekt qaytadi
+    expect(pricesFrom(prices, '2026-12-01T00:00:00Z')).toBe(prices)
+    expect(pricesFrom(prices, null)).toBe(prices)
+    expect(pricesFrom(null, '2026-12-14T00:00:00Z')).toBeNull()
   })
 })
 
@@ -305,38 +327,87 @@ describe('Kassa hisobi', () => {
   })
 })
 
-describe('Kun holati va qatorni kiritish', () => {
-  it('hammasi qulflangan — "locked", biri kiritilmagan yoki ochilgan — "open"', () => {
-    expect(dayState([line({ row: row() }), line({ key: 'p2', row: row() })]).state).toBe('locked')
-    expect(dayState([line({ row: row() }), line({ key: 'p2' })])).toMatchObject({
+describe('Kun holati va yozuv qo‘shish', () => {
+  it('hamma yozuvlar qulflangan — "locked", yozuvsiz yoki ochilgani bor — "open"', () => {
+    expect(
+      dayState([line({ rows: [row()] }), line({ key: 'p2', rows: [row(), row({ id: 'r2' })] })])
+        .state,
+    ).toBe('locked')
+    expect(dayState([line({ rows: [row()] }), line({ key: 'p2' })])).toMatchObject({
       state: 'open',
       done: 1,
       total: 2,
     })
-    expect(dayState([line({ row: row({ isLocked: false }) })])).toMatchObject({
+    // Kuniga bir necha yozuv: bittasi ochilsa ham kolonka "qulflangan" emas
+    expect(dayState([line({ rows: [row(), row({ id: 'r2', isLocked: false })] })])).toMatchObject({
       state: 'open',
+      done: 0,
       reopened: 1,
     })
     // Faol bo'lmagan, yozuvsiz kolonka hisobga kirmaydi
-    expect(dayState([line({ row: row() }), line({ key: 'p3', isActive: false })]).state).toBe(
+    expect(dayState([line({ rows: [row()] }), line({ key: 'p3', isActive: false })]).state).toBe(
       'locked',
     )
     expect(dayState([]).state).toBe('empty')
   })
 
-  it('qulflangan qator kiritilmaydi; ochilganini faqat o‘sha smena yoki rahbar', () => {
-    const data = day()
-    expect(lineEditable(line(), data)).toBe(true)
-    expect(lineEditable(line({ row: row() }), data)).toBe(false)
-    expect(lineEditable(line({ row: row({ isLocked: false }) }), data)).toBe(true)
-    expect(lineEditable(line({ row: row({ isLocked: false, mine: false }) }), data)).toBe(false)
-    expect(
-      lineEditable(line({ row: row({ isLocked: false, mine: false }) }), day({ manager: true })),
-    ).toBe(true)
+  it('istalgan payt qo‘shiladi: faqat smenada (yoki rahbar) va faol kolonkaga', () => {
+    expect(canAddTo(line({ rows: [row()] }), day())).toBe(true)
+    expect(canAddTo(line({ hasLater: true }), day())).toBe(true)
+    expect(canAddTo(line(), day({ canEnter: false }))).toBe(false)
+    expect(canAddTo(line({ isActive: false }), day({ manager: true }))).toBe(false)
   })
 
-  it('smenada emas yoki keyingi kun boshlangan — kiritib bo‘lmaydi', () => {
-    expect(lineEditable(line(), day({ canEnter: false }))).toBe(false)
-    expect(lineEditable(line({ hasLater: true }), day())).toBe(false)
+  it('qulflangan yozuv tuzatilmaydi; ochilganini faqat o‘sha smena yoki rahbar', () => {
+    const data = day()
+    expect(rowEditable(row(), data)).toBe(false)
+    expect(rowEditable(row({ isLocked: false }), data)).toBe(true)
+    expect(rowEditable(row({ isLocked: false, mine: false }), data)).toBe(false)
+    expect(rowEditable(row({ isLocked: false, mine: false }), day({ manager: true }))).toBe(true)
+    expect(rowEditable(row({ isLocked: false }), day({ canEnter: false }))).toBe(false)
+  })
+
+  it('kolonka jami — ko‘rinadigan yozuvlar yig‘indisi', () => {
+    const rows = [
+      row({ quantity: 150.1, amount: 1_485_990 }),
+      row({ id: 'r2', quantity: 0.2, amount: 1980 }),
+      row({ id: 'r3', visible: false, quantity: null, amount: null }),
+    ]
+    expect(lineTotals(line({ rows }))).toEqual({ quantity: 150.3, amount: 1_487_970, hidden: 1 })
+    expect(lineTotals(line())).toEqual({ quantity: 0, amount: 0, hidden: 0 })
+  })
+})
+
+describe('Hisoblagich zanjiri', () => {
+  it('oldingi → shu yozuv → keyingi: mos bo‘lsa bo‘shliq yo‘q', () => {
+    expect(chainCheck(1000, 1100, 1000, 1100)).toEqual({
+      issue: null,
+      gapBefore: null,
+      gapAfter: null,
+    })
+    expect(chainCheck(1000, null, 1000, null).issue).toBeNull()
+  })
+
+  it('eski kunga yozilganda keyingisidan oshsa — ustma-ust', () => {
+    expect(chainCheck(1000, 1100.001, 1000, 1100).issue).toBe('overlapNext')
+    // Qo'lda yozilgan boshlang'ich oldingisidan kichik
+    expect(chainCheck(999.5, 1050, 1000, 1100)).toMatchObject({
+      issue: 'overlapPrev',
+      gapBefore: null,
+    })
+  })
+
+  it('daftardan yozilsa — yozilmay qolgan litr ko‘rsatiladi', () => {
+    expect(chainCheck(1020.5, 1080, 1000, 1100)).toEqual({
+      issue: null,
+      gapBefore: 20.5,
+      gapAfter: 20,
+    })
+    // Oldin yozuv yo'q — taqqoslanmaydi
+    expect(chainCheck(500, 600, null, null)).toEqual({
+      issue: null,
+      gapBefore: null,
+      gapAfter: null,
+    })
   })
 })

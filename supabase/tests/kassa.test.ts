@@ -438,13 +438,13 @@ describe('kunlik sotuv: kolonka hisoblagichi bilan', () => {
     await expect(
       recordSale(users.cashier, { fuel: petrolId, pump: pumpId, meterEnd: 1200 }),
     ).rejects.toThrow(/PUMP_FUEL_MISMATCH/)
-    // O'tgan kunga ko'rsatkich: undan keyin yozuv bor — tartib buziladi
+    // O'tgan kunga ko'rsatkich: undan keyingi yozuvning boshlang'ichidan oshib ketadi
     await expect(
       recordSale(users.owner, { pump: pumpId, meterEnd: 1300, day: await daysAgo(2) }),
-    ).rejects.toThrow(/METER_ORDER/)
+    ).rejects.toThrow(/METER_OVERLAP_NEXT/)
   })
 
-  it('ega faqat eng oxirgi koʻrsatkichni tuzata oladi', async () => {
+  it('ega eski koʻrsatkichni keyingisi bilan ustma-ust tushirmasdan tuzatadi', async () => {
     const rows = await db.query<{ id: string }>(
       'select id from public.fuel_transactions where pump_id = $1 order by meter_start',
       [pumpId],
@@ -456,14 +456,16 @@ describe('kunlik sotuv: kolonka hisoblagichi bilan', () => {
         latest,
       ]),
     ).rejects.toThrow(/USE_UNLOCK/)
-    // Kechagi yozuvdan keyin bugungisi bor — kechagini ochib bo'lmaydi
+    // Kechagi yozuvni ochish mumkin, lekin tuzatish bugungi boshlang'ichdan (1100) oshmaydi
     const olderDaily = await raw<string>(
       'select id as v from data.daily_sales where transaction_id = $1',
       [older],
     )
+    await queryAs(db, users.owner, "select public.daily_sale_unlock($1, 'tuzatish')", [olderDaily])
     await expect(
-      queryAs(db, users.owner, "select public.daily_sale_unlock($1, 'tuzatish')", [olderDaily]),
-    ).rejects.toThrow(/METER_HAS_LATER/)
+      recordSale(users.owner, { pump: pumpId, meterEnd: 1120, day: await daysAgo(1) }),
+    ).rejects.toThrow(/METER_OVERLAP_NEXT/)
+    await queryAs(db, users.owner, 'select public.daily_sale_lock($1)', [olderDaily])
     // Bugungisi (oldingi testda ochilgan) — kassir qayta kiritadi
     await recordSale(users.cashier, { pump: pumpId, meterEnd: 1160 })
     const row = await db.query<{ quantity: string }>(
