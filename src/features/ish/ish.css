@@ -3,7 +3,7 @@
 .adm .ish-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 18px;
+  gap: 14px;
   margin-bottom: 18px;
 }
 @container (max-width: 700px) {
@@ -14,7 +14,7 @@
 .adm .ish-col {
   display: grid;
   align-content: start;
-  gap: 18px;
+  gap: 14px;
 }
 .adm .ish-col > .card {
   margin: 0;
@@ -45,7 +45,7 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: var(--c3);
+  background: var(--accent);
   transition: width 0.3s ease;
 }
 
@@ -59,7 +59,7 @@
   border-left: 4px solid var(--line-2);
 }
 .adm .ish-shift.on {
-  border-left-color: var(--c3);
+  border-left-color: var(--accent);
 }
 
 /* Bugungi ishlar */
@@ -98,7 +98,7 @@
   color: var(--faint);
 }
 .adm .ish-duty.done .ico {
-  color: var(--c3);
+  color: var(--accent);
 }
 .adm .ish-duty.todo .ico {
   color: var(--c4);
@@ -214,7 +214,7 @@
   color: var(--faint);
 }
 .adm .ish-steps li.done svg {
-  color: var(--c3);
+  color: var(--accent);
 }
 .adm .ish-steps li.done span {
   color: var(--muted);
@@ -261,7 +261,7 @@
 }
 .adm .ish-fault.done {
   opacity: 0.85;
-  border-left-color: var(--c3);
+  border-left-color: var(--accent);
 }
 .adm .ish-fault-head {
   display: flex;

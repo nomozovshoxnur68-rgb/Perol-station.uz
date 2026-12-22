@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 /**
- * Sayt mavzusi: yorug' · qorong'i · qurilma bo'yicha.
+ * Sayt mavzusi: yorug' · qorong'i · qurilma bo'yicha. Tanlanmagan bo'lsa — qorong'i.
  * Butun ilova va admin panel uchun bitta sozlama, shu brauzerda saqlanadi.
  *
  * index.html dagi kichik skript sahifa yuklanishidan OLDIN shu kalitni o'qib,
@@ -14,7 +14,7 @@ export const THEME_KEY = 'zapravka.theme'
 const PREFS: readonly ThemePref[] = ['light', 'dark', 'system']
 
 /** Telefon brauzerining yuqori paneli rangi (sahifa foni bilan bir xil) */
-const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#f7f8fa', dark: '#1c1c1c' }
+const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#fbfcfb', dark: '#151515' }
 
 const listeners = new Set<() => void>()
 let cache: ThemePref | null = null
@@ -34,7 +34,7 @@ function readPref(): ThemePref {
   } catch {
     saved = null
   }
-  cache = PREFS.find((pref) => pref === saved) ?? 'system'
+  cache = PREFS.find((pref) => pref === saved) ?? 'dark'
   return cache
 }
 
@@ -64,7 +64,7 @@ function subscribePref(listener: () => void) {
 }
 
 export function useThemePref(): ThemePref {
-  return useSyncExternalStore(subscribePref, readPref, () => 'system')
+  return useSyncExternalStore(subscribePref, readPref, () => 'dark')
 }
 
 function darkQuery(): MediaQueryList | undefined {

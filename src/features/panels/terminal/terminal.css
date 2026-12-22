@@ -56,7 +56,7 @@
   min-height: 46px;
   padding: 8px 10px;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card);
   color: var(--ink-2);
   font-weight: 600;
@@ -86,7 +86,7 @@
 }
 
 .adm .pay-form {
-  border-top: 3px solid var(--c1);
+  border-top: 2px solid var(--accent);
 }
 
 /* Kun almashtirish: tugmalar va sana bitta qatorda */
@@ -116,7 +116,7 @@
 .adm .pay-when.on {
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line));
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--warn-bg);
 }
 .adm .pay-when.on > svg,
@@ -205,14 +205,14 @@
   gap: 4px;
   padding: 22px 14px;
   border: 1.5px dashed var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
   text-align: center;
   cursor: pointer;
 }
 .adm .ta-drop:hover,
 .adm .ta-drop:focus-within {
-  border-color: var(--c1);
+  border-color: var(--accent);
 }
 .adm .ta-drop svg {
   width: 26px;
@@ -233,7 +233,7 @@
 .adm .ta-way > svg {
   width: 22px;
   height: 22px;
-  color: var(--c1);
+  color: var(--accent);
 }
 .adm .ta-way p {
   margin: 4px 0 8px;
@@ -263,7 +263,7 @@
   display: grid;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
   border: 1px solid var(--line);
 }
@@ -290,7 +290,7 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.22);
   font-weight: 800;
   font-size: 13px;
@@ -410,7 +410,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--bk);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .adm .bk-list li > div {
   flex: 1;
@@ -450,7 +450,7 @@
   min-height: 44px;
   padding: 6px 10px;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .adm .bk-kind-row.on {
   border-color: var(--k);
@@ -498,7 +498,7 @@
   min-height: 42px;
   padding: 6px 12px 6px 6px;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card);
   color: var(--ink-2);
   font-weight: 600;
@@ -617,8 +617,8 @@
 
 /* ── Bank ko'chirmasi: fayllar va natija ── */
 .adm .ta-drop.on {
-  border-color: var(--c1);
-  background: color-mix(in srgb, var(--c1) 8%, var(--card));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
 }
 .adm .ta-drop.small {
   display: flex;

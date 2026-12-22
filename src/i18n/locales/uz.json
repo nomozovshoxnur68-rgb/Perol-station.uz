@@ -156,7 +156,9 @@
     "faultsCount": "Jami ochiq: {{count}}",
     "creditOverdue": "{{count}} ta mijozning nasiyasi muddatidan oʻtgan",
     "aiAlerts": "AI nazorat: {{count}} ta ogohlantirish",
-    "aiAlertsSub": "Koʻrib chiqing va belgilang"
+    "aiAlertsSub": "Koʻrib chiqing va belgilang",
+    "online": "Onlayn",
+    "help": "Qoʻllanma"
   },
   "dashboard": {
     "greeting": "Assalomu alaykum!",
@@ -172,7 +174,11 @@
       "vehiclesUnit": "ta",
       "vsYesterday": "kechagi kunga nisbatan",
       "noData": "Hali yozuv yoʻq",
-      "fuelSold": "Sotilgan yoqilgʻi"
+      "fuelSold": "Sotilgan yoqilgʻi",
+      "activePumps": "Faol kolonka",
+      "working": "{{count}} ta ishlamoqda",
+      "averageCheck": "Oʻrtacha chek",
+      "perSale": "{{count}} ta sotuv boʻyicha"
     },
     "fuel": {
       "title": "Yoqilgʻi qoldigʻi",
@@ -293,6 +299,16 @@
       "open": "{{name}} shoxobchasiga oʻtish",
       "total": "Jami",
       "profitUnknown": "Foyda “—”: baʼzi yoqilgʻining kelish narxi kiritilmagan (Yoqilgʻi → Kelgan yoqilgʻi)."
+    },
+    "overview": {
+      "today": "Bugun",
+      "bar": "bar",
+      "pumpCount": "{{count}} ta kolonka koʻrsatilmoqda",
+      "tankCount": "({{count}} ta rezervuar)",
+      "noTanks": "Rezervuar hali qoʻshilmagan",
+      "payment": "Toʻlov",
+      "healthy": "Kolonkalar soz",
+      "faulty": "{{count}} ta kolonka nosoz"
     }
   },
   "notFound": {

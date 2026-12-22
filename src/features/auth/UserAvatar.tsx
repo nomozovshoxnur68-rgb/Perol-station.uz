@@ -14,7 +14,7 @@ export function UserAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-white',
+        'grid size-10 shrink-0 place-items-center rounded-full border border-line-strong bg-panel-3 text-sm font-semibold text-ink',
         className,
       )}
     >

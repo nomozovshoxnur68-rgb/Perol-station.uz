@@ -5,18 +5,24 @@ import {
   Circle,
   CircleDot,
   ClipboardList,
-  House,
   ListChecks,
   LogIn,
   LogOut,
+  Plus,
   Rocket,
+  Settings,
   Siren,
 } from 'lucide-react'
-import { lazy, Suspense, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { getNavItem, type NavKey } from '@/app/navigation'
 import { useCurrentBranch } from '@/components/layout/branch'
+import { StatusPill } from '@/components/ui/PageHeader'
+import { KpiStrip } from '@/features/dashboard/components/KpiStrip'
+import { RecentVehicles } from '@/features/dashboard/components/RecentVehicles'
+import { useDashboard } from '@/features/dashboard/useDashboard'
+import { useTodaySales } from '@/features/dashboard/useTodaySales'
 import { Skel } from '@/features/admin/kit'
 import { useToast } from '@/features/admin/toast'
 import { can, canAccess, canSeeAll } from '@/features/auth/permissions'
@@ -34,6 +40,7 @@ import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/cn'
 import { dutiesFor, dutyProgress, PHASES, type DutyView } from './duties'
+import { StationOverview } from './StationOverview'
 import './ish.css'
 import { useMarkTask, useMyWork, useStationLive } from './queries'
 import type { MyWork, SetupState, StaffTask } from './types'
@@ -48,7 +55,7 @@ const DashboardNumbers = lazy(() =>
 /**
  * Bosh sahifa — "Mening ishim". Har kim o'z ishini ko'radi:
  * smena, bugungi ishlar (baza o'zi tekshiradi), rahbar bergan vazifalar, jonli zapravka,
- * tezkor amallar; rahbarlarga — bugungi raqamlar, ega va adminga — ishga tushirish ro'yxati.
+ * tezkor amallar; rahbarlarga — tepada bugungi raqamlar, kolonkalar, rezervuarlar va oxirgi sotuvlar, ega va adminga — ishga tushirish ro'yxati.
  */
 export function WorkHomePage() {
   const { t } = useTranslation()
@@ -62,29 +69,59 @@ export function WorkHomePage() {
   const firstName = profile.fullName.trim().split(/\s+/)[0] ?? ''
   // Butun shoxobchaning pul raqamlari — faqat "hammasini ko'radi"ganlarga (ega, buxgalter, admin)
   const seesNumbers = canSeeAll(profile, 'finance')
+  const faulty = live.data?.pumps.filter((pump) => pump.state === 'fault').length ?? 0
   const branchName = branch ? (language === 'ru' ? branch.nameRu : branch.nameUz) : ''
 
   return (
     <div className="view ish">
-      <div className="dash-hero">
-        <div className="res-head" style={{ '--k': 'var(--c1)' } as CSSProperties}>
-          <div className="res-ico">
-            <House aria-hidden="true" />
-          </div>
-          <div>
-            <div className="eyebrow">
-              {t(`roles.${profile.role}`)}
-              {branchName ? ` · ${branchName}` : ''}
-            </div>
+      <div className="dash-hero ish-head">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <h1>
               {firstName
                 ? t('dashboard.greetingName', { name: firstName })
                 : t('dashboard.greeting')}
             </h1>
-            <p>{formatLongDate(now, language)}</p>
+            {live.data && live.data.pumps.length > 0 ? (
+              <StatusPill tone={faulty > 0 ? 'warning' : 'success'}>
+                {faulty > 0
+                  ? t('dashboard.overview.faulty', { count: faulty })
+                  : t('dashboard.overview.healthy')}
+              </StatusPill>
+            ) : null}
           </div>
+          <p>
+            {[t(`roles.${profile.role}`), branchName, formatLongDate(now, language)]
+              .filter(Boolean)
+              .join(' • ')}
+          </p>
+        </div>
+        <div className="btn-row">
+          {canAccess(profile, 'settings') ? (
+            <Link className="btn max-sm:hidden" to={getNavItem('settings').path}>
+              <Settings aria-hidden="true" />
+              {t('nav.settings')}
+            </Link>
+          ) : null}
+          {canAccess(profile, 'kassa') ? (
+            <Link className="btn btn-primary" to={getNavItem('kassa').path}>
+              <Plus aria-hidden="true" />
+              {t('nav.kassa')}
+            </Link>
+          ) : null}
         </div>
       </div>
+
+      {/* Rahbarlarga avval raqamlar va jonli holat, keyin bugungi ishlar */}
+      {seesNumbers ? (
+        <>
+          <div className="mb-3.5">
+            <KpiStrip />
+          </div>
+          <StationOverview seesSales />
+          <LatestSales />
+        </>
+      ) : null}
 
       {work.data?.setup ? <SetupCard setup={work.data.setup} /> : null}
       <div className="ish-grid">
@@ -109,6 +146,8 @@ export function WorkHomePage() {
           {work.data ? <ModesNote work={work.data} /> : null}
         </div>
       </div>
+
+      {seesNumbers ? null : <StationOverview seesSales={false} />}
 
       <section className="card ish-live" aria-labelledby="ish-live-title">
         <div className="section-head">
@@ -153,6 +192,20 @@ export function WorkHomePage() {
         </section>
       ) : null}
     </div>
+  )
+}
+
+/** Bugungi oxirgi sotuvlar jadvali */
+function LatestSales() {
+  const today = useTodaySales(6)
+  const { data } = useDashboard()
+  return (
+    <RecentVehicles
+      className="mb-3.5"
+      rows={today.data?.rows ?? []}
+      fuel={data?.fuel ?? []}
+      loading={today.isPending}
+    />
   )
 }
 

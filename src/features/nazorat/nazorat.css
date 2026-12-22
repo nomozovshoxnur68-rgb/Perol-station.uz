@@ -27,7 +27,7 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: 10px;
   margin-bottom: 14px;
 }
 .nz .nz-status svg {
@@ -64,7 +64,7 @@
 }
 .nz .nz-group {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 12px 14px;
   background: var(--card-2);
 }

@@ -14,7 +14,7 @@
   /* Osmon: tepada och, pastda karta rangi */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #bfdbfe 55%, var(--card)) 0%,
+    color-mix(in srgb, #cfe9dc 55%, var(--card)) 0%,
     var(--card-2) 62%,
     var(--chip) 100%
   );
@@ -24,7 +24,7 @@
   --ready: #4ade80;
   --silent: #fbbf24;
   --fault: #f87171;
-  background: linear-gradient(180deg, #0f172a 0%, var(--card-2) 70%, var(--chip) 100%);
+  background: linear-gradient(180deg, #0f1512 0%, var(--card-2) 70%, var(--chip) 100%);
 }
 .adm .st3d:fullscreen {
   height: 100% !important;

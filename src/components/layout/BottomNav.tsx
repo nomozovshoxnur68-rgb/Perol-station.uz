@@ -21,7 +21,7 @@ function SlotContent({ active, icon, label }: { active: boolean; icon: ReactNode
     <>
       <span
         className={cn(
-          'grid h-7 w-12 place-items-center rounded-full transition-colors',
+          'grid h-6 w-11 place-items-center rounded-full transition-colors',
           active && 'bg-brand/10 dark:bg-brand/20',
         )}
       >
@@ -73,7 +73,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 /**
- * Telefon va planshetdagi pastki menyu (ekran eniga to'liq, admin paneldagidek oq/qora):
+ * Telefon va planshetdagi pastki menyu (ekran eniga to'liq):
  *   [bo'lim] [bo'lim] (+) [bo'lim] [Menyu]
  * "+" — tezkor amallar; "Menyu" — barcha bo'limlar guruhlab, mavzu, til, admin panel va chiqish.
  */
@@ -101,7 +101,7 @@ export function BottomNav() {
         aria-label={t('nav.label')}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden"
       >
-        <ul className="mx-auto grid h-16 max-w-xl grid-cols-5">
+        <ul className="mx-auto grid h-14 max-w-xl grid-cols-5">
           {left.map((item) => (
             <NavSlot key={item.key} item={item} />
           ))}
@@ -116,7 +116,7 @@ export function BottomNav() {
               aria-haspopup="dialog"
               aria-label={t('dashboard.quick.title')}
               disabled={quickActions.length === 0}
-              className="grid size-12 place-items-center rounded-2xl bg-brand text-white shadow-[0_6px_16px_-4px_rgb(37_99_235/0.55)] transition-[transform,background-color] hover:bg-brand-hover active:scale-95 disabled:opacity-50"
+              className="grid size-11 place-items-center rounded-xl bg-brand text-brand-ink transition-[transform,background-color] hover:bg-brand-hover active:scale-95 disabled:opacity-50"
             >
               <Plus className="size-6" aria-hidden="true" />
             </button>

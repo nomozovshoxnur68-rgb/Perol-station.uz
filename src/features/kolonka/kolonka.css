@@ -73,7 +73,7 @@
 .adm .kl-pressure > svg {
   width: 26px;
   height: 26px;
-  color: var(--accent);
+  color: var(--accent-text);
   flex: none;
 }
 .adm .kl-pressure > div {

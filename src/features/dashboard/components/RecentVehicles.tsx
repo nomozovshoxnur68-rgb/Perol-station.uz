@@ -1,13 +1,13 @@
-import { Car, CarFront } from 'lucide-react'
+import { Car } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getNavItem } from '@/app/navigation'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { StatusPill } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { VehicleSale } from '@/features/vehicles/api'
 import { useLanguage } from '@/i18n/useLanguage'
-import { seriesColor } from '@/lib/chart-colors'
 import { cn } from '@/lib/cn'
 import { formatTime } from '@/lib/dates'
 import { formatPlate, formatQuantity, formatUZS } from '@/lib/format'
@@ -29,7 +29,10 @@ export function PlateBadge({ plate, className }: { plate: string | null; classNa
   )
 }
 
-/** "So'nggi avtomobillar": bugun kelgan mashinalar (jadval; telefonda ro'yxat) */
+const TH = 'px-2 py-1.5 font-medium first:pl-3 last:pr-3 sm:px-4'
+const TD = 'px-2 py-2 first:pl-3 last:pr-3 sm:px-4'
+
+/** Oxirgi sotuvlar: vaqt, mashina, yoqilg'i, hajm, summa va to'lov (telefonda ixcham jadval) */
 export function RecentVehicles({
   rows,
   fuel,
@@ -49,21 +52,18 @@ export function RecentVehicles({
   }
 
   return (
-    <Card className={cn('flex flex-col', className)}>
-      <CardHeader
-        icon={<CarFront className="size-5" aria-hidden="true" />}
-        title={t('dashboard.vehicles.title')}
-        action={
-          <Link
-            to={getNavItem('sotuv').path}
-            className="text-sm font-medium text-accent hover:underline"
-          >
-            {t('common.viewAll')} →
-          </Link>
-        }
-      />
+    <Card className={cn('flex flex-col overflow-hidden p-0 sm:p-0', className)}>
+      <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
+        <h2 className="text-sm font-semibold text-ink">{t('dashboard.vehicles.title')}</h2>
+        <Link
+          to={getNavItem('sotuv').path}
+          className="text-xs font-medium text-accent hover:underline"
+        >
+          {t('common.viewAll')} →
+        </Link>
+      </div>
       {loading ? (
-        <div className="space-y-2" aria-busy="true">
+        <div className="space-y-2 px-4 pb-4" aria-busy="true">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-11 rounded-xl" />
           ))}
@@ -76,104 +76,71 @@ export function RecentVehicles({
           description={t('dashboard.vehicles.emptyHint')}
         />
       ) : (
-        <>
-          <div className="relative hidden overflow-x-auto sm:block">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-ink-muted">
-                <tr className="border-b border-glass-line">
-                  <th scope="col" className="w-10 py-2.5 pr-2 font-medium">
-                    №
-                  </th>
-                  <th scope="col" className="py-2.5 pr-3 font-medium">
-                    {t('dashboard.vehicles.plate')}
-                  </th>
-                  <th scope="col" className="py-2.5 pr-3 font-medium">
-                    {t('dashboard.vehicles.fuel')}
-                  </th>
-                  <th scope="col" className="py-2.5 pr-3 text-right font-medium">
-                    {t('dashboard.vehicles.quantity')}
-                  </th>
-                  <th
-                    scope="col"
-                    className="hidden py-2.5 pr-3 text-right font-medium xl:table-cell"
-                  >
-                    {t('dashboard.vehicles.amount')}
-                  </th>
-                  <th scope="col" className="py-2.5 text-right font-medium">
-                    {t('dashboard.vehicles.time')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-glass-line">
-                {rows.map((sale, index) => {
-                  const meta = fuelOf(sale)
-                  return (
-                    <tr key={sale.rowKey} className="transition-colors hover:bg-panel-2">
-                      <td className="py-2.5 pr-2 text-ink-muted tabular-nums">{index + 1}</td>
-                      <td className="py-2.5 pr-3">
-                        <PlateBadge plate={sale.plate} />
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {meta ? (
-                          <span className="flex items-center gap-2 text-ink">
-                            <span
-                              aria-hidden="true"
-                              className="size-2 rounded-full"
-                              style={{ backgroundColor: seriesColor(meta.colorSlot) }}
-                            />
-                            {meta.name[language]}
-                          </span>
-                        ) : (
-                          <span className="text-ink-faint">—</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right whitespace-nowrap text-ink tabular-nums">
-                        {sale.quantity !== null && meta
-                          ? formatQuantity(sale.quantity, meta.unit, language)
-                          : '—'}
-                      </td>
-                      <td className="hidden py-2.5 pr-3 text-right whitespace-nowrap text-ink tabular-nums xl:table-cell">
-                        {sale.amount !== null ? formatUZS(sale.amount, language) : '—'}
-                      </td>
-                      <td className="py-2.5 text-right whitespace-nowrap text-ink-muted tabular-nums">
-                        {formatTime(new Date(sale.recordedAt))}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Telefonda: kartochkalar ro'yxati (maketdagidek) */}
-          <ul className="space-y-2 sm:hidden">
-            {rows.map((sale) => {
-              const meta = fuelOf(sale)
-              return (
-                <li
-                  key={sale.rowKey}
-                  className="flex items-center gap-3 rounded-xl p-2.5 glass-inset"
-                >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand dark:bg-brand/20 dark:text-accent">
-                    <Car className="size-6" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <PlateBadge plate={sale.plate} className="text-xs" />
-                    <p className="mt-1 truncate text-xs text-ink-muted">
+        <div className="relative overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-y border-line bg-panel-2 text-xs text-ink-muted">
+              <tr>
+                <th scope="col" className={TH}>
+                  {t('dashboard.vehicles.time')}
+                </th>
+                <th scope="col" className={TH}>
+                  {t('dashboard.vehicles.plate')}
+                </th>
+                <th scope="col" className={cn(TH, 'max-sm:hidden')}>
+                  {t('dashboard.vehicles.fuel')}
+                </th>
+                <th scope="col" className={TH}>
+                  {t('dashboard.vehicles.quantity')}
+                </th>
+                <th scope="col" className={TH}>
+                  {t('dashboard.vehicles.amount')}
+                </th>
+                <th scope="col" className={cn(TH, 'max-sm:hidden')}>
+                  {t('dashboard.overview.payment')}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((sale) => {
+                const meta = fuelOf(sale)
+                return (
+                  <tr key={sale.rowKey} className="transition-colors hover:bg-panel-2">
+                    <td className={cn(TD, 'text-ink-muted tabular-nums')}>
+                      {formatTime(new Date(sale.recordedAt))}
+                    </td>
+                    <td className={cn(TD, 'font-medium whitespace-nowrap text-ink')}>
+                      {sale.plate ? formatPlate(sale.plate) : t('vehicles.noPlate')}
+                      {/* Telefonda yoqilg'i nomi raqam ostida — jadval ekranga sig'sin */}
+                      <span className="block text-xs font-normal text-ink-muted sm:hidden">
+                        {meta?.name[language] ?? '—'}
+                      </span>
+                    </td>
+                    <td className={cn(TD, 'text-ink-muted max-sm:hidden')}>
                       {meta?.name[language] ?? '—'}
+                    </td>
+                    <td className={cn(TD, 'whitespace-nowrap text-ink-muted tabular-nums')}>
                       {sale.quantity !== null && meta
-                        ? ` · ${formatQuantity(sale.quantity, meta.unit, language)}`
-                        : ''}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
-                    {formatTime(new Date(sale.recordedAt))}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </>
+                        ? formatQuantity(sale.quantity, meta.unit, language)
+                        : '—'}
+                    </td>
+                    <td className={cn(TD, 'whitespace-nowrap text-ink tabular-nums')}>
+                      {sale.amount !== null ? formatUZS(sale.amount, language) : '—'}
+                    </td>
+                    <td className={cn(TD, 'max-sm:hidden')}>
+                      {sale.paymentMethod ? (
+                        <StatusPill tone="success">
+                          {t(`paymentMethods.${sale.paymentMethod}`)}
+                        </StatusPill>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </Card>
   )

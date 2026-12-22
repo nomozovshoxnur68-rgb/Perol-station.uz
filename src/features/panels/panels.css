@@ -131,7 +131,7 @@
 }
 .adm .fuel-card {
   margin-bottom: 0;
-  border-top: 3px solid var(--k);
+  border-top: 2px solid var(--k);
 }
 .adm .fuel-card-head {
   display: flex;

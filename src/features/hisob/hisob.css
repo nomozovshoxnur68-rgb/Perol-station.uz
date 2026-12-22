@@ -66,7 +66,7 @@
 .adm .hb-col {
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
 }
 .adm .hb-col.mid {
@@ -135,7 +135,7 @@
   gap: 10px;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
 }
 .adm .hb-formula.fail {

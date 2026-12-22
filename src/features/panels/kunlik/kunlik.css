@@ -1,14 +1,14 @@
 /*
  * Kunlik sotuv (avvalgi Kassir paneli). Ranglar admin.css o'zgaruvchilaridan — oq va qora
- * mavzuda bir xil ishlaydi. Tepadagi sarlavha bandi ikkala mavzuda ham to'q "slate"
+ * mavzuda bir xil ishlaydi. Tepadagi sarlavha bandi ikkala mavzuda ham to'q
  * (bosh sahifadagi salomlashish paneli kabi ataylab to'q).
  */
 
 .adm .ks {
-  --ks-slate-1: #0f172a;
-  --ks-slate-2: #1e293b;
-  --ks-slate-line: rgb(148 163 184 / 22%);
-  --ks-green: #22c55e;
+  --ks-slate-1: #151515;
+  --ks-slate-2: #1f1f1f;
+  --ks-slate-line: rgb(255 255 255 / 12%);
+  --ks-green: #3ecf8e;
 }
 
 /* ── Sarlavha bandi ── */
@@ -23,9 +23,9 @@
   border: 1px solid var(--ks-slate-line);
   border-radius: var(--radius);
   background:
-    radial-gradient(120% 140% at 100% 0%, rgb(56 189 248 / 14%), transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, rgb(62 207 142 / 10%), transparent 55%),
     linear-gradient(135deg, var(--ks-slate-1), var(--ks-slate-2));
-  color: #e2e8f0;
+  color: #e5e5e5;
 }
 .adm .ks-hero-main {
   display: flex;
@@ -39,9 +39,9 @@
   flex: none;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
-  background: rgb(56 189 248 / 16%);
-  color: #7dd3fc;
+  border-radius: 10px;
+  background: rgb(62 207 142 / 14%);
+  color: #3ecf8e;
 }
 .adm .ks-hero-ico svg {
   width: 24px;
@@ -49,7 +49,7 @@
 }
 .adm .ks-hero h1 {
   margin: 0;
-  color: #f8fafc;
+  color: #fafafa;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -60,7 +60,7 @@
   align-items: center;
   gap: 6px 10px;
   margin-top: 4px;
-  color: #94a3b8;
+  color: #a3a3a3;
   font-size: 13px;
 }
 .adm .ks-hero-tools {
@@ -72,7 +72,7 @@
 .adm .ks-hero .btn {
   border-color: var(--ks-slate-line);
   background: rgb(255 255 255 / 6%);
-  color: #e2e8f0;
+  color: #e5e5e5;
 }
 .adm .ks-hero .btn:hover {
   background: rgb(255 255 255 / 12%);
@@ -81,7 +81,7 @@
   width: auto;
   border-color: var(--ks-slate-line);
   background: rgb(255 255 255 / 6%);
-  color: #f8fafc;
+  color: #fafafa;
   color-scheme: dark;
 }
 
@@ -115,9 +115,9 @@
   animation: ks-pulse 2s infinite;
 }
 .adm .ks-shift.is-manager {
-  border-color: rgb(125 211 252 / 40%);
-  background: rgb(56 189 248 / 14%);
-  color: #bae6fd;
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 8%);
+  color: #e5e5e5;
 }
 .adm .ks-shift.is-none {
   border-color: rgb(251 191 36 / 45%);
@@ -150,15 +150,8 @@
   display: grid;
   gap: 3px;
   margin: 0;
-  padding: 14px 16px 13px;
+  padding: 11px 14px;
   overflow: hidden;
-}
-.adm .ks-kpi::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--k, var(--accent));
 }
 .adm .ks-kpi-top {
   display: flex;
@@ -167,12 +160,12 @@
   gap: 8px;
   color: var(--muted);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .adm .ks-kpi-top svg {
   width: 17px;
   height: 17px;
-  color: var(--k, var(--accent));
+  color: var(--faint);
 }
 /* Havola tugmasi katakcha balandligini o'zgartirmasin: summalar bir chiziqda tursin */
 .adm .ks-kpi-top .btn {
@@ -190,15 +183,20 @@
   inset: -9px;
 }
 .adm .ks-kpi-value {
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .adm .ks-kpi-value small {
+  display: inline-block;
   margin-left: 4px;
+  font-family: var(--font);
+  letter-spacing: 0;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
@@ -450,12 +448,12 @@
   display: grid;
   gap: 2px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: linear-gradient(135deg, var(--ks-slate-1), var(--ks-slate-2));
-  color: #e2e8f0;
+  color: #e5e5e5;
 }
 .adm .ks-cash-result small {
-  color: #94a3b8;
+  color: #a3a3a3;
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -473,7 +471,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #cbd5e1;
+  color: #d0d0d0;
   font-size: 18px;
 }
 .adm .ks-cash-result.is-blind svg {
@@ -702,11 +700,11 @@
 .adm .ks-hero .ks-hero-add {
   border-color: var(--ks-green);
   background: var(--ks-green);
-  color: #052e16;
+  color: #06251a;
   font-weight: 700;
 }
 .adm .ks-hero .ks-hero-add:hover {
-  background: #4ade80;
+  background: #5ad9a1;
 }
 .adm .ks-hero .ks-hero-add:disabled {
   opacity: 0.55;
@@ -725,8 +723,8 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--k);
-  border-radius: 14px;
+  border-top: 2px solid var(--k);
+  border-radius: 10px;
   background: var(--card);
   box-shadow: var(--shadow);
 }
@@ -809,7 +807,7 @@
   border-radius: 10px;
   background: linear-gradient(180deg, var(--ks-slate-1), var(--ks-slate-2));
   box-shadow: inset 0 2px 6px rgb(0 0 0 / 35%);
-  color: #94a3b8;
+  color: #a3a3a3;
   font-variant-numeric: tabular-nums;
 }
 .adm .ks-lcd small {
@@ -822,8 +820,8 @@
 .adm .ks-lcd b {
   display: block;
   overflow: hidden;
-  color: #4ade80;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #5ad9a1;
+  font-family: var(--mono);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1087,9 +1085,9 @@
   border-color: var(--ks-slate-line);
   border-radius: 10px;
   background: var(--ks-slate-1);
-  color: #4ade80;
-  caret-color: #4ade80;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #5ad9a1;
+  caret-color: #5ad9a1;
+  font-family: var(--mono);
   font-size: 24px;
   font-variant-numeric: tabular-nums;
   color-scheme: dark;
@@ -1108,7 +1106,7 @@
 .adm .ks-sheet .ks-lcd-input.is-readonly {
   display: flex;
   align-items: center;
-  color: #94a3b8;
+  color: #a3a3a3;
 }
 
 /* Zanjir: oldingi → shu yozuv → keyingi */

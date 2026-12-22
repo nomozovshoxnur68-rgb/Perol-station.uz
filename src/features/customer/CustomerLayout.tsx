@@ -1,6 +1,5 @@
 import {
   Eye,
-  Fuel,
   House,
   LoaderCircle,
   LogOut,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Suspense, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LogoMark } from '@/components/brand/Logo'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { ADMIN_PATH, CUSTOMER_PATH } from '@/app/navigation'
 import '@/features/admin/admin.css'
@@ -264,7 +264,7 @@ export function CustomerLayout() {
           <div className="cu-wrap cu-head-in">
             <Link className="cu-logo" to={CUSTOMER_PATH}>
               <span className="cu-logo-mark" aria-hidden="true">
-                <Fuel />
+                <LogoMark className="size-6" />
               </span>
               <span>
                 <strong>Zapravka</strong>
@@ -332,7 +332,7 @@ export function CustomerLayout() {
             <div className="cu-foot-col cu-foot-brand">
               <Link className="cu-logo" to={CUSTOMER_PATH}>
                 <span className="cu-logo-mark" aria-hidden="true">
-                  <Fuel />
+                  <LogoMark className="size-6" />
                 </span>
                 <span>
                   <strong>Zapravka</strong>

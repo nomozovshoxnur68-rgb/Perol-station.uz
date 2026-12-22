@@ -20,17 +20,17 @@
 
 /* ═════════ Sayt koʻrinishi: tepada menyu, oʻrtada sahifa, pastda sayt "oyogʻi" ═════════ */
 .adm.cust {
-  --site-bg: #f5f7fb;
-  --hero-a: #0f1729;
-  --hero-b: #1d4ed8;
+  --site-bg: #f7f8f7;
+  --hero-a: #0b1f16;
+  --hero-b: #0f7a4d;
   display: flex;
   flex-direction: column;
   background: var(--site-bg);
 }
 .adm.cust[data-theme='dark'] {
-  --site-bg: #1b1b1b;
-  --hero-a: #1e293b;
-  --hero-b: #1e3a8a;
+  --site-bg: #121212;
+  --hero-a: #16211c;
+  --hero-b: #14553a;
 }
 .adm .cu-wrap {
   width: 100%;
@@ -81,16 +81,8 @@
 .adm .cu-logo-mark {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, var(--hero-a), var(--hero-b));
-  color: #fff;
-  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--hero-b) 70%, transparent);
-}
-.adm .cu-logo-mark svg {
-  width: 19px;
-  height: 19px;
+  width: 28px;
+  height: 28px;
 }
 .adm .cu-logo strong {
   display: block;
@@ -126,8 +118,8 @@
   color: var(--ink);
 }
 .adm .cu-nav-link.active {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--chip);
+  color: var(--ink);
 }
 .adm .cu-tools {
   display: flex;
@@ -200,7 +192,7 @@
   outline: none;
 }
 .adm.cust .card {
-  border-radius: 16px;
+  border-radius: 10px;
   box-shadow: var(--shadow);
 }
 
@@ -209,10 +201,10 @@
   position: relative;
   overflow: hidden;
   margin-bottom: 28px;
-  padding: 36px 40px;
-  border-radius: 24px;
+  padding: 30px 32px;
+  border-radius: 10px;
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(34, 211, 238, 0.28) 0%, transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, rgba(62, 207, 142, 0.22) 0%, transparent 55%),
     linear-gradient(135deg, var(--hero-a) 0%, var(--hero-b) 100%);
   color: #fff;
   box-shadow: var(--shadow-md);
@@ -258,10 +250,10 @@
 .adm.cust .dash-hero .btn-primary {
   border-color: #fff;
   background: #fff;
-  color: #0f1729;
+  color: #0b1f16;
 }
 .adm.cust .dash-hero .btn-primary:hover {
-  background: #e2e8f0;
+  background: #e5ebe7;
 }
 .adm.cust .dash-hero .seg {
   border-color: rgba(255, 255, 255, 0.28);
@@ -272,7 +264,7 @@
 }
 .adm.cust .dash-hero .seg button.on {
   background: #fff;
-  color: #0f1729;
+  color: #0b1f16;
 }
 .adm .cu-hero-actions {
   display: flex;
@@ -633,7 +625,7 @@
 .adm .cu-map {
   position: relative;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--card-2);
   aspect-ratio: 16 / 9;
@@ -773,4 +765,11 @@
 }
 .adm .cu-inline .field {
   flex: 1;
+}
+
+/* Telefonda ko'rsatkichlar 2×2: bu yerda @container yo'q, shuning uchun ekran kengligi bo'yicha */
+@media (max-width: 900px) {
+  .adm .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

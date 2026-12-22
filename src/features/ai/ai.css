@@ -29,7 +29,7 @@
   padding: 12px 16px;
   margin-bottom: 18px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card);
 }
 .adm .ai-status > svg {
@@ -492,7 +492,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-2);
 }
 .adm .ai-engine-row.bad {
@@ -549,7 +549,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--warn-bg);
   color: var(--warn);
 }

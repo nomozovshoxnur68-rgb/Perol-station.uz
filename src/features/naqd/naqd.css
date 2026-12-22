@@ -3,6 +3,25 @@
  * kunlik.css dagi .ks-* sinflaridan; bu yerda faqat kupyura qatorlari va yon kartalar.
  */
 
+/* "Kuniga 1 marta" belgisi: sarlavha yonida, bitta qatorda */
+.adm .ks-once {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.adm .ks-once svg {
+  width: 12px;
+  height: 12px;
+}
 .adm .ks-kpi.tone-warn .ks-kpi-value {
   color: var(--warn);
 }
@@ -256,11 +275,11 @@
   margin-top: 8px;
 }
 .adm .np-gap span {
-  color: #cbd5e1;
+  color: #d0d0d0;
   font-size: 13px;
 }
 .adm .np-gap strong small {
-  color: #94a3b8;
+  color: #a3a3a3;
   font-size: 13px;
 }
 .adm .np-gap.is-short strong {

@@ -41,7 +41,11 @@
   --tone: var(--ok);
   border-color: color-mix(in srgb, var(--tone) 28%, var(--line));
   background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone) 12%, transparent), transparent 60%),
+    radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in srgb, var(--tone) 12%, transparent),
+      transparent 60%
+    ),
     var(--card);
 }
 .adm .pl-hero.loss {
@@ -244,7 +248,7 @@
   left: 14%;
   right: 14%;
   border-radius: 4px 4px 0 0;
-  background: var(--c1);
+  background: var(--accent);
 }
 .adm .pl-bar.loss i {
   border-radius: 0 0 4px 4px;
@@ -345,7 +349,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--c1);
+  background: var(--accent);
   transition: width 0.5s ease;
 }
 .adm .pl-bridge-bar i.out {

@@ -91,7 +91,8 @@ function Delta({
     <span className={cn('pl-delta', good ? 'good' : 'bad')}>
       <Icon aria-hidden="true" />
       {up ? '+' : '−'}
-      {formatNumber(Math.abs(change), 1)}%<span className="sr-only">{t('panels.profit.vsPrev')}</span>
+      {formatNumber(Math.abs(change), 1)}%
+      <span className="sr-only">{t('panels.profit.vsPrev')}</span>
     </span>
   )
 }
@@ -139,7 +140,12 @@ function CumulativeLine({ days, loss }: { days: readonly ProfitDay[]; loss: bool
   const y = (value: number) => 36 - ((value - min) / range) * 32
   const line = points.map((value, index) => `${index ? 'L' : 'M'}${x(index)},${y(value)}`).join(' ')
   return (
-    <svg className={cn('pl-cum', loss && 'loss')} viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+    <svg
+      className={cn('pl-cum', loss && 'loss')}
+      viewBox="0 0 100 40"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       <line x1="0" x2="100" y1={y(0)} y2={y(0)} className="zero" />
       <path d={`${line} L100,${y(min)} L0,${y(min)} Z`} className="area" />
       <path d={line} className="stroke" />
@@ -168,9 +174,7 @@ function Hero({ report, rangeLabel }: { report: ProfitReport; rangeLabel: string
       </div>
       <div className="pl-hero-meta">
         <Delta current={current.profit} previous={previous.profit} />
-        <span className="muted">
-          {t('panels.profit.prev', { value: signed(previous.profit) })}
-        </span>
+        <span className="muted">{t('panels.profit.prev', { value: signed(previous.profit) })}</span>
       </div>
       <dl className="pl-hero-facts">
         <div>
@@ -210,7 +214,9 @@ function ProfitBars({ days }: { days: readonly ProfitDay[] }) {
       <div className="pl-bars-axis" aria-hidden="true">
         <span>{formatCompactNumber(max, language)}</span>
         <span style={{ top: `${zero}%` }}>0</span>
-        {min < 0 ? <span style={{ top: '100%' }}>−{formatCompactNumber(-min, language)}</span> : null}
+        {min < 0 ? (
+          <span style={{ top: '100%' }}>−{formatCompactNumber(-min, language)}</span>
+        ) : null}
       </div>
       <div className="pl-bars" role="group" aria-label={t('panels.profit.chartLabel')}>
         <i className="pl-zero" style={{ top: `${zero}%` }} aria-hidden="true" />
@@ -262,7 +268,8 @@ function ProfitBars({ days }: { days: readonly ProfitDay[] }) {
               {formatDayMonth(dateFromKey(shown.day), language)}
             </strong>
             <span>
-              {t('panels.profit.tipIn')}: <b className="num">{formatNumber(shown.revenue + shown.income)}</b>
+              {t('panels.profit.tipIn')}:{' '}
+              <b className="num">{formatNumber(shown.revenue + shown.income)}</b>
             </span>
             <span>
               {t('panels.profit.tipOut')}:{' '}
@@ -277,7 +284,7 @@ function ProfitBars({ days }: { days: readonly ProfitDay[] }) {
       </div>
       <div className="lc-legend">
         <span>
-          <i style={{ background: 'var(--c1)' }} />
+          <i style={{ background: 'var(--accent)' }} />
           {t('panels.profit.profitDay')}
         </span>
         <span>
@@ -348,7 +355,10 @@ function Bridge({ report }: { report: ProfitReport }) {
           return (
             <li
               key={step.key}
-              className={cn(step.total && 'total', step.key === 'profit' && (negative ? 'loss' : 'gain'))}
+              className={cn(
+                step.total && 'total',
+                step.key === 'profit' && (negative ? 'loss' : 'gain'),
+              )}
             >
               <span className="pl-bridge-name">{t(`panels.profit.steps.${step.key}`)}</span>
               <span className={cn('pl-bridge-val num', negative && !step.total && 'out')}>
@@ -391,9 +401,21 @@ function Expenses({ span }: { span: ProfitSpan }) {
   if (counted.length === 0 && span.commission === 0)
     return <div className="empty">{t('panels.profit.noExpenses')}</div>
   const rows = [
-    ...counted.map((row) => ({ key: row.id, name: row.name[language], amount: row.amount, count: row.count })),
+    ...counted.map((row) => ({
+      key: row.id,
+      name: row.name[language],
+      amount: row.amount,
+      count: row.count,
+    })),
     ...(span.commission > 0
-      ? [{ key: 'commission', name: t('panels.profit.steps.commission'), amount: span.commission, count: null }]
+      ? [
+          {
+            key: 'commission',
+            name: t('panels.profit.steps.commission'),
+            amount: span.commission,
+            count: null,
+          },
+        ]
       : []),
   ].sort((a, b) => b.amount - a.amount)
   return (
@@ -423,7 +445,10 @@ function Expenses({ span }: { span: ProfitSpan }) {
       {outside.map((row) => (
         <p key={row.id} className="pl-note">
           <Receipt aria-hidden="true" />
-          {t('panels.profit.outsideNote', { name: row.name[language], value: formatNumber(row.amount) })}
+          {t('panels.profit.outsideNote', {
+            name: row.name[language],
+            value: formatNumber(row.amount),
+          })}
         </p>
       ))}
     </>
@@ -440,7 +465,10 @@ function Fuels({ span, fuels }: { span: ProfitSpan; fuels: Map<string, FuelCateg
         const fuel = fuels.get(row.fuelId)
         const margin = fuelMargin(row)
         return (
-          <li key={row.fuelId} style={{ '--k': `var(--c${fuel?.colorSlot ?? 1})` } as CSSProperties}>
+          <li
+            key={row.fuelId}
+            style={{ '--k': `var(--c${fuel?.colorSlot ?? 1})` } as CSSProperties}
+          >
             <div className="pl-fuel-head">
               <span className="fuel-name">
                 <i className="dot" aria-hidden="true" />
@@ -460,9 +488,7 @@ function Fuels({ span, fuels }: { span: ProfitSpan; fuels: Map<string, FuelCateg
                   ? formatQuantity(row.quantity, fuel.unit, language)
                   : formatNumber(row.quantity, 3)}
               </span>
-              <span>
-                {t('panels.profit.fuelRevenue', { value: formatNumber(row.revenue) })}
-              </span>
+              <span>{t('panels.profit.fuelRevenue', { value: formatNumber(row.revenue) })}</span>
               {margin !== null ? (
                 <span>{t('panels.profit.fuelMargin', { value: formatNumber(margin, 1) })}</span>
               ) : null}

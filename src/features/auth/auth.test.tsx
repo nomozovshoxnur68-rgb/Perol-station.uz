@@ -97,6 +97,15 @@ describe('kirish (login)', () => {
   })
 })
 
+/**
+ * Shoxobcha tugmasi sahifada ikki marta bor: kompyuter va telefon uchun (keraksizini CSS
+ * yashiradi, testda CSS yo'q) — birinchisi olinadi.
+ */
+async function branchButton(name: RegExp) {
+  const [first] = await screen.findAllByRole('button', { name })
+  return first as HTMLElement
+}
+
 describe('zapravkalar va shoxobchalar', () => {
   const STIR_A = '301111111'
   const STIR_B = '302222222'
@@ -165,7 +174,7 @@ describe('zapravkalar va shoxobchalar', () => {
     await user.type(screen.getByLabelText('Zapravka STIRi'), STIR_B)
     await user.click(screen.getByRole('button', { name: 'Kirish' }))
     // Yuqorida faqat o'z zapravkasining shoxobchasi (bitta — almashtirish tugmasisiz)
-    expect(await screen.findByTitle('Shoxobcha: Beta Metan')).toBeTruthy()
+    expect((await screen.findAllByTitle('Shoxobcha: Beta Metan')).length).toBeGreaterThan(0)
     // Keyingi safar STIR o'zi yozilib turadi
     expect(localStorage.getItem('zapravka.lastTaxId')).toBe(STIR_B)
     // Bir necha marta kirib, panelni yuklaydi — kompyuter band bo'lsa sekin
@@ -184,7 +193,7 @@ describe('zapravkalar va shoxobchalar', () => {
     await user.clear(screen.getByLabelText('Zapravka STIRi'))
     await user.type(screen.getByLabelText('Zapravka STIRi'), STIR_B)
     await user.click(screen.getByRole('button', { name: 'Kirish' }))
-    expect(await screen.findByTitle('Shoxobcha: Beta Metan')).toBeTruthy()
+    expect((await screen.findAllByTitle('Shoxobcha: Beta Metan')).length).toBeGreaterThan(0)
   }, 180_000)
 
   it('zapravkaga biriktirilmagan xodim ichkariga kira olmaydi', async () => {
@@ -208,10 +217,10 @@ describe('zapravkalar va shoxobchalar', () => {
       initialUserId: owner.id,
     })
     renderApp('/', { user: owner, gateway })
-    await user.click(await screen.findByRole('button', { name: /Shoxobcha: Chilonzor/ }))
+    await user.click(await branchButton(/Shoxobcha: Chilonzor/))
     expect(screen.queryByRole('button', { name: /Beta Metan/ })).toBeNull()
     await user.click(await screen.findByRole('button', { name: 'Sergeli' }))
-    expect(await screen.findByRole('button', { name: /Shoxobcha: Sergeli/ })).toBeTruthy()
+    expect(await branchButton(/Shoxobcha: Sergeli/)).toBeTruthy()
   }, 180_000)
 
   it('admin hamma zapravkani guruhlangan holda koʻradi va boshqasiga oʻtadi', async () => {
@@ -224,19 +233,20 @@ describe('zapravkalar va shoxobchalar', () => {
       initialUserId: admin.id,
     })
     renderApp('/', { user: admin, gateway })
-    await user.click(await screen.findByRole('button', { name: /Shoxobcha: Alfa Gaz · Chilonzor/ }))
+    await user.click(await branchButton(/Shoxobcha: Alfa Gaz · Chilonzor/))
     const beta = await screen.findByRole('list', { name: 'Beta Metan' })
     await user.click(within(beta).getByRole('button'))
-    expect(await screen.findByRole('button', { name: /Shoxobcha: Beta Metan/ })).toBeTruthy()
+    expect(await branchButton(/Shoxobcha: Beta Metan/)).toBeTruthy()
   }, 180_000)
 })
 
 describe('chiqish va akkaunt holati', () => {
-  it('sidebar dagi "Chiqish" tugmasi tizimdan chiqaradi', async () => {
+  it('profil menyusidagi "Chiqish" tugmasi tizimdan chiqaradi', async () => {
     const user = userEvent.setup()
     renderApp('/')
     await screen.findByRole('heading', { name: 'Assalomu alaykum, Test!' })
 
+    await user.click(screen.getByRole('button', { name: 'Foydalanuvchi menyusi' }))
     await user.click(screen.getByRole('button', { name: 'Chiqish' }))
     expect(await screen.findByRole('heading', { name: 'Tizimga kirish' })).toBeTruthy()
   })
@@ -282,10 +292,12 @@ describe('rollar boʻyicha ruxsatlar', () => {
     expect(router.state.location.search).toBe('?new=1')
   })
 
-  it('sidebar foydalanuvchi ismi va rolini koʻrsatadi', async () => {
+  it('profil menyusi foydalanuvchi ismi va rolini koʻrsatadi', async () => {
+    const user = userEvent.setup()
     renderApp('/', { user: 'accountant' })
     await screen.findByRole('heading', { name: 'Assalomu alaykum, Test!' })
-    const settingsLinks = screen.getAllByRole('link', { name: /Test accountant/ })
-    expect(within(settingsLinks[0] as HTMLElement).getByText('Buxgalter')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Foydalanuvchi menyusi' }))
+    const card = screen.getByText('Test accountant').parentElement as HTMLElement
+    expect(within(card).getByText('Buxgalter')).toBeTruthy()
   })
 })

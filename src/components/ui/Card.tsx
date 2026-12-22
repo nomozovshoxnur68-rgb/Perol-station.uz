@@ -1,9 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
-/** Karta (admin paneldagidek): oq/qora fon, ingichka kulrang chet, yengil soya */
+/** Karta: oq/qora fon, ingichka kulrang chet */
 export function Card({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cn('rounded-xl p-4 glass sm:p-5', className)} {...props} />
+  return <section className={cn('rounded-xl p-3.5 glass sm:p-4', className)} {...props} />
 }
 
 interface CardHeaderProps {
@@ -27,11 +27,11 @@ export function CardHeader({
   className,
 }: CardHeaderProps) {
   return (
-    <div className={cn('mb-4 flex items-start justify-between gap-3', className)}>
+    <div className={cn('mb-3 flex items-start justify-between gap-3', className)}>
       <div className="flex min-w-0 items-center gap-2.5">
         {icon && <span className="shrink-0 text-accent">{icon}</span>}
         <div className="min-w-0">
-          <h2 id={titleId} className="truncate font-semibold text-ink">
+          <h2 id={titleId} className="truncate text-sm font-semibold text-ink">
             {title}
           </h2>
           {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}

@@ -96,7 +96,7 @@ export function Sheet({ open, onClose, title, side = 'bottom', children }: Sheet
         tabIndex={-1}
         aria-label={t('common.close')}
         onClick={onClose}
-        className="absolute inset-0 animate-fade-in bg-slate-950/45 dark:bg-black/60"
+        className="absolute inset-0 animate-fade-in bg-black/45 dark:bg-black/60"
       />
       <div
         ref={panelRef}

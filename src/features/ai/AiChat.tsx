@@ -35,8 +35,7 @@ import type { ChatAction } from './types'
  * bajarilmaydi).
  */
 
-type ActionState =
-  'idle' | 'running' | 'saved' | 'opened' | 'skipped' | { error: string }
+type ActionState = 'idle' | 'running' | 'saved' | 'opened' | 'skipped' | { error: string }
 
 interface Proposal {
   actions: ChatAction[]
@@ -285,7 +284,7 @@ export function AiChat({ variant, onClose }: { variant: 'page' | 'drawer'; onClo
   return (
     <div className={cn('flex min-h-0 flex-col', drawer ? 'h-full' : 'h-[min(72dvh,760px)]')}>
       <div className="flex items-start gap-3 border-b border-line px-4 py-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-brand-ink">
           <Sparkles className="size-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
@@ -328,7 +327,7 @@ export function AiChat({ variant, onClose }: { variant: 'page' | 'drawer'; onClo
             return (
               <li key={item.id} className="space-y-2">
                 <div className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3 py-2 text-sm whitespace-pre-wrap text-white">
+                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3 py-2 text-sm whitespace-pre-wrap text-brand-ink">
                     {item.question}
                   </p>
                 </div>
@@ -449,7 +448,7 @@ export function AiChat({ variant, onClose }: { variant: 'page' | 'drawer'; onClo
           ) : null}
           <button
             type="submit"
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover disabled:opacity-60"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-ink hover:bg-brand-hover disabled:opacity-60"
             disabled={busy}
             aria-label={t('ai.chat.send')}
             title={t('ai.chat.send')}
@@ -532,7 +531,7 @@ function ActionCard({
           <>
             <button
               type="button"
-              className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover"
+              className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-hover"
               onClick={onRun}
             >
               {action.type === 'open' ? t('ai.chat.action.go') : t('ai.chat.action.run')}
