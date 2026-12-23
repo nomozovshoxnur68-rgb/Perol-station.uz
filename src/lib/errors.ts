@@ -94,6 +94,8 @@ export type AppErrorCode =
   | 'qrPhoneUnknown' // telefon adminga ulanmagan (yoki uzilgan)
   | 'qrPhoneLimit' // ko'pi bilan 5 ta telefon ulanadi
   | 'codeRequired' // bu amal uchun sessiyada 6 xonali kod kiritilgan bo'lishi kerak
+  | 'documentDates' // hujjatning tugash sanasi berilgan sanadan oldin
+  | 'documentFile' // hujjat fayli PDF yoki rasm emas, buzilgan yoki 8 MB dan katta
   | 'unknown'
 
 export class AppError extends Error {
@@ -247,6 +249,10 @@ export function toAppError(error: unknown): AppError {
   if (message.includes('CREDIT_LINKED')) return new AppError('creditLinked', message)
   if (message.includes('BANK_KIND')) return new AppError('bankKind', message)
   if (message.includes('HAS_HISTORY')) return new AppError('hasHistory', message)
+  // Zapravka hujjatlari (20270106120000_hujjatlar_oylik.sql)
+  if (message.includes('DOCUMENT_DATES')) return new AppError('documentDates', message)
+  if (message.includes('DOCUMENT_FILE')) return new AppError('documentFile', message)
+  if (message.includes('DOCUMENT_NOT_FOUND')) return new AppError('notFound', message)
   // Baza boshqa shoxobchaga yozishga yo'l qo'ymadi yoki shoxobcha umuman tanlanmagan
   if (
     message.includes('check option') ||

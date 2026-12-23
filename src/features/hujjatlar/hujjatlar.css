@@ -1,0 +1,340 @@
+/* Zapravka hujjatlari (.adm ichida) */
+.adm .hj > .card {
+  margin-bottom: 14px;
+}
+.adm .hj-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.adm .hj-tile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.adm .hj-tile:hover {
+  background: var(--card-2);
+}
+.adm .hj-tile.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.adm .hj-tile svg {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.adm .hj-tile b {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.adm .hj-tile span {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .hj-tile.bad svg {
+  color: var(--bad);
+}
+.adm .hj-tile.warn svg {
+  color: var(--warn);
+}
+.adm .hj-tile.ok svg {
+  color: var(--ok);
+}
+.adm .hj-tile.info svg {
+  color: var(--info);
+}
+
+.adm .hj-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm .hj-search {
+  position: relative;
+  flex: 1 1 200px;
+}
+.adm .hj-search svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.adm .hj-search .field {
+  padding-left: 32px;
+}
+
+.adm .hj-list,
+.adm .hj-files,
+.adm .hj-views {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .hj-doc {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr) minmax(130px, auto);
+  align-items: center;
+  gap: 18px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.adm .hj-doc:last-child {
+  border-bottom: 0;
+}
+.adm .hj-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .hj-main:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.adm .hj-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--chip);
+  color: var(--ink-2);
+}
+.adm .hj-ico svg {
+  width: 18px;
+  height: 18px;
+}
+.adm .hj-doc.expired .hj-ico {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.adm .hj-doc.soon .hj-ico {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.adm .hj-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.adm .hj-name strong {
+  overflow-wrap: anywhere;
+}
+.adm .hj small,
+.adm .hj-name small,
+.adm .hj-picked small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .hj-term > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.adm .hj-term > div > span {
+  display: grid;
+}
+.adm .hj-term > div > span:last-child {
+  text-align: right;
+}
+.adm .hj-bar {
+  display: block;
+  height: 5px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.adm .hj-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.adm .hj-doc.soon .hj-bar i {
+  background: var(--warn);
+}
+.adm .hj-doc.expired .hj-bar i {
+  background: var(--bad);
+}
+.adm .hj-side {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+.adm .hj-missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Tafsilot oynasi */
+.adm .hj-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.adm .hj-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .hj-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.adm .hj-note {
+  margin: 14px 0 0;
+  white-space: pre-wrap;
+}
+.adm .modal .hj-files + h4,
+.adm .modal h4 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+.adm .hj-files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .hj-files li > svg,
+.adm .hj-views svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+.adm .hj-files .hj-name {
+  flex: 1;
+}
+.adm .hj-views {
+  gap: 6px;
+}
+.adm .hj-views li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.adm .hj-views small {
+  margin-left: auto;
+}
+.adm .hj-viewer {
+  display: grid;
+  overflow: auto;
+  max-height: 68vh;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .hj-viewer iframe {
+  width: 100%;
+  height: 66vh;
+  border: 0;
+}
+.adm .hj-viewer img {
+  max-width: 100%;
+  margin: auto;
+}
+
+/* Forma */
+.adm .hj-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.adm .hj-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.adm .hj-drop:hover,
+.adm .hj-drop:focus-within {
+  border-color: var(--accent);
+  background: var(--card-2);
+}
+.adm .hj-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.adm .hj-drop svg,
+.adm .hj-picked svg {
+  width: 18px;
+  height: 18px;
+}
+.adm .hj-picked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.adm .hj-picked span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 760px) {
+  .adm .hj-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm .hj-doc {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .adm .hj-side {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+    justify-items: start;
+  }
+}
+@media (max-width: 640px) {
+  .adm .hj-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm .hj-files li {
+    flex-wrap: wrap;
+  }
+}

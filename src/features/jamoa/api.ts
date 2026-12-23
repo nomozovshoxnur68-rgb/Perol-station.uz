@@ -10,6 +10,7 @@ import {
   PAY_ITEM_KINDS,
   POSITIONS,
   POSTS,
+  CARS_SOURCES,
   RATE_KINDS,
   type Account,
   type Activity,
@@ -192,12 +193,20 @@ const rateValues = (rate: RateInput) => ({
   amount: rate.amount,
   sales_percent: rate.salesPercent,
   overtime_rate: rate.overtimeRate > 0 ? rate.overtimeRate : null,
+  ...(rate.kind === 'month' && rate.workDays ? { work_days: rate.workDays } : {}),
   note: rate.note,
 })
 
 const method = (value: unknown) => pick(['cash', 'card', 'transfer'] as const, value, 'cash')
 
-export function mapPayRow(row: Raw): PayRow {
+/** Baza xizmat ma'lumotini kalit (xodim yoki smena) bo'yicha alohida qaytaradi */
+const mapService = (service: Raw, id: string) => {
+  const item = service[id] ? obj(service[id]) : null
+  const source = CARS_SOURCES.find((value) => value === item?.source) ?? null
+  return { cars: source ? toNumber(item?.cars) : null, carsSource: source }
+}
+
+export function mapPayRow(row: Raw, service: Raw = {}): PayRow {
   const rate = row.rate ? obj(row.rate) : null
   return {
     employeeId: str(row.employee_id),
@@ -211,6 +220,7 @@ export function mapPayRow(row: Raw): PayRow {
       amount: toNumber(rate.amount),
       salesPercent: toNumber(rate.sales_percent),
       overtimeRate: toNumber(rate.overtime_rate),
+      workDays: toNullableNumber(rate.work_days),
       startsOn: str(rate.starts_on),
     },
     shifts: toNumber(row.shifts),
@@ -218,6 +228,9 @@ export function mapPayRow(row: Raw): PayRow {
     hours: toNumber(row.hours),
     late: toNumber(row.late),
     missed: toNumber(row.missed),
+    missedDays: toNumber(row.missed_days ?? 0),
+    absence: toNumber(row.absence ?? 0),
+    ...mapService(service, str(row.employee_id)),
     planShifts: toNumber(row.plan_shifts),
     planHours: toNumber(row.plan_hours),
     planPay: toNumber(row.plan_pay),
@@ -262,11 +275,20 @@ export async function fetchPayroll(month: string): Promise<Payroll> {
   const { data, error } = await untyped().rpc('payroll_month', { p_month: month })
   if (error) throw toAppError(error)
   const row = obj(data)
+  const service = obj(row.service ?? {})
+  const budget = row.budget ? obj(row.budget) : null
   return {
     month: str(row.month),
     today: str(row.today),
     all: row.all === true,
-    rows: list(row.rows).map(mapPayRow),
+    budget: budget && {
+      amount: toNumber(budget.amount),
+      note: strOrNull(budget.note),
+      by: strOrNull(budget.by),
+      updatedAt: str(budget.updated_at),
+    },
+    budgetPrev: toNullableNumber(row.budget_prev),
+    rows: list(row.rows).map((item) => mapPayRow(item, service)),
   }
 }
 
@@ -293,6 +315,20 @@ export async function paySalary(input: {
  */
 export const deletePayment = (id: string, reason: string) => voidRecord('expenses', id, reason)
 
+/** Oylikka ajratilgan pul (0 — belgilangan summa olib tashlanadi) */
+export async function saveBudget(input: {
+  month: string
+  amount: number
+  note: string | null
+}): Promise<void> {
+  const { error } = await untyped().rpc('payroll_budget_save', {
+    p_month: input.month,
+    p_amount: input.amount,
+    p_note: input.note,
+  })
+  if (error) throw toAppError(error)
+}
+
 export async function addPayItem(input: {
   employeeId: string
   month: string
@@ -314,7 +350,7 @@ export const deletePayItem = (id: string) => removeRow('pay_items', id)
 export async function fetchRates(employeeId: string): Promise<PayRate[]> {
   const { data, error } = await untyped()
     .from('pay_rates')
-    .select('id, starts_on, kind, amount, sales_percent, overtime_rate, note')
+    .select('id, starts_on, kind, amount, sales_percent, overtime_rate, work_days, note')
     .eq('employee_id', employeeId)
     .order('starts_on', { ascending: false })
   if (error) throw toAppError(error)
@@ -325,6 +361,7 @@ export async function fetchRates(employeeId: string): Promise<PayRate[]> {
     amount: toNumber(row.amount),
     salesPercent: toNumber(row.sales_percent),
     overtimeRate: toNumber(row.overtime_rate),
+    workDays: toNullableNumber(row.work_days),
     note: strOrNull(row.note),
   }))
 }
@@ -341,9 +378,9 @@ export const deleteRate = (id: string) => removeRow('pay_rates', id)
 
 const STATES: readonly ShiftState[] = ['planned', 'late', 'now', 'done', 'absent', 'cancelled']
 const timeSource = (value: unknown): TimeSource | null =>
-  value === 'self' || value === 'manager' || value === 'auto' ? value : null
+  value === 'self' || value === 'manager' || value === 'auto' || value === 'camera' ? value : null
 
-export function mapShift(row: Raw): Shift {
+export function mapShift(row: Raw, service: Raw = {}): Shift {
   return {
     id: str(row.id),
     employeeId: str(row.employee_id),
@@ -374,6 +411,7 @@ export function mapShift(row: Raw): Shift {
     salesCount: toNumber(row.sales_count),
     salesAmount: toNumber(row.sales_amount),
     incomeAmount: toNumber(row.income_amount),
+    ...mapService(service, str(row.id)),
     work: Array.isArray(row.work)
       ? list(row.work).map((item) => ({
           activity: activity(item.activity),
@@ -389,6 +427,7 @@ export async function fetchShiftBoard(from: string, to: string): Promise<ShiftBo
   if (error) throw toAppError(error)
   const row = obj(data)
   const me = row.me ? obj(row.me) : null
+  const service = obj(row.service ?? {})
   return {
     me: me && {
       id: str(me.id),
@@ -397,7 +436,7 @@ export async function fetchShiftBoard(from: string, to: string): Promise<ShiftBo
       cameraNoticeOn: strOrNull(me.camera_notice_on),
       openShift: strOrNull(me.open_shift),
     },
-    shifts: list(row.shifts).map(mapShift),
+    shifts: list(row.shifts).map((item) => mapShift(item, service)),
     templates: list(row.templates).map((item) => ({
       id: str(item.id),
       name: str(item.name),
@@ -676,33 +715,32 @@ export function mapPayDetail(raw: unknown): PayDetail {
       amount: toNumber(item.amount),
       salesPercent: toNumber(item.sales_percent),
       overtimeRate: toNumber(item.overtime_rate),
+      workDays: toNullableNumber(item.work_days),
       note: strOrNull(item.note),
     })),
-    days: list(row.rows).map(
-      (item): PayDay => ({
-        shiftId: str(item.shift_id),
-        day: str(item.day),
-        openedAt: str(item.opened_at),
-        closedAt: str(item.closed_at),
-        scheduledStart: strOrNull(item.scheduled_start),
-        scheduledEnd: strOrNull(item.scheduled_end),
-        breakMinutes: toNumber(item.break_minutes),
-        hours: toNumber(item.hours),
-        planned: toNullableNumber(item.planned),
-        overtime: toNumber(item.overtime),
-        kind: rateKind(item.kind),
-        amount: toNullableNumber(item.amount),
-        overtimeRate: toNullableNumber(item.overtime_rate),
-        pay: toNumber(item.pay),
-        overtimePay: toNumber(item.overtime_pay),
-        lateMinutes: toNullableNumber(item.late_minutes),
-        earlyMinutes: toNullableNumber(item.early_minutes),
-        fixed: item.fixed === true,
-        fixReason: strOrNull(item.fix_reason),
-        openSource: timeSource(item.open_source),
-        closeSource: timeSource(item.close_source),
-      }),
-    ),
+    days: list(row.rows).map((item): PayDay => ({
+      shiftId: str(item.shift_id),
+      day: str(item.day),
+      openedAt: str(item.opened_at),
+      closedAt: str(item.closed_at),
+      scheduledStart: strOrNull(item.scheduled_start),
+      scheduledEnd: strOrNull(item.scheduled_end),
+      breakMinutes: toNumber(item.break_minutes),
+      hours: toNumber(item.hours),
+      planned: toNullableNumber(item.planned),
+      overtime: toNumber(item.overtime),
+      kind: rateKind(item.kind),
+      amount: toNullableNumber(item.amount),
+      overtimeRate: toNullableNumber(item.overtime_rate),
+      pay: toNumber(item.pay),
+      overtimePay: toNumber(item.overtime_pay),
+      lateMinutes: toNullableNumber(item.late_minutes),
+      earlyMinutes: toNullableNumber(item.early_minutes),
+      fixed: item.fixed === true,
+      fixReason: strOrNull(item.fix_reason),
+      openSource: timeSource(item.open_source),
+      closeSource: timeSource(item.close_source),
+    })),
     open: list(row.open).map((item) => ({
       id: str(item.id),
       openedAt: str(item.opened_at),

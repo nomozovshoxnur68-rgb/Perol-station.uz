@@ -231,6 +231,7 @@ export const useDeletePayment = () =>
   useTeamMutation(({ id, reason }: { id: string; reason: string }) => api.deletePayment(id, reason))
 export const useAddPayItem = () => useTeamMutation(api.addPayItem)
 export const useDeletePayItem = () => useTeamMutation(api.deletePayItem)
+export const useSaveBudget = () => useTeamMutation(api.saveBudget)
 export const useAddRate = () =>
   useTeamMutation(({ employeeId, rate }: { employeeId: string; rate: RateInput }) =>
     api.addRate(employeeId, rate),

@@ -35,6 +35,12 @@ export const FaultsPage = lazy(() =>
   import('@/features/ish/FaultsPage').then((module) => ({ default: module.FaultsPage })),
 )
 
+export const HujjatlarPage = lazy(() =>
+  import('@/features/hujjatlar/HujjatlarPage').then((module) => ({
+    default: module.HujjatlarPage,
+  })),
+)
+
 export const AutomationPage = lazy(() =>
   import('@/features/ish/AutomationPage').then((module) => ({
     default: module.AutomationPage,

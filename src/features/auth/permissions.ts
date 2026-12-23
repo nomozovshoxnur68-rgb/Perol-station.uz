@@ -36,6 +36,8 @@ export const PERMISSION_MODULES = [
   'tasks',
   'credit',
   'faults',
+  // Zapravka hujjatlari (baza: 20270106120000_hujjatlar_oylik.sql)
+  'documents',
 ] as const
 export type PermModule = (typeof PERMISSION_MODULES)[number]
 
@@ -180,6 +182,7 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     tasks: 'VCED',
     credit: 'VCEDH',
     faults: 'VCED',
+    documents: 'VCED',
   }),
   // Ish jarayoni: smena, xodim, yoqilg'i, kamera, nosozlik, vazifa — pul bo'limlarisiz
   manager: set({
@@ -190,6 +193,7 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     cameras: 'VCE',
     tasks: 'VCED',
     faults: 'VCED',
+    documents: 'VCE',
   }),
   // Kassa, sotuv, terminal, nasiya, kassadan xarajat, yoqilg'i qabuli, kassani sanash —
   // faqat o'zi kiritgani
@@ -233,6 +237,7 @@ export const ROLE_DEFAULTS: Record<ConfigurableRole, PermissionSet> = {
     payroll: 'VCE',
     tasks: 'V',
     credit: 'VCEH',
+    documents: 'V',
   }),
 }
 
@@ -303,6 +308,7 @@ const NAV_MODULE: Record<Exclude<NavKey, 'settings' | 'avto' | 'nazorat' | 'yord
   chiqim: 'finance',
   nasiya: 'credit',
   nosozlik: 'faults',
+  hujjat: 'documents',
   vazifa: 'tasks',
 }
 

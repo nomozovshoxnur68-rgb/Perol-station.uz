@@ -2,6 +2,7 @@ import {
   Banknote,
   CalendarDays,
   CalendarX2,
+  Car,
   Clock,
   Gift,
   Percent,
@@ -26,6 +27,7 @@ const PART_COLOR: Record<PartKey, string> = {
   overtime: 'var(--c4)',
   percent: 'var(--c7)',
   extra: 'var(--c6)',
+  absence: 'var(--warn)',
   fine: 'var(--bad)',
 }
 
@@ -76,6 +78,8 @@ export function PayScheme({
           bonus: formatNumber(totals.bonus),
           allowance: formatNumber(totals.allowance),
         })
+      case 'absence':
+        return t('oylik.flow.hint.absence', { n: formatNumber(totals.missedDays) })
       case 'fine':
         return t('oylik.flow.hint.fine')
     }
@@ -175,10 +179,19 @@ export function PayScheme({
 }
 
 /** Ish ko'rsatkichlari: smena, ish kuni, soat, ortiqcha soat, kechikish, kelmagan, rejada */
-export function WorkStats({ totals, running }: { totals: PayTotals; running: boolean }) {
+export function WorkStats({
+  totals,
+  running,
+  cars = null,
+}: {
+  totals: PayTotals
+  running: boolean
+  /** Taxminan nechta mashinaga xizmat qilgan (null — ma'lumot yo'q) */
+  cars?: number | null
+}) {
   const { t } = useTranslation()
   const stats: {
-    key: 'shifts' | 'days' | 'hours' | 'overtime' | 'late' | 'missed' | 'plan'
+    key: 'shifts' | 'days' | 'hours' | 'overtime' | 'late' | 'missed' | 'cars' | 'plan'
     value: string
     tone?: 'plus' | 'warn' | 'info'
     icon: LucideIcon
@@ -204,6 +217,7 @@ export function WorkStats({ totals, running }: { totals: PayTotals; running: boo
       icon: CalendarX2,
       ...(totals.missed > 0 ? { tone: 'warn' as const } : {}),
     },
+    ...(cars !== null ? [{ key: 'cars' as const, value: formatNumber(cars), icon: Car }] : []),
     ...(running
       ? [
           {
@@ -233,7 +247,7 @@ export function PayRules({ rows }: { rows: readonly PayRow[] }) {
   const { t } = useTranslation()
   const count = (test: (row: PayRow) => boolean) => rows.filter(test).length
   const rules: {
-    key: 'month' | 'shift' | 'hour' | 'overtime' | 'percent' | 'extra' | 'paid'
+    key: 'month' | 'absence' | 'day' | 'shift' | 'hour' | 'overtime' | 'percent' | 'extra' | 'paid'
     icon: LucideIcon
     color: string
     n: number | null
@@ -243,6 +257,18 @@ export function PayRules({ rows }: { rows: readonly PayRow[] }) {
       icon: CalendarDays,
       color: PART_COLOR.month,
       n: count((row) => row.rate?.kind === 'month'),
+    },
+    {
+      key: 'absence',
+      icon: CalendarX2,
+      color: PART_COLOR.absence,
+      n: count((row) => row.rate?.kind === 'month' && row.rate.workDays !== null),
+    },
+    {
+      key: 'day',
+      icon: CalendarDays,
+      color: PART_COLOR.shift,
+      n: count((row) => row.rate?.kind === 'day'),
     },
     {
       key: 'shift',

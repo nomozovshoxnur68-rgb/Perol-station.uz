@@ -18,17 +18,17 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-/** Jonli bazaga qo'shilgan oxirgi migratsiya (har_tolov, 2026-12-20 da qo'shildi, xatosiz). */
-export const LIVE_MIGRATION = '20270104120000_har_tolov.sql'
+/** Jonli bazaga qo'shilgan oxirgi migratsiya (kunlik_qoshish). */
+export const LIVE_MIGRATION = '20270105120000_kunlik_qoshish.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
-const LIVE_MARKER = "to_regprocedure('public.terminal_flow(date, date)')"
+const LIVE_MARKER =
+  "to_regprocedure('public.daily_entry_context(uuid, uuid, date, timestamptz, uuid)')"
 /**
  * Fayldagi oxirgi migratsiya yaratadigan obyekt: bazada bor bo'lsa — fayl allaqachon qo'shilgan,
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
  * o'shaning obyektiga almashtiring.)
  */
-export const APPLIED_MARKER =
-  "to_regprocedure('public.daily_entry_context(uuid, uuid, date, timestamptz, uuid)')"
+export const APPLIED_MARKER = "to_regprocedure('public.documents_panel()')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

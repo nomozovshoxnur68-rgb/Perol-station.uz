@@ -8,7 +8,7 @@ import { useCurrentProfile } from '@/features/auth/useAuth'
 import { FixShiftById, SourceTag } from '@/features/jamoa/Attendance'
 import { Avatar } from '@/features/jamoa/Avatar'
 import { MonthNav, PaySheet } from '@/features/jamoa/Payroll'
-import { usePayDetail } from '@/features/jamoa/queries'
+import { usePayDetail, usePayroll } from '@/features/jamoa/queries'
 import { useMinutesText, useMonthText, usePositionText, useRateText } from '@/features/jamoa/texts'
 import type { PayDay, PayDetail } from '@/features/jamoa/types'
 import { useLanguage } from '@/i18n/useLanguage'
@@ -175,6 +175,9 @@ export function PayDrawer({
   const [fixing, setFixing] = useState<{ shiftId: string; day: string } | null>(null)
   const canFix = can(profile, 'shifts', 'edit')
   const running = month === monthStartKey(useNow())
+  // Mashinalar soni oylik ro'yxatida keladi
+  const cars =
+    usePayroll(month).data?.rows.find((item) => item.employeeId === employeeId)?.cars ?? null
   const data = detail.data
   const row = data?.pay ?? null
 
@@ -203,6 +206,7 @@ export function PayDrawer({
             [t('team.pay.percent'), row.percent],
             [t('team.pay.kind.bonus'), row.bonus],
             [t('team.pay.kind.allowance'), row.allowance],
+            [t('team.pay.absence'), -row.absence],
             [t('team.pay.kind.fine'), -row.fine],
             [t('team.pay.total'), row.totalFull],
             [t('team.pay.paid'), row.paid],
@@ -270,7 +274,7 @@ export function PayDrawer({
         <>
           {row ? (
             <>
-              <WorkStats totals={row} running={running} />
+              <WorkStats totals={row} running={running} cars={cars} />
               <h3 className="oy-h">{t('oylik.how')}</h3>
               <PayScheme totals={row} running={running} bare />
               <h3 className="oy-h">{t('oylik.drawer.sheet')}</h3>

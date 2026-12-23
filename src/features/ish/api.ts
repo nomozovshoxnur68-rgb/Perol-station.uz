@@ -146,6 +146,7 @@ export function mapMyWork(value: unknown): MyWork {
     modes: {
       pump_sales: mode(modes.pump_sales),
       terminal: mode(modes.terminal),
+      shift_open: modes.shift_open === 'manual' ? 'manual' : 'auto',
       shift_close: mode(modes.shift_close),
       day_close: modes.day_close === 'manual' ? 'manual' : 'auto',
     },

@@ -356,7 +356,7 @@ export async function fetchDayReport(day: string): Promise<DayReport> {
       amount: toNumber(item.amount),
       count: toNumber(item.count),
     })),
-    shifts: list(row.shifts).map(mapShift),
+    shifts: list(row.shifts).map((item) => mapShift(item)),
     cashRecords: Array.isArray(row.cash_records)
       ? list(row.cash_records).map((item) => ({
           id: str(item.id),

@@ -64,16 +64,16 @@ async function permissionsOf(userId: string) {
 }
 
 describe('rollar va ruxsatlar', () => {
-  it('har bir rol uchun 22 ta boʻlim yozilgan (AI, oylik, vazifa, nasiya va nosozlik bilan), admin uchun yozuv yoʻq', async () => {
+  it('har bir rol uchun 23 ta boʻlim yozilgan (AI, oylik, vazifa, nasiya, nosozlik va hujjatlar bilan), admin uchun yozuv yoʻq', async () => {
     const result = await db.query<{ role: string; n: number }>(
       'select role::text, count(*)::int as n from public.role_permissions group by role order by role',
     )
     expect(result.rows).toEqual([
-      { role: 'accountant', n: 22 },
-      { role: 'cashier', n: 22 },
-      { role: 'manager', n: 22 },
-      { role: 'operator', n: 22 },
-      { role: 'owner', n: 22 },
+      { role: 'accountant', n: 23 },
+      { role: 'cashier', n: 23 },
+      { role: 'manager', n: 23 },
+      { role: 'operator', n: 23 },
+      { role: 'owner', n: 23 },
     ])
     await expect(
       db.query(
@@ -102,7 +102,7 @@ describe('rollar va ruxsatlar', () => {
       all: false,
     })
     const admin = await permissionsOf(users.admin)
-    expect(Object.keys(admin)).toHaveLength(22)
+    expect(Object.keys(admin)).toHaveLength(23)
     expect(Object.values(admin).every((flags) => Object.values(flags).every(Boolean))).toBe(true)
     // Faol emas foydalanuvchida hech qanday ruxsat yo'q
     const pending = await permissionsOf(users.pending)

@@ -342,12 +342,17 @@ export function RateModal({
   const add = useAddRate()
   const now = useNow()
   const [kind, setKind] = useState<RateKind>(current?.kind ?? 'month')
-  const [amount, setAmount] = useState(() => (current?.amount ? decimalToInput(current.amount) : ''))
+  const [amount, setAmount] = useState(() =>
+    current?.amount ? decimalToInput(current.amount) : '',
+  )
   const [percent, setPercent] = useState(() =>
     current?.salesPercent ? decimalToInput(current.salesPercent) : '',
   )
   const [overtime, setOvertime] = useState(() =>
     current?.overtimeRate ? decimalToInput(current.overtimeRate) : '',
+  )
+  const [workDays, setWorkDays] = useState(() =>
+    current?.workDays ? String(current.workDays) : '',
   )
   const [startsOn, setStartsOn] = useState(() => toDateKey(now))
   const [shown, setShown] = useState(false)
@@ -360,6 +365,10 @@ export function RateModal({
       (value === 0 && share === 0 ? 'required' : null),
     percent: validateDecimal(percent, { required: false, max: 20, decimals: 2 }),
     overtime: validateDecimal(overtime, { required: false, max: 10_000_000, decimals: 2 }),
+    workDays:
+      kind === 'month'
+        ? validateDecimal(workDays, { required: false, max: 31, decimals: 0 })
+        : null,
     startsOn: startsOn ? null : ('required' as const),
   }
   // Oylik maoshda soatlik narx: ortiqcha soat ustamasini tanlashga yordam
@@ -367,7 +376,8 @@ export function RateModal({
 
   function submit() {
     setShown(true)
-    if (errors.amount || errors.percent || errors.overtime || errors.startsOn) return
+    if (errors.amount || errors.percent || errors.overtime || errors.workDays || errors.startsOn)
+      return
     add.mutate(
       {
         employeeId,
@@ -377,6 +387,7 @@ export function RateModal({
           amount: value,
           salesPercent: share,
           overtimeRate: extra,
+          workDays: kind === 'month' ? parseDecimal(workDays) || null : null,
           note: null,
         },
       },
@@ -472,6 +483,25 @@ export function RateModal({
             />
           )}
         </Field>
+        {kind === 'month' ? (
+          <Field
+            label={t('team.rate.workDays')}
+            hint={t('team.rate.workDaysHint')}
+            span
+            error={shown && errors.workDays ? t(`validation.${errors.workDays}`) : null}
+          >
+            {(id) => (
+              <input
+                id={id}
+                className="field"
+                inputMode="numeric"
+                placeholder="26"
+                value={workDays}
+                onChange={(event) => setWorkDays(event.target.value)}
+              />
+            )}
+          </Field>
+        ) : null}
         <Field
           label={t('team.rate.startsOn')}
           hint={t('team.rate.startsOnHint')}
@@ -533,7 +563,7 @@ export function PaySheet({
 
   const rate = row.rate
   const monthly = row.monthFull > 0 || rate?.kind === 'month'
-  const perShift = row.shiftPay > 0 || rate?.kind === 'shift' || rate?.kind === 'hour'
+  const perShift = row.shiftPay > 0 || (rate !== null && rate.kind !== 'month')
   const lines: { name: string; value: number; hint?: string; tone?: 'plus' | 'minus' }[] = [
     // Oylik maosh — kunlar bo'yicha; smena/soat puli — yopilgan smenalar bo'yicha
     ...(monthly
@@ -550,12 +580,30 @@ export function PaySheet({
     ...(perShift
       ? [
           {
-            name: t(rate?.kind === 'hour' ? 'team.pay.hourPart' : 'team.pay.shiftPart'),
+            name: t(
+              rate?.kind === 'hour'
+                ? 'team.pay.hourPart'
+                : rate?.kind === 'day'
+                  ? 'team.pay.dayPart'
+                  : 'team.pay.shiftPart',
+            ),
             value: row.shiftPay,
             hint:
               rate?.kind === 'hour'
                 ? t('team.pay.hourHint', { hours: formatNumber(row.hours, 2) })
-                : t('team.pay.shiftHint', { n: row.shifts }),
+                : rate?.kind === 'day'
+                  ? t('team.pay.dayHint', { n: row.days })
+                  : t('team.pay.shiftHint', { n: row.shifts }),
+          },
+        ]
+      : []),
+    ...(row.absence > 0
+      ? [
+          {
+            name: t('team.pay.absence'),
+            value: -row.absence,
+            hint: t('team.pay.absenceHint', { n: row.missedDays }),
+            tone: 'minus' as const,
           },
         ]
       : []),

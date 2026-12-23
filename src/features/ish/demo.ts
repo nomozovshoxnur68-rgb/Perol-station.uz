@@ -194,7 +194,13 @@ export function demoMyWork(role: AppRole, now: Date): MyWork {
       : null,
     checks: demoChecks(role),
     tasks: demoTasks(role, now),
-    modes: { pump_sales: 'manual', terminal: 'auto', shift_close: 'manual', day_close: 'auto' },
+    modes: {
+      pump_sales: 'manual',
+      terminal: 'auto',
+      shift_open: 'auto',
+      shift_close: 'manual',
+      day_close: 'auto',
+    },
     setup:
       role === 'admin' || role === 'owner'
         ? {
@@ -371,6 +377,7 @@ export function demoModesPanel(role: AppRole, now: Date): ModesPanel {
         lastCount: 1,
       },
       refills: { mode: 'manual', since: null, lastRunAt: null, lastCount: 0, auto: 1, total: 3 },
+      shift_open: { mode: 'auto', since: null, lastRunAt: iso(now, 60 * 5), lastCount: 1 },
       shift_close: { mode: 'manual', since: null, lastRunAt: null, lastCount: 0 },
       day_close: { mode: 'auto', since: null, lastRunAt: iso(now, 60 * 9), lastCount: 1 },
     },

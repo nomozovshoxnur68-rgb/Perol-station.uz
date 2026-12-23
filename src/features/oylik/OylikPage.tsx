@@ -1,6 +1,7 @@
 import {
   Banknote,
   CalendarX2,
+  Car,
   Clock,
   Download,
   Gift,
@@ -28,7 +29,8 @@ import { monthStartKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
-import { sumPay } from './calc'
+import { BudgetCard, SetupCard } from './Budget'
+import { sumPay, verifyPay } from './calc'
 import { ChecksTab } from './Checks'
 import { MyPay } from './MyPay'
 import './oylik.css'
@@ -174,6 +176,7 @@ function Breakdown({ row, running }: { row: PayRow; running: boolean }) {
       { key: 'overtime', value: row.overtimePay },
       { key: 'percent', value: row.percent },
       { key: 'extra', value: row.bonus + row.allowance },
+      { key: 'absence', value: -row.absence },
       { key: 'fine', value: -row.fine },
     ] as const
   ).filter((part) => part.value !== 0)
@@ -238,6 +241,11 @@ function PayTab({
       ) : null}
       {row.missed > 0 ? (
         <small className="oy-tag warn">{t('oylik.missedShort', { n: row.missed })}</small>
+      ) : null}
+      {row.cars !== null && row.carsSource ? (
+        <small className="oy-tag" title={t(`team.cars.hint.${row.carsSource}`)}>
+          <Car aria-hidden="true" /> {t('team.cars.short', { n: formatNumber(row.cars) })}
+        </small>
       ) : null}
       {running && row.planShifts > 0 ? (
         <small className="oy-tag">{t('oylik.planShort', { n: row.planShifts })}</small>
@@ -491,6 +499,12 @@ function RatesTab({
                       {rate.salesPercent > 0 ? `${formatNumber(rate.salesPercent, 2)}%` : '—'}
                     </dd>
                   </div>
+                  {rate.kind === 'month' ? (
+                    <div>
+                      <dt>{t('oylik.rates.workDays')}</dt>
+                      <dd className="num">{rate.workDays ?? '—'}</dd>
+                    </div>
+                  ) : null}
                 </dl>
               ) : (
                 <span className="oy-tag warn">{t('team.rate.none')}</span>
@@ -515,6 +529,36 @@ function RatesTab({
         />
       ) : null}
     </section>
+  )
+}
+
+/** Hisoblash sxemasi ishlayaptimi: har bir xodimning summasi qismlaridan qayta yig'ib ko'riladi */
+function VerifyLine({
+  rows,
+  onOpen,
+}: {
+  rows: readonly PayRow[]
+  onOpen: (employeeId: string) => void
+}) {
+  const { t } = useTranslation()
+  if (rows.length === 0) return null
+  const wrong = rows.filter((row) => !verifyPay(row))
+  return wrong.length === 0 ? (
+    <div className="alert info">{t('oylik.verify.ok', { n: rows.length })}</div>
+  ) : (
+    <div className="alert" role="alert">
+      {t('oylik.verify.bad')}{' '}
+      {wrong.map((row) => (
+        <button
+          key={row.employeeId}
+          type="button"
+          className="link-btn"
+          onClick={() => onOpen(row.employeeId)}
+        >
+          {row.fullName}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -579,12 +623,14 @@ function PayrollBoard() {
             { header: t('team.col.hours'), width: 9, numFmt: '#,##0.0' },
             { header: t('oylik.xl.overtimeHours'), width: 11, numFmt: '#,##0.0' },
             { header: t('oylik.xl.missed'), width: 10, numFmt: '#,##0' },
+            { header: t('oylik.xl.cars'), width: 12, numFmt: '#,##0' },
             { header: t('team.pay.monthPart'), ...money },
             { header: t('oylik.xl.shiftPay'), ...money },
             { header: t('team.pay.overtime'), ...money },
             { header: t('team.pay.percent'), ...money },
             { header: t('team.pay.kind.bonus'), ...money },
             { header: t('team.pay.kind.allowance'), ...money },
+            { header: t('team.pay.absence'), ...money },
             { header: t('team.pay.kind.fine'), ...money },
             { header: t('team.pay.total'), ...money },
             { header: t('team.pay.paid'), ...money },
@@ -600,12 +646,14 @@ function PayrollBoard() {
             row.hours,
             row.overtimeHours,
             row.missed,
+            row.cars,
             row.monthFull,
             row.shiftPay,
             row.overtimePay,
             row.percent,
             row.bonus,
             row.allowance,
+            row.absence,
             row.fine,
             row.totalFull,
             row.paid,
@@ -650,7 +698,16 @@ function PayrollBoard() {
       ) : payroll.isError ? (
         <div className="alert">{t(`errors.${toAppError(payroll.error).code}`)}</div>
       ) : (
-        <Summary rows={rows} running={running} issues={issues} onChecks={() => setTab('checks')} />
+        <>
+          <Summary
+            rows={rows}
+            running={running}
+            issues={issues}
+            onChecks={() => setTab('checks')}
+          />
+          <BudgetCard payroll={payroll.data} month={month} running={running} />
+          <SetupCard payroll={payroll.data} running={running} onRates={() => setTab('rates')} />
+        </>
       )}
 
       <Tabs<Tab>
@@ -690,6 +747,7 @@ function PayrollBoard() {
               sub={t('oylik.flow.teamSub', { n: rows.length })}
             />
           ) : null}
+          <VerifyLine rows={rows} onOpen={open} />
           <PayTab rows={rows} month={month} running={running} onOpen={open} />
         </>
       )}

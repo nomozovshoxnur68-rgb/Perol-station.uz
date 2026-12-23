@@ -26,6 +26,7 @@ const PAGES: Partial<Record<NavKey, () => Promise<unknown>>> = {
   nasiya: () => import('@/features/ish/CreditPage'),
   vazifa: () => import('@/features/ish/TasksPage'),
   nosozlik: () => import('@/features/ish/FaultsPage'),
+  hujjat: () => import('@/features/hujjatlar/HujjatlarPage'),
   avto: () => import('@/features/ish/AutomationPage'),
   nazorat: () => import('@/features/nazorat/NazoratPage'),
   ai: () => import('@/features/ai/AiPage'),

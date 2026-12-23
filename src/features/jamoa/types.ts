@@ -67,7 +67,7 @@ export interface EmployeePersonal {
   emergencyPhone: string | null
 }
 
-export const RATE_KINDS = ['month', 'shift', 'hour'] as const
+export const RATE_KINDS = ['month', 'day', 'shift', 'hour'] as const
 export type RateKind = (typeof RATE_KINDS)[number]
 
 export interface RateInput {
@@ -77,6 +77,8 @@ export interface RateInput {
   salesPercent: number
   /** Rejadan ortiq har bir soat uchun qo'shimcha, so'm (0 — yo'q) */
   overtimeRate: number
+  /** Oylik maoshda oyning ish kuni: bo'lsa — kelinmagan kunga ulush ayiriladi; null — ayirilmaydi */
+  workDays: number | null
   note: string | null
 }
 export interface PayRate extends RateInput {
@@ -120,6 +122,10 @@ export interface PayPayment {
   note: string | null
 }
 
+/** Mashinalar soni qayerdan olingan: kamera, karta to'lovlari yoki sotuv yozuvlari */
+export const CARS_SOURCES = ['camera', 'card', 'sale'] as const
+export type CarsSource = (typeof CARS_SOURCES)[number]
+
 export interface PayRow {
   employeeId: string
   fullName: string
@@ -136,6 +142,12 @@ export interface PayRow {
   late: number
   /** Jadvalda bor, vaqti o'tgan, lekin kelinmagan smenalar */
   missed: number
+  /** Oylik maoshda kelinmagan kunlar va ular uchun ayirilgan pul */
+  missedDays: number
+  absence: number
+  /** Taxminan nechta mashinaga yoqilg'i quygan; null — ma'lumot yo'q. Oylikka ta'sir qilmaydi */
+  cars: number | null
+  carsSource: CarsSource | null
   /** Oyning qolgan qismida rejadagi (va hozir ochiq) smenalar, ularning soati va puli */
   planShifts: number
   planHours: number
@@ -174,6 +186,10 @@ export interface Payroll {
   today: string
   /** false — faqat o'ziniki */
   all: boolean
+  /** Oylikka ajratilgan pul; null — belgilanmagan yoki ko'rishga ruxsat yo'q */
+  budget: { amount: number; note: string | null; by: string | null; updatedAt: string } | null
+  /** Oxirgi belgilangan oyning summasi — yangi oyga taklif */
+  budgetPrev: number | null
   rows: PayRow[]
 }
 
@@ -181,8 +197,8 @@ export interface Payroll {
 
 export type ShiftState = 'planned' | 'late' | 'now' | 'done' | 'absent' | 'cancelled'
 
-/** Kelgan/ketgan vaqtini kim yozdi: xodimning o'zi, rahbar yoki tizim */
-export type TimeSource = 'self' | 'manager' | 'auto'
+/** Kelgan/ketgan vaqtini kim yozdi: xodimning o'zi, rahbar, tizim yoki AI kamera */
+export type TimeSource = 'self' | 'manager' | 'auto' | 'camera'
 
 export interface Shift {
   id: string
@@ -217,6 +233,9 @@ export interface Shift {
   salesCount: number
   salesAmount: number
   incomeAmount: number
+  /** Taxminan nechta mashinaga xizmat qilgan (null — ma'lumot yo'q) */
+  cars: number | null
+  carsSource: CarsSource | null
   /** null — ko'rishga ruxsat yo'q yoki kamera hali yozmagan */
   work: { activity: Activity; minutes: number }[] | null
   hasReport: boolean
