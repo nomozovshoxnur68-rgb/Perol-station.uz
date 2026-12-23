@@ -20,6 +20,7 @@ import {
   CreditCard,
   Crown,
   Droplets,
+  FileCheck2,
   FileSpreadsheet,
   HandCoins,
   House,
@@ -63,6 +64,7 @@ export type NavKey =
   | 'chiqim'
   | 'nasiya'
   | 'nosozlik'
+  | 'hujjat'
   | 'vazifa'
   | 'avto'
   | 'nazorat'
@@ -103,6 +105,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // Nazorat: muhr (o'zgarishlar zanjiri) va bekor qilingan yozuvlar
   { key: 'nazorat', path: '/nazorat', icon: ShieldCheck },
   { key: 'nosozlik', path: '/nosozliklar', icon: Wrench },
+  // Zapravka hujjatlari: litsenziya, sertifikat, muddati va elektron nusxasi
+  { key: 'hujjat', path: '/hujjatlar', icon: FileCheck2 },
   { key: 'cameras', path: '/cameras', icon: Cctv },
   { key: 'avto', path: '/avtomatika', icon: Bot },
   // Qo'llanma: har bir panel nima qiladi va qanday ishlatiladi (video bilan) — hamma uchun
@@ -135,6 +139,7 @@ export const PANEL_KEYS = [
   'oylik',
   'nasiya',
   'nosozlik',
+  'hujjat',
   'vazifa',
   'avto',
   'nazorat',
@@ -153,7 +158,7 @@ export const NAV_GROUPS: readonly {
   { key: 'fuel', items: ['rezervuar', 'qabul', 'yoqilgi'] },
   { key: 'money', items: ['rahbar', 'kunlik', 'hisob', 'kirim', 'chiqim', 'cash', 'reports'] },
   { key: 'team', items: ['employees', 'shifts', 'oylik', 'vazifa'] },
-  { key: 'control', items: ['ai', 'nazorat', 'nosozlik', 'cameras', 'avto'] },
+  { key: 'control', items: ['ai', 'nazorat', 'nosozlik', 'hujjat', 'cameras', 'avto'] },
   { key: 'tools', items: ['yordam', 'excel', 'settings'] },
 ]
 

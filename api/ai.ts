@@ -1038,7 +1038,7 @@ ${JSON.stringify(context)}`,
         content: `Review the attendance and the salaries of this station's staff for one month and write a short
 report for the owner and the bookkeeper, every text in Uzbek (uz) and the same in Russian (ru).
 People are given only as codes (X1, X2, …) — always refer to them by these codes, never invent names.
-"people" holds for every person: the pay rate (kind month / shift / hour, amount, sales percent, overtime rate),
+"people" holds for every person: the pay rate (kind month / day / shift / hour, amount, sales percent, overtime rate),
 shifts, net hours (breaks already subtracted), overtime hours, open shifts, late arrivals, the month's
 attendance totals, the pay parts and what was paid. "checks" holds the automatic findings (open shifts, absence,
 very long or short shifts, long breaks, times corrected by a manager, sales without a shift, no pay rate,

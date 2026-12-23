@@ -7,6 +7,7 @@ import {
   Fuel,
   Gauge,
   Hand,
+  LogIn,
   Moon,
   Timer,
   Truck,
@@ -31,6 +32,7 @@ const AREA_ICON: Record<WorkArea, LucideIcon> = {
   pump_sales: Fuel,
   terminal: CreditCard,
   refills: Truck,
+  shift_open: LogIn,
   shift_close: Timer,
   day_close: Moon,
 }
@@ -39,11 +41,13 @@ const AREA_DEVICE: Partial<Record<WorkArea, keyof ModesPanel['devices']>> = {
   pump_sales: 'pumps',
   terminal: 'terminals',
   refills: 'tanks',
+  shift_open: 'cameras',
 }
 const AREA_LINK: Record<WorkArea, NavKey> = {
   pump_sales: 'kolonka',
   terminal: 'terminal',
   refills: 'qabul',
+  shift_open: 'shifts',
   shift_close: 'shifts',
   day_close: 'kunlik',
 }

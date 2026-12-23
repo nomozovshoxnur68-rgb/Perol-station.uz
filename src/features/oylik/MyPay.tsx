@@ -194,7 +194,7 @@ export function MyPay() {
 
           <section className="card">
             <SectionHead title={t('oylik.my.work')} sub={t('oylik.my.workSub')} />
-            <WorkStats totals={row} running={running} />
+            <WorkStats totals={row} running={running} cars={row.cars} />
             {row.openShifts > 0 ? (
               <div className="alert info oy-gap">
                 {t('team.pay.openShifts', { n: row.openShifts })}

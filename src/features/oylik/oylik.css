@@ -1066,3 +1066,128 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── Oylikka ajratilgan pul ────────────────────────────────────────────── */
+.adm .oy-budget-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .oy-budget-cells li {
+  display: grid;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.adm .oy-budget-cells small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adm .oy-budget-cells b {
+  font-size: 19px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.adm .oy-budget-cells .is-rest b {
+  color: var(--ok);
+}
+.adm .oy-budget-cells .is-short {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+.adm .oy-budget-cells .is-short b,
+.adm .oy-budget-alert {
+  color: var(--bad);
+}
+.adm .oy-budget-bar {
+  display: flex;
+  height: 10px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.adm .oy-budget-bar .is-paid {
+  background: var(--accent);
+}
+.adm .oy-budget-bar .is-due {
+  background: var(--warn);
+}
+.adm .oy-budget-alert,
+.adm .oy-budget-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.adm .oy-budget-empty {
+  margin: 0;
+}
+.adm .oy-budget-alert svg,
+.adm .oy-budget-empty svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Nima kiritilmagan ─────────────────────────────────────────────────── */
+.adm .oy-setup summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.adm .oy-setup summary svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--warn);
+}
+.adm .oy-setup summary span,
+.adm .oy-setup li span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.adm .oy-setup small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.adm .oy-setup ul {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .oy-setup li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--k);
+  border-radius: 8px;
+  background: var(--card-2);
+}
+.adm .oy-setup li .btn {
+  flex: none;
+}
+.adm .oy-tag svg {
+  display: inline;
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+}
+@media (max-width: 760px) {
+  .adm .oy-budget-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

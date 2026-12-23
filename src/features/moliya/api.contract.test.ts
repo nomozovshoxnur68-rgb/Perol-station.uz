@@ -19,6 +19,7 @@ import {
   fetchPayroll,
   fetchPhotos,
   fetchRates,
+  saveBudget,
   fetchShiftBoard,
   fetchShiftReport,
   fetchTabel,
@@ -141,6 +142,7 @@ const employee = (profileId: string | null): EmployeeInput => ({
     amount: 3_000_000,
     salesPercent: 1,
     overtimeRate: 0,
+    workDays: 26,
     note: null,
   },
 })
@@ -176,13 +178,20 @@ describe('xodimlar va smenalar sahifalari ↔ baza', () => {
       amount: 20_000,
       salesPercent: 0,
       overtimeRate: 5_000,
+      workDays: null,
       note: 'Keyin',
     })
     const rates = await fetchRates(id)
-    expect(rates.map((rate) => [rate.startsOn, rate.kind, rate.amount])).toEqual([
-      ['2099-01-01', 'hour', 20_000],
-      [month, 'month', 3_000_000],
+    expect(rates.map((rate) => [rate.startsOn, rate.kind, rate.amount, rate.workDays])).toEqual([
+      ['2099-01-01', 'hour', 20_000, null],
+      [month, 'month', 3_000_000, 26],
     ])
+
+    // Oylikka ajratilgan pul: saqlanadi, keyin 0 bilan olib tashlanadi
+    await saveBudget({ month, amount: 12_000_000, note: 'Reja' })
+    expect((await fetchPayroll(month)).budget).toMatchObject({ amount: 12_000_000, note: 'Reja' })
+    await saveBudget({ month, amount: 0, note: null })
+    expect((await fetchPayroll(month)).budget).toBeNull()
     await deleteRate(rates[0]?.id ?? '')
 
     await addPayItem({ employeeId: id, month, kind: 'bonus', amount: 200_000, note: 'Yaxshi ish' })

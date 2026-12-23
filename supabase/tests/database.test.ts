@@ -218,7 +218,7 @@ describe('profillar va foydalanuvchilar', () => {
     // + daily_sales (kunlik sotuv) + cash_counts (naqd pul)
     // + fuel_price_changes, fuel_price_marks (narx tarixi)
     // + terminal_receipts (cheklar)
-    expect(hidden.rows.length).toBe(55)
+    expect(hidden.rows.length).toBe(59)
     for (const row of hidden.rows) {
       expect(row, row.table_name).toMatchObject({ anon: false, truncate: false })
     }

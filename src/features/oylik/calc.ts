@@ -8,6 +8,8 @@ export type PayTotals = Pick<
   | 'hours'
   | 'late'
   | 'missed'
+  | 'missedDays'
+  | 'absence'
   | 'openShifts'
   | 'overtimeHours'
   | 'overtimePay'
@@ -36,6 +38,8 @@ const KEYS = [
   'hours',
   'late',
   'missed',
+  'missedDays',
+  'absence',
   'openShifts',
   'overtimeHours',
   'overtimePay',
@@ -71,7 +75,7 @@ export function sumPay(rows: readonly PayTotals[]): PayTotals {
   return total
 }
 
-export type PartKey = 'month' | 'shift' | 'overtime' | 'percent' | 'extra' | 'fine'
+export type PartKey = 'month' | 'shift' | 'overtime' | 'percent' | 'extra' | 'absence' | 'fine'
 
 export interface PayPart {
   key: PartKey
@@ -80,7 +84,7 @@ export interface PayPart {
 
 /**
  * Oylik qanday yig'ildi: oylik maosh ulushi + smena/soat puli + ustama + savdodan foiz +
- * mukofot va qo'shimcha − jarima. Nolga teng qismlar tushib qoladi. Joriy oyda oylik maosh —
+ * mukofot va qo'shimcha − kelinmagan kunlar − jarima. Nolga teng qismlar tushib qoladi. Joriy oyda oylik maosh —
  * bugungacha o'tgan kunlar ulushi, o'tgan oyda — to'liq.
  */
 export function payParts(row: PayTotals, running: boolean): PayPart[] {
@@ -90,9 +94,27 @@ export function payParts(row: PayTotals, running: boolean): PayPart[] {
     { key: 'overtime', value: row.overtimePay },
     { key: 'percent', value: row.percent },
     { key: 'extra', value: row.bonus + row.allowance },
+    { key: 'absence', value: -row.absence },
     { key: 'fine', value: -row.fine },
   ]
   return parts.filter((part) => part.value !== 0)
+}
+
+/**
+ * Bazaning hisobini mustaqil qayta tekshiradi: qismlar yig'indisi = hisoblandi,
+ * hisoblandi − berildi = beriladi, oy oxiri + reja = prognoz. Yaxlitlash uchun 1 so'm farq kechiriladi.
+ */
+export function verifyPay(row: PayTotals): boolean {
+  const same = (left: number, right: number) => Math.abs(left - right) <= 1
+  const sum = (running: boolean) =>
+    payParts(row, running).reduce((total, part) => total + part.value, 0)
+  return (
+    same(sum(true), row.totalNow) &&
+    same(sum(false), row.totalFull) &&
+    same(row.totalNow - row.paid, row.leftNow) &&
+    same(row.totalFull - row.paid, row.leftFull) &&
+    same(row.totalFull + row.planPay, row.forecast)
+  )
 }
 
 /** Rangli chiziq uchun: har musbat qismning ulushi (0–100), jarima alohida */
@@ -106,4 +128,25 @@ export function partShares(parts: readonly PayPart[]): { key: PartKey; share: nu
 /** To'langan qismi: 0–100 (ortiqcha berilganda ham 100) */
 export function paidShare(paid: number, total: number): number {
   return total <= 0 ? (paid > 0 ? 100 : 0) : Math.min(100, Math.round((paid / total) * 100))
+}
+
+/**
+ * Ajratilgan pul yetadimi: berilgani + hali berilishi kerak bo'lgani (joriy oyda — oy oxiri
+ * prognozi bo'yicha). rest manfiy — shuncha yetmaydi. Ortiqcha berilgan pul boshqa xodimning
+ * qarzini kamaytirmaydi.
+ */
+export function budgetState(rows: readonly PayTotals[], budget: number, running: boolean) {
+  const paid = rows.reduce((total, row) => total + row.paid, 0)
+  const due = rows.reduce(
+    (total, row) => total + Math.max(0, (running ? row.forecast : row.totalFull) - row.paid),
+    0,
+  )
+  const scale = Math.max(budget, paid + due, 1)
+  return {
+    paid,
+    due,
+    rest: budget - paid - due,
+    paidShare: (paid / scale) * 100,
+    dueShare: (due / scale) * 100,
+  }
 }

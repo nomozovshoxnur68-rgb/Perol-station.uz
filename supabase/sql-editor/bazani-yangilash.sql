@@ -13,7 +13,7 @@
 --
 -- Ichida, tartib bilan, quyidagi 1 ta migratsiya bor (ularni alohida ishga
 --   tushirish shart emas):
---     20270105120000_kunlik_qoshish
+--     20270106120000_hujjatlar_oylik
 --
 -- Qayta ishga tushirilsa — "ALLAQACHON QOʻSHILGAN" degan xabar chiqadi va hech narsa
 --   o'zgarmaydi (fayl bazaga bir marta qo'shiladi).
@@ -32,10 +32,10 @@ begin
   if to_regtype('public.app_role') is null or to_regclass('public.profiles') is null then
     raise exception 'NOTOʻGʻRI LOYIHA: bu bazada Zapravka jadvallari yoʻq. Supabase''da yuqoridagi loyiha tanlagichdan Zapravka loyihasini tanlang (manzili .env.local dagi VITE_SUPABASE_URL bilan bir xil) va shu faylni qayta Run qiling';
   end if;
-  if to_regprocedure('public.terminal_flow(date, date)') is null then
-    raise exception 'OLDINGI MIGRATSIYA YOʻQ: avval supabase/migrations/20270104120000_har_tolov.sql ni Run qiling, keyin shu faylni';
+  if to_regprocedure('public.daily_entry_context(uuid, uuid, date, timestamptz, uuid)') is null then
+    raise exception 'OLDINGI MIGRATSIYA YOʻQ: avval supabase/migrations/20270105120000_kunlik_qoshish.sql ni Run qiling, keyin shu faylni';
   end if;
-  if to_regprocedure('public.daily_entry_context(uuid, uuid, date, timestamptz, uuid)') is not null then
+  if to_regprocedure('public.documents_panel()') is not null then
     raise exception 'ALLAQACHON QOʻSHILGAN: bu fayl bazaga avval qoʻshilgan, qayta ishga tushirish shart emas (hech narsa oʻzgarmadi)';
   end if;
 end
@@ -49,1179 +49,418 @@ $guard$;
 begin;
 
 -- ════════════════════════════════════════════════════════════════════════════
--- A. AA bosqich: KUNLIK SOTUV — ISTALGAN PAYTDA QO'SHISH VA ESKI SANALAR
---   (manba: supabase/migrations/20270105120000_kunlik_qoshish.sql)
+-- A. AC bosqich: ZAPRAVKA HUJJATLARI, OYLIK VA SMENA SXEMASI
+--   (manba: supabase/migrations/20270106120000_hujjatlar_oylik.sql)
 -- ════════════════════════════════════════════════════════════════════════════
 
--- Migratsiya o'zi yozadigan qatorlar muhrda "system" bo'lib ko'rinsin
-select set_config('app.via', 'system', true);
-
--- ────────────────────────────────────────────────────────────────────────────
--- 1. Jadval: kuniga bir necha yozuv
--- ────────────────────────────────────────────────────────────────────────────
-
-drop index if exists data.daily_sales_pump_day_key;
-drop index if exists data.daily_sales_fuel_day_key;
-create index if not exists daily_sales_pump_at_idx
-  on data.daily_sales (pump_id, sold_at) where pump_id is not null;
-create index if not exists daily_sales_fuel_day_idx
-  on data.daily_sales (branch_id, fuel_category_id, day);
-
--- Bo'sh — boshlang'ich ko'rsatkich zanjirdan olingan (muhr eski qatorlarda o'zgarmasin)
-alter table data.daily_sales add column if not exists prev_manual boolean;
-comment on column data.daily_sales.prev_manual is
-  'true — boshlang''ich ko''rsatkichni rahbar qo''lda yozgan (eski sana, daftardan)';
-comment on table data.daily_sales is
-  'Kunlik sotuv: kolonka (yoki kolonkasiz yoqilg''i) bo''yicha yozuvlar — kuniga bir necha, har biri saqlanganda qulflanadi';
-
--- ────────────────────────────────────────────────────────────────────────────
--- 2. Hisoblagich zanjiri: berilgan paytdan oldingi va keyingi ko'rsatkich
--- ────────────────────────────────────────────────────────────────────────────
-
--- Oldingi nuqta: kunlik yozuvning yakuniysi yoki mashina sotuvining oxirgi ko'rsatkichi.
--- p_row — tuzatilayotgan kunlik yozuv (o'zi va uning sotuv yozuvi hisobga olinmaydi)
-create or replace function private.meter_point_before(p_pump uuid, p_at timestamptz, p_row uuid)
-returns table (reading numeric, at timestamptz, kind text, ref uuid)
-language sql
-stable
-security definer
+-- Vaqtinchalik yordamchi: mavjud funksiyaning bir qatorini almashtiradi (oxirida o'chiriladi)
+create or replace function private.patch_function(p_signature text, p_old text, p_new text)
+returns void
+language plpgsql
 set search_path = ''
 as $$
-  select x.reading, x.at, x.kind, x.ref
-  from (
-    select d.curr_reading as reading, d.sold_at as at, 'daily'::text as kind, d.id as ref,
-      d.created_at as made
-    from data.daily_sales d
-    where d.pump_id = p_pump and d.mode = 'meter' and d.sold_at < p_at
-      and d.id is distinct from p_row
-    union all
-    select t.meter_end, t.sold_at, 'sale', t.id, t.created_at
-    from data.fuel_transactions t
-    where t.pump_id = p_pump and t.meter_end is not null and t.voided_at is null and t.sold_at < p_at
-      and not exists (select 1 from data.daily_sales d where d.transaction_id = t.id)
-  ) x
-  order by x.at desc, x.made desc
-  limit 1
+declare
+  -- Windows'dan joylangan funksiyalarda satr oxiri CRLF bo'ladi — chr(13) olib tashlanadi
+  v_def text := replace(pg_get_functiondef(p_signature::regprocedure), chr(13), '');
+begin
+  if position(p_new in v_def) > 0 then
+    return;
+  end if;
+  if position(p_old in v_def) = 0 then
+    raise exception 'PATCH_NOT_FOUND: % in %', p_old, p_signature;
+  end if;
+  execute replace(v_def, p_old, p_new);
+end;
 $$;
 
--- Keyingi nuqta: shu paytdan keyingi eng birinchi yozuvning boshlang'ich ko'rsatkichi
-create or replace function private.meter_point_after(p_pump uuid, p_at timestamptz, p_row uuid)
-returns table (reading numeric, at timestamptz, kind text, ref uuid)
+-- ────────────────────────────────────────────────────────────────────────────
+-- 1. "Hujjatlar" bo'limi va ruxsatlari
+-- ────────────────────────────────────────────────────────────────────────────
+
+create or replace function private.permission_modules()
+returns text[]
 language sql
-stable
-security definer
+immutable
 set search_path = ''
 as $$
-  select x.reading, x.at, x.kind, x.ref
-  from (
-    select d.prev_reading as reading, d.sold_at as at, 'daily'::text as kind, d.id as ref,
-      d.created_at as made
-    from data.daily_sales d
-    where d.pump_id = p_pump and d.mode = 'meter' and d.sold_at > p_at
-      and d.id is distinct from p_row
-    union all
-    select coalesce(t.meter_start, t.meter_end), t.sold_at, 'sale', t.id, t.created_at
-    from data.fuel_transactions t
-    where t.pump_id = p_pump and t.meter_end is not null and t.voided_at is null and t.sold_at > p_at
-      and not exists (select 1 from data.daily_sales d where d.transaction_id = t.id)
-  ) x
-  order by x.at, x.made
-  limit 1
+  select array[
+    'dashboard', 'vehicles', 'fuel', 'finance', 'cash',
+    'employees', 'shifts', 'reports', 'excel', 'cameras', 'audit',
+    'kassa', 'terminal', 'rahbar',
+    'branches', 'customers', 'kolonka', 'ai', 'payroll',
+    'tasks', 'credit', 'faults', 'documents'
+  ]::text[]
 $$;
 
--- Oxirgi ko'rsatkich (avvalgidek), endi 0 litrli kunlik yozuvlar ham hisobga olinadi
-create or replace function private.daily_prev_meter(p_pump uuid, p_before timestamptz, p_exclude uuid)
-returns numeric
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select coalesce(
-    (
-      select x.reading from (
-        select t.meter_end as reading, t.sold_at as at, t.created_at as made
-        from data.fuel_transactions t
-        where t.pump_id = p_pump and t.meter_end is not null and t.voided_at is null
-          and t.sold_at < p_before and t.id is distinct from p_exclude
-        union all
-        select d.curr_reading, d.sold_at, d.created_at
-        from data.daily_sales d
-        where d.pump_id = p_pump and d.mode = 'meter' and d.sold_at < p_before
-          and (p_exclude is null or d.transaction_id is distinct from p_exclude)
-      ) x
-      order by x.at desc, x.made desc
-      limit 1
-    ),
-    (select p.initial_meter from data.pumps p where p.id = p_pump),
-    0
-  )
+insert into public.role_permissions (role, module, can_view, can_create, can_edit, can_delete)
+select r.role::public.app_role, 'documents',
+  position('V' in r.flags) > 0, position('C' in r.flags) > 0,
+  position('E' in r.flags) > 0, position('D' in r.flags) > 0
+from (values
+  ('owner', 'VCED'), ('manager', 'VCE'), ('accountant', 'V'), ('cashier', ''), ('operator', '')
+) as r (role, flags)
+on conflict (role, module) do nothing;
+
+create table if not exists data.documents (
+  id uuid primary key default gen_random_uuid(),
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete restrict,
+  kind text not null check (kind in (
+    'license', 'certificate', 'permit', 'fire', 'metrology', 'inspection',
+    'land', 'tax', 'insurance', 'contract', 'other'
+  )),
+  title text not null check (char_length(btrim(title)) between 2 and 160),
+  doc_number text check (doc_number is null or char_length(doc_number) <= 80),
+  issued_by text check (issued_by is null or char_length(issued_by) <= 160),
+  issued_on date,
+  -- Bo'sh — muddatsiz
+  expires_on date,
+  -- Muddati tugashidan necha kun oldin eslatiladi
+  remind_days integer not null default 30 check (remind_days between 1 and 365),
+  note text check (note is null or char_length(note) <= 1000),
+  archived_at timestamptz,
+  archived_by uuid references public.profiles (id) on delete set null,
+  archive_reason text check (archive_reason is null or char_length(archive_reason) between 3 and 300),
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint documents_dates_check check (issued_on is null or expires_on is null or expires_on >= issued_on)
+);
+comment on table data.documents is 'Zapravka hujjatlari: litsenziya, sertifikat, shartnoma va boshqalar';
+create index if not exists documents_branch_idx on data.documents (branch_id, expires_on);
+
+-- Elektron nusxalar. Eskisi o'chirilmaydi: yangisi qo'shilsa, avvalgisi tarixda qoladi
+create table if not exists data.document_files (
+  id uuid primary key default gen_random_uuid(),
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete cascade,
+  document_id uuid not null references data.documents (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 160),
+  mime text not null check (mime in ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')),
+  size integer not null check (size between 1 and 8388608),
+  content bytea not null,
+  -- Shu nusxaning sanalari (uzaytirilgandan keyin ham tarixda ko'rinadi)
+  issued_on date,
+  expires_on date,
+  uploaded_by uuid references public.profiles (id) on delete set null,
+  uploaded_at timestamptz not null default clock_timestamp()
+);
+comment on table data.document_files is 'Hujjatlarning elektron nusxalari (faqat document_open orqali o''qiladi)';
+create index if not exists document_files_document_idx on data.document_files (document_id, uploaded_at desc);
+create index if not exists document_files_branch_idx on data.document_files (branch_id);
+
+-- Asl nusxani kim va qachon ochgan
+create table if not exists data.document_views (
+  id bigint generated always as identity primary key,
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete cascade,
+  document_id uuid not null references data.documents (id) on delete cascade,
+  file_id uuid not null references data.document_files (id) on delete cascade,
+  viewed_by uuid references public.profiles (id) on delete set null,
+  viewed_at timestamptz not null default clock_timestamp()
+);
+comment on table data.document_views is 'Hujjatning asl nusxasini kim va qachon ochgan';
+create index if not exists document_views_document_idx on data.document_views (document_id, viewed_at desc);
+create index if not exists document_views_file_idx on data.document_views (file_id);
+create index if not exists document_views_branch_idx on data.document_views (branch_id);
+
+-- Oylikka ajratilgan pul
+create table if not exists data.pay_budgets (
+  branch_id uuid not null default private.current_branch()
+    references public.branches (id) on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  amount numeric(16, 2) not null check (amount > 0),
+  note text check (note is null or char_length(note) <= 300),
+  set_by uuid references public.profiles (id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (branch_id, month)
+);
+comment on table data.pay_budgets is 'Har oyga oyliklar uchun ajratilgan pul';
+
+insert into private.branch_tables (name, on_branch_delete) values
+  ('documents', 'restrict'), ('document_files', 'cascade'), ('document_views', 'cascade'),
+  ('pay_budgets', 'cascade')
+on conflict (name) do nothing;
+
+-- Faqat funksiyalar orqali o'qiladi va yoziladi (API'dan to'g'ridan-to'g'ri — yo'q)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['documents', 'document_files', 'document_views', 'pay_budgets'] loop
+    execute format('alter table data.%I enable row level security', t);
+    execute format('revoke all on data.%I from public, anon, authenticated', t);
+    execute format('grant select, insert, update, delete on data.%I to service_role', t);
+    execute format('drop policy if exists %I on data.%I', t || '_only_branch', t);
+    execute format(
+      'create policy %I on data.%I as restrictive for all to authenticated '
+      'using (branch_id = (select private.current_branch())) '
+      'with check (branch_id = (select private.current_branch()))', t || '_only_branch', t);
+  end loop;
+end;
 $$;
 
--- Oldingi ko'rsatkich olingan vaqt: kunlik yozuvlar kun ichida ham (avval — faqat oldingi kunlar)
-create or replace function private.daily_prev_at(p_pump uuid, p_day date, p_before timestamptz, p_exclude uuid)
-returns timestamptz
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select max(x.at) from (
-    select t.sold_at as at from data.fuel_transactions t
-    where t.pump_id = p_pump and t.meter_end is not null and t.voided_at is null
-      and t.sold_at < p_before and t.id is distinct from p_exclude
-    union all
-    -- 0 litr bilan yopilgan yozuvda sotuv yozuvi yo'q, lekin ko'rsatkich olingan
-    select d.sold_at from data.daily_sales d
-    where d.pump_id = p_pump and d.sold_at < p_before
-      and (p_exclude is null or d.transaction_id is distinct from p_exclude)
-  ) x
-$$;
+create or replace trigger documents_set_updated_at before update on data.documents
+  for each row execute function private.set_updated_at();
+create or replace trigger documents_audit after insert or update or delete on data.documents
+  for each row execute function private.write_audit_log();
 
--- Shu paytdan KEYIN ko'rsatkich bormi
-create or replace function private.daily_has_later(p_pump uuid, p_day date, p_after timestamptz, p_exclude uuid)
+-- Asl nusxani ochish huquqi: "documents" ruxsati nima bo'lishidan qat'i nazar — faqat admin va ega
+create or replace function private.can_open_documents()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select exists (
-    select 1 from data.daily_sales d
-    where d.pump_id = p_pump and d.sold_at > p_after
-      and (p_exclude is null or d.transaction_id is distinct from p_exclude)
-  ) or exists (
-    select 1 from data.fuel_transactions t
-    where t.pump_id = p_pump and t.meter_end is not null and t.voided_at is null
-      and t.sold_at > p_after and t.id is distinct from p_exclude
-  )
+  select private.is_active_user() and private.has_role('admin', 'owner')
 $$;
 
--- Oraliqdagi narx o'zgarishlari va ularda yozilgan ko'rsatkichlar (qo'shish oynasi uchun).
--- p_saved — shu kunning oxirgi saqlangan yozuvi: undan keyingi o'zgarish "later" (ertangi hisob uchun)
-drop function if exists private.daily_span_prices(uuid, uuid, boolean, timestamptz, timestamptz);
-create or replace function private.daily_span_prices(
-  p_fuel uuid, p_pump uuid, p_meter boolean, p_from timestamptz, p_to timestamptz,
-  p_saved timestamptz default null
-)
+-- Ro'yxat: hamma ma'lumot, lekin asl nusxaning o'zi YO'Q
+create or replace function public.documents_panel()
 returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_build_object(
-    'prev_at', p_from,
-    'until', p_to,
-    'base_price', max(x.price) filter (where x.change_id is null),
-    'changes', coalesce(jsonb_agg(jsonb_build_object(
-      'id', x.change_id, 'starts_at', x.starts_at, 'old_price', x.old_price, 'price', x.price,
-      'later', p_saved is not null and x.starts_at > p_saved,
-      'device', case when p_meter then private.pump_meter_near(p_pump, x.starts_at) end,
-      'mark', case when m.id is not null then jsonb_build_object(
-        'mode', m.mode, 'value', m.value, 'source', m.source,
-        'mine', coalesce(m.created_by = auth.uid(), false),
-        'by_name', (select nullif(p.full_name, '') from public.profiles p where p.id = m.created_by),
-        'at', m.updated_at) end
-    ) order by x.starts_at) filter (where x.change_id is not null), '[]'::jsonb)
-  )
-  from private.fuel_price_steps(p_fuel, p_from, p_to) x
-  left join data.fuel_price_marks m
-    on m.change_id = x.change_id and m.pump_id is not distinct from p_pump
-$$;
-
--- Narx o'zgargan paytdagi ko'rsatkich: o'sha paytni o'z ichiga olgan yozuv qulflangan bo'lsa —
--- hisob yopilgan. Endi kunda bir necha yozuv va eski sanalar bor: faqat O'SHA paytni qamragan
--- yozuv tekshiriladi (keyinroq qulflangan boshqa kunlar xalaqit bermaydi)
-create or replace function private.price_mark_check(p_change uuid, p_pump uuid, p_mode text, p_value numeric)
-returns void
 language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
 declare
-  v_change data.fuel_price_changes%rowtype;
-  v_pump data.pumps%rowtype;
-  v_from timestamptz;
+  v_open boolean := private.can_open_documents();
+  v_branch uuid := private.current_branch();
 begin
-  select * into v_change from data.fuel_price_changes h
-  where h.id = p_change and h.branch_id = private.current_branch() and h.cancelled_at is null;
-  if not found then
-    raise exception 'NOT_FOUND' using errcode = '22023';
+  if not private.is_active_user() or not private.can('documents', 'view') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
-  if p_mode is null or p_mode not in ('meter', 'quantity', 'amount') then
-    raise exception 'QUANTITY_OR_AMOUNT' using errcode = '22023';
-  end if;
-  if p_pump is null then
-    if exists (
-      select 1 from data.pumps p
-      where p.fuel_category_id = v_change.fuel_category_id and p.is_active
-    ) then
-      raise exception 'PUMP_REQUIRED' using errcode = '22023';
-    end if;
-  else
-    select * into v_pump from data.pumps p where p.id = p_pump and p.branch_id = v_change.branch_id;
-    if not found then
-      raise exception 'PUMP_NOT_FOUND' using errcode = '22023';
-    end if;
-    if v_pump.fuel_category_id <> v_change.fuel_category_id then
-      raise exception 'PUMP_FUEL_MISMATCH' using errcode = '22023';
-    end if;
-  end if;
-  if p_mode = 'meter' and not coalesce(v_pump.has_meter, false) then
-    raise exception 'QUANTITY_OR_AMOUNT' using errcode = '22023';
-  end if;
-  if p_mode <> 'meter' and coalesce(v_pump.has_meter, false) then
-    raise exception 'METER_REQUIRED' using errcode = '22023';
-  end if;
-  if exists (
-    select 1 from data.daily_sales d
-    where d.fuel_category_id = v_change.fuel_category_id and d.pump_id is not distinct from p_pump
-      and d.is_locked and d.sold_at >= v_change.starts_at
-      and coalesce((d.parts -> 0 ->> 'from_at')::timestamptz, private.tashkent_day_start(d.day))
-        <= v_change.starts_at
-  ) then
-    raise exception 'DAY_LOCKED' using errcode = '42501';
-  end if;
-  if p_mode = 'meter' then
-    v_from := private.daily_prev_at(
-      p_pump, private.tashkent_date(v_change.starts_at), v_change.starts_at, null);
-    if p_value < private.daily_prev_meter(p_pump, v_change.starts_at, null)
-      or exists (
-        select 1 from data.fuel_transactions t
-        where t.pump_id = p_pump and t.voided_at is null and t.meter_end is not null
-          and t.sold_at > v_change.starts_at and t.meter_end < p_value
-      )
-      or exists (
-        select 1 from data.fuel_price_marks m
-        join data.fuel_price_changes h on h.id = m.change_id
-        where m.pump_id = p_pump and m.mode = 'meter' and h.cancelled_at is null and h.id <> p_change
-          and ((h.starts_at > v_change.starts_at and m.value < p_value)
-            or (h.starts_at < v_change.starts_at
-              and h.starts_at > coalesce(v_from, '-infinity'::timestamptz) and m.value > p_value))
-      )
-    then
-      raise exception 'MARK_RANGE' using errcode = '22023';
-    end if;
-  end if;
+  return jsonb_build_object(
+    'today', private.tashkent_date(now()),
+    'can_open', v_open,
+    'documents', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', d.id, 'kind', d.kind, 'title', d.title, 'number', d.doc_number, 'issued_by', d.issued_by,
+        'issued_on', d.issued_on, 'expires_on', d.expires_on, 'remind_days', d.remind_days, 'note', d.note,
+        'archived_at', d.archived_at, 'archive_reason', d.archive_reason,
+        'created_at', d.created_at, 'updated_at', d.updated_at,
+        'created_by', (select p.full_name from public.profiles p where p.id = d.created_by),
+        'files', coalesce((
+          select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'mime', f.mime, 'size', f.size,
+            'issued_on', f.issued_on, 'expires_on', f.expires_on, 'uploaded_at', f.uploaded_at,
+            'uploaded_by', (select p.full_name from public.profiles p where p.id = f.uploaded_by))
+            order by f.uploaded_at desc)
+          from data.document_files f where f.document_id = d.id
+        ), '[]'::jsonb),
+        'views', case when v_open then coalesce((
+          select jsonb_agg(jsonb_build_object('at', v.viewed_at, 'name', v.full_name) order by v.viewed_at desc)
+          from (
+            select w.viewed_at, p.full_name from data.document_views w
+            left join public.profiles p on p.id = w.viewed_by
+            where w.document_id = d.id order by w.viewed_at desc limit 10
+          ) v
+        ), '[]'::jsonb) else '[]'::jsonb end
+      ) order by d.expires_on nulls last, d.title)
+      from data.documents d where d.branch_id = v_branch
+    ), '[]'::jsonb)
+  );
 end;
 $$;
 
--- ────────────────────────────────────────────────────────────────────────────
--- 3. Saqlash: yangi yozuv (p_add), ochilgan yozuvni tuzatish (p_id) yoki eski usul
--- ────────────────────────────────────────────────────────────────────────────
-
-drop function if exists public.daily_sale_save(uuid, uuid, numeric, text, date, numeric, text, jsonb, boolean);
-
--- Kunlik yozuvni saqlaydi va darhol qulflaydi. Qaytaradi: saqlangan qator.
---   p_pump_id    — kolonka (bo'sh — kolonkasi yo'q yoqilg'i);
---   p_value      — hisoblagichli kolonkada yakuniy ko'rsatkich, aks holda litr yoki so'm;
---   p_mode       — 'quantity' yoki 'amount' (hisoblagichli kolonkada — bo'sh yoki 'meter');
---   p_day        — kun (bo'sh — bugun; o'tgan kun — faqat Administrator / Rahbar);
---   p_unit_price — boshqa narx, hammasi shu narxda (faqat Administrator / Rahbar);
---   p_marks      — narx o'zgargan paytdagi ko'rsatkichlar;
---   p_until_now  — ochilgan bugungi yozuv: ko'rsatkich hozirgi (vaqti ham hozirgi);
---   p_id         — ochilgan yozuvni tuzatish;
---   p_at         — yozuv vaqti, shu kun ichida (faqat Administrator / Rahbar);
---   p_prev       — boshlang'ich ko'rsatkich, daftardan (faqat Administrator / Rahbar);
---   p_add        — har doim YANGI yozuv qo'shiladi. Berilmasa (eski sayt) — shu kunning oxirgi
---                  yozuvi qayta kiritiladi: qulflangan bo'lsa — DAY_LOCKED.
-create or replace function public.daily_sale_save(
-  p_fuel_category_id uuid,
-  p_pump_id uuid default null,
-  p_value numeric default null,
-  p_mode text default null,
-  p_day date default null,
-  p_unit_price numeric default null,
-  p_note text default null,
-  p_marks jsonb default null,
-  p_until_now boolean default false,
-  p_id uuid default null,
-  p_at timestamptz default null,
-  p_prev numeric default null,
-  p_add boolean default false
-)
-returns jsonb
+-- Yangi hujjat yoki o'zgartirish. p_file: {name, mime, data (base64)} — bo'sh bo'lsa nusxa tegilmaydi
+create or replace function public.document_save(p_id uuid, p_data jsonb, p_file jsonb default null)
+returns uuid
 language plpgsql
+volatile
 security definer
 set search_path = ''
 as $$
 declare
-  v_today date := private.tashkent_date(now());
-  v_day date := coalesce(p_day, private.tashkent_date(now()));
+  v_id uuid := p_id;
   v_branch uuid := private.current_branch();
-  v_manager boolean := private.kassa_manager();
-  v_shift record;
-  v_shift_id uuid;
-  v_employee uuid;
-  v_price_now numeric;
-  v_active boolean;
-  v_pump data.pumps%rowtype;
-  v_row data.daily_sales%rowtype;
-  v_exists boolean := false;
-  v_mode text;
-  v_price numeric;
-  v_prev numeric;
-  v_curr numeric;
-  v_qty numeric := 0;
-  v_amount numeric := 0;
-  v_at timestamptz;
-  v_from timestamptz;
-  v_tx uuid;
-  v_note text := left(nullif(btrim(coalesce(p_note, '')), ''), 300);
-  -- Hisoblagich zanjiri: shu yozuvdan oldingi va keyingi ko'rsatkich
-  v_before_reading numeric;
-  v_before_at timestamptz;
-  v_after_reading numeric;
-  v_prev_manual boolean := false;
-  -- Narx bo'yicha qismlar
-  v_fixed numeric;
-  v_manual boolean := false;
-  v_mark data.fuel_price_marks%rowtype;
-  v_given jsonb;
-  v_prices numeric[] := '{}';
-  v_ats timestamptz[] := '{}';
-  v_changes uuid[] := '{}';
-  v_vals numeric[] := '{}';
-  v_modes text[] := '{}';
-  v_sources text[] := '{}';
-  v_parts jsonb := '[]'::jsonb;
-  v_n integer;
-  v_start numeric;
-  v_part_qty numeric;
-  v_part_amount numeric;
-  s record;
+  v_today date := private.tashkent_date(now());
+  v_issued date := (p_data ->> 'issued_on')::date;
+  v_expires date := (p_data ->> 'expires_on')::date;
+  v_content bytea;
+  v_hex text;
+  v_mime text := p_file ->> 'mime';
 begin
-  if not private.is_active_user() or not private.can('kassa', 'create') then
+  if not private.is_active_user()
+    or not private.can('documents', case when p_id is null then 'create' else 'edit' end) then
     raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
   if v_branch is null then
-    raise exception 'BRANCH_MISSING' using errcode = '42501';
+    raise exception 'BRANCH_MISSING' using errcode = '22023';
   end if;
-  -- Narx, vaqt va boshlang'ich ko'rsatkichni qo'lda faqat Administrator / Rahbar yozadi
-  if (p_unit_price is not null or p_at is not null or p_prev is not null) and not v_manager then
-    raise exception 'FORBIDDEN' using errcode = '42501';
-  end if;
-  if p_mode is not null and p_mode not in ('meter', 'quantity', 'amount') then
-    raise exception 'QUANTITY_OR_AMOUNT' using errcode = '22023';
-  end if;
-
-  -- Ochilgan yozuvni tuzatish: kun — yozuvning o'zidagi
-  if p_id is not null then
-    select * into v_row from data.daily_sales d
-    where d.id = p_id and d.branch_id = v_branch
-    for update;
-    if not found or v_row.fuel_category_id <> p_fuel_category_id
-      or v_row.pump_id is distinct from p_pump_id
-    then
-      raise exception 'NOT_FOUND' using errcode = '22023';
-    end if;
-    v_exists := true;
-    v_day := v_row.day;
-  end if;
-
-  if v_day > v_today then
-    raise exception 'FUTURE_DAY' using errcode = '22023';
-  end if;
-  if v_day < v_today and not v_manager then
-    raise exception 'ONLY_TODAY' using errcode = '42501';
-  end if;
-
-  -- Smena: kassir faqat o'z smenasida (jadvaldagi smenasi vaqti kelgan bo'lsa — boshlanadi).
-  -- O'tgan kunga (faqat rahbar) bugungi smena bog'lanmaydi.
-  select * into v_shift from private.kassa_shift();
-  if found and v_day = v_today then
-    v_shift_id := v_shift.shift_id;
-    v_employee := v_shift.employee_id;
-    if v_shift.status = 'scheduled' then
-      perform public.kassa_shift_open();
-    end if;
-  elsif not v_manager then
-    raise exception 'NOT_ON_SHIFT' using errcode = '42501';
-  end if;
-
-  -- Qator band qilinadi: saqlash paytida narx o'zgarib qolmasin (fuel_price_set ham shunday) va
-  -- kolonkasiz yoqilg'ini bir vaqtda ikki kishi kiritsa — navbat bilan
-  select c.price_per_unit, c.is_active into v_price_now, v_active
-  from data.fuel_categories c
-  where c.id = p_fuel_category_id and c.branch_id = v_branch
-  for update;
-  if not found then
-    raise exception 'FUEL_NOT_FOUND' using errcode = '22023';
-  end if;
-  if not v_active then
-    raise exception 'FUEL_INACTIVE' using errcode = '22023';
-  end if;
-
-  if p_pump_id is not null then
-    -- Bir vaqtda ikki kishi bitta kolonkani kiritsa, navbat bilan ishlanadi
-    select * into v_pump from data.pumps p
-    where p.id = p_pump_id and p.branch_id = v_branch
-    for update;
-    if not found or not v_pump.is_active then
-      raise exception 'PUMP_NOT_FOUND' using errcode = '22023';
-    end if;
-    if v_pump.fuel_category_id <> p_fuel_category_id then
-      raise exception 'PUMP_FUEL_MISMATCH' using errcode = '22023';
-    end if;
-    if v_pump.has_meter then
-      if p_mode is not null and p_mode <> 'meter' then
-        raise exception 'METER_REQUIRED' using errcode = '22023';
-      end if;
-      v_mode := 'meter';
-    else
-      if p_mode = 'meter' then
-        raise exception 'QUANTITY_OR_AMOUNT' using errcode = '22023';
-      end if;
-      v_mode := coalesce(p_mode, 'quantity');
-    end if;
-  else
-    -- Kolonkasi bor yoqilg'i faqat kolonka bo'yicha kiritiladi
-    if exists (
-      select 1 from data.pumps p
-      where p.fuel_category_id = p_fuel_category_id and p.is_active and p.branch_id = v_branch
-    ) then
-      raise exception 'PUMP_REQUIRED' using errcode = '22023';
-    end if;
-    if p_mode = 'meter' then
-      raise exception 'QUANTITY_OR_AMOUNT' using errcode = '22023';
-    end if;
-    v_mode := coalesce(p_mode, 'quantity');
-  end if;
-
-  -- Eski usul (p_id ham, p_add ham yo'q): shu kunning oxirgi yozuvi qayta kiritiladi
-  if not v_exists and not coalesce(p_add, false) then
-    select * into v_row
-    from data.daily_sales d
-    where d.branch_id = v_branch and d.day = v_day
-      and case when p_pump_id is null
-        then d.pump_id is null and d.fuel_category_id = p_fuel_category_id
-        else d.pump_id = p_pump_id end
-    order by d.sold_at desc, d.created_at desc
-    limit 1
-    for update;
-    v_exists := found;
-  end if;
-
-  if v_exists then
-    -- Qulflangan: o'zgartirib bo'lmaydi
-    if v_row.is_locked then
-      raise exception 'DAY_LOCKED' using errcode = '42501';
-    end if;
-    -- Ochilgan yozuvni faqat o'sha smena xodimi (yoki rahbar) qayta kiritadi
-    if not v_manager and (v_row.shift_id is null or v_row.shift_id is distinct from v_shift_id) then
-      raise exception 'OTHER_SHIFT' using errcode = '42501';
-    end if;
-    if v_row.mode = 'meter' then
-      v_mode := 'meter';
-    end if;
-    -- Odatda raqam tuzatiladi — vaqti o'sha-o'sha; hozirgi ko'rsatkich bo'lsa — vaqti ham hozirgi
-    v_at := case
-      when p_at is not null then p_at
-      when coalesce(p_until_now, false) and v_day = v_today then now()
-      else v_row.sold_at
-    end;
-  else
-    v_at := case
-      when p_at is not null then p_at
-      when v_day = v_today then now()
-      else private.tashkent_day_start(v_day + 1) - interval '1 minute'
-    end;
-    if p_unit_price is null and coalesce(v_price_now, 0) <= 0 then
-      raise exception 'NO_PRICE' using errcode = '22023';
-    end if;
-  end if;
-
-  -- Vaqt shu kun ichida, kelajakda emas; bitta kolonkada bir paytda ikkita yozuv bo'lmaydi
-  if private.tashkent_date(v_at) <> v_day then
-    raise exception 'ENTRY_TIME_DAY' using errcode = '22023';
-  end if;
-  if v_at > now() + interval '1 minute' then
+  if v_issued > v_today then
     raise exception 'TIME_IN_FUTURE' using errcode = '22023';
   end if;
-  if exists (
-    select 1 from data.daily_sales d
-    where d.branch_id = v_branch and d.fuel_category_id = p_fuel_category_id
-      and d.pump_id is not distinct from p_pump_id and d.sold_at = v_at
-      and d.id is distinct from v_row.id
-  ) then
-    raise exception 'ENTRY_TIME_TAKEN' using errcode = '22023';
+  if v_expires < v_issued then
+    raise exception 'DOCUMENT_DATES' using errcode = '22023';
   end if;
 
-  if v_mode = 'meter' then
-    select b.reading, b.at into v_before_reading, v_before_at
-    from private.meter_point_before(p_pump_id, v_at, v_row.id) b;
-    select a.reading into v_after_reading
-    from private.meter_point_after(p_pump_id, v_at, v_row.id) a;
-    if p_prev is not null then
-      v_prev := round(p_prev, 3);
-      if v_prev < 0 or v_prev > 99999999999 then
-        raise exception 'METER_REQUIRED' using errcode = '22023';
-      end if;
-      v_prev_manual := v_before_reading is null or v_prev <> v_before_reading;
-    elsif v_exists and coalesce(v_row.prev_manual, false) then
-      v_prev := v_row.prev_reading;
-      v_prev_manual := true;
-    else
-      v_prev := coalesce(v_before_reading,
-        (select p.initial_meter from data.pumps p where p.id = p_pump_id), 0);
-    end if;
-    -- Oldingi yozuv bilan ustma-ust tushmaydi (bo'shliq bo'lishi mumkin — qo'lda yozilganda)
-    if v_before_reading is not null and v_prev < v_before_reading then
-      raise exception 'METER_OVERLAP_PREV' using errcode = '22023', detail = v_before_reading::text;
-    end if;
-    -- Hisob oldingi ko'rsatkich olingan paytdan; qo'lda yozilgan boshlang'ich — shu kun boshidan
-    v_from := case
-      when v_prev_manual then greatest(
-        coalesce(v_before_at, '-infinity'::timestamptz), private.tashkent_day_start(v_day))
-      else v_before_at
-    end;
-  else
-    -- Hisoblagichsiz: shu kundagi oldingi yozuvdan keyin (birinchisi — kun boshidan)
-    select max(d.sold_at) into v_from
-    from data.daily_sales d
-    where d.branch_id = v_branch and d.day = v_day and d.fuel_category_id = p_fuel_category_id
-      and d.pump_id is not distinct from p_pump_id and d.sold_at < v_at
-      and d.id is distinct from v_row.id;
-  end if;
-  v_from := least(coalesce(v_from, private.tashkent_day_start(v_day)), v_at);
-
-  -- Bitta narx: rahbar yozgan narx yoki narx tarixidan oldin saqlangan eski yozuv
-  if p_unit_price is not null then
-    v_fixed := round(p_unit_price, 2);
-    v_manual := true;
-  elsif v_exists and v_row.manual_price then
-    v_fixed := v_row.unit_price;
-    v_manual := true;
-  elsif v_exists and v_row.parts is null and not exists (
-    select 1 from private.fuel_price_steps(p_fuel_category_id, v_from, v_at) x
-    where x.change_id is not null
-  ) then
-    v_fixed := v_row.unit_price;
-  end if;
-
-  if v_mode = 'meter' then
-    if p_value is null then
-      raise exception 'METER_REQUIRED' using errcode = '22023';
-    end if;
-    v_curr := round(p_value, 3);
-    if v_curr < v_prev then
-      raise exception 'METER_NOT_INCREASED' using errcode = '22023', detail = v_prev::text;
-    end if;
-    if v_curr > 99999999999 then
-      raise exception 'QUANTITY_REQUIRED' using errcode = '22023';
-    end if;
-    -- Keyingi yozuv shu ko'rsatkichdan boshlangan: yakuniy undan oshmaydi
-    if v_after_reading is not null and v_curr > v_after_reading then
-      raise exception 'METER_OVERLAP_NEXT' using errcode = '22023', detail = v_after_reading::text;
-    end if;
-  elsif v_mode = 'amount' then
-    if p_value is null or p_value < 0 or p_value > 100000000000 then
-      raise exception 'AMOUNT_REQUIRED' using errcode = '22023';
-    end if;
-  elsif p_value is null or p_value < 0 or p_value > 1000000000 then
-    raise exception 'QUANTITY_REQUIRED' using errcode = '22023';
-  end if;
-
-  -- Narxlar va ularning chegaralari: har o'zgarishda — o'sha paytdagi ko'rsatkich
-  if v_fixed is not null then
-    v_prices := array[v_fixed];
-    v_ats := array[v_from];
-    v_changes := array[null::uuid];
-  else
-    for s in
-      select x.change_id, x.starts_at, x.price
-      from private.fuel_price_steps(p_fuel_category_id, v_from, v_at) x
-      order by x.starts_at, x.change_id nulls first
-    loop
-      v_prices := array_append(v_prices, s.price);
-      v_ats := array_append(v_ats, s.starts_at);
-      v_changes := array_append(v_changes, s.change_id);
-      if s.change_id is null then
-        continue;
-      end if;
-      v_given := null;
-      select x.value into v_given
-      from jsonb_array_elements(
-        case when jsonb_typeof(p_marks) = 'array' then p_marks else '[]'::jsonb end) x
-      where x.value ->> 'change_id' = s.change_id::text
-      limit 1;
-      if v_given ->> 'value' is not null then
-        perform private.price_mark_put(s.change_id, p_pump_id,
-          case when v_mode = 'meter' then 'meter'
-            when v_given ->> 'mode' in ('quantity', 'amount') then v_given ->> 'mode'
-            else v_mode end,
-          (v_given ->> 'value')::numeric, v_given ->> 'source', v_manager);
-      end if;
-      select * into v_mark from data.fuel_price_marks m
-      where m.change_id = s.change_id and m.pump_id is not distinct from p_pump_id;
-      if not found or (v_mark.mode = 'meter') <> (v_mode = 'meter') then
-        -- Kolonka ishlamagan (0 sotildi): o'sha paytda ham ko'rsatkich shu edi — so'ralmaydi
-        if v_mode = 'meter' and v_curr = v_prev then
-          v_vals := array_append(v_vals, v_prev);
-          v_modes := array_append(v_modes, 'meter'::text);
-          v_sources := array_append(v_sources, null::text);
-          continue;
-        end if;
-        raise exception 'PRICE_MARK_REQUIRED' using errcode = '22023', detail = s.change_id::text;
-      end if;
-      v_vals := array_append(v_vals, v_mark.value);
-      v_modes := array_append(v_modes, v_mark.mode);
-      v_sources := array_append(v_sources, v_mark.source);
-    end loop;
-  end if;
-  v_vals := array_append(v_vals, case v_mode
-    when 'meter' then v_curr when 'amount' then round(p_value, 2) else round(p_value, 3) end);
-  v_modes := array_append(v_modes, v_mode);
-  v_sources := array_append(v_sources, null::text);
-
-  v_n := array_length(v_prices, 1);
-  v_start := v_prev;
-  for i in 1 .. v_n loop
-    v_price := v_prices[i];
-    if v_price is null or v_price <= 0 then
-      raise exception 'NO_PRICE' using errcode = '22023';
-    end if;
-    if v_modes[i] = 'meter' then
-      if v_vals[i] < v_start then
-        raise exception 'MARK_RANGE' using errcode = '22023', detail = v_start::text;
-      end if;
-      v_part_qty := v_vals[i] - v_start;
-      v_part_amount := round(v_part_qty * v_price, 2);
-    elsif v_modes[i] = 'amount' then
-      v_part_amount := round(v_vals[i], 2);
-      v_part_qty := round(v_part_amount / v_price, 3);
-    else
-      v_part_qty := v_vals[i];
-      v_part_amount := round(v_part_qty * v_price, 2);
-    end if;
-    v_parts := v_parts || jsonb_build_object(
-      'change_id', v_changes[i], 'price', v_price, 'from_at', v_ats[i],
-      'to_at', case when i < v_n then v_ats[i + 1] else v_at end,
-      'mode', v_modes[i],
-      'from', case when v_modes[i] = 'meter' then v_start end,
-      'to', case when v_modes[i] = 'meter' then v_vals[i] end,
-      'quantity', v_part_qty, 'amount', v_part_amount,
-      -- Qism oxiridagi ko'rsatkich qayerdan olingan (oxirgi qismda — bo'sh)
-      'source', v_sources[i]);
-    v_qty := v_qty + v_part_qty;
-    v_amount := v_amount + v_part_amount;
-    if v_modes[i] = 'meter' then
-      v_start := v_vals[i];
-    end if;
-  end loop;
-  -- Bir nechta narx bo'lsa, qatordagi narx — o'rtacha (summa aniq, qismlardan yig'iladi)
-  if v_n > 1 and v_qty > 0 then
-    v_price := greatest(round(v_amount / v_qty, 2), 0.01);
-  end if;
-  if v_mode <> 'meter' then
-    v_prev := null;
-    v_curr := null;
-  end if;
-
-  -- Sotuv yozuvi (hisobotlar, rezervuar va foyda shundan hisoblanadi)
-  v_tx := case when v_exists then v_row.transaction_id end;
-  if v_tx is not null and not exists (
-    select 1 from data.fuel_transactions t where t.id = v_tx and t.voided_at is null
-  ) then
-    v_tx := null;
-  end if;
-  if v_qty > 0 then
-    if v_tx is null then
-      insert into data.fuel_transactions (
-        branch_id, fuel_category_id, quantity, unit_price, amount, payment_method, sold_at,
-        pump_id, meter_start, meter_end, notes, created_by, shift_id, employee_id
-      )
-      values (
-        v_branch, p_fuel_category_id, v_qty, v_price, v_amount, 'mixed', v_at,
-        p_pump_id,
-        case when v_mode = 'meter' then v_prev end,
-        case when v_mode = 'meter' then v_curr end,
-        v_note, auth.uid(), v_shift_id, v_employee
-      )
-      returning id into v_tx;
-    else
-      update data.fuel_transactions
-      set quantity = v_qty,
-          unit_price = v_price,
-          amount = v_amount,
-          sold_at = v_at,
-          meter_start = case when v_mode = 'meter' then v_prev end,
-          meter_end = case when v_mode = 'meter' then v_curr end,
-          edit_reason = left(coalesce(v_row.unlock_reason, 'Kunlik sotuv qayta kiritildi'), 300)
-      where id = v_tx;
-    end if;
-  elsif v_tx is not null then
-    -- Qayta kiritishda 0 bo'ldi: eski sotuv yozuvi bekor qilinadi (izi qoladi)
-    update data.fuel_transactions
-    set edit_reason = left(coalesce(v_row.unlock_reason, 'Kunlik sotuv: 0'), 300)
-    where id = v_tx;
-    perform set_config('app.void_reason', coalesce(v_row.unlock_reason, 'Kunlik sotuv: 0'), true);
-    delete from data.fuel_transactions where id = v_tx;
-    perform set_config('app.void_reason', '', true);
-    v_tx := null;
-  end if;
-
-  if v_exists then
-    update data.daily_sales
-    set mode = v_mode,
-        prev_reading = v_prev,
-        curr_reading = v_curr,
-        quantity = v_qty,
-        unit_price = v_price,
-        amount = v_amount,
-        parts = v_parts,
-        manual_price = nullif(v_manual, false),
-        prev_manual = nullif(v_prev_manual, false),
-        sold_at = v_at,
-        transaction_id = v_tx,
-        note = coalesce(v_note, note),
-        is_locked = true,
-        locked_at = now(),
-        locked_by = auth.uid()
-    where id = v_row.id
-    returning * into v_row;
-  else
-    insert into data.daily_sales (
-      branch_id, day, fuel_category_id, pump_id, mode, prev_reading, curr_reading, quantity,
-      unit_price, amount, parts, manual_price, prev_manual, sold_at, transaction_id, shift_id, employee_id,
-      note,
-      is_locked, locked_at, locked_by, created_by
+  if p_id is null then
+    insert into data.documents (
+      branch_id, kind, title, doc_number, issued_by, issued_on, expires_on, remind_days, note, created_by
     )
     values (
-      v_branch, v_day, p_fuel_category_id, p_pump_id, v_mode, v_prev, v_curr, v_qty,
-      v_price, v_amount, v_parts, nullif(v_manual, false), nullif(v_prev_manual, false), v_at, v_tx,
-      v_shift_id, v_employee, v_note,
-      true, now(), auth.uid(), auth.uid()
+      v_branch, p_data ->> 'kind', btrim(p_data ->> 'title'), nullif(btrim(p_data ->> 'number'), ''),
+      nullif(btrim(p_data ->> 'issued_by'), ''), v_issued, v_expires,
+      coalesce((p_data ->> 'remind_days')::integer, 30), nullif(btrim(p_data ->> 'note'), ''), auth.uid()
     )
-    returning * into v_row;
-  end if;
-
-  return private.daily_sale_json(v_row, true);
-end;
-$$;
-
--- ────────────────────────────────────────────────────────────────────────────
--- 4. Qulfni ochish va noto'g'ri yozuvni o'chirish (Administrator / Rahbar, sabab bilan)
--- ────────────────────────────────────────────────────────────────────────────
-
--- Ochish: keyingi yozuv bor bo'lsa ham mumkin — qayta saqlashda qo'shni yozuvlar bilan
--- ustma-ust tushmasligi tekshiriladi
-create or replace function public.daily_sale_unlock(p_id uuid, p_reason text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_row data.daily_sales%rowtype;
-  v_reason text := btrim(coalesce(p_reason, ''));
-begin
-  if not private.kassa_manager() or not private.can('kassa', 'view') then
-    raise exception 'FORBIDDEN' using errcode = '42501';
-  end if;
-  if char_length(v_reason) < 3 then
-    raise exception 'REASON_REQUIRED' using errcode = '22023';
-  end if;
-  select * into v_row from data.daily_sales d
-  where d.id = p_id and d.branch_id = private.current_branch()
-  for update;
-  if not found then
-    raise exception 'NOT_FOUND' using errcode = '22023';
-  end if;
-  if not v_row.is_locked then
-    return;
-  end if;
-  update data.daily_sales
-  set is_locked = false,
-      unlocked_at = now(),
-      unlocked_by = auth.uid(),
-      unlock_reason = left(v_reason, 300),
-      unlock_count = unlock_count + 1
-  where id = p_id;
-end;
-$$;
-
--- O'chirish: qator ketadi (audit jurnali va muhrda izi qoladi), sotuv yozuvi bekor qilinadi
-create or replace function public.daily_sale_remove(p_id uuid, p_reason text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_row data.daily_sales%rowtype;
-  v_reason text := btrim(coalesce(p_reason, ''));
-begin
-  if not private.kassa_manager() or not private.can('kassa', 'view') then
-    raise exception 'FORBIDDEN' using errcode = '42501';
-  end if;
-  if char_length(v_reason) < 3 then
-    raise exception 'REASON_REQUIRED' using errcode = '22023';
-  end if;
-  select * into v_row from data.daily_sales d
-  where d.id = p_id and d.branch_id = private.current_branch()
-  for update;
-  if not found then
-    raise exception 'NOT_FOUND' using errcode = '22023';
-  end if;
-  -- Sabab o'chirilgan qatorning audit yozuvida qoladi
-  update data.daily_sales
-  set unlock_reason = left('O''chirildi: ' || v_reason, 300)
-  where id = p_id;
-  delete from data.daily_sales where id = p_id;
-  if v_row.transaction_id is not null then
-    update data.fuel_transactions
-    set edit_reason = left(v_reason, 300)
-    where id = v_row.transaction_id and voided_at is null;
-    perform set_config('app.void_reason', v_reason, true);
-    delete from data.fuel_transactions where id = v_row.transaction_id;
-    perform set_config('app.void_reason', '', true);
-  end if;
-end;
-$$;
-
--- ────────────────────────────────────────────────────────────────────────────
--- 5. Sahifa uchun: kunlik qatorlar (har kolonkada — shu kunning hamma yozuvlari)
--- ────────────────────────────────────────────────────────────────────────────
-
-create or replace function private.daily_sale_json(p_row data.daily_sales, p_full boolean)
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_build_object(
-    'id', p_row.id,
-    'day', p_row.day,
-    'fuel_category_id', p_row.fuel_category_id,
-    'pump_id', p_row.pump_id,
-    'mode', p_row.mode,
-    'visible', p_full,
-    'prev_reading', case when p_full then p_row.prev_reading end,
-    'curr_reading', case when p_full then p_row.curr_reading end,
-    'prev_manual', coalesce(p_row.prev_manual, false),
-    'quantity', case when p_full then p_row.quantity end,
-    'unit_price', p_row.unit_price,
-    'amount', case when p_full then p_row.amount end,
-    'parts', case when p_full then coalesce(p_row.parts, '[]'::jsonb) else '[]'::jsonb end,
-    'manual_price', coalesce(p_row.manual_price, false),
-    'sold_at', p_row.sold_at,
-    'transaction_id', p_row.transaction_id,
-    'shift_id', p_row.shift_id,
-    'mine', p_row.created_by = auth.uid()
-      or (p_row.shift_id is not null and p_row.shift_id = (select k.shift_id from private.kassa_shift() k)),
-    'is_locked', p_row.is_locked,
-    'locked_at', p_row.locked_at,
-    'locked_by_name', (select nullif(p.full_name, '') from public.profiles p where p.id = p_row.locked_by),
-    'unlocked_at', p_row.unlocked_at,
-    'unlocked_by_name', (select nullif(p.full_name, '') from public.profiles p where p.id = p_row.unlocked_by),
-    'unlock_reason', p_row.unlock_reason,
-    'unlock_count', p_row.unlock_count,
-    'employee_name', (select nullif(e.full_name, '') from data.employees e where e.id = p_row.employee_id),
-    'created_by_name', (select nullif(p.full_name, '') from public.profiles p where p.id = p_row.created_by),
-    'created_at', p_row.created_at,
-    'note', p_row.note
-  )
-$$;
-
-create or replace function private.daily_lines(p_day date)
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  with
-  me as (
-    select
-      private.can('kassa', 'all') or private.kassa_manager() as see_all,
-      (select k.shift_id from private.kassa_shift() k) as shift_id
-  ),
-  span as (
-    select
-      case
-        when p_day = private.tashkent_date(now()) then now()
-        else private.tashkent_day_start(p_day + 1) - interval '1 minute'
-      end as at,
-      private.tashkent_day_start(p_day) as day_start
-  ),
-  lines as (
-    select
-      p.fuel_category_id, p.id as pump_id, p.name as pump_name, p.has_meter, p.sort_order,
-      p.is_active, p.initial_meter
-    from data.pumps p
-    where p.branch_id = private.current_branch()
-      and (p.is_active or exists (
-        select 1 from data.daily_sales r where r.pump_id = p.id and r.day = p_day
-      ))
-    union all
-    select c.id, null::uuid, null::text, false, -1, c.is_active, null::numeric
-    from data.fuel_categories c
-    where c.branch_id = private.current_branch()
-      and (
-        exists (
-          select 1 from data.daily_sales r
-          where r.branch_id = c.branch_id and r.day = p_day and r.pump_id is null
-            and r.fuel_category_id = c.id
-        )
-        or (c.is_active and not exists (
-          select 1 from data.pumps p where p.fuel_category_id = c.id and p.is_active
-        ))
-      )
-  ),
-  calc as (
-    select
-      l.*,
-      b.reading as before_reading, b.at as before_at,
-      a.reading as after_reading, a.at as after_at,
-      (
-        select max(r.sold_at) from data.daily_sales r
-        where r.branch_id = private.current_branch() and r.day = p_day
-          and case when l.pump_id is null
-            then r.pump_id is null and r.fuel_category_id = l.fuel_category_id
-            else r.pump_id = l.pump_id end
-          and r.sold_at < s.at
-      ) as last_at
-    from lines l
-    cross join span s
-    left join lateral private.meter_point_before(l.pump_id, s.at, null) b on l.has_meter
-    left join lateral private.meter_point_after(l.pump_id, s.at, null) a on l.has_meter
-  )
-  select coalesce(jsonb_agg(
-    jsonb_build_object(
-      'key', coalesce(l.pump_id, l.fuel_category_id),
-      'fuel_category_id', l.fuel_category_id,
-      'pump_id', l.pump_id,
-      'pump_name', l.pump_name,
-      'has_meter', l.has_meter,
-      'is_active', l.is_active,
-      'initial_meter', l.initial_meter,
-      -- Yangi yozuv uchun boshlang'ich: shu paytgacha (o'tgan kunda — kun oxirigacha) oxirgi ko'rsatkich
-      'prev_reading', case when l.has_meter then coalesce(l.before_reading, l.initial_meter, 0) end,
-      'prev_at', l.before_at,
-      -- Keyinroq yozuv bor (eski kun): yangi yozuvning yakuniysi undan oshmaydi
-      'next_reading', l.after_reading,
-      'next_at', l.after_at,
-      'has_later', l.after_at is not null,
-      -- Oxirgi ko'rsatkichdan beri narx qachon va qanchaga o'zgargan
-      'prices', private.daily_span_prices(
-        l.fuel_category_id, l.pump_id, l.has_meter,
-        least(coalesce(case when l.has_meter then l.before_at else l.last_at end, s.day_start), s.at),
-        s.at, l.last_at),
-      'rows', coalesce((
-        select jsonb_agg(private.daily_sale_json(
-            r,
-            m.see_all or r.created_by = auth.uid()
-              or (r.shift_id is not null and r.shift_id = m.shift_id))
-          order by r.sold_at, r.created_at)
-        from data.daily_sales r
-        where r.branch_id = private.current_branch() and r.day = p_day
-          and case when l.pump_id is null
-            then r.pump_id is null and r.fuel_category_id = l.fuel_category_id
-            else r.pump_id = l.pump_id end
-      ), '[]'::jsonb),
-      -- Eski sayt uchun: shu kunning oxirgi yozuvi
-      'row', (
-        select private.daily_sale_json(
-            r,
-            m.see_all or r.created_by = auth.uid()
-              or (r.shift_id is not null and r.shift_id = m.shift_id))
-        from data.daily_sales r
-        where r.branch_id = private.current_branch() and r.day = p_day
-          and case when l.pump_id is null
-            then r.pump_id is null and r.fuel_category_id = l.fuel_category_id
-            else r.pump_id = l.pump_id end
-        order by r.sold_at desc, r.created_at desc
-        limit 1
-      )
-    )
-    order by c.sort_order, c.name_uz, l.sort_order, l.pump_name nulls first
-  ), '[]'::jsonb)
-  from calc l
-  join data.fuel_categories c on c.id = l.fuel_category_id
-  cross join span s
-  cross join me m
-$$;
-
--- ────────────────────────────────────────────────────────────────────────────
--- 6. Qo'shish oynasi: tanlangan kun va paytdagi holat
--- ────────────────────────────────────────────────────────────────────────────
-
--- p_at  — yozuv vaqti (faqat rahbar tanlaydi; bo'sh — bugun hozir, o'tgan kunda kun oxiri);
--- p_id  — tuzatilayotgan (ochilgan) yozuv
-create or replace function public.daily_entry_context(
-  p_fuel uuid,
-  p_pump uuid default null,
-  p_day date default null,
-  p_at timestamptz default null,
-  p_id uuid default null
-)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_today date := private.tashkent_date(now());
-  v_day date := coalesce(p_day, private.tashkent_date(now()));
-  v_branch uuid := private.current_branch();
-  v_manager boolean := private.kassa_manager();
-  v_pump data.pumps%rowtype;
-  v_row data.daily_sales%rowtype;
-  v_meter boolean := false;
-  v_at timestamptz;
-  v_from timestamptz;
-  v_before_reading numeric;
-  v_before_at timestamptz;
-  v_before_kind text;
-  v_after_reading numeric;
-  v_after_at timestamptz;
-  v_after_kind text;
-  v_start timestamptz;
-begin
-  if not private.is_active_user() or not private.can('kassa', 'view') then
-    raise exception 'FORBIDDEN' using errcode = '42501';
-  end if;
-  if v_branch is null then
-    raise exception 'BRANCH_MISSING' using errcode = '42501';
-  end if;
-  if p_id is not null then
-    select * into v_row from data.daily_sales d where d.id = p_id and d.branch_id = v_branch;
-    if not found then
-      raise exception 'NOT_FOUND' using errcode = '22023';
-    end if;
-    v_day := v_row.day;
-  end if;
-  if v_day > v_today then
-    raise exception 'FUTURE_DAY' using errcode = '22023';
-  end if;
-  if v_day < v_today and not v_manager and not private.can('kassa', 'all') then
-    raise exception 'ONLY_TODAY' using errcode = '42501';
-  end if;
-  if not exists (
-    select 1 from data.fuel_categories c where c.id = p_fuel and c.branch_id = v_branch
-  ) then
-    raise exception 'FUEL_NOT_FOUND' using errcode = '22023';
-  end if;
-  if p_pump is not null then
-    select * into v_pump from data.pumps p where p.id = p_pump and p.branch_id = v_branch;
-    if not found or v_pump.fuel_category_id <> p_fuel then
-      raise exception 'PUMP_NOT_FOUND' using errcode = '22023';
-    end if;
-    v_meter := v_pump.has_meter;
-  end if;
-
-  v_start := private.tashkent_day_start(v_day);
-  v_at := case
-    when p_at is not null and v_manager then p_at
-    when v_row.id is not null then v_row.sold_at
-    when v_day = v_today then now()
-    else private.tashkent_day_start(v_day + 1) - interval '1 minute'
-  end;
-
-  if v_meter then
-    select b.reading, b.at, b.kind into v_before_reading, v_before_at, v_before_kind
-    from private.meter_point_before(p_pump, v_at, v_row.id) b;
-    select a.reading, a.at, a.kind into v_after_reading, v_after_at, v_after_kind
-    from private.meter_point_after(p_pump, v_at, v_row.id) a;
-    v_from := v_before_at;
+    returning id into v_id;
   else
-    select max(d.sold_at) into v_from
-    from data.daily_sales d
-    where d.branch_id = v_branch and d.day = v_day and d.fuel_category_id = p_fuel
-      and d.pump_id is not distinct from p_pump and d.sold_at < v_at
-      and d.id is distinct from v_row.id;
+    update data.documents set
+      kind = p_data ->> 'kind', title = btrim(p_data ->> 'title'),
+      doc_number = nullif(btrim(p_data ->> 'number'), ''),
+      issued_by = nullif(btrim(p_data ->> 'issued_by'), ''),
+      issued_on = v_issued, expires_on = v_expires,
+      remind_days = coalesce((p_data ->> 'remind_days')::integer, 30),
+      note = nullif(btrim(p_data ->> 'note'), '')
+    where id = p_id and branch_id = v_branch and archived_at is null;
+    if not found then
+      raise exception 'DOCUMENT_NOT_FOUND' using errcode = 'P0002';
+    end if;
   end if;
-  v_from := least(coalesce(v_from, v_start), v_at);
 
-  return jsonb_build_object(
-    'day', v_day,
-    'at', v_at,
-    'today', v_day = v_today,
-    'day_start', v_start,
-    'has_meter', v_meter,
-    'initial_meter', v_pump.initial_meter,
-    'prev', case when v_meter then jsonb_build_object(
-      'reading', coalesce(v_before_reading, v_pump.initial_meter, 0),
-      'at', v_before_at,
-      'kind', coalesce(v_before_kind, case when v_pump.initial_meter is not null then 'initial' else 'none' end)
-    ) end,
-    'next', case when v_meter and v_after_at is not null then jsonb_build_object(
-      'reading', v_after_reading, 'at', v_after_at, 'kind', v_after_kind) end,
-    'prices', private.daily_span_prices(p_fuel, p_pump, v_meter, v_from, v_at),
-    -- Shu paytda yozuv bor (bir paytda ikkitasi bo'lmaydi)
-    'taken', exists (
-      select 1 from data.daily_sales d
-      where d.branch_id = v_branch and d.fuel_category_id = p_fuel
-        and d.pump_id is not distinct from p_pump and d.sold_at = v_at
-        and d.id is distinct from v_row.id
-    ),
-    -- "Sotuvlar" bo'limida shu kunga shu yoqilg'idan yozilgan sotuv (ikki marta yozilmasin)
-    'other_sales', (
-      select jsonb_build_object(
-        'count', count(*),
-        'quantity', coalesce(sum(t.quantity), 0),
-        'amount', coalesce(sum(t.amount), 0))
-      from data.fuel_transactions t
-      where t.branch_id = v_branch and t.fuel_category_id = p_fuel and t.voided_at is null
-        and t.sold_at >= v_start and t.sold_at < private.tashkent_day_start(v_day + 1)
-        and not exists (select 1 from data.daily_sales d where d.transaction_id = t.id)
+  if p_file is not null then
+    -- 8 MB fayl base64'da ~11.2 mln belgi
+    if char_length(coalesce(p_file ->> 'data', '')) not between 8 and 11200000 then
+      raise exception 'DOCUMENT_FILE' using errcode = '22023';
+    end if;
+    begin
+      v_content := decode(p_file ->> 'data', 'base64');
+    exception when others then
+      raise exception 'DOCUMENT_FILE' using errcode = '22023';
+    end;
+    -- Fayl nomiga emas, ichidagi belgisiga ishonamiz
+    v_hex := encode(substring(v_content from 1 for 12), 'hex');
+    if octet_length(v_content) > 8388608 or not coalesce(case v_mime
+      when 'application/pdf' then v_hex like '25504446%'
+      when 'image/jpeg' then v_hex like 'ffd8ff%'
+      when 'image/png' then v_hex like '89504e470d0a1a0a%'
+      when 'image/webp' then v_hex like '52494646________57454250'
+    end, false) then
+      raise exception 'DOCUMENT_FILE' using errcode = '22023';
+    end if;
+    insert into data.document_files (
+      branch_id, document_id, name, mime, size, content, issued_on, expires_on, uploaded_by
     )
-  );
+    values (
+      v_branch, v_id, left(coalesce(nullif(btrim(p_file ->> 'name'), ''), 'hujjat'), 160), v_mime,
+      octet_length(v_content), v_content, v_issued, v_expires, auth.uid()
+    );
+  else
+    -- Sana xato yozilgan bo'lsa: hozirgi nusxaning sanasi ham to'g'rilanadi
+    update data.document_files f set issued_on = v_issued, expires_on = v_expires
+    where f.id = (
+      select x.id from data.document_files x where x.document_id = v_id order by x.uploaded_at desc limit 1
+    );
+  end if;
+  return v_id;
 end;
 $$;
 
--- ────────────────────────────────────────────────────────────────────────────
--- 7. Eski sana: qabul, rezervuar o'lchovi va inventarizatsiya — faqat Administrator / Rahbar
--- ────────────────────────────────────────────────────────────────────────────
-
--- Trigger argumenti — vaqt ustunining nomi. Qurilma, cron va server funksiyalari (current_user
--- authenticated emas) cheklanmaydi; o'tgan kunga yozuvni faqat rahbar qo'shadi yoki ko'chiradi.
-create or replace function private.guard_past_entry()
-returns trigger
+-- Asl nusxani ochish: faqat admin va ega. Har safar jurnalga yoziladi
+create or replace function public.document_open(p_file uuid)
+returns jsonb
 language plpgsql
+volatile
+security definer
 set search_path = ''
 as $$
 declare
-  v_new timestamptz := (to_jsonb(new) ->> tg_argv[0])::timestamptz;
+  f record;
 begin
-  if current_user not in ('authenticated', 'anon') then
-    return new;
+  if not private.can_open_documents() then
+    raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
-  if tg_op = 'UPDATE' and v_new is not distinct from (to_jsonb(old) ->> tg_argv[0])::timestamptz then
-    return new;
+  select x.* into f from data.document_files x
+  where x.id = p_file and x.branch_id = private.current_branch();
+  if not found then
+    raise exception 'DOCUMENT_NOT_FOUND' using errcode = 'P0002';
   end if;
-  if v_new is null
-    or private.tashkent_date(v_new) >= private.tashkent_date(now())
-    or private.kassa_manager()
-    -- Sensor topgan qabul o'z vaqti bilan yoziladi — dalil bor
-    or (tg_table_name = 'fuel_deliveries' and (to_jsonb(new) ->> 'refill_id') is not null)
-  then
-    return new;
-  end if;
-  raise exception 'ONLY_TODAY' using errcode = '42501';
+  insert into data.document_views (branch_id, document_id, file_id, viewed_by)
+  values (f.branch_id, f.document_id, f.id, auth.uid());
+  return jsonb_build_object('name', f.name, 'mime', f.mime,
+    'data', translate(encode(f.content, 'base64'), chr(10), ''));
 end;
 $$;
 
-drop trigger if exists fuel_deliveries_past_guard on data.fuel_deliveries;
-create trigger fuel_deliveries_past_guard before insert or update of delivered_at on data.fuel_deliveries
-  for each row execute function private.guard_past_entry('delivered_at');
-drop trigger if exists tank_readings_past_guard on data.tank_readings;
-create trigger tank_readings_past_guard before insert or update of recorded_at on data.tank_readings
-  for each row execute function private.guard_past_entry('recorded_at');
-drop trigger if exists fuel_stock_counts_past_guard on data.fuel_stock_counts;
-create trigger fuel_stock_counts_past_guard before insert or update of counted_at on data.fuel_stock_counts
-  for each row execute function private.guard_past_entry('counted_at');
+-- Arxiv: hujjat o'chirilmaydi, ro'yxatdan olinadi (sababi bilan) va qaytarilishi mumkin
+create or replace function public.document_archive(p_id uuid, p_reason text default null)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_reason text := nullif(btrim(p_reason), '');
+begin
+  if not private.is_active_user() or not private.can('documents', 'delete') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  -- Sabab yo'q — arxivdan qaytarish
+  if v_reason is not null and char_length(v_reason) < 3 then
+    raise exception 'REASON_REQUIRED' using errcode = '22023';
+  end if;
+  update data.documents set
+    archived_at = case when v_reason is null then null else now() end,
+    archived_by = case when v_reason is null then null else auth.uid() end,
+    archive_reason = left(v_reason, 300)
+  where id = p_id and branch_id = private.current_branch();
+  if not found then
+    raise exception 'DOCUMENT_NOT_FOUND' using errcode = 'P0002';
+  end if;
+end;
+$$;
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 8. Rezervuarda istalgan paytda qancha bo'lgan (tank_live bilan bir xil hisob, o'sha paytgacha)
+-- 2. Stavka: kunlik sxema va oylik maoshning ish kunlari
 -- ────────────────────────────────────────────────────────────────────────────
 
-create or replace function public.tank_volume_at(p_tank_id uuid, p_at timestamptz)
+alter table data.pay_rates drop constraint if exists pay_rates_kind_check;
+alter table data.pay_rates add constraint pay_rates_kind_check check (kind in ('month', 'day', 'shift', 'hour'));
+alter table data.pay_rates add column if not exists work_days smallint;
+alter table data.pay_rates drop constraint if exists pay_rates_work_days_check;
+alter table data.pay_rates add constraint pay_rates_work_days_check check (
+  work_days is null or (kind = 'month' and work_days between 1 and 31)
+);
+comment on column data.pay_rates.work_days is
+  'Oylik maosh uchun: oyda necha ish kuni. Bo''lsa — kelinmagan kunga amount / work_days ayiriladi; bo''sh — ayirilmaydi';
+create or replace view public.pay_rates with (security_invoker = true) as
+  select * from data.pay_rates where branch_id = (select private.current_branch())
+  with local check option;
+alter view public.pay_rates alter column branch_id set default private.current_branch();
+
+select private.patch_function('public.employee_save(uuid, jsonb, jsonb, text, jsonb)',
+  'overtime_rate = nullif((p_rate ->> ''overtime_rate'')::numeric, 0),',
+  'overtime_rate = nullif((p_rate ->> ''overtime_rate'')::numeric, 0), work_days = (p_rate ->> ''work_days'')::smallint,');
+select private.patch_function('public.employee_save(uuid, jsonb, jsonb, text, jsonb)',
+  'sales_percent, note, overtime_rate)',
+  'sales_percent, note, overtime_rate, work_days)');
+select private.patch_function('public.employee_save(uuid, jsonb, jsonb, text, jsonb)',
+  'p_rate ->> ''note'', nullif((p_rate ->> ''overtime_rate'')::numeric, 0)',
+  'p_rate ->> ''note'', nullif((p_rate ->> ''overtime_rate'')::numeric, 0), (p_rate ->> ''work_days'')::smallint');
+
+-- Kunlik: pul kunning birinchi yopilgan smenasiga yoziladi, qolgan smenalari 0
+select private.patch_function('private.pay_shift_rows(uuid, date, date)',
+  'when ''hour'' then p.amount * w.hours else 0 end)',
+  'when ''hour'' then p.amount * w.hours when ''day'' then case when row_number() over ('
+  'partition by private.tashkent_date(s.opened_at) order by s.opened_at, s.id) = 1 then p.amount else 0 end else 0 end)');
+select private.patch_function('public.payroll_detail(uuid, date)',
+  '''overtime_rate'', r.overtime_rate, ''note'', r.note)',
+  '''overtime_rate'', r.overtime_rate, ''work_days'', r.work_days, ''note'', r.note)');
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 3. Bitta xodimning bir oylik hisobi
+-- ────────────────────────────────────────────────────────────────────────────
+
+-- Bitta xodimning bitta oydagi hisobi. Stavka oy o'rtasida o'zgarsa, har bir kun (smena, sotuv)
+-- o'sha kuni amal qilgan stavka bilan hisoblanadi. "now" — bugungacha, "full" — oy oxirigacha.
+-- Yangi: days (ishlagan kunlar), missed (kelinmagan rejadagi smenalar), plan_* (oyning qolgan
+-- rejadagi smenalari va ularning puli: smenabay — smena × stavka, soatbay — reja soati × stavka),
+-- forecast (oy oxirigacha taxminiy jami = total_full + plan_pay).
+-- Endi: missed_days (rejada bo'lib, umuman kelinmagan kunlar) va absence — oylik maoshdan shu kunlar
+-- uchun ayiriladigan pul (faqat stavkada "ish kunlari" belgilangan bo'lsa; oylikdan oshmaydi).
+create or replace function private.pay_month(p_employee uuid, p_month date)
 returns jsonb
 language plpgsql
 stable
@@ -1229,115 +468,459 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_tank data.fuel_tanks%rowtype;
-  v_at timestamptz := least(coalesce(p_at, now()), now());
-  v_total numeric;
-  v_share numeric;
-  v_base numeric;
-  v_base_at timestamptz;
-  v_kind text;
-  v_came numeric := 0;
-  v_sold numeric := 0;
-  v_raw numeric;
+  e record;
+  r record;
+  v_from date := date_trunc('month', p_month)::date;
+  v_to date := (date_trunc('month', p_month) + interval '1 month')::date - 1;
+  v_today date := private.tashkent_date(now());
+  v_first date;
+  v_last date;
+  v_month_full numeric;
+  v_month_now numeric;
+  v_shifts integer;
+  v_days integer;
+  v_hours numeric;
+  v_late integer;
+  v_shift_pay numeric;
+  v_ot_hours numeric;
+  v_ot_pay numeric;
+  v_open integer;
+  v_missed integer;
+  v_missed_days integer;
+  v_absence numeric;
+  v_plan_shifts integer;
+  v_plan_hours numeric;
+  v_plan_pay numeric;
+  v_sales numeric;
+  v_percent numeric;
+  v_bonus numeric;
+  v_allowance numeric;
+  v_fine numeric;
+  v_paid numeric;
+  v_rest numeric;
 begin
-  if not private.is_active_user() or not (private.can('fuel', 'view') or private.can('kassa', 'view')) then
-    raise exception 'FORBIDDEN' using errcode = '42501';
-  end if;
-  select * into v_tank from data.fuel_tanks t
-  where t.id = p_tank_id and t.branch_id = private.current_branch();
+  select * into e from public.employees x where x.id = p_employee;
   if not found then
-    raise exception 'TANK_NOT_FOUND' using errcode = '22023';
-  end if;
-  if v_tank.shape = 'cascade' then
     return null;
   end if;
-  select sum(t.capacity) into v_total
-  from data.fuel_tanks t
-  where t.branch_id = v_tank.branch_id and t.fuel_category_id = v_tank.fuel_category_id
-    and t.is_active and t.shape <> 'cascade';
-  v_share := coalesce(v_tank.capacity / nullif(v_total, 0), 1);
+  v_first := greatest(v_from, coalesce(e.hired_on, v_from));
+  v_last := least(v_to, coalesce(e.left_on, v_to));
 
-  -- Shu paytdan OLDINGI oxirgi o'lchov
-  select r.volume, r.recorded_at into v_base, v_base_at
-  from data.tank_readings r
-  where r.tank_id = p_tank_id and r.volume is not null and r.voided_at is null and r.recorded_at < v_at
-  order by r.recorded_at desc, r.created_at desc
-  limit 1;
+  select coalesce(sum(p.amount), 0) / extract(day from v_to)::numeric,
+    coalesce(sum(p.amount) filter (where d.day::date <= v_today), 0) / extract(day from v_to)::numeric
+    into v_month_full, v_month_now
+  from generate_series(v_first::timestamp, v_last::timestamp, interval '1 day') as d (day)
+  cross join lateral (
+    select x.kind, x.amount from public.pay_rates x
+    where x.employee_id = p_employee and x.starts_on <= d.day::date
+    order by x.starts_on desc limit 1
+  ) p
+  where p.kind = 'month';
 
-  if v_base is not null then
-    v_kind := 'reading';
-    select coalesce(sum(d.quantity * case
-        when d.tank_id = p_tank_id then 1
-        when d.tank_id is null then v_share
-        else 0 end), 0)
-      into v_came
-    from data.fuel_deliveries d
-    where d.branch_id = v_tank.branch_id and d.voided_at is null
-      and d.fuel_category_id = v_tank.fuel_category_id
-      and d.delivered_at > v_base_at and d.delivered_at < v_at;
-    select coalesce(sum(x.quantity * case
-        when lt.id = p_tank_id then 1
-        when lt.id is not null then 0
-        else v_share end), 0)
-      into v_sold
-    from data.fuel_transactions x
-    left join data.pumps p on p.id = x.pump_id
-    left join data.fuel_tanks lt on lt.id = p.tank_id and lt.is_active
-      and lt.fuel_category_id = x.fuel_category_id and lt.shape <> 'cascade'
-    where x.branch_id = v_tank.branch_id and x.voided_at is null
-      and x.fuel_category_id = v_tank.fuel_category_id
-      and x.sold_at > v_base_at and x.sold_at < v_at;
-    v_raw := v_base + v_came - v_sold;
-  else
-    if not exists (
-      select 1 from data.fuel_deliveries d
-      where d.branch_id = v_tank.branch_id and d.voided_at is null
-        and d.fuel_category_id = v_tank.fuel_category_id and d.delivered_at < v_at
-    ) and not exists (
-      select 1 from data.fuel_stock_counts s
-      where s.branch_id = v_tank.branch_id and s.voided_at is null
-        and s.fuel_category_id = v_tank.fuel_category_id and s.counted_at < v_at
-    ) then
-      return jsonb_build_object('at', v_at, 'base', 'none', 'volume', null, 'percent', null);
-    end if;
-    v_kind := 'book';
-    v_raw := private.fuel_book_stock(v_tank.fuel_category_id, v_at) * v_share;
-  end if;
+  select count(*), count(distinct x.day), coalesce(sum(x.hours), 0),
+    count(*) filter (where x.late_minutes is not null),
+    coalesce(sum(x.pay), 0), coalesce(sum(x.overtime), 0), coalesce(sum(x.overtime_pay), 0)
+    into v_shifts, v_days, v_hours, v_late, v_shift_pay, v_ot_hours, v_ot_pay
+  from private.pay_shift_rows(p_employee, v_from, v_to) x;
 
+  -- Hali yopilmagan smena oylikka tushmaydi (ketgan vaqti yozilgach qo'shiladi)
+  select count(*) into v_open from public.shifts s
+  where s.employee_id = p_employee and s.status = 'open'
+    and s.opened_at >= private.tashkent_day_start(v_from) and s.opened_at < private.tashkent_day_start(v_to + 1);
+
+  -- Rejada bo'lgan, vaqti o'tgan, lekin boshlanmagan smenalar (kelmagan)
+  select count(*) into v_missed
+  from public.shifts s
+  where s.employee_id = p_employee and s.status = 'scheduled' and s.scheduled_end <= now()
+    and s.scheduled_start >= private.tashkent_day_start(v_from)
+    and s.scheduled_start < private.tashkent_day_start(v_to + 1);
+
+  -- Kelinmagan KUNLAR: o'sha kuni boshqa smenada ham ishlamagan bo'lsa. Kasallik yoki ta'tilda rahbar
+  -- smenani bekor qiladi — u holda ayirilmaydi.
+  select count(*), coalesce(sum(p.amount / p.work_days) filter (where p.kind = 'month' and p.work_days is not null), 0)
+    into v_missed_days, v_absence
+  from (
+    select distinct private.tashkent_date(s.scheduled_start) as day
+    from public.shifts s
+    where s.employee_id = p_employee and s.status = 'scheduled' and s.scheduled_end <= now()
+      and s.scheduled_start >= private.tashkent_day_start(v_from)
+      and s.scheduled_start < private.tashkent_day_start(v_to + 1)
+      and not exists (
+        select 1 from public.shifts o
+        where o.employee_id = p_employee and o.status in ('open', 'closed')
+          and private.tashkent_date(o.opened_at) = private.tashkent_date(s.scheduled_start)
+      )
+  ) d
+  left join lateral (
+    select x.kind, x.amount, x.work_days from public.pay_rates x
+    where x.employee_id = p_employee and x.starts_on <= d.day
+    order by x.starts_on desc limit 1
+  ) p on true;
+  v_absence := round(least(v_absence, v_month_now));
+
+  -- Oyning qolgan rejasi: hali tugamagan rejadagi va ochiq smenalar (o'sha kuni amal qiladigan stavka)
+  select count(*), coalesce(sum(w.planned), 0),
+    coalesce(sum(round(case p.kind when 'shift' then p.amount when 'hour' then p.amount * w.planned
+      when 'day' then case when k.first and not exists (
+        -- Shu kunning puli allaqachon hisoblangan
+        select 1 from public.shifts o
+        where o.employee_id = p_employee and o.status = 'closed' and private.tashkent_date(o.opened_at) = k.day
+      ) then p.amount else 0 end
+      else 0 end)), 0)
+    into v_plan_shifts, v_plan_hours, v_plan_pay
+  from (
+    select x.*, private.tashkent_date(coalesce(x.opened_at, x.scheduled_start)) as pay_day,
+      row_number() over (
+        partition by private.tashkent_date(coalesce(x.opened_at, x.scheduled_start))
+        order by coalesce(x.opened_at, x.scheduled_start), x.id) = 1 as is_first
+    from public.shifts x
+    where x.employee_id = p_employee and ((x.status = 'scheduled' and x.scheduled_end > now()) or x.status = 'open')
+  ) s
+  cross join lateral (select s.pay_day as day, s.is_first as first) k
+  cross join lateral (
+    select case when s.scheduled_start is not null and s.scheduled_end is not null
+      then round(extract(epoch from s.scheduled_end - s.scheduled_start)::numeric / 3600, 2) else 0 end as planned
+  ) w
+  left join lateral (
+    select x.kind, x.amount from public.pay_rates x
+    where x.employee_id = p_employee
+      and x.starts_on <= private.tashkent_date(coalesce(s.opened_at, s.scheduled_start))
+    order by x.starts_on desc limit 1
+  ) p on true
+  where coalesce(s.opened_at, s.scheduled_start) >= private.tashkent_day_start(v_from)
+    and coalesce(s.opened_at, s.scheduled_start) < private.tashkent_day_start(v_last + 1);
+
+  select coalesce(sum(t.amount), 0), coalesce(sum(t.amount * coalesce(p.sales_percent, 0) / 100), 0)
+    into v_sales, v_percent
+  from public.fuel_transactions t
+  left join lateral (
+    select x.sales_percent from public.pay_rates x
+    where x.employee_id = p_employee and x.starts_on <= private.tashkent_date(t.sold_at)
+    order by x.starts_on desc limit 1
+  ) p on true
+  where t.employee_id = p_employee
+    and t.sold_at >= private.tashkent_day_start(v_from) and t.sold_at < private.tashkent_day_start(v_to + 1);
+
+  select coalesce(sum(i.amount) filter (where i.kind = 'bonus'), 0),
+    coalesce(sum(i.amount) filter (where i.kind = 'allowance'), 0),
+    coalesce(sum(i.amount) filter (where i.kind = 'fine'), 0)
+    into v_bonus, v_allowance, v_fine
+  from public.pay_items i where i.employee_id = p_employee and i.month = v_from;
+
+  select coalesce(sum(x.amount), 0) into v_paid
+  from public.expenses x
+  join public.finance_categories c on c.id = x.category_id and c.code = 'salary'
+  where x.employee_id = p_employee
+    and coalesce(x.period_month, date_trunc('month', private.tashkent_date(x.spent_at))::date) = v_from;
+
+  -- Oy oxirida amal qiladigan stavka
+  select x.* into r from public.pay_rates x
+  where x.employee_id = p_employee and x.starts_on <= v_to
+  order by x.starts_on desc limit 1;
+
+  v_rest := v_shift_pay + v_ot_pay + round(v_percent) + v_bonus + v_allowance - v_fine - v_absence;
   return jsonb_build_object(
-    'at', v_at,
-    'base', v_kind,
-    'base_volume', round(v_base, 3),
-    'base_at', v_base_at,
-    'came', round(v_came, 3),
-    'sold', round(v_sold, 3),
-    'volume', round(greatest(v_raw, 0), 3),
-    'percent', round(greatest(v_raw, 0) / v_tank.capacity * 100, 1)
+    'employee_id', p_employee, 'month', v_from,
+    'rate', case when r.id is not null then jsonb_build_object(
+      'kind', r.kind, 'amount', r.amount, 'sales_percent', r.sales_percent, 'starts_on', r.starts_on,
+      'overtime_rate', r.overtime_rate, 'work_days', r.work_days) end,
+    'shifts', v_shifts, 'days', v_days, 'hours', v_hours, 'late', v_late,
+    'overtime_hours', v_ot_hours, 'overtime_pay', v_ot_pay, 'open_shifts', v_open,
+    'missed', v_missed, 'missed_days', v_missed_days, 'absence', v_absence, 'plan_shifts', v_plan_shifts, 'plan_hours', v_plan_hours, 'plan_pay', v_plan_pay,
+    'month_now', round(v_month_now), 'month_full', round(v_month_full), 'shift_pay', v_shift_pay,
+    'base_now', round(v_month_now) + v_shift_pay, 'base_full', round(v_month_full) + v_shift_pay,
+    'sales', v_sales, 'percent', round(v_percent),
+    'bonus', v_bonus, 'allowance', v_allowance, 'fine', v_fine,
+    'total_now', round(v_month_now) + v_rest, 'total_full', round(v_month_full) + v_rest,
+    'forecast', round(v_month_full) + v_rest + v_plan_pay,
+    'paid', v_paid, 'left_now', round(v_month_now) + v_rest - v_paid, 'left_full', round(v_month_full) + v_rest - v_paid
   );
 end;
 $$;
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 9. Ruxsatlar
+-- 4. Kim nechta mashinaga xizmat qildi (taxminiy, oylikka ta'sir qilmaydi)
 -- ────────────────────────────────────────────────────────────────────────────
 
-revoke all on function private.meter_point_before(uuid, timestamptz, uuid) from public, anon, authenticated;
-revoke all on function private.meter_point_after(uuid, timestamptz, uuid) from public, anon, authenticated;
-revoke all on function private.daily_span_prices(uuid, uuid, boolean, timestamptz, timestamptz, timestamptz)
-  from public, anon, authenticated;
-revoke all on function private.guard_past_entry() from public, anon, authenticated;
+-- Har smena va kun uchun bitta qator.
+--   cars   — kunning eng to'liq manbasidagi mashinalar; har biri o'sha paytda kolonkada turganlarga
+--            teng bo'linadi (kolonkada hech kim bo'lmasa — kassadagilarga);
+--   shared — xodim yozilmagan sotuv (kunlik jami, qurilma) summasi, o'sha kuni ishlagan soatiga
+--            qarab bo'lingan. Xodim yozilgan sotuvlar bu yerda YO'Q — ular aniq hisoblanadi.
+create or replace function private.staff_service(p_from date, p_to date)
+returns table (shift_id uuid, employee_id uuid, day date, cars numeric, source text, shared numeric)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with bounds as (
+    select private.tashkent_day_start(p_from) as a, private.tashkent_day_start(p_to + 1) as b
+  ),
+  sellers as (
+    select s.id, s.employee_id, s.post = 'pumps' as at_pump, s.opened_at as a, coalesce(s.closed_at, now()) as b
+    from public.shifts s, bounds x
+    where s.post in ('pumps', 'cashbox') and s.status in ('open', 'closed') and s.opened_at is not null
+      and s.opened_at < x.b and coalesce(s.closed_at, now()) > x.a
+  ),
+  events as (
+    select 'camera' as source, 1 as rank, c.occurred_at as at, private.tashkent_date(c.occurred_at) as day
+    from public.camera_events c, bounds x
+    where c.event_type = 'vehicle_arrival' and c.status <> 'dismissed'
+      and c.occurred_at >= x.a and c.occurred_at < x.b
+    union all
+    select 'card', 2, t.occurred_at, private.tashkent_date(t.occurred_at)
+    from public.terminal_transactions t
+    cross join bounds x
+    left join public.terminal_sources z on z.id = t.source_id
+    where t.direction = 'in' and z.income_category_id is null
+      and t.occurred_at >= x.a and t.occurred_at < x.b
+    union all
+    select 'sale', 3, f.sold_at, private.tashkent_date(f.sold_at)
+    from public.fuel_transactions f, bounds x
+    where f.vehicle_id is not null and f.sold_at >= x.a and f.sold_at < x.b
+  ),
+  best as (
+    select distinct on (n.day) n.day, n.source
+    from (select e.day, e.source, min(e.rank) as rank, count(*) as cars from events e group by e.day, e.source) n
+    order by n.day, n.cars desc, n.rank
+  ),
+  picked as (
+    select row_number() over () as no, e.day, e.source, e.at
+    from events e join best b on b.day = e.day and b.source = e.source
+  ),
+  matched as (
+    select p.no, p.day, p.source, s.id, s.employee_id, s.at_pump,
+      bool_or(s.at_pump) over (partition by p.no) as any_pump
+    from picked p join sellers s on p.at >= s.a and p.at < s.b
+  ),
+  car_part as (
+    select m.day, m.source, m.id, m.employee_id,
+      1.0 / count(*) over (partition by m.no) as part
+    from matched m where m.at_pump = m.any_pump
+  ),
+  cars as (
+    select c.id, c.employee_id, c.day, c.source, sum(c.part) as cars
+    from car_part c group by c.id, c.employee_id, c.day, c.source
+  ),
+  untagged as (
+    select private.tashkent_date(f.sold_at) as day, sum(f.amount) as amount
+    from public.fuel_transactions f, bounds x
+    where f.employee_id is null and f.shift_id is null and f.sold_at >= x.a and f.sold_at < x.b
+    group by 1
+  ),
+  worked as (
+    select u.day, u.amount, s.id, s.employee_id, s.at_pump,
+      bool_or(s.at_pump) over (partition by u.day) as any_pump,
+      extract(epoch from least(s.b, private.tashkent_day_start(u.day + 1))
+        - greatest(s.a, private.tashkent_day_start(u.day)))::numeric as seconds
+    from untagged u
+    join sellers s on s.a < private.tashkent_day_start(u.day + 1) and s.b > private.tashkent_day_start(u.day)
+  ),
+  money as (
+    select w.id, w.employee_id, w.day,
+      w.amount * w.seconds / nullif(sum(w.seconds) over (partition by w.day), 0) as shared
+    from worked w where w.at_pump = w.any_pump
+  )
+  select coalesce(c.id, m.id), coalesce(c.employee_id, m.employee_id), coalesce(c.day, m.day),
+    coalesce(c.cars, 0), c.source, coalesce(m.shared, 0)
+  from cars c full join money m on m.id = c.id and m.day = c.day
+$$;
 
-revoke all on function
-  public.daily_sale_save(uuid, uuid, numeric, text, date, numeric, text, jsonb, boolean, uuid, timestamptz, numeric, boolean)
-  from public, anon;
-revoke all on function public.daily_sale_remove(uuid, text) from public, anon;
-revoke all on function public.daily_entry_context(uuid, uuid, date, timestamptz, uuid) from public, anon;
-revoke all on function public.tank_volume_at(uuid, timestamptz) from public, anon;
-grant execute on function
-  public.daily_sale_save(uuid, uuid, numeric, text, date, numeric, text, jsonb, boolean, uuid, timestamptz, numeric, boolean),
-  public.daily_sale_remove(uuid, text),
-  public.daily_entry_context(uuid, uuid, date, timestamptz, uuid),
-  public.tank_volume_at(uuid, timestamptz)
+-- Xodim (yoki smena) → {cars, source, shared}. source: bir necha manba bo'lsa — eng ko'p mashina bergani
+create or replace function private.staff_service_json(p_from date, p_to date, p_by_shift boolean)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(g.key, jsonb_build_object(
+    'cars', round(g.cars), 'source', g.source, 'shared', round(g.shared))), '{}'::jsonb)
+  from (
+    select case when p_by_shift then s.shift_id else s.employee_id end as key,
+      sum(s.cars) as cars, sum(s.shared) as shared,
+      (array_agg(s.source order by s.cars desc) filter (where s.source is not null))[1] as source
+    from private.staff_service(p_from, p_to) s
+    group by 1
+  ) g
+$$;
+
+-- Smena jadvali: har bir smenaga xizmat ma'lumoti. Ruxsati yo'q xodim — faqat o'zinikini
+select private.patch_function('public.shift_board(date, date)',
+  '    ''shifts'', v_rows,',
+  '    ''service'', coalesce((
+      select jsonb_object_agg(x.key, x.value)
+      from jsonb_each(private.staff_service_json(v_from, v_to + 1, true)) x
+      where exists (
+        select 1 from jsonb_array_elements(v_rows) r
+        where r.value ->> ''id'' = x.key
+          and (private.can(''shifts'', ''edit'') or (r.value ->> ''mine'')::boolean)
+      )
+    ), ''{}''::jsonb),
+    ''shifts'', v_rows,');
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 5. Oylikka ajratilgan pul
+-- ────────────────────────────────────────────────────────────────────────────
+
+select private.patch_function('public.payroll_month(date)',
+  '    ''all'', v_all,',
+  '    ''all'', v_all,
+    ''budget'', case when v_all then (
+      select jsonb_build_object(''amount'', b.amount, ''note'', b.note, ''updated_at'', b.updated_at,
+        ''by'', (select p.full_name from public.profiles p where p.id = b.set_by))
+      from data.pay_budgets b where b.branch_id = private.current_branch() and b.month = v_month
+    ) end,
+    ''budget_prev'', case when v_all then (
+      select b.amount from data.pay_budgets b
+      where b.branch_id = private.current_branch() and b.month < v_month order by b.month desc limit 1
+    ) end,
+    ''service'', coalesce((
+      select jsonb_object_agg(x.key, x.value)
+      from jsonb_each(private.staff_service_json(v_month, (v_month + interval ''1 month'')::date - 1, false)) x
+      where v_all or exists (
+        select 1 from public.employees e where e.id = x.key::uuid and e.profile_id = auth.uid())
+    ), ''{}''::jsonb),');
+
+create or replace function public.payroll_budget_save(p_month date, p_amount numeric, p_note text default null)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_month date := date_trunc('month', p_month)::date;
+  v_branch uuid := private.current_branch();
+  v_old numeric;
+begin
+  if not private.is_active_user() or not private.can('payroll', 'edit') then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+  if v_month is null or p_amount is null or p_amount < 0 or p_amount > 100000000000 then
+    raise exception 'AMOUNT_INVALID' using errcode = '22023';
+  end if;
+  if v_branch is null then
+    raise exception 'BRANCH_MISSING' using errcode = '22023';
+  end if;
+  select b.amount into v_old from data.pay_budgets b where b.branch_id = v_branch and b.month = v_month;
+  -- 0 — belgilangan summa olib tashlanadi
+  if p_amount = 0 then
+    delete from data.pay_budgets where branch_id = v_branch and month = v_month;
+  else
+    insert into data.pay_budgets as b (branch_id, month, amount, note, set_by)
+    values (v_branch, v_month, p_amount, nullif(left(btrim(p_note), 300), ''), auth.uid())
+    on conflict (branch_id, month) do update
+      set amount = excluded.amount, note = excluded.note, set_by = excluded.set_by, updated_at = now();
+  end if;
+  insert into public.audit_logs (actor_id, actor_role, action, table_name, record_id, old_data, new_data)
+  values (auth.uid(), private.user_role(), 'update', 'pay_budgets', null,
+    jsonb_build_object('month', v_month, 'amount', v_old),
+    jsonb_build_object('month', v_month, 'amount', nullif(p_amount, 0)));
+end;
+$$;
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 6. AI kelgan vaqtni o'zi yozadi
+-- ────────────────────────────────────────────────────────────────────────────
+
+alter table data.shifts drop constraint if exists shifts_attendance_check;
+alter table data.shifts add constraint shifts_attendance_check check (
+  break_minutes between 0 and 1440
+  and (open_source is null or open_source in ('self', 'manager', 'auto', 'camera'))
+  and (close_source is null or close_source in ('self', 'manager', 'auto'))
+  and (fix_reason is null or char_length(fix_reason) <= 300)
+  and (break_started_at is null or status = 'open')
+);
+alter table data.work_modes drop constraint if exists work_modes_area_check;
+alter table data.work_modes add constraint work_modes_area_check check (
+  area in ('pump_sales', 'terminal', 'shift_open', 'shift_close', 'day_close')
+);
+
+create or replace function private.work_mode(p_area text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select m.mode from data.work_modes m where m.branch_id = private.current_branch() and m.area = p_area),
+    case when p_area in ('day_close', 'shift_open') then 'auto' else 'manual' end
+  )
+$$;
+select private.patch_function('public.work_modes_panel()',
+  '''terminal'', ''shift_close'', ''day_close''',
+  '''terminal'', ''shift_open'', ''shift_close'', ''day_close''');
+
+-- Shu ish joyiga hozir kelishi kerak bo'lgan YAGONA xodimning smenasi (boshlanishidan 30 daqiqa
+-- oldindan to tugashigacha). Ikki kishi kutilsa — null: kamera kim ekanini bilmaydi.
+-- Xodim kamera haqida ogohlantirilgan bo'lishi shart (camera_notice_on).
+create or replace function private.camera_arrival(p_post text, p_at timestamptz)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when count(*) = 1 and bool_and(x.ready) then (array_agg(x.id))[1] end
+  from (
+    select s.id, e.is_active and e.camera_notice_on is not null
+        and e.camera_notice_on <= private.tashkent_date(p_at)
+        and not exists (select 1 from public.shifts o where o.employee_id = e.id and o.status = 'open') as ready
+    from public.shifts s join public.employees e on e.id = s.employee_id
+    where s.post = p_post and s.status = 'scheduled'
+      and p_at >= s.scheduled_start - interval '30 minutes' and p_at < s.scheduled_end
+  ) x
+  where private.work_mode('shift_open') = 'auto'
+$$;
+
+-- Smena boshlanishidan oldin ham rasm so'raladi (avval faqat navbatchi bo'lsa so'ralardi)
+select private.patch_function('public.camera_image_plan(text)',
+  'if c.watch_post is not null and exists (select 1 from private.on_duty(c.watch_post, now())) then',
+  'if c.watch_post is not null and (exists (select 1 from private.on_duty(c.watch_post, now()))
+    or private.camera_arrival(c.watch_post, now()) is not null) then');
+
+-- Odam ko'rindi: agar smenasi ochilganlardan ko'p bo'lsa — kutilgan xodim keldi
+select private.patch_function('public.camera_work_save(text, jsonb)',
+  '  select count(*), bool_and(d.noticed), (array_agg(d.shift_id))[1] into v_count, v_noticed, v_shift',
+  '  if v_activity <> ''absent'' and coalesce(v_people, 1) > (
+    select count(*) from public.shifts s where s.post = c.watch_post and s.status = ''open''
+  ) then
+    v_shift := private.camera_arrival(c.watch_post, v_at);
+    if v_shift is not null then
+      perform set_config(''app.shift_rpc'', ''on'', true);
+      update public.shifts set status = ''open'', opened_at = v_at, open_source = ''camera''
+      where id = v_shift and status = ''scheduled'';
+      perform set_config(''app.shift_rpc'', '''', true);
+      insert into public.work_modes as m (area, mode, last_run_at, last_count)
+      values (''shift_open'', ''auto'', now(), 1)
+      on conflict (branch_id, area) do update set last_run_at = excluded.last_run_at, last_count = 1;
+    end if;
+  end if;
+  select count(*), bool_and(d.noticed), (array_agg(d.shift_id))[1] into v_count, v_noticed, v_shift');
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 7. Ruxsatlar
+-- ────────────────────────────────────────────────────────────────────────────
+
+drop function private.patch_function(text, text, text);
+
+revoke all on function private.can_open_documents() from public, anon;
+grant execute on function private.can_open_documents() to authenticated, service_role;
+revoke all on function private.staff_service(date, date) from public, anon, authenticated;
+revoke all on function private.staff_service_json(date, date, boolean) from public, anon, authenticated;
+revoke all on function private.camera_arrival(text, timestamptz) from public, anon, authenticated;
+
+revoke all on function public.documents_panel() from public, anon;
+revoke all on function public.document_save(uuid, jsonb, jsonb) from public, anon;
+revoke all on function public.document_open(uuid) from public, anon;
+revoke all on function public.document_archive(uuid, text) from public, anon;
+revoke all on function public.payroll_budget_save(date, numeric, text) from public, anon;
+grant execute on function public.documents_panel(), public.document_save(uuid, jsonb, jsonb),
+  public.document_open(uuid), public.document_archive(uuid, text),
+  public.payroll_budget_save(date, numeric, text)
   to authenticated, service_role;
 
 -- API yangi funksiya va jadvallarni darhol ko'rsin

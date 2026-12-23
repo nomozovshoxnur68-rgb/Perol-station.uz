@@ -55,6 +55,7 @@ interface Draft {
   rateKind: RateKind
   rateAmount: string
   ratePercent: string
+  rateWorkDays: string
 }
 
 function draftOf(employee: Employee | null, today: string): Draft {
@@ -84,6 +85,7 @@ function draftOf(employee: Employee | null, today: string): Draft {
     rateKind: 'month',
     rateAmount: '',
     ratePercent: '',
+    rateWorkDays: '',
   }
 }
 
@@ -174,6 +176,10 @@ export function EmployeeForm({
             max: 20,
             decimals: 2,
           }),
+          rateWorkDays:
+            draft.rateKind === 'month'
+              ? validateDecimal(draft.rateWorkDays, { required: false, max: 31, decimals: 0 })
+              : null,
         }
       : {}),
   }
@@ -248,6 +254,8 @@ export function EmployeeForm({
                 amount: amount ?? 0,
                 salesPercent: percent,
                 overtimeRate: 0,
+                workDays:
+                  draft.rateKind === 'month' ? parseDecimal(draft.rateWorkDays) || null : null,
                 note: null,
               }
             : null,
@@ -275,7 +283,8 @@ export function EmployeeForm({
       | 'emergencyName'
       | 'emergencyPhone'
       | 'rateAmount'
-      | 'ratePercent',
+      | 'ratePercent'
+      | 'rateWorkDays',
     label: string,
     options: {
       required?: boolean
@@ -512,6 +521,14 @@ export function EmployeeForm({
               placeholder: '0',
               hint: t('team.rate.percentHint'),
             })}
+            {draft.rateKind === 'month'
+              ? text('rateWorkDays', t('team.rate.workDays'), {
+                  inputMode: 'numeric',
+                  placeholder: '26',
+                  hint: t('team.rate.workDaysHint'),
+                  span: true,
+                })
+              : null}
           </Section>
         ) : null}
 

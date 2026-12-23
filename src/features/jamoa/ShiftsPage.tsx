@@ -1,6 +1,7 @@
 import {
   CalendarPlus,
   Camera,
+  Car,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -34,7 +35,7 @@ import {
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
-import { AttendanceTab } from './Attendance'
+import { AttendanceTab, SourceTag } from './Attendance'
 import { Avatar } from './Avatar'
 import { dayKeys, shiftDay, sumActivities } from './calc'
 import './jamoa.css'
@@ -131,10 +132,16 @@ function DutyCard({ shift, onOpen }: { shift: Shift; onOpen: () => void }) {
   const { t } = useTranslation()
   const minutesText = useMinutesText()
   const top = shift.work?.[0]
+  const now = useNow().getTime()
+  // Smenaning necha foizi o'tdi (jadvaldagi vaqt bo'yicha)
+  const begin = shift.scheduledStart ? new Date(shift.scheduledStart).getTime() : 0
+  const finish = shift.scheduledEnd ? new Date(shift.scheduledEnd).getTime() : 0
+  const passed =
+    finish > begin
+      ? Math.min(100, Math.max(0, Math.round(((now - begin) / (finish - begin)) * 100)))
+      : null
   const facts = [
-    shift.openedAt
-      ? t('team.strip.since', { time: formatTime(new Date(shift.openedAt)) })
-      : shiftHours(shift),
+    shift.openedAt ? null : shiftHours(shift),
     shift.hours !== null ? t('team.shift.hoursShort', { n: formatNumber(shift.hours, 1) }) : null,
     shift.scheduledEnd
       ? t('team.shift.until', { time: formatTime(new Date(shift.scheduledEnd)) })
@@ -149,10 +156,28 @@ function DutyCard({ shift, onOpen }: { shift: Shift; onOpen: () => void }) {
       </span>
       <StateBadge state={shift.state} />
       <span className="jm-duty-facts">
-        <span>{facts.join(' · ')}</span>
+        {shift.openedAt ? (
+          <span>
+            <Clock aria-hidden="true" />
+            {t('team.strip.since', { time: formatTime(new Date(shift.openedAt)) })}
+            <SourceTag source={shift.openSource} />
+          </span>
+        ) : null}
+        {passed !== null ? (
+          <span className="jm-duty-bar" aria-hidden="true">
+            <i style={{ width: `${passed}%` }} />
+          </span>
+        ) : null}
+        {facts.length > 0 ? <span>{facts.join(' · ')}</span> : null}
         {shift.lateMinutes ? (
           <span className="jm-late">
             {t('team.shift.lateBy', { time: minutesText(shift.lateMinutes) })}
+          </span>
+        ) : null}
+        {shift.cars !== null && shift.carsSource ? (
+          <span title={t(`team.cars.hint.${shift.carsSource}`)}>
+            <Car aria-hidden="true" />
+            {t('team.cars.served', { n: formatNumber(shift.cars) })}
           </span>
         ) : null}
         {shift.salesAmount + shift.incomeAmount > 0 ? (
@@ -284,17 +309,21 @@ function NowTab({
     { label: t('team.stat.waiting'), value: of('planned').length },
     { label: t('team.stat.late'), value: of('late', 'absent').length, bad: true },
     { label: t('team.stat.done'), value: of('done').length },
+    {
+      label: t('team.stat.cars'),
+      value: formatNumber(board.shifts.reduce((total, shift) => total + (shift.cars ?? 0), 0)),
+    },
   ]
   return (
     <>
       <MyShift board={board} />
-      <div className="ad-grid mini-stats">
+      <div className="ad-grid mini-stats jm-stats">
         {stats.map((item) => (
           <div key={item.label} className="card">
             <div className="stat-label">{item.label}</div>
             <div
               className="stat-value num"
-              style={item.bad && item.value > 0 ? { color: 'var(--bad)' } : undefined}
+              style={item.bad && Number(item.value) > 0 ? { color: 'var(--bad)' } : undefined}
             >
               {item.value}
             </div>
@@ -751,11 +780,11 @@ export function ShiftsPage({ admin = false }: { admin?: boolean }) {
   const canEdit = can(profile, 'shifts', 'edit')
   // Davomat: kim qachon keldi-ketdi — rahbar va hammasini ko'radigan xodim uchun
   const seesAttendance = canEdit || can(profile, 'shifts', 'all')
-  const [tab, setTab] = useState<Tab>(() =>
-    new URLSearchParams(window.location.search).get('tab') === 'attendance' && seesAttendance
-      ? 'attendance'
-      : 'now',
-  )
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = new URLSearchParams(window.location.search).get('tab')
+    if (asked === 'plan') return 'plan'
+    return asked === 'attendance' && seesAttendance ? 'attendance' : 'now'
+  })
   const [week, setWeek] = useState(() => weekStartKey(dateFromKey(today)))
   const board = useShiftBoard(today, today)
   const weekBoard = useShiftBoard(week, toDateKey(addDays(dateFromKey(week), 6)), tab === 'plan')

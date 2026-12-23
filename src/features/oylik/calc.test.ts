@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paidShare, partShares, payParts, sumPay, type PayTotals } from './calc'
+import { paidShare, partShares, payParts, sumPay, verifyPay, type PayTotals } from './calc'
 
 const row = (values: Partial<PayTotals>): PayTotals => ({
   shifts: 0,
@@ -7,6 +7,8 @@ const row = (values: Partial<PayTotals>): PayTotals => ({
   hours: 0,
   late: 0,
   missed: 0,
+  missedDays: 0,
+  absence: 0,
   openShifts: 0,
   overtimeHours: 0,
   overtimePay: 0,
@@ -80,6 +82,27 @@ describe('oylik hisoblash sxemasi', () => {
     expect(total.missed).toBe(1)
     expect(total.forecast).toBe(310)
     expect(sumPay([]).totalNow).toBe(0)
+  })
+
+  it('kelinmagan kun ayiriladi va hisob tekshiruvi xatoni topadi', () => {
+    const good = row({
+      monthNow: 2_000_000,
+      monthFull: 4_000_000,
+      missedDays: 1,
+      absence: 160_000,
+      overtimePay: 40_000,
+      totalNow: 1_880_000,
+      totalFull: 3_880_000,
+      paid: 1_000_000,
+      leftNow: 880_000,
+      leftFull: 2_880_000,
+      forecast: 3_880_000,
+    })
+    expect(payParts(good, false)).toContainEqual({ key: 'absence', value: -160_000 })
+    expect(verifyPay(good)).toBe(true)
+    expect(verifyPay({ ...good, totalFull: 4_040_000 })).toBe(false)
+    expect(verifyPay({ ...good, leftNow: 0 })).toBe(false)
+    expect(verifyPay({ ...good, forecast: 0 })).toBe(false)
   })
 
   it('berilgan qismi 0–100', () => {

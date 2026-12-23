@@ -54,7 +54,8 @@ function contentSecurityPolicy(supabaseUrl: string | undefined, microsoft: boole
           "media-src 'self' blob:",
           "worker-src 'self' blob:",
           // Mijoz "Manzillar" sahifasidagi xarita (OpenStreetMap, kalitsiz)
-          `frame-src https://www.openstreetmap.org${msFrame}`,
+          // blob: — zapravka hujjatining PDF nusxasi (shu saytning o'zida yaratiladi)
+          `frame-src blob: https://www.openstreetmap.org${msFrame}`,
           "manifest-src 'self'",
           "object-src 'none'",
           "base-uri 'self'",

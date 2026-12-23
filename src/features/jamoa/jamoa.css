@@ -437,6 +437,10 @@
   font-weight: 650;
   vertical-align: 1px;
 }
+.adm .jm-src.camera {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
 .adm .jm-src.auto {
   background: var(--warn-bg);
   color: var(--warn);
@@ -657,6 +661,22 @@
   height: 13px;
   margin-right: 5px;
   vertical-align: -2px;
+}
+
+/* Smenaning o'tgan qismi */
+.adm .jm-duty-bar {
+  display: block;
+  height: 6px;
+  margin: 3px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.adm .jm-duty-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
 }
 
 /* Kun lentasi */
@@ -1186,5 +1206,18 @@
 @media (prefers-reduced-motion: no-preference) {
   .adm .jm-day-track .real {
     transition: width 0.3s ease;
+  }
+}
+
+/* Bugungi smenalar: 5 ta ko'rsatkich bir qatorda, telefonda oxirgisi to'liq kenglikda */
+.adm .mini-stats.jm-stats {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+@media (max-width: 520px) {
+  .adm .mini-stats.jm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm .mini-stats.jm-stats .card:last-child {
+    grid-column: 1 / -1;
   }
 }

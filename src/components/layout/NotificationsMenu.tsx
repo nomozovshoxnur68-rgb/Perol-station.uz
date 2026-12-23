@@ -5,6 +5,7 @@ import {
   Bot,
   CalendarX,
   ChevronRight,
+  FileClock,
   Fuel,
   HandCoins,
   ReceiptText,
@@ -18,6 +19,8 @@ import { Link, useNavigate } from 'react-router'
 import { getNavItem } from '@/app/navigation'
 import { Popover } from '@/components/ui/Popover'
 import { buildNotifications } from '@/features/dashboard/calc'
+import { useDocuments } from '@/features/hujjatlar/queries'
+import { countDocs } from '@/features/hujjatlar/status'
 import { canAccess } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { useDashboard } from '@/features/dashboard/useDashboard'
@@ -53,6 +56,7 @@ function useNotes(): AppNote[] {
   const profile = useCurrentProfile()
   const { data } = useDashboard()
   const work = useMyWork({ poll: true })
+  const docs = useDocuments(canAccess(profile, 'hujjat'))
 
   return useMemo(() => {
     const checks = work.data?.checks ?? {}
@@ -112,6 +116,23 @@ function useNotes(): AppNote[] {
         sig: String(team.extra),
       })
     }
+    if (docs.data) {
+      const { expired, soon } = countDocs(docs.data.documents, docs.data.today)
+      if (expired + soon > 0) {
+        list.push({
+          id: 'documents',
+          to: getNavItem('hujjat').path,
+          icon: FileClock,
+          level: expired > 0 ? 'critical' : 'warning',
+          title:
+            expired > 0
+              ? t('header.docsExpired', { count: expired })
+              : t('header.docsSoon', { count: soon }),
+          sub: t('header.docsSub'),
+          sig: `${expired}:${soon}`,
+        })
+      }
+    }
     const credit = checks.credit
     if (credit && credit.count > 0 && canAccess(profile, 'nasiya')) {
       list.push({
@@ -149,7 +170,7 @@ function useNotes(): AppNote[] {
       })
     }
     return sortNotes(list)
-  }, [work.data, data, profile, t, language])
+  }, [work.data, data, docs.data, profile, t, language])
 }
 
 /**

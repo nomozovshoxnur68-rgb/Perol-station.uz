@@ -56,6 +56,7 @@ import {
   EmployeesPage,
   ExcelPage,
   FaultsPage,
+  HujjatlarPage,
   KassaPage,
   NaqdPage,
   KolonkalarPage,
@@ -164,6 +165,14 @@ const panelRoutes: RouteObject[] = [
     element: (
       <RequirePanel panel="nosozlik">
         <FaultsPage />
+      </RequirePanel>
+    ),
+  },
+  {
+    path: '/hujjatlar',
+    element: (
+      <RequirePanel panel="hujjat">
+        <HujjatlarPage />
       </RequirePanel>
     ),
   },

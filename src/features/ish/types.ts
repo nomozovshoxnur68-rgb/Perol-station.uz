@@ -37,7 +37,14 @@ export interface CheckState {
   extra: number | null
 }
 
-export const WORK_AREAS = ['pump_sales', 'terminal', 'refills', 'shift_close', 'day_close'] as const
+export const WORK_AREAS = [
+  'pump_sales',
+  'terminal',
+  'refills',
+  'shift_open',
+  'shift_close',
+  'day_close',
+] as const
 export type WorkArea = (typeof WORK_AREAS)[number]
 export type WorkMode = 'auto' | 'manual'
 

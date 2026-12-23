@@ -86,7 +86,8 @@
     "nazorat": "Nazorat",
     "hisob": "Hisob markazi",
     "yordam": "Qoʻllanma",
-    "oylik": "Oylik"
+    "oylik": "Oylik",
+    "hujjat": "Hujjatlar"
   },
   "navShort": {
     "dashboard": "Ishim",
@@ -119,7 +120,8 @@
     "nazorat": "Nazorat",
     "hisob": "Hisob",
     "yordam": "Qoʻllanma",
-    "oylik": "Oylik"
+    "oylik": "Oylik",
+    "hujjat": "Hujjat"
   },
   "header": {
     "newCount": "{{count}} ta yangi",
@@ -158,7 +160,10 @@
     "aiAlerts": "AI nazorat: {{count}} ta ogohlantirish",
     "aiAlertsSub": "Koʻrib chiqing va belgilang",
     "online": "Onlayn",
-    "help": "Qoʻllanma"
+    "help": "Qoʻllanma",
+    "docsExpired": "{{count}} ta hujjat muddati oʻtgan",
+    "docsSoon": "{{count}} ta hujjat muddati tugayapti",
+    "docsSub": "Hujjatlar boʻlimida koʻrib chiqing va uzaytiring"
   },
   "dashboard": {
     "greeting": "Assalomu alaykum!",
@@ -608,7 +613,9 @@
     "qrExpired": "QR kodning vaqti oʻtgan yoki u ishlatilgan. Yangisini skanerlang.",
     "qrPhoneUnknown": "Bu telefon admin akkauntiga ulanmagan yoki uzib qoʻyilgan.",
     "qrPhoneLimit": "Koʻpi bilan 5 ta telefon ulanadi. Avval keraksizini uzing.",
-    "codeRequired": "Bu amal uchun 6 xonali kod kerak. Admin panel → Xavfsizlik sahifasida kodni kiriting va qayta urinib koʻring."
+    "codeRequired": "Bu amal uchun 6 xonali kod kerak. Admin panel → Xavfsizlik sahifasida kodni kiriting va qayta urinib koʻring.",
+    "documentDates": "Tugash sanasi berilgan sanadan oldin boʻlishi mumkin emas.",
+    "documentFile": "Fayl yuklanmadi: faqat PDF yoki rasm (JPG, PNG, WebP), 8 MB gacha."
   },
   "settings": {
     "title": "Sozlamalar",
@@ -1649,7 +1656,8 @@
         "payroll": "Oylik va mukofotlar",
         "tasks": "Vazifalar",
         "credit": "Nasiya (qarzga yoqilgʻi)",
-        "faults": "Nosozliklar"
+        "faults": "Nosozliklar",
+        "documents": "Zapravka hujjatlari"
       },
       "hints": {
         "dashboard": "Bugungi koʻrsatkichlar",
@@ -1673,7 +1681,8 @@
         "payroll": "Ish haqi, mukofot, jarima va pul berish. Xodim oʻz oyligini ruxsatsiz ham koʻradi",
         "tasks": "Xodimlarga vazifa berish va bajarilishini koʻrish",
         "credit": "Nasiya mijozlari, qarzga berish va toʻlov; tuzatish — limit qoʻyish va bekor qilish",
-        "faults": "Uskuna nosozliklarini yozish va tuzatish; tuzatish — ishga olish va yopish"
+        "faults": "Uskuna nosozliklarini yozish va tuzatish; tuzatish — ishga olish va yopish",
+        "documents": "Litsenziya, sertifikat va shartnomalar roʻyxati, muddatlari; asl nusxani baribir faqat ega va admin ochadi"
       },
       "panelLocked": "Bu rol uchun yopiq — Kassa: kassir va ega; Terminal: kassir, ega, buxgalter; Rahbar: ega; Kolonkalar: kassir, ega, operator",
       "adminOpens": "Admin panelda ochiladi: {{pages}}",
@@ -4485,7 +4494,8 @@
       "docs": "Hujjati eʼtibor talab qiladi",
       "waiting": "Kutilmoqda",
       "late": "Kechikdi yoki kelmadi",
-      "done": "Tugatdi"
+      "done": "Tugatdi",
+      "cars": "Mashina (taxminan)"
     },
     "tabs": {
       "people": "Xodimlar",
@@ -4569,14 +4579,16 @@
       "amount": {
         "month": "Bir oyga, soʻm",
         "shift": "Bir smenaga, soʻm",
-        "hour": "Bir soatga, soʻm"
+        "hour": "Bir soatga, soʻm",
+        "day": "Bir ish kuniga, soʻm"
       },
       "text": {
         "month": "{{amount}} / oy",
         "shift": "{{amount}} / smena",
         "hour": "{{amount}} / soat",
         "percent": "savdodan {{n}}%",
-        "overtime": "ortiqcha soat {{amount}}/soat"
+        "overtime": "ortiqcha soat {{amount}}/soat",
+        "day": "{{amount}} / kun"
       },
       "percent": "Savdodan foiz, %",
       "percentHint": "Oʻz smenasida sotilgan summadan qoʻshiladi. Kerak boʻlmasa, boʻsh qoldiring.",
@@ -4590,7 +4602,10 @@
       "added": "Yangi ish haqi saqlandi",
       "overtime": "Ortiqcha soat uchun, soʻm/soat",
       "overtimeHint": "Rejadagidan koʻp ishlagan har bir soatga qoʻshiladi. Kerak boʻlmasa, boʻsh qoldiring.",
-      "overtimeHintMonth": "Rejadagidan koʻp ishlagan har bir soatga qoʻshiladi. Bu oylikda 1 soat ≈ {{amount}} soʻm (26 kun × 12 soat)."
+      "overtimeHintMonth": "Rejadagidan koʻp ishlagan har bir soatga qoʻshiladi. Bu oylikda 1 soat ≈ {{amount}} soʻm (26 kun × 12 soat).",
+      "day": "Kunlik",
+      "workDays": "Oyda necha ish kuni",
+      "workDaysHint": "Yozilsa — rejada boʻlib kelinmagan har kun uchun oylikdan shu kunning ulushi ayiriladi. Boʻsh qolsa — ayirilmaydi."
     },
     "pay": {
       "title": "{{month}}: oyliklar",
@@ -4665,7 +4680,11 @@
       "overtime": "Ortiqcha soat ustamasi",
       "overtimeHint": "Rejadan {{hours}} soat ortiq × {{amount}} soʻm",
       "openShifts": "{{n}} ta smena hali yopilmagan — ketgan vaqti yozilgach oylikka qoʻshiladi.",
-      "openPanel": "Kunma-kun va tekshiruv — Oylik panelida"
+      "openPanel": "Kunma-kun va tekshiruv — Oylik panelida",
+      "dayPart": "Ish kunlari uchun",
+      "dayHint": "{{n}} ish kuni (bir kunda ikki smena — bir marta)",
+      "absence": "Kelinmagan kunlar",
+      "absenceHint": "{{n}} kun rejada bor edi, kelinmagan"
     },
     "shift": {
       "start": "Boshlash",
@@ -4882,12 +4901,14 @@
       "source": {
         "self": "Oʻzi",
         "manager": "Rahbar",
-        "auto": "Avtomatik"
+        "auto": "Avtomatik",
+        "camera": "AI kamera"
       },
       "sourceHint": {
         "self": "Xodimning oʻzi bosgan",
         "manager": "Rahbar yozgan yoki tuzatgan",
-        "auto": "Ketgan vaqti yozilmagani uchun smenani tizim oʻzi yopgan — haqiqiy vaqtni tekshiring"
+        "auto": "Ketgan vaqti yozilmagani uchun smenani tizim oʻzi yopgan — haqiqiy vaqtni tekshiring",
+        "camera": "Kamera ish joyida odamni koʻrgan, kimligi smena jadvalidan olingan. Xato boʻlsa, rahbar tuzatadi."
       },
       "fixTitle": "Kelish-ketish vaqtini tuzatish",
       "fixSub": "{{name}} · Oʻzgarish sababi bilan tarixda saqlanadi",
@@ -4920,7 +4941,16 @@
       "monthLate": "kechikdi",
       "monthAbsent": "kelmadi"
     },
-    "monthAtt": "Shu oydagi davomat"
+    "monthAtt": "Shu oydagi davomat",
+    "cars": {
+      "served": "≈ {{n}} mashinaga xizmat",
+      "short": "≈ {{n}} mashina",
+      "hint": {
+        "camera": "Kamera sanagan. Smenada bir necha kishi boʻlsa, teng boʻlingan.",
+        "card": "Terminal toʻlovlari soni boʻyicha. Smenada bir necha kishi boʻlsa, teng boʻlingan.",
+        "sale": "Kiritilgan sotuv yozuvlari soni boʻyicha."
+      }
+    }
   },
   "aiTask": {
     "AI_NOT_CONFIGURED": "AI hali ulanmagan: Vercel sozlamalariga OPENAI_API_KEY (ChatGPT) yoki ANTHROPIC_API_KEY (Claude) qoʻshilishi kerak.",
@@ -5234,7 +5264,15 @@
     "you": "siz",
     "pages": "Asosiy sahifalari",
     "canBeAuto": "Avtomatik rejimda oʻzi bajariladi",
-    "weekDays": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
+    "weekDays": [
+      "dushanba",
+      "seshanba",
+      "chorshanba",
+      "payshanba",
+      "juma",
+      "shanba",
+      "yakshanba"
+    ],
     "col": {
       "task": "Vazifa",
       "who": "Kimga",
@@ -5331,6 +5369,12 @@
         "about": "Kunlik hisobotni yakunlash",
         "auto": "Har kecha 00:05 da kechagi kun oʻzi yopiladi va hisobot tayyorlanadi.",
         "manual": "Buxgalter yoki rahbar kunlik hisobotni tekshirib, oʻzi yopadi."
+      },
+      "shift_open": {
+        "title": "Ishga kelish",
+        "about": "Xodim qachon kelgani",
+        "auto": "Kamera ish joyida odamni koʻrsa, jadvaldagi xodimning kelgan vaqtini AI oʻzi yozadi. Yuzni tanimaydi — kimligi jadvaldan olinadi.",
+        "manual": "Xodim “Keldim”ni oʻzi bosadi yoki rahbar yozadi."
       }
     },
     "always": {
@@ -6014,9 +6058,15 @@
       },
       "oylik": {
         "what": "Oylik paneli: har bir xodimga qancha hisoblangani, tabel (kim qaysi kuni necha soat ishlagani) va tekshiruv.",
-        "s1": "“Stavkalar”da har bir xodimga oylik, smenaga yoki soatbay ish haqi va ortiqcha soat ustamasini belgilang.",
+        "s1": "“Stavkalar”da har bir xodimga oylik, kunlik, smenaga yoki soatbay ish haqini, tepada esa oylikka ajratilgan pulni belgilang.",
         "s2": "“Hisob-kitob”da kimga qancha chiqqanini koʻring, “Berish” bilan pul bering — xarajat oʻzi yoziladi.",
         "s3": "“Tekshiruv”da sariq va qizil muammolarni “Tuzatish” bilan hal qiling, “AI tekshirsin” bilan xulosa oling."
+      },
+      "hujjat": {
+        "what": "Hujjatlar: litsenziya, sertifikat, shartnoma va boshqa hujjatlar, ularning muddati va elektron nusxasi.",
+        "s1": "“Hujjat qoʻshish”ni bosing: turi, raqami, berilgan va tugash sanasini yozing, PDF yoki rasmini yuklang.",
+        "s2": "Muddati yaqinlashsa sayt oʻzi eslatadi — “Uzaytirish” bilan yangi nusxani yuklang, eskisi tarixda qoladi.",
+        "s3": "Asl nusxani faqat ega va admin ochadi, har bir ochilish yozib boriladi."
       }
     },
     "faq": {
@@ -6072,7 +6122,7 @@
     }
   },
   "oylik": {
-    "sub": "Har bir xodimga qancha hisoblangani: oylik, smena yoki soatbay, ortiqcha soat, foiz, mukofot va jarima. Tabel, stavkalar va tekshiruv.",
+    "sub": "Har bir xodimga qancha hisoblangani: oylik, kunlik, smena yoki soatbay, ustama, foiz, mukofot va jarima. Ajratilgan pul, tabel, stavkalar va tekshiruv.",
     "som": "soʻm",
     "tabs": {
       "pay": "Hisob-kitob",
@@ -6097,7 +6147,8 @@
       "overtime": "ustama",
       "percent": "foiz",
       "extra": "mukofot",
-      "fine": "jarima"
+      "fine": "jarima",
+      "absence": "kelinmagan"
     },
     "overtimeShort": "+{{hours}} soat ortiqcha",
     "openShort": "{{n}} ochiq smena",
@@ -6118,14 +6169,16 @@
       "overtime": "Ortiqcha soat",
       "percent": "Savdodan",
       "set": "Belgilash",
-      "note": "Yangi stavka tanlangan kundan boshlab hisoblanadi. Eski oylar eski stavka bilan qoladi."
+      "note": "Yangi stavka tanlangan kundan boshlab hisoblanadi. Eski oylar eski stavka bilan qoladi.",
+      "workDays": "Ish kuni"
     },
     "xl": {
       "overtimeHours": "Ortiqcha soat",
       "shiftPay": "Smena / soat puli",
       "days": "Ish kuni",
       "missed": "Kelinmagan",
-      "forecast": "Prognoz"
+      "forecast": "Prognoz",
+      "cars": "Mashina (≈)"
     },
     "how": "Qanday hisoblandi",
     "chip": {
@@ -6278,11 +6331,12 @@
       "empty": "Bu oyda hali hech narsa hisoblanmagan.",
       "part": {
         "month": "Oylik maosh",
-        "shift": "Smena / soat puli",
+        "shift": "Kun / smena / soat puli",
         "overtime": "Ortiqcha soat ustamasi",
         "percent": "Savdodan foiz",
         "extra": "Mukofot va qoʻshimcha",
-        "fine": "Jarima"
+        "fine": "Jarima",
+        "absence": "Kelinmagan kunlar"
       },
       "hint": {
         "monthNow": "{{amount}} soʻmning oʻtgan kunlarga toʻgʻri keladigan qismi",
@@ -6291,7 +6345,8 @@
         "overtime": "{{hours}} soat rejadan ortiq",
         "percent": "Savdo: {{amount}} soʻm",
         "extra": "Mukofot {{bonus}} + qoʻshimcha {{allowance}}",
-        "fine": "Rahbar sabab bilan yozgan"
+        "fine": "Rahbar sabab bilan yozgan",
+        "absence": "Rejada bor, kelinmagan: {{n}} kun"
       },
       "totalNow": "Bugungacha hisoblandi",
       "total": "Hisoblandi",
@@ -6309,7 +6364,8 @@
       "overtime": "soat ortiqcha",
       "late": "kechikish",
       "missed": "kelinmagan smena",
-      "plan": "rejada smena"
+      "plan": "rejada smena",
+      "cars": "mashina (taxminan)"
     },
     "rules": {
       "title": "Qanday hisoblanadi",
@@ -6349,6 +6405,16 @@
         "title": "Berildi va qoldiq",
         "formula": "Beriladi = Hisoblandi − Berildi",
         "note": "“Berish” bosilganda xarajatlarda “Oylik” boʻlib oʻzi yoziladi."
+      },
+      "day": {
+        "title": "Kunlik",
+        "formula": "Ishlagan kunlar × kun narxi",
+        "note": "Bir kunda ikki smena boʻlsa ham, kun bir marta hisoblanadi."
+      },
+      "absence": {
+        "title": "Kelinmagan kun",
+        "formula": "Oylik summa ÷ ish kunlari × kelinmagan kunlar",
+        "note": "Faqat “Oyda necha ish kuni” yozilgan xodimga. Kasal yoki taʼtilda boʻlsa, smenasini bekor qiling — ayirilmaydi."
       }
     },
     "my": {
@@ -6364,6 +6430,50 @@
       "items": "Mukofot va jarimalar",
       "noItems": "Bu oyda mukofot yoki jarima yoʻq.",
       "daysSub": "Har kuni qachon keldingiz, ketdingiz va qancha hisoblandi"
+    },
+    "verify": {
+      "ok": "Hisob tekshirildi: {{n}} xodimning hammasida qismlar yigʻindisi, qoldiq va prognoz mos.",
+      "bad": "Hisob mos kelmadi, pul berishdan oldin tekshiring:"
+    },
+    "budget": {
+      "title": "Oylikka ajratilgan pul",
+      "sub": "Shu oy uchun ajratilgan pul va haqiqatda chiqqan oylik",
+      "subNow": "Oy oxirigacha yetadimi — rejadagi smenalar bilan hisoblanadi",
+      "change": "Oʻzgartirish",
+      "empty": "Bu oy uchun pul ajratilmagan. Summani belgilasangiz, yetish-yetmasligi koʻrinib turadi.",
+      "paid": "Berildi",
+      "due": "Yana berilishi kerak",
+      "rest": "Ortib qoladi",
+      "short": "Yetmaydi",
+      "shortText": "Ajratilgan pul oyliklarga yetmaydi: yana {{amount}} soʻm kerak.",
+      "amount": "Ajratilgan summa, soʻm",
+      "amountHint": "Hozirgi hisob boʻyicha oy uchun kerak: {{amount}} soʻm",
+      "saved": "Ajratilgan summa saqlandi",
+      "remove": "Olib tashlash",
+      "removed": "Ajratilgan summa olib tashlandi",
+      "setBtn": "Summani belgilash",
+      "set": "Ajratildi"
+    },
+    "setup": {
+      "title": "Hali kiritilmagan: {{n}} ta narsa",
+      "sub": "Oylik, kelish vaqti va mashinalar toʻgʻri chiqishi uchun — bosib koʻring",
+      "go": "Kiritish",
+      "item": {
+        "rate": "Ish haqi belgilanmagan: {{n}} xodim",
+        "workDays": "Oyda necha ish kuni yozilmagan: {{n}} xodim",
+        "plan": "Oldinda smenasi yoʻq: {{n}} xodim",
+        "account": "Saytga kirish hisobi ulanmagan: {{n}} xodim",
+        "notice": "Kamera haqida ogohlantirilgan sana yoʻq: {{n}} xodim",
+        "camera": "Ish joyini kuzatadigan ulangan kamera yoʻq"
+      },
+      "why": {
+        "rate": "Busiz oylik 0 boʻlib chiqadi",
+        "workDays": "Ixtiyoriy: yozilsa, kelinmagan kun oylikdan ayiriladi",
+        "plan": "Kechikish, kelmaslik va AI kelish vaqti jadvalga qarab aniqlanadi",
+        "account": "Xodim “Keldim / Ketdim”ni oʻzi bosishi uchun",
+        "notice": "Xodim xabardor qilinmaguncha AI kelgan vaqtini yozmaydi",
+        "camera": "AI kelgan vaqtni va mashinalarni faqat kamera orqali biladi"
+      }
     }
   },
   "naqd": {
@@ -6837,6 +6947,97 @@
       },
       "checkTitle": "Bank puli bilan solishtirish",
       "checkBody": "Koʻchirma yuklasangiz, tizim cheklarni bankka tushgan pul bilan solishtiradi va farqini koʻrsatadi."
+    }
+  },
+  "hujjat": {
+    "title": "Zapravka hujjatlari",
+    "sub": "Litsenziya, sertifikat va shartnomalar: qachon berilgan, qachon tugaydi va elektron nusxasi",
+    "add": "Hujjat qoʻshish",
+    "filter": "Holati boʻyicha saralash",
+    "tile": {
+      "expired": "Muddati oʻtgan",
+      "soon": "Muddati tugayapti",
+      "valid": "Amalda",
+      "noFile": "Nusxasi yuklanmagan"
+    },
+    "lockedNote": "Hujjatning asl nusxasini faqat ega va administrator ochadi.",
+    "listTitle": "Hujjatlar roʻyxati",
+    "listSub": "{{count}} ta hujjat, muddati yaqinlari tepada",
+    "search": "Nomi, raqami yoki idora…",
+    "archive": "Arxiv",
+    "archiveTitle": "Arxivdagi hujjatlar",
+    "empty": "Hali hujjat qoʻshilmagan. Birinchisini “Hujjat qoʻshish” bilan kiriting.",
+    "nothing": "Bunday hujjat topilmadi.",
+    "missingTitle": "Bular hali kiritilmagan",
+    "missingSub": "Zapravkalarda koʻp uchraydigan hujjat turlari. Sizga qaysi biri shart ekanini mutaxassisdan aniqlang.",
+    "issued": "Berilgan",
+    "expires": "Tugaydi",
+    "forever": "Muddatsiz",
+    "left": "{{days}} kun qoldi",
+    "lastDay": "Bugun oxirgi kun",
+    "overBy": "{{days}} kun oldin tugagan",
+    "noFile": "Nusxasi yoʻq",
+    "noFileText": "Elektron nusxa yuklanmagan. “Tahrirlash” orqali PDF yoki rasm qoʻshing.",
+    "renew": "Uzaytirish",
+    "details": "Batafsil",
+    "remindText": "{{days}} kun oldin",
+    "files": "Elektron nusxalar",
+    "current": "Hozirgi nusxa",
+    "old": "Eski nusxa",
+    "until": "{{date}} gacha",
+    "uploaded": "{{name}} yukladi, {{time}}",
+    "openOriginal": "Asl nusxani koʻrish",
+    "locked": "Yopiq",
+    "viewsTitle": "Asl nusxani kim ochgan",
+    "viewerNote": "Bu ochilish tarixga yozildi. Telefonda PDF koʻrinmasa, “Yuklab olish”ni bosing.",
+    "download": "Yuklab olish",
+    "archived": "Arxivda",
+    "toArchive": "Arxivga olish",
+    "restore": "Arxivdan qaytarish",
+    "archiveAsk": "Hujjatni arxivga olish",
+    "archiveAskSub": "“{{title}}” roʻyxatdan olinadi, lekin oʻchirilmaydi — istalgan payt qaytarish mumkin.",
+    "archivedToast": "Hujjat arxivga olindi",
+    "restoredToast": "Hujjat roʻyxatga qaytarildi",
+    "kind": {
+      "license": "Litsenziya",
+      "certificate": "Sifat sertifikati",
+      "permit": "Ruxsatnoma",
+      "fire": "Yongʻin xavfsizligi",
+      "metrology": "Kolonka va oʻlchov qiyoslovi",
+      "inspection": "Uskuna texnik koʻrigi",
+      "land": "Yer va bino hujjati",
+      "tax": "Soliq va roʻyxatdan oʻtish",
+      "insurance": "Sugʻurta",
+      "contract": "Shartnoma",
+      "other": "Boshqa"
+    },
+    "form": {
+      "newTitle": "Yangi hujjat",
+      "editTitle": "Hujjatni tahrirlash",
+      "renewTitle": "Hujjatni uzaytirish",
+      "sub": "Hujjatdagi maʼlumotni xuddi oʻzidek yozing",
+      "renewSub": "Yangi sanalar va yangi nusxani kiriting. Eski nusxa tarixda qoladi.",
+      "kind": "Turi",
+      "number": "Raqami",
+      "title": "Nomi",
+      "titlePlaceholder": "Masalan: Yoqilgʻi sotish litsenziyasi",
+      "issuedBy": "Kim bergan",
+      "issuedByPlaceholder": "Idora yoki kompaniya nomi",
+      "issuedOn": "Berilgan sana",
+      "expiresOn": "Tugash sanasi",
+      "expiresRequired": "Sanani kiriting yoki “Muddatsiz”ni belgilang",
+      "forever": "Muddatsiz hujjat",
+      "remind": "Eslatish",
+      "remindHint": "Shu kundan boshlab qoʻngʻiroqchada eslatma chiqadi",
+      "file": "Elektron nusxa",
+      "fileHint": "PDF yoki rasm, 8 MB gacha",
+      "fileKeep": "Yangi fayl tanlamasangiz, hozirgi nusxa qoladi",
+      "filePick": "Faylni tanlang yoki suratga oling",
+      "fileRemove": "Faylni olib tashlash",
+      "fileRequired": "Yangi nusxani yuklang",
+      "note": "Izoh",
+      "saving": "Yuklanmoqda…",
+      "saved": "Hujjat saqlandi"
     }
   }
 }
