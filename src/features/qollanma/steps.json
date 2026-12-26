@@ -1,0 +1,1360 @@
+{
+  "startCashier": {
+    "seconds": 82,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Assalomu alaykum! Bu videoda kassir saytda bir kunni qanday oʻtkazishini koʻramiz. Saytga kirsangiz, Mening ishim sahifasi ochiladi."
+      },
+      {
+        "t": 13.3,
+        "text": "Ishga kelganda Ishni boshladim tugmasini bosing. Tanaffusga chiqsangiz — Tanaffus, ketayotganda — Ishni tugatdim. Oyligingiz shu vaqtdan hisoblanadi."
+      },
+      {
+        "t": 24.1,
+        "text": "Bu yerda bugungi ishlaringiz: kun boshida, kun davomida va kun oxirida nima qilish kerak. Ish bajarilsa, tizim oʻzi belgilab qoʻyadi."
+      },
+      {
+        "t": 34.1,
+        "text": "Yonidagi strelkani bossangiz, oʻsha ish qilinadigan boʻlim ochiladi."
+      },
+      {
+        "t": 39.4,
+        "text": "Rahbar bergan vazifalar shu yerda chiqadi. Bajargach, katakchani belgilang."
+      },
+      {
+        "t": 45.1,
+        "text": "Chapda — sizga ochiq boʻlimlar. Kun davomida Kunlik sotuv, Terminal va Nasiya, kun oxirida Naqd pul boʻlimida ishlaysiz."
+      },
+      {
+        "t": 54.5,
+        "text": "Yuqoridagi qoʻngʻiroqchada ogohlantirishlar turadi. Uning yonida tilni va kunduzgi yoki tungi rangni almashtirasiz."
+      },
+      {
+        "t": 63.1,
+        "text": "Oʻng pastdagi yashil tugma — AI yordamchi. Unga yozib yoki gapirib savol bering. U yozuvni tayyorlab beradi, siz tekshirib tasdiqlaysiz."
+      },
+      {
+        "t": 73.6,
+        "text": "Biror joyi tushunarsiz boʻlsa, menyudan Qoʻllanmani oching: u yerda faqat sizga tegishli videolar turadi. Ishingizga omad!"
+      }
+    ]
+  },
+  "startOperator": {
+    "seconds": 76,
+    "steps": [
+      {
+        "t": 3.8,
+        "text": "Assalomu alaykum! Bu videoda operator, yaʼni yoqilgʻi quyuvchi saytda qanday ishlashini koʻramiz."
+      },
+      {
+        "t": 11,
+        "text": "Ishga kelganda Ishni boshladim, tanaffusda Tanaffus, ketayotganda Ishni tugatdim tugmasini bosing. Oyligingiz shu vaqtdan hisoblanadi."
+      },
+      {
+        "t": 20.7,
+        "text": "Kun boshida kolonkalarni koʻzdan kechirasiz va rezervuarni oʻlchaysiz. Yoqilgʻi kelsa — qabul qilasiz, biror narsa buzilsa — darhol yozasiz."
+      },
+      {
+        "t": 31.5,
+        "text": "Rahbar bergan vazifalar shu yerda. Bajargach, katakchani belgilang."
+      },
+      {
+        "t": 36.8,
+        "text": "Tezkor amallar: eng koʻp ishlatiladigan ishlar bitta bosishda ochiladi."
+      },
+      {
+        "t": 42.2,
+        "text": "Kolonkalar roʻyxatida har birining bosimi va holati koʻrinadi: tayyor, quymoqda yoki nosoz."
+      },
+      {
+        "t": 49.3,
+        "text": "Pastda zapravkaning jonli koʻrinishi. Kolonka yoki rezervuarni bossangiz, uning boʻlimi ochiladi."
+      },
+      {
+        "t": 56.8,
+        "text": "Oʻng pastdagi yashil tugma — AI yordamchi. Unga yozib yoki gapirib savol bering. U yozuvni tayyorlab beradi, siz tekshirib tasdiqlaysiz."
+      },
+      {
+        "t": 67.4,
+        "text": "Biror joyi tushunarsiz boʻlsa, menyudan Qoʻllanmani oching: u yerda faqat sizga tegishli videolar turadi. Ishingizga omad!"
+      }
+    ]
+  },
+  "startManager": {
+    "seconds": 63,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Assalomu alaykum! Bu videoda menejer saytda qanday ishlashini koʻramiz. Sizning ishingiz — jamoa, yoqilgʻi zaxirasi va uskunalar."
+      },
+      {
+        "t": 13.2,
+        "text": "Bugungi ishlarim roʻyxatida kim ishga kelgani, rezervuar oʻlchovi, yoqilgʻi qabuli va ochiq nosozliklar turadi. Bajarilganini tizim oʻzi belgilaydi."
+      },
+      {
+        "t": 24.3,
+        "text": "Strelkani bossangiz, kerakli boʻlim ochiladi."
+      },
+      {
+        "t": 28,
+        "text": "Kolonkalar va rezervuarlarning hozirgi holati shu yerda. Yoqilgʻi kam qolsa, rangi oʻzgaradi."
+      },
+      {
+        "t": 35.5,
+        "text": "Chapdagi menyuda Rezervuar, Yoqilgʻi qabuli, Smenalar, Vazifalar va Nosozliklar — asosiy ish joylaringiz."
+      },
+      {
+        "t": 44,
+        "text": "Oʻng pastdagi yashil tugma — AI yordamchi. Unga yozib yoki gapirib savol bering. U yozuvni tayyorlab beradi, siz tekshirib tasdiqlaysiz."
+      },
+      {
+        "t": 54.5,
+        "text": "Biror joyi tushunarsiz boʻlsa, menyudan Qoʻllanmani oching: u yerda faqat sizga tegishli videolar turadi. Ishingizga omad!"
+      }
+    ]
+  },
+  "startAccountant": {
+    "seconds": 70,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Assalomu alaykum! Bu videoda buxgalter saytda qanday ishlashini koʻramiz. Siz butun shoxobchaning pul hisobini koʻrasiz va tekshirasiz."
+      },
+      {
+        "t": 13.4,
+        "text": "Tepada bugungi asosiy raqamlar: kirim, sotilgan yoqilgʻi, kolonkalar va oʻrtacha chek."
+      },
+      {
+        "t": 20.2,
+        "text": "Bugungi ishlarim: kechagi kun yopilganini tekshirish, tasdiqlanmagan yozuvlarni tasdiqlash, kassa farqi, muddati oʻtgan nasiya va oyliklar."
+      },
+      {
+        "t": 30.5,
+        "text": "Chapdagi menyuda ish tartibingiz: avval Kunlik hisobot, keyin Kirimlar, Xarajatlar, Terminal va Nasiya. Oxirida Hisob markazida hammasi mosligini tekshirasiz."
+      },
+      {
+        "t": 42.4,
+        "text": "Pastda bugungi raqamlar grafiklar bilan. Davrni bir kun, yetti kun yoki oʻttiz kunga almashtirsa boʻladi."
+      },
+      {
+        "t": 50.3,
+        "text": "Oʻng pastdagi yashil tugma — AI yordamchi. Unga yozib yoki gapirib savol bering. U yozuvni tayyorlab beradi, siz tekshirib tasdiqlaysiz."
+      },
+      {
+        "t": 60.9,
+        "text": "Biror joyi tushunarsiz boʻlsa, menyudan Qoʻllanmani oching: u yerda faqat sizga tegishli videolar turadi. Ishingizga omad!"
+      }
+    ]
+  },
+  "startOwner": {
+    "seconds": 84,
+    "steps": [
+      {
+        "t": 3.7,
+        "text": "Assalomu alaykum! Bu videoda zapravka egasi saytdan qanday foydalanishini koʻramiz. Bosh sahifada hamma narsa bir qarashda."
+      },
+      {
+        "t": 12.7,
+        "text": "Bugungi kirim, sotilgan yoqilgʻi, ishlayotgan kolonkalar va oʻrtacha chek. Foiz — oldingi kunga nisbatan oʻzgarish."
+      },
+      {
+        "t": 21.7,
+        "text": "Kolonkalar jadvalida har birining bosimi, bugungi sotuvi va holati koʻrinadi. Nosozi qizil rangda turadi."
+      },
+      {
+        "t": 29.9,
+        "text": "Rezervuarlarda qancha yoqilgʻi qolgani. Kam qolsa, tizim oldindan ogohlantiradi."
+      },
+      {
+        "t": 36.5,
+        "text": "Zapravkani ishga tushirish roʻyxati hali kiritilmagan maʼlumotlarni eslatadi. Hammasi toʻlsa, bu oyna yoʻqoladi."
+      },
+      {
+        "t": 44.7,
+        "text": "Bugungi ishlarim: ogohlantirishlar, kechagi kun, smenalar, nasiya va nosozliklar."
+      },
+      {
+        "t": 50.9,
+        "text": "Bir nechta shoxobchangiz boʻlsa, yuqoridagi shoxobcha nomini bosib, boshqasiga oʻting."
+      },
+      {
+        "t": 57.2,
+        "text": "Chapda Rahbar paneli, Kunlik hisobot, Hisob markazi va Nazorat — har kuni qaraladigan boʻlimlar."
+      },
+      {
+        "t": 64.6,
+        "text": "Oʻng pastdagi yashil tugma — AI yordamchi. Unga yozib yoki gapirib savol bering. U yozuvni tayyorlab beradi, siz tekshirib tasdiqlaysiz."
+      },
+      {
+        "t": 75.2,
+        "text": "Biror joyi tushunarsiz boʻlsa, menyudan Qoʻllanmani oching: u yerda faqat sizga tegishli videolar turadi. Ishingizga omad!"
+      }
+    ]
+  },
+  "startAdmin": {
+    "seconds": 55,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Assalomu alaykum! Bu videoda administrator ishini koʻramiz. Admin panel — odamlar, ruxsatlar, shoxobchalar va qurilmalar sozlanadigan joy."
+      },
+      {
+        "t": 14.1,
+        "text": "Yuqorida oxirgi yetti kunning asosiy raqamlari: mashinalar, savdo, foydalanuvchilar va oʻzgarishlar."
+      },
+      {
+        "t": 21.9,
+        "text": "Eʼtibor talab qiladi oynasida hal qilinishi kerak boʻlgan ishlar turadi. Masalan, tasdiqlanmagan foydalanuvchi."
+      },
+      {
+        "t": 30.2,
+        "text": "Soʻnggi oʻzgarishlar: kim, qachon, nimani oʻzgartirgani. Toʻliq roʻyxat Faollik jurnalida."
+      },
+      {
+        "t": 37,
+        "text": "Chapda admin boʻlimlari. Eng keraklisi: Foydalanuvchilar, Rollar va ruxsatlar, Shoxobchalar, Qurilmalar va Xavfsizlik. Har biri uchun alohida video bor."
+      },
+      {
+        "t": 48.6,
+        "text": "Ilovaga qaytish tugmasi asosiy saytga olib oʻtadi. U yerda siz hamma panelni koʻrasiz."
+      }
+    ]
+  },
+  "kassa": {
+    "seconds": 94,
+    "steps": [
+      {
+        "t": 4.1,
+        "text": "Kunlik sotuv — kolonkalardan sotilgan yoqilgʻi yoziladigan joy. Tepada smenangiz ochiqligi koʻrinadi: yozuvni faqat smenadagi kassir kiritadi."
+      },
+      {
+        "t": 14.8,
+        "text": "Bu toʻrtta raqam: bugungi sotuv, terminal orqali tushgan pul, kassadagi naqd va smena holati. Naqd summasi sizdan yashirilgan, shunda sanoq halol boʻladi."
+      },
+      {
+        "t": 26.4,
+        "text": "Har bir kolonka — alohida karta. Unda oxirgi koʻrsatkich, kun jami va summa yozilgan."
+      },
+      {
+        "t": 33.2,
+        "text": "Yangi yozuv uchun kolonka kartasidagi Qoʻshish tugmasini bosing."
+      },
+      {
+        "t": 38,
+        "text": "Kolonka hisoblagichidagi raqamni xuddi oʻzidek yozing. Boshlangʻich koʻrsatkich oldingi yozuvdan oʻzi olinadi."
+      },
+      {
+        "t": 46.1,
+        "text": "Litr yoki kub va summa narx boʻyicha oʻzi hisoblanadi. Kun davomida narx oʻzgargan boʻlsa, oʻsha soatdagi raqam ham soʻraladi. Bilmasangiz, Taxminiy hisoblash tugmasini bosing."
+      },
+      {
+        "t": 59.1,
+        "text": "Tekshirib, Saqlash va qulflash tugmasini bosing. Keyingi kolonkaga oʻtish uchun — Saqlash va keyingisi. Saqlangan yozuvni kassir oʻzgartira olmaydi, xato boʻlsa rahbarga ayting."
+      },
+      {
+        "t": 71.9,
+        "text": "Kassa hisobi: jami sotuvdan terminal va naqd xarajat ayiriladi. Terminal toʻlovi yoki xarajatni shu yerning oʻzidan qoʻshsa boʻladi."
+      },
+      {
+        "t": 82,
+        "text": "Smena yozuvlari jadvalida har bir yozuvni kim va qachon kiritgani turadi."
+      },
+      {
+        "t": 87.7,
+        "text": "Tez kirim: yuvish, moy almashtirish yoki suv sotilsa, bitta bosishda yoziladi."
+      }
+    ]
+  },
+  "kassaRahbar": {
+    "seconds": 64,
+    "steps": [
+      {
+        "t": 4.4,
+        "text": "Bu video ega va administrator uchun: Kunlik sotuvda eski kunni toʻldirish, narxni oʻzgartirish va xatoni tuzatish."
+      },
+      {
+        "t": 13.2,
+        "text": "Sana tanlash yoki Oldingi kun tugmasi bilan istalgan oʻtgan kunga oʻting. Kassir esa faqat bugungi kunni yozadi."
+      },
+      {
+        "t": 21.7,
+        "text": "Narx oʻzgarganda, shu yerda Narxni oʻzgartirish tugmasini bosing."
+      },
+      {
+        "t": 26.7,
+        "text": "Yangi narxni yozing, kolonkalarning shu paytdagi raqamini ham kiriting. Unga qadar sotilgani eski narxda, keyingisi yangi narxda hisoblanadi."
+      },
+      {
+        "t": 37.1,
+        "text": "Yozuv qoʻshishda sana va vaqtni oʻzingiz tanlaysiz. Daftardagi boshlangʻich raqamni Qoʻlda yozish tugmasi bilan kiritsa ham boʻladi."
+      },
+      {
+        "t": 46.2,
+        "text": "Saqlangan yozuv qulflanadi. Uni faqat siz sababini yozib ochasiz yoki oʻchirasiz. Sabab jurnalda saqlanib qoladi."
+      },
+      {
+        "t": 55.3,
+        "text": "Sizga kassada boʻlishi kerak boʻlgan naqd pul ham koʻrinadi. Uni kassir sanagan pul bilan Naqd pul boʻlimida solishtirasiz."
+      }
+    ]
+  },
+  "cash": {
+    "seconds": 55,
+    "steps": [
+      {
+        "t": 4,
+        "text": "Naqd pul — kassadagi pulni sanash boʻlimi. U smenadagi xodimga ochiladi va kuniga bir marta toʻldiriladi."
+      },
+      {
+        "t": 11.9,
+        "text": "Pulni kupyuralar boʻyicha ajrating. Har biridan nechta borligini yozing."
+      },
+      {
+        "t": 17.2,
+        "text": "Raqamni yozish yoki plyus va minus tugmalarini bosish mumkin."
+      },
+      {
+        "t": 22,
+        "text": "Jami summani tizim oʻzi hisoblaydi. Yozganingiz avtomatik saqlanib boradi, shuning uchun sahifani yopsangiz ham yoʻqolmaydi."
+      },
+      {
+        "t": 31.4,
+        "text": "Kassada qancha boʻlishi kerakligi sizga koʻrsatilmaydi. Bu koʻr sanoq deyiladi: qancha chiqsa, shuni yozing."
+      },
+      {
+        "t": 39.2,
+        "text": "Yirtiq kupyura yoki boshqa gap boʻlsa, izohga yozing. Keyin Saqlash va qulflash tugmasini bosing."
+      },
+      {
+        "t": 46.6,
+        "text": "Qulflangach, sanoqni faqat administrator oʻzgartiradi. Esdan chiqsa, smena tugaganda oʻzi qulflanadi."
+      }
+    ]
+  },
+  "cashRahbar": {
+    "seconds": 48,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Bu yerda kassir sanagan pul tizim hisoblagan pul bilan solishtiriladi."
+      },
+      {
+        "t": 8.8,
+        "text": "Kassa solishtiruvi: kun boshidagi qoldiqqa naqd tushum qoʻshiladi, naqd xarajat va olingan pul ayiriladi. Natija — kassada boʻlishi kerak boʻlgan summa."
+      },
+      {
+        "t": 20.1,
+        "text": "Farq qatoriga qarang. Kamomad — pul yetishmayapti, ortiqcha — pul koʻp chiqqan. Farq nol boʻlsa, hammasi toʻgʻri."
+      },
+      {
+        "t": 28.7,
+        "text": "Oxirgi kunlar jadvalida har kunning sanogʻi, kutilgan summasi va farqi turadi. Kunni bossangiz, oʻsha kun ochiladi."
+      },
+      {
+        "t": 37.8,
+        "text": "Farq koʻp chiqsa, avval terminal toʻlovlari, nasiya va naqd xarajatlar toʻliq yozilganini tekshiring. Koʻpincha sabab shu yerda boʻladi."
+      }
+    ]
+  },
+  "kolonka": {
+    "seconds": 51,
+    "steps": [
+      {
+        "t": 3.9,
+        "text": "Kolonkalar boʻlimida har bir kolonkaning yoqilgʻi turi, hisoblagichi, bosimi va bugungi sotuvi koʻrinadi."
+      },
+      {
+        "t": 11.9,
+        "text": "Kolonka kartasiga qarang: holati va oxirgi maʼlumot qachon kelgani yozilgan."
+      },
+      {
+        "t": 17.9,
+        "text": "Ochish tugmasini bossangiz, shu kolonkaning tarixi chiqadi."
+      },
+      {
+        "t": 22.5,
+        "text": "Tepada hajm, summa va bosim. Pastda har bir yozuv: vaqti, hajmi, bosimi va hisoblagichi. Qurilma belgisi — maʼlumot oʻzi kelgan, Qoʻlda belgisi — xodim yozgan."
+      },
+      {
+        "t": 34.5,
+        "text": "Davrni yetti yoki oʻttiz kunga almashtirib, oldingi kunlarni ham koʻrasiz."
+      },
+      {
+        "t": 40.4,
+        "text": "Bosim birdan tushsa yoki kolonka ishlamasa, Nosozliklar boʻlimida darhol yozib qoʻying. Kolonka qoʻshish va sozlashni ega yoki administrator qiladi."
+      }
+    ]
+  },
+  "sotuv": {
+    "seconds": 54,
+    "steps": [
+      {
+        "t": 4,
+        "text": "Sotuvlar boʻlimida har bir mashinaga quyilgan yoqilgʻi alohida yoziladi."
+      },
+      {
+        "t": 9.5,
+        "text": "Yangi sotuv uchun Sotuv qoʻshish tugmasini bosing."
+      },
+      {
+        "t": 13.4,
+        "text": "Avval yoqilgʻi turini tanlang. Narxi va qoldigʻi yonida yozilgan."
+      },
+      {
+        "t": 18.5,
+        "text": "Keyin miqdorni yozing — summa oʻzi chiqadi. Mijoz pulga quydirsa, Summa boʻyicha usulini tanlang, shunda litr oʻzi hisoblanadi."
+      },
+      {
+        "t": 27.9,
+        "text": "Mashina raqami, turi va toʻlov usulini kiriting. Kamera ulangan boʻlsa, raqam oʻzi tushadi."
+      },
+      {
+        "t": 34.9,
+        "text": "Saqlash tugmasini bossangiz, yozuv roʻyxatga tushadi va rezervuardagi yoqilgʻi kamayadi."
+      },
+      {
+        "t": 41.7,
+        "text": "Roʻyxatdan mashina raqami boʻyicha qidiring yoki toʻlov turi boʻyicha ajrating."
+      },
+      {
+        "t": 47.1,
+        "text": "Hech qaysi yozuv izsiz yoʻqolmaydi: bekor qilinsa, sababi bilan nazoratda saqlanadi."
+      }
+    ]
+  },
+  "nasiya": {
+    "seconds": 59,
+    "steps": [
+      {
+        "t": 4,
+        "text": "Nasiya boʻlimida qarzga yoqilgʻi oladigan mijozlar yuritiladi."
+      },
+      {
+        "t": 8.8,
+        "text": "Tepada jami qarz, muddati oʻtgani, bugun berilgani va bugun qaytgani."
+      },
+      {
+        "t": 14.3,
+        "text": "Yangi mijozga Mijoz qoʻshish tugmasi bilan karta oching."
+      },
+      {
+        "t": 18.6,
+        "text": "Ismi, telefoni, avtomobil raqamlari, qarz limiti va qaytarish muddatini yozing. Limit va muddat keyin oʻzi nazorat qilinadi."
+      },
+      {
+        "t": 28.1,
+        "text": "Yoqilgʻi berganda mijoz qatoridagi Berish tugmasini bosing: yoqilgʻini tanlab, miqdorini yoki summasini yozing."
+      },
+      {
+        "t": 36.3,
+        "text": "Mijoz qarzini qaytarsa, Toʻlov tugmasini bosing. Summa va naqd, karta yoki oʻtkazma ekanini kiriting. Naqd boʻlsa, kassa hisobiga oʻzi qoʻshiladi."
+      },
+      {
+        "t": 47.3,
+        "text": "Qarzi bor va Muddati oʻtgan tugmalari kimga eslatish kerakligini koʻrsatadi."
+      },
+      {
+        "t": 52.9,
+        "text": "Soat belgisi mijozning butun tarixini ochadi: qachon oldi, qachon toʻladi."
+      }
+    ]
+  },
+  "terminal": {
+    "seconds": 66,
+    "steps": [
+      {
+        "t": 4,
+        "text": "Terminal — karta va QR orqali olingan pul boʻlimi. Uzcard, Humo, Visa, Click va boshqalar alohida karta boʻlib turadi."
+      },
+      {
+        "t": 13.3,
+        "text": "Yangi toʻlovda bankni va karta turini tanlang, chekdagi summani yozing."
+      },
+      {
+        "t": 18.7,
+        "text": "Chek raqamini ham yozsangiz, bitta chek ikki marta kirib qolmaydi. Keyin Qoʻshish tugmasini bosing."
+      },
+      {
+        "t": 26,
+        "text": "Eng osoni — Suratga olish. AI chekdagi summa, sana va kartani oʻqib, toʻlovni oʻzi yozadi. Aniq oʻqilmagan joyi boʻlsa, sizdan soʻraydi."
+      },
+      {
+        "t": 36.9,
+        "text": "Kechagi chek qolib ketgan boʻlsa, Eski chekni tanlab, sana va soatini yozing."
+      },
+      {
+        "t": 42.9,
+        "text": "Kiritilgan toʻlovlar roʻyxatda koʻrinadi. Pul mijozga qaytarilgan boʻlsa, Qaytarish turini tanlang."
+      },
+      {
+        "t": 50,
+        "text": "Kun oxirida terminaldan Z-hisobot chiqaring va undagi summalarni shu yerga yozib saqlang. Tizim farq bor-yoʻqligini oʻzi tekshiradi."
+      },
+      {
+        "t": 59.7,
+        "text": "Cheklar boʻlimida hamma chek saqlanadi. Istalganini topib, ochib koʻrsa boʻladi."
+      }
+    ]
+  },
+  "terminalBank": {
+    "seconds": 52,
+    "steps": [
+      {
+        "t": 3.3,
+        "text": "Bu videoda kassaga kiritilgan karta pulini bankdan kelgan pul bilan solishtiramiz."
+      },
+      {
+        "t": 9.3,
+        "text": "Har bir karta turida davrdagi summa va toʻlovlar soni bor. Sariq belgi — shuncha kunda farq borligini bildiradi."
+      },
+      {
+        "t": 17.6,
+        "text": "Bitta kartani bossangiz, hamma raqam faqat shu karta boʻyicha chiqadi."
+      },
+      {
+        "t": 22.9,
+        "text": "Kunma-kun boʻlimida har kuni kassaga kiritilgan summa va bank summasi yonma-yon turadi."
+      },
+      {
+        "t": 29.4,
+        "text": "Bank bergan Excel faylni Bank koʻchirmasi tugmasi bilan yuklang. Takror toʻlovlar oʻzi tashlab ketiladi."
+      },
+      {
+        "t": 37.1,
+        "text": "Bank puli boʻlimida pul hisobga tushganini belgilang. Kelgan pul kam boʻlsa, farqi bank komissiyasi hisoblanadi va foydadan ayiriladi."
+      },
+      {
+        "t": 47.1,
+        "text": "Farq chiqsa, oʻsha kunni ochib, qaysi chek kiritilmaganini toping."
+      }
+    ]
+  },
+  "rezervuar": {
+    "seconds": 69,
+    "steps": [
+      {
+        "t": 4,
+        "text": "Rezervuar boʻlimida har bir idishda qancha yoqilgʻi borligi, bosimi, harorati va tubidagi suv koʻrinadi."
+      },
+      {
+        "t": 11.8,
+        "text": "Rezervuarni tanlang. Foizi va hajmi yonida yozilgan. Undov belgisi boʻlsa, eʼtibor kerak."
+      },
+      {
+        "t": 19.2,
+        "text": "Hozirgi hajm shunday hisoblanadi: oxirgi oʻlchovga keyin kelgan yoqilgʻi qoʻshiladi, keyin sotilgani ayiriladi. Yaʼni har bir sotuv bilan oʻzi kamayadi."
+      },
+      {
+        "t": 30.4,
+        "text": "Oʻlchov yozish uchun Oʻlchov kiritish tugmasini bosing."
+      },
+      {
+        "t": 34.4,
+        "text": "Reyka bilan oʻlchagan boʻlsangiz, balandligini millimetrda yozing. Foiz yoki tayyor hajmni ham yozsa boʻladi. Bosim, harorat va suvni ham kiriting."
+      },
+      {
+        "t": 45.3,
+        "text": "Saqlasangiz, oʻlchov hisob bilan solishtiriladi. Farq katta boʻlsa, ogohlantirish chiqadi — qayta oʻlchang."
+      },
+      {
+        "t": 53.1,
+        "text": "Tekshiruvlar oynasida tizim topgan kamchiliklar, pastda esa hamma oʻlchovlar tarixi turadi."
+      },
+      {
+        "t": 59.8,
+        "text": "Sensor ulangan boʻlsa, yoqilgʻi kelganini oʻzi sezadi. Shunda tepadagi Qabulni yozish tugmasini bosib tasdiqlaysiz."
+      }
+    ]
+  },
+  "qabul": {
+    "seconds": 54,
+    "steps": [
+      {
+        "t": 3.9,
+        "text": "Yoqilgʻi mashinasi kelganda, kelgan yoqilgʻi shu boʻlimda yoziladi."
+      },
+      {
+        "t": 8.9,
+        "text": "Qabul qoʻshish tugmasini bosing va yoqilgʻi turini tanlang."
+      },
+      {
+        "t": 13.4,
+        "text": "Uch xil usul bor: miqdorni oʻzingiz yozasiz, rezervuarni quyishdan oldin va keyin oʻlchaysiz yoki sensor sezganini tanlaysiz."
+      },
+      {
+        "t": 23.4,
+        "text": "Qabul qilingan miqdorni va yuk xatidagi miqdorni yozing. Kam kelgan boʻlsa, farqi darhol koʻrinadi."
+      },
+      {
+        "t": 31.2,
+        "text": "Xarid narxini toʻgʻri yozing: birlik narxi yoki jami narx, ikkinchisi oʻzi hisoblanadi. Foyda aynan shu narxdan chiqadi."
+      },
+      {
+        "t": 40.2,
+        "text": "Yetkazib beruvchi va hujjat raqamini ham yozib qoʻying. Saqlasangiz, yoqilgʻi rezervuarga qoʻshiladi."
+      },
+      {
+        "t": 47.7,
+        "text": "Hamma qabullar roʻyxatda turadi. Oʻtgan sanaga faqat ega va administrator yozadi."
+      }
+    ]
+  },
+  "yoqilgi": {
+    "seconds": 43,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Bu yerda sotiladigan yoqilgʻi turlari va ularning narxi turadi."
+      },
+      {
+        "t": 8.6,
+        "text": "Narx oʻzgarsa, shu yoqilgʻining Narxni oʻzgartirish tugmasini bosing."
+      },
+      {
+        "t": 13.8,
+        "text": "Yangi narxni yozing. Hozirdan yoki boshqa vaqtdan boshlab ishlashini tanlang."
+      },
+      {
+        "t": 19.6,
+        "text": "Kolonkadagi shu paytdagi raqamni ham yozing. Shunda eski va yangi narxda sotilgani aniq ajraladi."
+      },
+      {
+        "t": 27,
+        "text": "Narxlar tarixida har bir oʻzgarishning sanasi, soati va kim qilgani saqlanadi. Eski kunlarning hisobi oʻzgarmaydi."
+      },
+      {
+        "t": 35.8,
+        "text": "Yangi yoqilgʻi sotmoqchi boʻlsangiz, Tur qoʻshish tugmasini bosing: nomi, birligi va narxini yozing."
+      }
+    ]
+  },
+  "rahbar": {
+    "seconds": 59,
+    "steps": [
+      {
+        "t": 4.2,
+        "text": "Rahbar paneli biznesingiz foyda yoki zarar qilayotganini koʻrsatadi."
+      },
+      {
+        "t": 9.4,
+        "text": "Avval davrni tanlang: yetti kun, oʻttiz kun, shu oy, oʻtgan oy yoki shu yil."
+      },
+      {
+        "t": 15.8,
+        "text": "Tushum — savdodan kelgan pul. Jami chiqim — hamma sarflangan pul. Yalpi foyda — savdodan yoqilgʻining tannarxi ayirilgani."
+      },
+      {
+        "t": 25.4,
+        "text": "Kunlik foyda grafigida qaysi kun foyda, qaysi kun zarar boʻlgani koʻrinadi."
+      },
+      {
+        "t": 31.2,
+        "text": "Foyda qanday hosil boʻldi: savdodan tannarx, xarajat va bank komissiyasi birma-bir ayirilib, sof foyda chiqadi."
+      },
+      {
+        "t": 39.8,
+        "text": "Pul nimaga sarflandi va qaysi yoqilgʻi koʻproq foyda keltirgani shu yerda."
+      },
+      {
+        "t": 45.5,
+        "text": "Partiyalar boʻlimida har bir olib kelingan yoqilgʻining qoldigʻi va foydasi alohida koʻrinadi."
+      },
+      {
+        "t": 52.4,
+        "text": "Umumiy boʻlimida naqd va karta puli, ishdagi xodimlar va har bir kun savdosi turadi."
+      }
+    ]
+  },
+  "kunlik": {
+    "seconds": 58,
+    "steps": [
+      {
+        "t": 3.9,
+        "text": "Kunlik hisobotda bir kunning hamma puli bitta sahifada: savdo, kirim, xarajat va kassa."
+      },
+      {
+        "t": 10.6,
+        "text": "Kunni strelkalar yoki sana bilan tanlang. Davr tugmasi bir necha kunni birga koʻrsatadi."
+      },
+      {
+        "t": 17,
+        "text": "Tepada yoqilgʻi savdosi, boshqa kirim, xarajatlar va taxminiy foyda."
+      },
+      {
+        "t": 22.6,
+        "text": "Kassa sxemasi naqd pul yoʻlini koʻrsatadi: kun boshidagi pulga tushum qoʻshiladi, xarajat ayiriladi va kassada qancha boʻlishi kerakligi chiqadi."
+      },
+      {
+        "t": 32.9,
+        "text": "Kun tekshiruvi roʻyxatini tepadan pastga koʻring. Yashil — joyida, sariq — eʼtibor kerak, savol belgisi — hali kiritilmagan."
+      },
+      {
+        "t": 42.2,
+        "text": "Kassa harakatida kun boshidagi pulni yozing, kassaga solingan yoki bankka olingan pulni ham shu yerda qayd eting."
+      },
+      {
+        "t": 50.5,
+        "text": "Hammasi toʻgʻri boʻlsa, Kunni yopish tugmasini bosing. Yopilgan kun raqamlari saqlanib qoladi."
+      }
+    ]
+  },
+  "hisob": {
+    "seconds": 48,
+    "steps": [
+      {
+        "t": 4,
+        "text": "Hisob markazi saytdagi hamma raqam bir-biriga mosligini tekshiradi."
+      },
+      {
+        "t": 8.9,
+        "text": "Hisoblash sxemasi. Chapda maʼlumot kiritiladigan joylar, oʻrtada hisob, oʻngda natija koʻrinadigan panellar."
+      },
+      {
+        "t": 17,
+        "text": "Formulalarda har bir raqam qanday qoʻshilgani yozilgan. Masalan, kassada boʻlishi kerak boʻlgan pul: savdodan terminal va nasiya ayiriladi, naqd qaytgan qarz qoʻshiladi."
+      },
+      {
+        "t": 29.6,
+        "text": "Sof foyda ham xuddi shunday bosqichma-bosqich ochib berilgan."
+      },
+      {
+        "t": 34.2,
+        "text": "Tekshiruvlarda sariq yoki qizil qator boʻlsa, yonidagi Tuzatish havolasi kerakli boʻlimni ochadi."
+      },
+      {
+        "t": 41.4,
+        "text": "Pastdagi Atamalar boʻlimida tannarx, yalpi foyda kabi soʻzlar oddiy tilda tushuntirilgan."
+      }
+    ]
+  },
+  "kirim": {
+    "seconds": 47,
+    "steps": [
+      {
+        "t": 3.7,
+        "text": "Kirimlar — yoqilgʻidan boshqa tushumlar: avtomoyka, doʻkon, xizmatlar va ijara."
+      },
+      {
+        "t": 9.8,
+        "text": "Tez kirim: xizmat nomini bossangiz, uning narxi bilan kirim oʻzi yoziladi."
+      },
+      {
+        "t": 15.6,
+        "text": "Boshqa kirim uchun Kirim yozish tugmasini bosing."
+      },
+      {
+        "t": 19.2,
+        "text": "Toifani tanlang, summani yozing, naqd, karta yoki oʻtkazma ekanini belgilang. Chekni suratga olsangiz, AI oʻzi toʻldiradi."
+      },
+      {
+        "t": 29.1,
+        "text": "Saqlash tugmasini bosing. Ketma-ket yozish uchun — Saqlab, yana qoʻshish."
+      },
+      {
+        "t": 34.6,
+        "text": "Roʻyxatni davr, toifa va toʻlov turi boʻyicha ajrating. Excel tugmasi uni faylga yuklab beradi."
+      },
+      {
+        "t": 42.1,
+        "text": "Toifalar boʻyicha oynasida qaysi xizmat qancha keltirgani koʻrinadi."
+      }
+    ]
+  },
+  "chiqim": {
+    "seconds": 50,
+    "steps": [
+      {
+        "t": 4.2,
+        "text": "Xarajatlar boʻlimida zapravkadan chiqqan har bir soʻm yoziladi."
+      },
+      {
+        "t": 9.1,
+        "text": "Xarajat yozish tugmasini bosing."
+      },
+      {
+        "t": 11.9,
+        "text": "Avval qanday toʻlanganini tanlang: naqd, karta yoki oʻtkazma. Naqd boʻlsa, kassadagi puldan ayiriladi."
+      },
+      {
+        "t": 20,
+        "text": "Chek boʻlsa, rasmini qoʻshing: AI summa, sana va kimga berilganini oʻzi toʻldiradi."
+      },
+      {
+        "t": 26.7,
+        "text": "Summani yozing, kimga berilganini kiriting va toifani tanlang."
+      },
+      {
+        "t": 31.5,
+        "text": "Oxirida Saqlash tugmasini bosing."
+      },
+      {
+        "t": 34.3,
+        "text": "Elektr yoki internet kabi doimiy toʻlovlar Tasdiq kutmoqda oynasida oʻzi chiqadi. Summasini tekshirib, tasdiqlaysiz."
+      },
+      {
+        "t": 43,
+        "text": "Pastda hamma yozuvlar va toifalar. Qaysi ishga koʻp pul ketayotganini shu yerdan bilasiz."
+      }
+    ]
+  },
+  "reports": {
+    "seconds": 41,
+    "steps": [
+      {
+        "t": 3.3,
+        "text": "Hisobotlar boʻlimi tanlangan davrdagi savdo, kirim va chiqimni grafiklarda koʻrsatadi."
+      },
+      {
+        "t": 9.8,
+        "text": "Bugun, hafta, oy yoki yilni tanlang. Aniq kunlar kerak boʻlsa, boshlanish va tugash sanasini yozing."
+      },
+      {
+        "t": 17.7,
+        "text": "Tepada davr natijasi: avtomobillar soni, sotilgan yoqilgʻi, umumiy kirim va chiqim."
+      },
+      {
+        "t": 24.4,
+        "text": "Bu grafik qaysi yoqilgʻi qaysi kuni koʻproq sotilganini koʻrsatadi."
+      },
+      {
+        "t": 29.4,
+        "text": "Kirim va chiqim ustunlarini solishtiring: chiqim baland kunlarning sababini Xarajatlardan toping."
+      },
+      {
+        "t": 36.3,
+        "text": "Hisobotni PDF qilib chop eting yoki Excel faylga yuklab oling."
+      }
+    ]
+  },
+  "employees": {
+    "seconds": 54,
+    "steps": [
+      {
+        "t": 4.1,
+        "text": "Xodimlar boʻlimida har bir ishchining kartasi turadi: lavozimi, telefoni, ish staji va hujjatlari."
+      },
+      {
+        "t": 11.5,
+        "text": "Yangi odam ishga kelsa, Xodim qoʻshish tugmasini bosing."
+      },
+      {
+        "t": 16,
+        "text": "Lavozimini tanlang, ism-sharifini va telefonini yozing. Ism majburiy, qolganini keyin toʻldirsa ham boʻladi."
+      },
+      {
+        "t": 24.1,
+        "text": "Pastroqda ish haqi turi: oylik, kunlik, smenaga yoki soatbay. Oylik shu stavkadan hisoblanadi."
+      },
+      {
+        "t": 31.6,
+        "text": "Eng muhimi — Saytdagi akkaunti. Xodim kartasi akkauntiga bogʻlansa, u smenasini oʻzi boshlaydi va oʻz oyligini koʻradi."
+      },
+      {
+        "t": 40.8,
+        "text": "Xodim kartasini bossangiz, uning smenalari, hujjatlari va hisob-kitobi ochiladi."
+      },
+      {
+        "t": 47.3,
+        "text": "Ishdan ketgan xodim oʻchirilmaydi, Ishdan boʻshagan roʻyxatiga oʻtadi va tarixi saqlanadi."
+      }
+    ]
+  },
+  "shifts": {
+    "seconds": 49,
+    "steps": [
+      {
+        "t": 3.5,
+        "text": "Smenalar boʻlimi kim qachon ishlashini va kim ishga kelganini koʻrsatadi."
+      },
+      {
+        "t": 8.9,
+        "text": "Bugun: kim hozir ishda, kim kechikyapti va kim hali kutilmoqda."
+      },
+      {
+        "t": 13.8,
+        "text": "Jadval boʻlimida haftalik reja tuziladi."
+      },
+      {
+        "t": 17.2,
+        "text": "Kerakli xodim va kun katagini bossangiz, smena qoʻshiladi. Jadval tuzish bir necha kunni birdan toʻldiradi, Oldingi haftadan nusxa esa oʻtgan haftani takrorlaydi."
+      },
+      {
+        "t": 29.2,
+        "text": "Bu juda muhim: kassirga smena qoʻyilmasa, Kunlik sotuv va Naqd pulni toʻldira olmaydi."
+      },
+      {
+        "t": 36.1,
+        "text": "Davomatda har kimning kelgan va ketgan vaqti, tanaffusi va kechikishi turadi."
+      },
+      {
+        "t": 42,
+        "text": "Vaqt notoʻgʻri boʻlsa, Tuzatish tugmasini bosib, sababini yozing. Oylik shu vaqtdan hisoblanadi."
+      }
+    ]
+  },
+  "myShift": {
+    "seconds": 37,
+    "steps": [
+      {
+        "t": 3,
+        "text": "Bu yerda qachon ishlashingizni bilib olasiz va ish vaqtingizni belgilaysiz."
+      },
+      {
+        "t": 8.9,
+        "text": "Ishga kelganda Ishni boshladim tugmasini bosing. Hozir smena ochiq, shuning uchun Tanaffus va Ishni tugatdim tugmalari turibdi."
+      },
+      {
+        "t": 17.9,
+        "text": "Tanaffus vaqti ish soatiga kirmaydi. Qaytganda Ishga qaytdim tugmasini bosishni unutmang."
+      },
+      {
+        "t": 24.7,
+        "text": "Jadval boʻlimida hafta kunlari boʻyicha smenalaringiz koʻrinadi."
+      },
+      {
+        "t": 29.4,
+        "text": "Jadvalda xato boʻlsa yoki kela olmasangiz, rahbaringizga oldindan ayting: jadvalni u oʻzgartiradi."
+      }
+    ]
+  },
+  "myPay": {
+    "seconds": 48,
+    "steps": [
+      {
+        "t": 4.4,
+        "text": "Bu sahifada faqat sizning oyligingiz. Boshqa xodimlar buni koʻrmaydi, siz ham ularnikini koʻrmaysiz."
+      },
+      {
+        "t": 12.1,
+        "text": "Tepada shu oy uchun bugungacha hisoblangan pul, berilgani va hali beriladigani. Oldingi oyni strelka bilan ochasiz."
+      },
+      {
+        "t": 21,
+        "text": "Ish vaqtim: nechta smena va necha soat ishlaganingiz, kechikish va kelinmagan kunlar."
+      },
+      {
+        "t": 27.5,
+        "text": "Hisoblash sxemasida oylik qaysi qismlardan yigʻilgani yozilgan: maosh, ustama, foiz, mukofot va jarima."
+      },
+      {
+        "t": 35.6,
+        "text": "Mukofot, jarima va berilgan pullar sanasi bilan turadi."
+      },
+      {
+        "t": 40.1,
+        "text": "Kunma-kun jadvalida har bir ish kuningizni tekshiring. Vaqt notoʻgʻri boʻlsa, darhol rahbarga ayting."
+      }
+    ]
+  },
+  "oylik": {
+    "seconds": 59,
+    "steps": [
+      {
+        "t": 3.9,
+        "text": "Oylik panelida har bir xodimga qancha hisoblangani va qancha berilgani koʻrinadi."
+      },
+      {
+        "t": 10.1,
+        "text": "Tepada jamoa boʻyicha jami hisoblangan, berilgan va qolgan pul."
+      },
+      {
+        "t": 15.2,
+        "text": "Oylikka ajratilgan pulni yozib qoʻying. Tizim oy oxirigacha yetishini oldindan aytadi."
+      },
+      {
+        "t": 21.9,
+        "text": "Avval Stavkalar boʻlimida har kimga oylik, kunlik, smenaga yoki soatbay ish haqini belgilang."
+      },
+      {
+        "t": 28.9,
+        "text": "Tabel boʻlimida kim qaysi kuni necha soat ishlagani katakchalarda turadi. Kunni bossangiz, tafsiloti ochiladi."
+      },
+      {
+        "t": 37.1,
+        "text": "Tekshiruv boʻlimida tizim xatolarni topadi: yopilmagan smena yoki belgilanmagan stavka. Pul berishdan oldin ularni tuzating."
+      },
+      {
+        "t": 46.4,
+        "text": "Hisob-kitob boʻlimida xodim qatoridagi Berish tugmasini bosing."
+      },
+      {
+        "t": 51.1,
+        "text": "Summani va toʻlov turini tanlab tasdiqlang. Bu pul xarajatlarga oʻzi yoziladi, qayta kiritish shart emas."
+      }
+    ]
+  },
+  "vazifa": {
+    "seconds": 40,
+    "steps": [
+      {
+        "t": 3.4,
+        "text": "Vazifalar boʻlimida xodimlarga ish topshirasiz va bajarilganini kuzatasiz."
+      },
+      {
+        "t": 9.3,
+        "text": "Vazifa berish tugmasini bosing."
+      },
+      {
+        "t": 12,
+        "text": "Nima qilish kerakligini qisqa va aniq yozing."
+      },
+      {
+        "t": 16.2,
+        "text": "Kimga ekanini, bir martami, har kunimi yoki har haftami — shuni tanlang. Shoshilinch belgisi vazifani roʻyxat boshiga chiqaradi."
+      },
+      {
+        "t": 25.6,
+        "text": "Saqlasangiz, vazifa xodimning Mening ishim sahifasida paydo boʻladi. U bajargach, belgilaydi va vaqti sizga koʻrinadi."
+      },
+      {
+        "t": 34.7,
+        "text": "Kim nima qiladi boʻlimida har bir rolning kunlik majburiyatlari yozilgan."
+      }
+    ]
+  },
+  "ai": {
+    "seconds": 47,
+    "steps": [
+      {
+        "t": 4.5,
+        "text": "AI nazorat zapravkani kechayu kunduz kuzatadi: pul, foyda, kolonkalar, bosim va terminal."
+      },
+      {
+        "t": 12,
+        "text": "AI xulosasida bugungi kun oddiy tilda tushuntiriladi: nima yaxshi, nimaga eʼtibor berish kerak."
+      },
+      {
+        "t": 19.5,
+        "text": "Ogohlantirishlar: har birida nima boʻlgani va nima qilish kerakligi yozilgan. Koʻrib chiqqach, Koʻrdim tugmasini bosing."
+      },
+      {
+        "t": 27.9,
+        "text": "Terminal solishtiruvi kassir yozgan karta pulini bank maʼlumoti bilan taqqoslaydi."
+      },
+      {
+        "t": 34,
+        "text": "AI bilan suhbat boʻlimida savol bering. Masalan: bugun qaysi yoqilgʻi koʻp sotildi?"
+      },
+      {
+        "t": 40.6,
+        "text": "AI ham xato qilishi mumkin. Muhim qarordan oldin raqamni oʻz panelida tekshiring."
+      }
+    ]
+  },
+  "nazorat": {
+    "seconds": 42,
+    "steps": [
+      {
+        "t": 4,
+        "text": "Nazorat boʻlimi raqamlar yashirincha oʻzgartirilmaganini koʻrsatadi."
+      },
+      {
+        "t": 8.9,
+        "text": "Har bir sotuv, toʻlov va oʻlchov saqlanganda muhrlanadi. Kimdir bazaning oʻzida oʻzgartirsa, shu yerda qizil boʻlib chiqadi."
+      },
+      {
+        "t": 18.1,
+        "text": "Toʻrtta oyna: qiymati oʻzgargan, muhrsiz, yoʻqolgan yozuvlar va bazaga toʻgʻridan-toʻgʻri kirish. Hammasi nol boʻlishi kerak."
+      },
+      {
+        "t": 27.4,
+        "text": "Bekor qilingan yozuvlar: kim kiritgan, kim bekor qilgan va sababi nima. Bitta odam koʻp bekor qilsa, sababini soʻrang."
+      },
+      {
+        "t": 36.4,
+        "text": "Istalgan payt Qayta tekshirish tugmasi bilan muhrlarni yangidan tekshirasiz."
+      }
+    ]
+  },
+  "nosozlik": {
+    "seconds": 40,
+    "steps": [
+      {
+        "t": 3.9,
+        "text": "Kolonka, nasos yoki boshqa uskuna buzilsa, uni shu yerda yozing. Rahbar darhol koʻradi."
+      },
+      {
+        "t": 11,
+        "text": "Nosozlik yozish tugmasini bosing."
+      },
+      {
+        "t": 13.9,
+        "text": "Qaysi uskuna va qaysi kolonka ekanini tanlang, nima boʻlganini qisqa yozing."
+      },
+      {
+        "t": 19.8,
+        "text": "Qanchalik jiddiyligini belgilang. Yoqilgʻi oqsa yoki xavf boʻlsa, avval kolonkani toʻxtating, keyin yozing."
+      },
+      {
+        "t": 28,
+        "text": "Usta ish boshlasa — Ishga olish, tuzatib boʻlsa — Tuzatildi tugmasi bosiladi."
+      },
+      {
+        "t": 33.7,
+        "text": "Tuzatilganlar tarixda qoladi: qaysi uskuna tez-tez buzilayotgani koʻrinib turadi."
+      }
+    ]
+  },
+  "hujjat": {
+    "seconds": 43,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Bu yerda zapravkaning hujjatlari saqlanadi: litsenziya, sertifikat, sugʻurta va shartnomalar."
+      },
+      {
+        "t": 10.7,
+        "text": "Tepada nechta hujjatning muddati oʻtgani, nechtasiniki tugayotgani koʻrinadi. Muddat yaqinlashsa, sayt oʻzi eslatadi."
+      },
+      {
+        "t": 19.5,
+        "text": "Yangi hujjat uchun Hujjat qoʻshish tugmasini bosing."
+      },
+      {
+        "t": 23.5,
+        "text": "Turini, raqamini, berilgan va tugash sanasini yozing. Pastda PDF yoki rasmini yuklang."
+      },
+      {
+        "t": 30.4,
+        "text": "Hujjat yangilansa, Uzaytirish tugmasini bosib, yangi nusxani yuklang. Eskisi tarixda qoladi."
+      },
+      {
+        "t": 37.5,
+        "text": "Bular hali kiritilmagan roʻyxati qaysi hujjat yetishmayotganini eslatadi."
+      }
+    ]
+  },
+  "cameras": {
+    "seconds": 40,
+    "steps": [
+      {
+        "t": 3.6,
+        "text": "Kameralar boʻlimida qaysi kamera ishlayotgani va bugun qanday mashinalar kirgani koʻrinadi."
+      },
+      {
+        "t": 10.2,
+        "text": "Har bir kamera kartasida holati va oxirgi marta qachon xabar bergani yozilgan. Ulanmagan boʻlsa, internet va tokini tekshiring."
+      },
+      {
+        "t": 19.6,
+        "text": "Bugungi mashinalar: AI oʻqigan raqam, qaysi kameradan, nechanchi tashrifi va vaqti."
+      },
+      {
+        "t": 26.6,
+        "text": "Bu raqamlar sotuv yozganda oʻzi taklif qilinadi va doimiy mijozlarni bilishga yordam beradi."
+      },
+      {
+        "t": 33.6,
+        "text": "Yangi kamerani administrator qoʻshadi. Hatto eski telefonni ham kamera qilsa boʻladi."
+      }
+    ]
+  },
+  "avto": {
+    "seconds": 48,
+    "steps": [
+      {
+        "t": 4.3,
+        "text": "Avtomatika boʻlimida har bir ishni tizim oʻzi bajaradimi yoki xodim qoʻlda kiritadimi — shuni tanlaysiz."
+      },
+      {
+        "t": 11.8,
+        "text": "Tepada qurilmalar holati: kolonkalar, rezervuar datchiklari, terminallar va kameralar."
+      },
+      {
+        "t": 18.8,
+        "text": "Kolonka savdosi: qurilma ulangan boʻlsa, Avtomatik rejimni tanlang va savdo oʻzi yoziladi. Ulanmagan boʻlsa, Qoʻlda qoldiring."
+      },
+      {
+        "t": 28.7,
+        "text": "Yoqilgʻi qabuli avtomatik boʻlsa, datchik yoqilgʻi kelganini sezadi, siz esa faqat tasdiqlaysiz."
+      },
+      {
+        "t": 36.2,
+        "text": "Kunni yopish avtomatik boʻlsa, har kecha yarim tundan keyin kechagi kun oʻzi yopiladi."
+      },
+      {
+        "t": 42.7,
+        "text": "Rejimni faqat ega va administrator oʻzgartiradi, menejer esa koʻradi."
+      }
+    ]
+  },
+  "excel": {
+    "seconds": 39,
+    "steps": [
+      {
+        "t": 3.9,
+        "text": "Excel boʻlimida sayt raqamlari tayyor jadval boʻlib turadi."
+      },
+      {
+        "t": 8.5,
+        "text": "Pastdagi varaqlardan kunlik yoki oylik hisobotni tanlang."
+      },
+      {
+        "t": 13.1,
+        "text": "Katakni bosib, qiymat yoki formula yozing. Formula tenglik belgisidan boshlanadi, xuddi Excel dasturidagidek."
+      },
+      {
+        "t": 21.4,
+        "text": "Eksport jadvalni kompyuteringizga Excel fayl qilib yuklaydi. Import esa tayyor faylni shu yerda ochadi."
+      },
+      {
+        "t": 29.3,
+        "text": "Muhimi: bu yerdagi oʻzgarish faqat shu oynada turadi va sayt hisobini oʻzgartirmaydi. Kerakli jadvalni eksport qilib saqlang."
+      }
+    ]
+  },
+  "settings": {
+    "seconds": 37,
+    "steps": [
+      {
+        "t": 3.5,
+        "text": "Sozlamalarda oʻz maʼlumotlaringiz va parolingizni yangilaysiz."
+      },
+      {
+        "t": 8.7,
+        "text": "Ism va telefon raqamingizni tekshiring, oʻzgartirsangiz, Saqlash tugmasini bosing."
+      },
+      {
+        "t": 14.9,
+        "text": "Birinchi marta kirgach, parolni oʻzgartiring. Kamida oʻnta belgi, harf va raqam aralash boʻlsin. Parolni hech kimga aytmang."
+      },
+      {
+        "t": 24.1,
+        "text": "Til, kunduzgi yoki tungi rang yuqoridagi panelda almashtiriladi."
+      },
+      {
+        "t": 29.3,
+        "text": "Umumiy kompyuterda ishlasangiz, ish oxirida oʻng yuqoridagi ismingiz belgisini bosib, akkauntdan chiqing."
+      }
+    ]
+  },
+  "adminUsers": {
+    "seconds": 60,
+    "steps": [
+      {
+        "t": 4.4,
+        "text": "Foydalanuvchilar boʻlimida saytga kiradigan har bir odamning akkaunti turadi."
+      },
+      {
+        "t": 10.1,
+        "text": "Yangi foydalanuvchi qoʻshish tugmasini bosing."
+      },
+      {
+        "t": 13.8,
+        "text": "Ismi va emailini yozing. Parolni Yaratish tugmasi oʻzi tuzib beradi."
+      },
+      {
+        "t": 19.1,
+        "text": "Rolini tanlang: kassir, operator, menejer, buxgalter yoki ega. Xodim faqat shu rolga tegishli panellarni va videolarni koʻradi."
+      },
+      {
+        "t": 28.8,
+        "text": "Qaysi zapravka va shoxobchada ishlashini belgilang. Keyin email, STIR va parolni xodimning oʻziga ayting."
+      },
+      {
+        "t": 36.7,
+        "text": "Tasdiqlanmagan yoki ishdan ketgan odamni Ochish tugmasi orqali faollashtirasiz yoki toʻxtatasiz."
+      },
+      {
+        "t": 44,
+        "text": "Ruxsatlarni Rollar va ruxsatlar boʻlimida oʻzgartirasiz."
+      },
+      {
+        "t": 48.5,
+        "text": "Rolni tanlang va har bir boʻlim uchun koʻrish, qoʻshish, oʻzgartirish va oʻchirishni belgilang. Hammasini koʻradi belgisi boshqalar kiritgan yozuvlarni ham ochadi."
+      }
+    ]
+  },
+  "adminBranches": {
+    "seconds": 49,
+    "steps": [
+      {
+        "t": 3.3,
+        "text": "Shoxobchalar boʻlimida har bir zapravka va uning filiallari yuritiladi. Har birining maʼlumoti va xodimlari alohida."
+      },
+      {
+        "t": 11.8,
+        "text": "Yangi zapravka tugmasi bilan zapravka ochasiz: nomi, STIR, manzili, egasi va yoqilgʻi turlari."
+      },
+      {
+        "t": 19.1,
+        "text": "Bu zapravkaning asosiy maʼlumotlari. Xodimlar saytga kirishda shu STIR raqamni yozadi."
+      },
+      {
+        "t": 25.9,
+        "text": "Shoxobcha qoʻshish — shu zapravkaga yangi filial ochadi."
+      },
+      {
+        "t": 30.1,
+        "text": "Shoxobchaning ish vaqti, ochiq yoki yopiqligi mijozlarga ham koʻrinadi."
+      },
+      {
+        "t": 35.7,
+        "text": "Xodimlarni biriktirish tugmasi bilan kim shu shoxobchada ishlashini tanlaysiz."
+      },
+      {
+        "t": 41,
+        "text": "Yoqilgʻi narxlari yonida Avtomatik belgisi tursa, narx oʻzgarganda mijozlar sahifasi ham oʻzi yangilanadi."
+      }
+    ]
+  },
+  "adminDevices": {
+    "seconds": 49,
+    "steps": [
+      {
+        "t": 4.4,
+        "text": "Qurilmalar boʻlimida kolonka, rezervuar sensori, kamera va terminal saytga ulanadi."
+      },
+      {
+        "t": 11.1,
+        "text": "Tepada qaysi qurilma ishlayotgani, qaysi biri jim turgani koʻrinadi."
+      },
+      {
+        "t": 16.2,
+        "text": "Shoxobcha sxemasida hamma qurilma oʻz joyida. Birortasini bossangiz, sozlamasi ochiladi."
+      },
+      {
+        "t": 23.2,
+        "text": "Kamera qoʻshish uchun Kameralar boʻlimini oching. Eski telefonni kamera qilish mumkin: QR kodni oʻsha telefon bilan skanerlaysiz."
+      },
+      {
+        "t": 32.7,
+        "text": "Toʻlov terminallari boʻlimida bitta chek suratini bersangiz, bank va terminal raqamini AI oʻzi yozadi."
+      },
+      {
+        "t": 40.8,
+        "text": "Har bir qurilmaning oʻz maxfiy kaliti bor. Uni faqat qurilmani ulaydigan ustaga bering, hech qayerda ochiq yozmang."
+      }
+    ]
+  },
+  "adminSecurity": {
+    "seconds": 48,
+    "steps": [
+      {
+        "t": 4.1,
+        "text": "Xavfsizlik boʻlimi administrator akkauntini va butun saytni himoya qiladi."
+      },
+      {
+        "t": 9.8,
+        "text": "QR kod bilan kirish: telefoningizni bir marta ulang. Keyin kompyuterda paroldan soʻng chiqqan QR kodni skanerlab, ruxsat berasiz."
+      },
+      {
+        "t": 19.8,
+        "text": "Ikki bosqichli tasdiq — olti xonali kod beradigan ilova. Zaxira uchun ikkinchi telefonni ham ulab qoʻying."
+      },
+      {
+        "t": 27.9,
+        "text": "Avtomatik chiqish: kompyuter ochiq qolib ketsa, belgilangan daqiqadan keyin sayt oʻzi yopiladi."
+      },
+      {
+        "t": 35.1,
+        "text": "Kirishlar tarixida kim, qachon kirgani va notoʻgʻri kodlar koʻrinadi. Notanish kirishni sezsangiz, darhol parolni almashtiring."
+      },
+      {
+        "t": 44.2,
+        "text": "Telefon yoʻqolsa, shu sahifada uni darhol uzing."
+      }
+    ]
+  }
+}

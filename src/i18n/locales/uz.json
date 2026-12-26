@@ -5264,15 +5264,7 @@
     "you": "siz",
     "pages": "Asosiy sahifalari",
     "canBeAuto": "Avtomatik rejimda oʻzi bajariladi",
-    "weekDays": [
-      "dushanba",
-      "seshanba",
-      "chorshanba",
-      "payshanba",
-      "juma",
-      "shanba",
-      "yakshanba"
-    ],
+    "weekDays": ["dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba"],
     "col": {
       "task": "Vazifa",
       "who": "Kimga",
@@ -5858,30 +5850,66 @@
   },
   "guide": {
     "title": "Qoʻllanma",
-    "sub": "Saytni qanday boshqarish: har bir panel nima qiladi va qanday ishlatiladi — video bilan",
+    "sub": "{{role}} uchun: ishingizga tegishli boʻlimlar va ularni qanday ishlatish — ovozli videolar bilan",
     "video": {
-      "title": "Video qoʻllanma",
-      "sub": "Har bir boʻlim alohida video. Bittasi tugasa — keyingisi oʻzi boshlanadi.",
+      "title": "Ovozli video qoʻllanma",
+      "sub": "Ishingizga tegishli {{count}} ta video, jami {{minutes}} daqiqa. Bittasi tugasa — keyingisi oʻzi boshlanadi.",
       "missing": "Bu video hali joylanmagan. Pastdagi matnli qoʻllanmadan foydalaning.",
       "note": "Videolar namuna maʼlumot bilan yozilgan — raqamlar haqiqiy emas, faqat qanday ishlashini koʻrsatadi.",
       "chaptersLabel": "Video boʻlimlari",
       "chapters": {
-        "start": "Boshlash: menyu, shoxobcha, til va jonli zapravka",
-        "kassa": "Kunlik sotuv: kolonka hisoblagichi va kassani sanash",
-        "kolonka": "Kolonkalar: hisoblagich, bosim va qurilma",
-        "rezervuar": "Rezervuar: hozirgi hajm, oʻlchov va 3D",
-        "qabul": "Yoqilgʻi qabuli: kelgan yoqilgʻini kiritish",
-        "nasiya": "Nasiya: qarzga berish va qaytarish",
-        "terminal": "Terminal: karta toʻlovlari va bank",
-        "rahbar": "Rahbar paneli: foyda va asosiy raqamlar",
-        "kunlik": "Kunlik hisobot: kun yakuni va kassa",
-        "hisob": "Hisob markazi: hisob qanday bogʻlangan",
-        "reports": "Hisobotlar: davr boʻyicha tahlil"
+        "startCashier": "Kassir: ish kuni boshidan oxirigacha",
+        "startOperator": "Operator: ish kuni boshidan oxirigacha",
+        "startManager": "Menejer: jamoa va yoqilgʻi nazorati",
+        "startAccountant": "Buxgalter: kunlik tekshiruv tartibi",
+        "startOwner": "Ega: zapravkani bir qarashda boshqarish",
+        "startAdmin": "Administrator: sayt va admin panel",
+        "kassa": "Kunlik sotuv: kolonka hisoblagichini yozish",
+        "kassaRahbar": "Kunlik sotuv: eski kunlar, narx va tuzatish",
+        "cash": "Naqd pul: kassani kupyuralar boʻyicha sanash",
+        "cashRahbar": "Naqd pul: kassa farqini tekshirish",
+        "kolonka": "Kolonkalar: hisoblagich, bosim va tarix",
+        "sotuv": "Sotuvlar: mashina raqami bilan sotuv yozish",
+        "nasiya": "Nasiya: qarzga berish va qarzni qaytarish",
+        "terminal": "Terminal: karta toʻlovi va cheklarni kiritish",
+        "terminalBank": "Terminal: bank bilan solishtirish",
+        "rezervuar": "Rezervuar: qoldiq, oʻlchov va tekshiruv",
+        "qabul": "Yoqilgʻi qabuli: kelgan yoqilgʻini yozish",
+        "yoqilgi": "Yoqilgʻi turlari: narxni oʻzgartirish",
+        "rahbar": "Rahbar paneli: sof foyda va pul harakati",
+        "kunlik": "Kunlik hisobot: kunni tekshirish va yopish",
+        "hisob": "Hisob markazi: raqamlar qayerdan keladi",
+        "kirim": "Kirimlar: yoqilgʻidan boshqa tushumlar",
+        "chiqim": "Xarajatlar: har bir sarflangan soʻmni yozish",
+        "reports": "Hisobotlar: davr boʻyicha tahlil",
+        "employees": "Xodimlar: yangi xodim va uning kartasi",
+        "shifts": "Smenalar: jadval tuzish va davomat",
+        "myShift": "Smenalar: mening ish vaqtim",
+        "myPay": "Mening oyligim: qancha ishladim va qancha oldim",
+        "oylik": "Oylik: hisoblash, tekshirish va pul berish",
+        "vazifa": "Vazifalar: xodimga ish topshirish",
+        "ai": "AI nazorat: ogohlantirishlar va savol-javob",
+        "nazorat": "Nazorat: muhr va bekor qilingan yozuvlar",
+        "nosozlik": "Nosozliklar: buzilgan uskunani yozish",
+        "hujjat": "Hujjatlar: litsenziya va muddatlar",
+        "cameras": "Kameralar: kirgan mashinalarni koʻrish",
+        "avto": "Avtomatika: nima oʻzi, nima qoʻlda bajariladi",
+        "excel": "Excel: jadvalda ishlash va yuklab olish",
+        "settings": "Sozlamalar: profil, parol va til",
+        "adminUsers": "Admin: xodimga akkaunt ochish va ruxsat berish",
+        "adminBranches": "Admin: zapravka va shoxobchalar",
+        "adminDevices": "Admin: kamera, terminal va sensorlarni ulash",
+        "adminSecurity": "Admin: xavfsizlik va QR kod bilan kirish"
+      },
+      "text": "Video matni",
+      "groups": {
+        "start": "Boshlash",
+        "admin": "Admin panel"
       }
     },
     "roles": {
       "title": "Kundalik ish tartibi",
-      "sub": "Rolni tanlang — shu rol kun davomida qaysi boʻlimlarni qanday tartibda ishlatishini koʻrasiz",
+      "sub": "Kun davomida qaysi boʻlimlarni qanday tartibda ishlatasiz",
       "cashier": "Kassir smenani boshlaydi, kolonka hisoblagichi boʻyicha savdoni kiritadi, terminal va nasiyani belgilaydi, kun oxirida kassani sanaydi.",
       "operator": "Operator (quyuvchi) kolonkalarni kuzatadi, rezervuarni oʻlchaydi, kelgan yoqilgʻini qabul qiladi va nosozlikni yozadi.",
       "manager": "Boshqaruvchi yoqilgʻi zaxirasini, qabulni, smenalar va vazifalarni nazorat qiladi.",
@@ -5893,18 +5921,17 @@
       "title": "Har bir panel",
       "sub": "Nima uchun kerak va 3 qadamda qanday ishlatiladi",
       "open": "Ochish",
-      "closed": "Rolingizda yopiq",
       "dashboard": {
-        "what": "Bosh sahifa: smena, bugungi ishlar, vazifalar va zapravkaning jonli 3D koʻrinishi.",
-        "s1": "Smenani boshlang (tugma yuqorida).",
-        "s2": "3D zapravkada kolonka yoki rezervuarni bosing — tafsiloti ochiladi.",
-        "s3": "Bugungi raqamlar va vazifalarni koʻrib chiqing."
+        "what": "Bosh sahifa: smena, bugungi ishlaringiz, vazifalar va zapravkaning jonli koʻrinishi.",
+        "s1": "Ishga kelganda “Ishni boshladim”, ketayotganda “Ishni tugatdim” tugmasini bosing.",
+        "s2": "“Bugungi ishlarim”dagi ishlarni tartib bilan bajaring — tizim oʻzi belgilab boradi.",
+        "s3": "Rahbar bergan vazifani bajargach, katakchasini belgilang."
       },
       "kassa": {
-        "what": "Kunlik sotuv: har kolonka — alohida karta, kuniga istalgancha yozuv (har smena), terminal va kassani sanash.",
+        "what": "Kunlik sotuv: har bir kolonka — alohida karta, kuniga istalgancha yozuv (har smena) va kassa hisobi.",
         "s1": "Kolonka kartasidagi «Qoʻshish»ni bosing va hisoblagichdagi raqamni yozing — litr va summa oʻzi hisoblanadi.",
-        "s2": "Karta orqali olingan pulni Terminal boʻlimida yozing, nasiyani Nasiya boʻlimida.",
-        "s3": "Kun oxirida kassadagi naqd pulni sanang: “Kassada boʻlishi kerak” bilan solishtiriladi."
+        "s2": "Kun davomida narx oʻzgargan boʻlsa, oʻsha paytdagi koʻrsatkichni ham yozing yoki “Taxminiy hisoblash”ni bosing.",
+        "s3": "Saqlangan yozuv qulflanadi. Xato boʻlsa, rahbar sababini yozib tuzatadi."
       },
       "kolonka": {
         "what": "Har bir kolonka: yoqilgʻi turi, hisoblagich, bosim, qurilmadan kelgan maʼlumot va qaysi rezervuardan olishi.",
@@ -5952,7 +5979,7 @@
         "what": "Rahbar paneli: savdo, sof foyda, xodimlar va kolonkalar bir joyda.",
         "s1": "Davrni tanlang (bugun, hafta, oy).",
         "s2": "Sof foyda qanday hisoblanganini koʻring.",
-        "s3": "Kolonka, xodim va narxlarni shu yerdan boshqaring."
+        "s3": "“Partiyalar”da yoqilgʻi tannarxini, “Tuzatishlar”da xodimlar yozuvlaridagi oʻzgarishlarni koʻring."
       },
       "kunlik": {
         "what": "Kunlik hisobot: kun yakuni, toʻlov turlari, kassa qoldigʻi va kunni yopish.",
@@ -5979,10 +6006,10 @@
         "s3": "Davr boʻyicha toifalarni solishtiring."
       },
       "cash": {
-        "what": "Kassa amallari: kassaga pul qoʻyish, olish (inkassatsiya) va sanash.",
-        "s1": "Kun boshida va oxirida kassani sanang.",
-        "s2": "Bankka topshirilgan yoki olingan pulni yozing.",
-        "s3": "Farq boʻlsa — Kunlik hisobotda koʻrinadi."
+        "what": "Naqd pul: kassadagi pulni kupyuralar boʻyicha sanash.",
+        "s1": "Har bir kupyuradan nechta borligini yozing — jami oʻzi hisoblanadi.",
+        "s2": "Yozganingiz avtomatik saqlanib boradi. Tugatgach, “Saqlash va qulflash”ni bosing.",
+        "s3": "Farqni rahbar koʻradi: kamomad boʻlsa, sababini oʻsha kuni aniqlang."
       },
       "reports": {
         "what": "Hisobotlar: davr boʻyicha savdo, kirim-chiqim, yoqilgʻi va xodimlar.",
@@ -5991,10 +6018,10 @@
         "s3": "Kerak boʻlsa Excel'ga yuklab oling."
       },
       "employees": {
-        "what": "Xodimlar: maʼlumotlar, oylik va avanslar.",
-        "s1": "Xodim qoʻshing va lavozimini belgilang.",
-        "s2": "Avans va oylikni yozing.",
-        "s3": "Oylik hisobini koʻring."
+        "what": "Xodimlar: har bir ishchining kartasi — lavozimi, telefoni, hujjatlari va smenalari.",
+        "s1": "“Xodim qoʻshish”ni bosing: lavozimi, ism-sharifi va ish haqi turini yozing.",
+        "s2": "“Saytdagi akkaunti”ga bogʻlang — shunda u smenasini oʻzi boshlaydi va oyligini koʻradi.",
+        "s3": "Ishdan ketgan xodim “Ishdan boʻshagan” roʻyxatiga oʻtadi, tarixi saqlanadi."
       },
       "shifts": {
         "what": "Smenalar: kim qachon ishlagan.",
@@ -6015,22 +6042,22 @@
         "s3": "Muhim ogohlantirishni vazifaga aylantiring."
       },
       "nazorat": {
-        "what": "Nazorat: kim nimani oʻzgartirgani, bekor qilingan yozuvlar va muhr.",
-        "s1": "Oʻzgarishlar jurnalini koʻring.",
-        "s2": "Bekor qilingan yozuvlar sababini tekshiring.",
-        "s3": "Muhr zanjiri butunligini tekshiring."
+        "what": "Nazorat: yozuvlar muhri va bekor qilingan yozuvlar.",
+        "s1": "Yuqoridagi toʻrtta oynada nol tursa — hech kim yozuvni yashirincha oʻzgartirmagan.",
+        "s2": "Bekor qilingan yozuvlarda kim, qachon va nega bekor qilganini koʻring.",
+        "s3": "Shubha boʻlsa, “Qayta tekshirish”ni bosing."
       },
       "nosozlik": {
         "what": "Nosozliklar: kolonka va uskunadagi muammolar.",
-        "s1": "Nosozlikni yozing (rasm bilan).",
-        "s2": "Masʼul xodimga biriktiring.",
-        "s3": "Tuzatilgach yoping."
+        "s1": "“Nosozlik yozish”ni bosing: qaysi uskuna va nima boʻlganini yozing.",
+        "s2": "Qanchalik jiddiyligini tanlang — ishlamayapti deb belgilangan kolonka hammaga koʻrinadi.",
+        "s3": "Usta tuzatgach, “Tuzatildi”ni bosing — tarixda qoladi."
       },
       "cameras": {
         "what": "Kameralar: qaysi biri ishlayapti va bugun qanday mashinalar kirgan.",
         "s1": "Yuqorida har bir kameraning holatini, pastda bugun oʻqilgan mashina raqamlarini koʻrasiz.",
-        "s2": "Jonli koʻrinishni oching.",
-        "s3": "Mashina raqami aniqlangan voqealarni koʻring."
+        "s2": "Kamera “Ulanmagan” boʻlsa, internetini va tokini tekshiring.",
+        "s3": "Yangi kamerani (eski telefon ham boʻladi) administrator Admin panel → Qurilmalar boʻlimida ulaydi."
       },
       "avto": {
         "what": "Avtomatika: qaysi ish qurilma orqali, qaysi biri qoʻlda bajariladi.",
@@ -6039,10 +6066,10 @@
         "s3": "Oxirgi maʼlumot qachon kelganini kuzating."
       },
       "excel": {
-        "what": "Excel: maʼlumotlarni yuklab olish va yuklash.",
-        "s1": "Kerakli boʻlimni tanlang.",
-        "s2": "Davrni belgilang va yuklab oling.",
-        "s3": "Namunadagi kabi faylni yuklab, maʼlumot qoʻshing."
+        "what": "Excel: hisobotlar jadvali — koʻrish, hisoblash, yuklab olish va fayldan ochish.",
+        "s1": "Pastdagi varaqlardan kunlik yoki oylik hisobotni tanlang.",
+        "s2": "Katakka formula yozib, oʻzingizga kerakli hisobni qiling.",
+        "s3": "“Eksport” bilan yuklab oling, “Import” bilan oʻz faylingizni oching."
       },
       "settings": {
         "what": "Sozlamalar: profil, til, mavzu va xavfsizlik.",
@@ -6053,7 +6080,7 @@
       "yordam": {
         "what": "Qoʻllanma: har bir panel nima qiladi va qanday ishlatiladi — video bilan.",
         "s1": "Video boʻlimini tanlang yoki hammasini ketma-ket koʻring.",
-        "s2": "Rolingizni tanlab, kundalik ish tartibini oʻqing.",
+        "s2": "Video matnidagi gapni bossangiz, video oʻsha joydan oʻynaydi.",
         "s3": "Savolingiz boʻlsa — pastdagi savol-javoblarni oching."
       },
       "oylik": {
@@ -6119,7 +6146,8 @@
         "q": "Internet yoʻq boʻlsa ishlaydimi?",
         "a": "Yoʻq — maʼlumot buzilmasligi uchun tizim faqat internet bilan ishlaydi. Aloqa uzilsa, ogohlantirish chiqadi va aloqa tiklanguncha hech narsa saqlanmaydi."
       }
-    }
+    },
+    "who": "Kimning qoʻllanmasi"
   },
   "oylik": {
     "sub": "Har bir xodimga qancha hisoblangani: oylik, kunlik, smena yoki soatbay, ustama, foiz, mukofot va jarima. Ajratilgan pul, tabel, stavkalar va tekshiruv.",

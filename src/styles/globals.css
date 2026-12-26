@@ -294,6 +294,6 @@
 }
 
 /* Oyna (modal) ochiq bo'lsa, AI tugmasi va ilova taklifi uning maydonlari ustiga chiqmaydi */
-body:has(.modal-backdrop) :is(.ai-launcher, .app-offer) {
+body:has(.modal-backdrop, .drawer-backdrop) :is(.ai-launcher, .app-offer) {
   display: none;
 }
