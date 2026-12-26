@@ -163,4 +163,28 @@ describe('SQL Editor uchun bitta fayl (bazani yangilash)', () => {
     }
     expect(await snapshot(separate)).toEqual(await snapshot(pasted))
   }, 300_000)
+
+  // Fayl diskda LF yoki CRLF bo'lishi mumkin (git autocrlf) — qayta ishga tushirish ikkalasida ham xavfsiz
+  it.each([
+    ['LF', '\n'],
+    ['CRLF', '\r\n'],
+  ])(
+    'oxirgi migratsiya %s bilan qayta ishga tushirilsa ham natija oʻzgarmaydi',
+    async (_name, eol) => {
+      const file = pendingMigrations().at(-1)
+      if (!file) return
+      const withEol = (sql: string) => sql.replace(/\r?\n/g, eol)
+      const sql = withEol(readFileSync(join(import.meta.dirname, '..', 'migrations', file), 'utf8'))
+      const db = await createTestDatabase(undefined, withEol)
+      try {
+        const before = await snapshot(db)
+        await expect(db.exec(sql)).resolves.toBeDefined()
+        expect(await snapshot(db)).toEqual(before)
+        expect(before).toEqual(await snapshot(separate))
+      } finally {
+        await db.close()
+      }
+    },
+    300_000,
+  )
 })

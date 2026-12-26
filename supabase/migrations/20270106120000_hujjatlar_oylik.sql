@@ -30,16 +30,19 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  -- Windows'dan joylangan funksiyalarda satr oxiri CRLF bo'ladi — chr(13) olib tashlanadi
+  -- Windows'dan joylangan matnda satr oxiri CRLF bo'ladi — chr(13) hammasidan olib tashlanadi.
+  -- Aks holda ko'p qatorli p_new qayta ishga tushirishda topilmaydi va qator ikki marta almashadi
   v_def text := replace(pg_get_functiondef(p_signature::regprocedure), chr(13), '');
+  v_old text := replace(p_old, chr(13), '');
+  v_new text := replace(p_new, chr(13), '');
 begin
-  if position(p_new in v_def) > 0 then
+  if position(v_new in v_def) > 0 then
     return;
   end if;
-  if position(p_old in v_def) = 0 then
-    raise exception 'PATCH_NOT_FOUND: % in %', p_old, p_signature;
+  if position(v_old in v_def) = 0 then
+    raise exception 'PATCH_NOT_FOUND: % in %', v_old, p_signature;
   end if;
-  execute replace(v_def, p_old, p_new);
+  execute replace(v_def, v_old, v_new);
 end;
 $$;
 
