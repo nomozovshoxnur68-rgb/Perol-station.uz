@@ -1,32 +1,37 @@
-import { BookOpen, CirclePlay, ExternalLink, ListOrdered, Lock } from 'lucide-react'
-import { useRef, useState, type CSSProperties } from 'react'
+import { BookOpen, CirclePlay, ExternalLink, ListOrdered, ScrollText } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { getNavItem, NAV_GROUPS, ROLE_WORK, type NavKey } from '@/app/navigation'
+import { ROLE_WORK, type NavItem, type NavKey } from '@/app/navigation'
 import { SectionHead, Tabs } from '@/features/admin/kit'
-import { canAccess } from '@/features/auth/permissions'
+import { canAccess, type PermissionSubject } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { cn } from '@/lib/cn'
 import type { AppRole } from '@/types/database'
-import { GUIDE_FAQ, GUIDE_STEPS, GUIDE_VIDEOS } from './content'
+import {
+  clock,
+  guideFaq,
+  guideRoles,
+  guideSections,
+  GUIDE_STEPS,
+  guideVideos,
+  type GuideChapter,
+  type GuideVideo,
+} from './content'
 import './qollanma.css'
 
-const ROLES: readonly AppRole[] = ['cashier', 'operator', 'manager', 'accountant', 'owner', 'admin']
-
-/** Qo'llanmadagi bo'limlar tartibi: bosh sahifa, keyin menyu guruhlari bo'yicha */
-const SECTIONS: readonly NavKey[] = [
-  'dashboard',
-  ...NAV_GROUPS.flatMap((group) => group.items).filter((key) => key !== 'yordam'),
-]
-
 /**
- * Qo'llanma: saytni qanday boshqarish — video (har bir bo'lim alohida, ketma-ket o'ynaydi),
- * rol bo'yicha kundalik ish tartibi, har bir panelning vazifasi va qadamlari, savol-javoblar.
+ * Qo'llanma: har bir xodim faqat o'z ishiga tegishli narsani ko'radi — ovozli videolar, kundalik
+ * ish tartibi, bo'limlar va savol-javoblar. Ega va admin boshqa xodimnikini ham ochib ko'ra oladi.
  */
 export function GuidePage() {
   const { t } = useTranslation()
   const profile = useCurrentProfile()
   const [role, setRole] = useState<AppRole>(profile.role)
+  const roles = guideRoles(profile.role)
+  const mine = role === profile.role
+  // O'ziniki — haqiqiy ruxsatlari bilan, boshqa rolniki — boshlang'ich ruxsatlar bilan
+  const who: PermissionSubject = mine ? profile : role
 
   return (
     <div className="view gd">
@@ -37,50 +42,94 @@ export function GuidePage() {
           </div>
           <div>
             <h1>{t('guide.title')}</h1>
-            <p>{t('guide.sub')}</p>
+            <p>{t('guide.sub', { role: t(`roles.${role}`) })}</p>
           </div>
         </div>
       </div>
 
-      <VideoGuide />
+      {roles.length > 0 ? (
+        <div className="gd-who">
+          <span className="muted sm">{t('guide.who')}</span>
+          <Tabs<AppRole>
+            label={t('guide.who')}
+            value={role}
+            onChange={setRole}
+            options={roles.map((value) => ({ value, label: t(`roles.${value}`) }))}
+          />
+        </div>
+      ) : null}
+
+      <Guide key={role} role={role} who={who} />
+    </div>
+  )
+}
+
+function Guide({ role, who }: { role: AppRole; who: PermissionSubject }) {
+  const { t } = useTranslation()
+  const videos = guideVideos(who).flatMap((group) => group.videos)
+  const [chosen, setChosen] = useState<GuideChapter | null>(null)
+  const [auto, setAuto] = useState(false)
+  const player = useRef<HTMLElement>(null)
+  const current = videos.find((video) => video.key === chosen) ?? videos[0]
+
+  const play = (key: GuideChapter) => {
+    setChosen(key)
+    setAuto(true)
+  }
+  const watch = (key: GuideChapter) => {
+    play(key)
+    player.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  return (
+    <>
+      {current ? (
+        <VideoGuide ref={player} who={who} current={current} auto={auto} onChoose={play} />
+      ) : null}
 
       <section className="card">
         <SectionHead title={t('guide.roles.title')} sub={t('guide.roles.sub')} />
-        <Tabs<AppRole>
-          label={t('guide.roles.title')}
-          value={role}
-          onChange={setRole}
-          options={ROLES.map((value) => ({ value, label: t(`roles.${value}`) }))}
-        />
         <p className="gd-role-intro">{t(`guide.roles.${role}`)}</p>
         <ol className="gd-route">
-          {ROLE_WORK[role].map((key, index) => (
-            <li key={key}>
-              <span className="gd-num" aria-hidden="true">
-                {index + 1}
-              </span>
-              <div>
-                <strong>{t(`nav.${key}`)}</strong>
-                <p>{t(`guide.panels.${key}.what`)}</p>
-              </div>
-            </li>
-          ))}
+          {ROLE_WORK[role]
+            .filter((key) => canAccess(who, key))
+            .map((key, index) => (
+              <li key={key}>
+                <span className="gd-num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <div>
+                  <strong>{t(`nav.${key}`)}</strong>
+                  <p>{t(`guide.panels.${key}.what`)}</p>
+                </div>
+              </li>
+            ))}
         </ol>
       </section>
 
       <section className="card">
         <SectionHead title={t('guide.panels.title')} sub={t('guide.panels.sub')} />
         <div className="gd-panels">
-          {SECTIONS.map((key) => (
-            <PanelCard key={key} navKey={key} />
-          ))}
+          {guideSections(who)
+            .flatMap((group) => group.items)
+            .map((item) => {
+              const nav: NavKey | 'start' = item.key === 'dashboard' ? 'start' : item.key
+              return (
+                <PanelCard
+                  key={item.key}
+                  item={item}
+                  videos={videos.filter((video) => video.nav === nav)}
+                  onWatch={watch}
+                />
+              )
+            })}
         </div>
       </section>
 
       <section className="card">
         <SectionHead title={t('guide.faq.title')} />
         <div className="gd-faq">
-          {GUIDE_FAQ.map((key) => (
+          {guideFaq(who).map((key) => (
             <details key={key}>
               <summary>{t(`guide.faq.${key}.q`)}</summary>
               <p>{t(`guide.faq.${key}.a`)}</p>
@@ -88,63 +137,99 @@ export function GuidePage() {
           ))}
         </div>
       </section>
-    </div>
+    </>
   )
 }
 
-function PanelCard({ navKey }: { navKey: NavKey }) {
+function PanelCard({
+  item,
+  videos,
+  onWatch,
+}: {
+  item: NavItem
+  videos: readonly GuideVideo[]
+  onWatch: (key: GuideChapter) => void
+}) {
   const { t } = useTranslation()
   const profile = useCurrentProfile()
-  const item = getNavItem(navKey)
   const Icon = item.icon
-  const open = canAccess(profile, navKey)
   return (
-    <article className={cn('gd-panel', !open && 'closed')} id={`guide-${navKey}`}>
+    <article className="gd-panel" id={`guide-${item.key}`}>
       <header>
         <span className="gd-ico" aria-hidden="true">
           <Icon />
         </span>
-        <h3>{t(`nav.${navKey}`)}</h3>
-        {open ? (
+        <h3>{t(`nav.${item.key}`)}</h3>
+        {canAccess(profile, item.key) ? (
           <Link className="gd-open" to={item.path}>
             {t('guide.panels.open')}
             <ExternalLink aria-hidden="true" />
           </Link>
-        ) : (
-          <span className="gd-lock">
-            <Lock aria-hidden="true" />
-            {t('guide.panels.closed')}
-          </span>
-        )}
+        ) : null}
       </header>
-      <p>{t(`guide.panels.${navKey}.what`)}</p>
+      <p>{t(`guide.panels.${item.key}.what`)}</p>
       <ol>
         {GUIDE_STEPS.map((step) => (
-          <li key={step}>{t(`guide.panels.${navKey}.${step}`)}</li>
+          <li key={step}>{t(`guide.panels.${item.key}.${step}`)}</li>
         ))}
       </ol>
+      {videos.map((video) => (
+        <button
+          key={video.key}
+          type="button"
+          className="gd-watch"
+          onClick={() => onWatch(video.key)}
+        >
+          <CirclePlay aria-hidden="true" />
+          <span>{t(`guide.video.chapters.${video.key}`)}</span>
+          <span className="gd-time">{clock(video.seconds)}</span>
+        </button>
+      ))}
     </article>
   )
 }
 
-/** Video qo'llanma: bo'limlar ro'yxati va pleyer; bittasi tugasa — keyingisi o'zi boshlanadi */
-function VideoGuide() {
+/** Ovozli video: bo'limlar ro'yxati, pleyer va video matni; bittasi tugasa — keyingisi boshlanadi */
+function VideoGuide({
+  ref,
+  who,
+  current,
+  auto,
+  onChoose,
+}: {
+  ref: React.Ref<HTMLElement>
+  who: PermissionSubject
+  current: GuideVideo
+  auto: boolean
+  onChoose: (key: GuideChapter) => void
+}) {
   const { t } = useTranslation()
-  const [index, setIndex] = useState(0)
   const [failed, setFailed] = useState<Record<string, boolean>>({})
-  const [auto, setAuto] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
-  const current = GUIDE_VIDEOS[index] ?? GUIDE_VIDEOS[0]
-  if (!current) return null
-  const missing = failed[current.file] === true
+  const list = useRef<HTMLDivElement>(null)
+  const groups = guideVideos(who)
+  const videos = groups.flatMap((group) => group.videos)
+  const index = videos.findIndex((item) => item.key === current.key)
+  const total = videos.reduce((sum, item) => sum + item.seconds, 0)
 
-  const choose = (next: number) => {
-    setIndex(next)
-    setAuto(true)
+  // Keyingi videoga o'zi o'tganda, u ro'yxatda ham ko'rinib tursin (sahifa surilmaydi)
+  useEffect(() => {
+    const box = list.current
+    const row = box?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (!box || !row) return
+    const top = row.offsetTop - box.offsetTop
+    if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight)
+      box.scrollTop = top - box.clientHeight / 2
+  }, [current.key])
+
+  const seek = (seconds: number) => {
+    if (!video.current) return
+    video.current.currentTime = seconds
+    void video.current.play().catch(() => undefined)
   }
 
   return (
-    <section className="card gd-video">
+    <section className="card gd-video" ref={ref}>
       <SectionHead
         title={
           <span className="gd-title">
@@ -152,63 +237,128 @@ function VideoGuide() {
             {t('guide.video.title')}
           </span>
         }
-        sub={t('guide.video.sub')}
+        sub={t('guide.video.sub', { count: videos.length, minutes: Math.ceil(total / 60) })}
       />
       <div className="gd-player">
         <div className="gd-screen">
-          {missing ? (
+          {failed[current.key] ? (
             <div className="gd-missing" role="status">
               <CirclePlay aria-hidden="true" />
               <p>{t('guide.video.missing')}</p>
             </div>
           ) : (
             <video
-              key={current.file}
+              key={current.key}
               ref={video}
-              src={`/guide/${current.file}`}
+              src={`/guide/${current.key}.webm`}
               controls
               playsInline
               preload="metadata"
               autoPlay={auto}
               aria-label={t(`guide.video.chapters.${current.key}`)}
               onEnded={() => {
-                if (index < GUIDE_VIDEOS.length - 1) choose(index + 1)
+                const next = videos[index + 1]
+                if (next) onChoose(next.key)
               }}
-              onError={() => setFailed((state) => ({ ...state, [current.file]: true }))}
+              onError={() => setFailed((state) => ({ ...state, [current.key]: true }))}
             />
           )}
           <p className="gd-now">
             <strong>
-              {index + 1}/{GUIDE_VIDEOS.length}
+              {index + 1}/{videos.length}
             </strong>{' '}
             {t(`guide.video.chapters.${current.key}`)}
           </p>
+          <Transcript key={`text-${current.key}`} current={current} video={video} onSeek={seek} />
         </div>
         <nav className="gd-chapters" aria-label={t('guide.video.chaptersLabel')}>
           <h3>
             <ListOrdered aria-hidden="true" />
             {t('guide.video.chaptersLabel')}
           </h3>
-          <ol>
-            {GUIDE_VIDEOS.map((chapter, position) => (
-              <li key={chapter.key}>
-                <button
-                  type="button"
-                  className={cn(position === index && 'on')}
-                  aria-current={position === index ? 'true' : undefined}
-                  onClick={() => choose(position)}
-                >
-                  <span className="gd-num" aria-hidden="true">
-                    {position + 1}
-                  </span>
-                  {t(`guide.video.chapters.${chapter.key}`)}
-                </button>
-              </li>
+          <div className="gd-list" ref={list}>
+            {groups.map((group) => (
+              <div key={group.key}>
+                <h4>
+                  {group.key === 'start' || group.key === 'admin'
+                    ? t(`guide.video.groups.${group.key}`)
+                    : t(`nav.groups.${group.key}`)}
+                </h4>
+                <ol>
+                  {group.videos.map((chapter) => (
+                    <li key={chapter.key}>
+                      <button
+                        type="button"
+                        className={cn(chapter.key === current.key && 'on')}
+                        aria-current={chapter.key === current.key ? 'true' : undefined}
+                        onClick={() => onChoose(chapter.key)}
+                      >
+                        <span className="gd-num" aria-hidden="true">
+                          {videos.indexOf(chapter) + 1}
+                        </span>
+                        <span className="gd-name">{t(`guide.video.chapters.${chapter.key}`)}</span>
+                        <span className="gd-time">{clock(chapter.seconds)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             ))}
-          </ol>
+          </div>
         </nav>
       </div>
       <p className="muted sm">{t('guide.video.note')}</p>
     </section>
+  )
+}
+
+/** Video matni: gap bosilsa, video o'sha joydan o'ynaydi; aytilayotgani ajralib turadi */
+function Transcript({
+  current,
+  video,
+  onSeek,
+}: {
+  current: GuideVideo
+  video: React.RefObject<HTMLVideoElement | null>
+  onSeek: (seconds: number) => void
+}) {
+  const { t } = useTranslation()
+  const [active, setActive] = useState(-1)
+
+  useEffect(() => {
+    const element = video.current
+    if (!element) return
+    const update = () =>
+      setActive(current.steps.findLastIndex((step) => step.t <= element.currentTime + 0.05))
+    element.addEventListener('timeupdate', update)
+    element.addEventListener('seeked', update)
+    return () => {
+      element.removeEventListener('timeupdate', update)
+      element.removeEventListener('seeked', update)
+    }
+  }, [current, video])
+
+  if (current.steps.length === 0) return null
+  return (
+    <details className="gd-text">
+      <summary>
+        <ScrollText aria-hidden="true" />
+        {t('guide.video.text')}
+      </summary>
+      <ol>
+        {current.steps.map((step, index) => (
+          <li key={step.t}>
+            <button
+              type="button"
+              className={cn(index === active && 'on')}
+              onClick={() => onSeek(step.t)}
+            >
+              <span className="gd-time">{clock(step.t)}</span>
+              <span>{step.text}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </details>
   )
 }

@@ -1,5 +1,15 @@
 /* Qo'llanma: video, rol bo'yicha tartib, panellar, savol-javob */
 
+.adm .gd-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.adm .gd-video {
+  scroll-margin-top: 72px;
+}
+
 .adm .gd-title {
   display: inline-flex;
   align-items: center;
@@ -13,7 +23,7 @@
 
 .adm .gd-player {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 330px;
   gap: 14px;
   align-items: start;
 }
@@ -51,6 +61,33 @@
 .adm .gd-chapters h3 svg {
   width: 18px;
   height: 18px;
+}
+.adm .gd-list {
+  display: grid;
+  gap: 12px;
+  max-height: 560px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.adm .gd-list h4 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.adm .gd-name {
+  flex: 1;
+  min-width: 0;
+}
+.adm .gd-time {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.adm .gd-chapters button.on .gd-time {
+  color: inherit;
 }
 .adm .gd-chapters ol {
   display: grid;
@@ -99,6 +136,56 @@
   color: var(--accent-text);
 }
 
+/* Video matni */
+.adm .gd-text {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.adm .gd-text summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm .gd-text summary svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+}
+.adm .gd-text ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+.adm .gd-text button {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .gd-text button:hover {
+  background: var(--hover);
+}
+.adm .gd-text button.on {
+  background: var(--chip);
+  color: var(--ink);
+}
+
 /* Rol bo'yicha kundalik tartib */
 .adm .gd-role-intro {
   margin: 12px 0;
@@ -139,9 +226,6 @@
   background: var(--card-2);
   scroll-margin-top: 80px;
 }
-.adm .gd-panel.closed {
-  opacity: 0.72;
-}
 .adm .gd-panel header {
   display: flex;
   align-items: center;
@@ -165,8 +249,7 @@
   width: 18px;
   height: 18px;
 }
-.adm .gd-open,
-.adm .gd-lock {
+.adm .gd-open {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -177,11 +260,7 @@
   color: var(--accent-text);
   font-weight: 600;
 }
-.adm .gd-lock {
-  color: var(--muted);
-}
-.adm .gd-open svg,
-.adm .gd-lock svg {
+.adm .gd-open svg {
   width: 14px;
   height: 14px;
 }
@@ -195,6 +274,36 @@
 }
 .adm .gd-panel li {
   margin: 3px 0;
+}
+
+.adm .gd-watch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.adm .gd-watch:hover {
+  background: var(--hover);
+}
+.adm .gd-watch svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+}
+.adm .gd-watch span:nth-child(2) {
+  flex: 1;
 }
 
 /* Savol-javob */
@@ -219,5 +328,8 @@
 @media (max-width: 900px) {
   .adm .gd-player {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .adm .gd-list {
+    max-height: 340px;
   }
 }
