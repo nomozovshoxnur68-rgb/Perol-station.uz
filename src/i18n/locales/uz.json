@@ -541,7 +541,7 @@
     "migrationMissing": "Maʼlumotlar bazasida kerakli funksiya topilmadi. Yangi migratsiyani (supabase/migrations) Supabase → SQL Editor orqali ishga tushiring.",
     "serverMissing": "Server funksiyasi (admin-users) hali oʻrnatilmagan. Uni Supabase → Edge Functions boʻlimida yarating.",
     "emailTaken": "Bu email bilan akkaunt allaqachon bor.",
-    "adminUnique": "Admin faqat bitta boʻladi (sizning akkauntingiz). Boshqa odamga “Ega” yoki boshqa rol bering.",
+    "adminUnique": "Bu yerdan yangi admin qoʻshib boʻlmaydi. Odamga “Ega” yoki boshqa rol bering.",
     "mfaRequired": "Bu amal uchun 2FA kodi bilan qayta kiring.",
     "onlyToday": "Kassir faqat bugungi kun uchun kirita oladi. Oʻtgan kunni ega yoki admin tuzatadi.",
     "futureDay": "Kelajakdagi kun uchun kiritib boʻlmaydi.",

@@ -51,7 +51,7 @@ describe('yagona admin', () => {
       queryAs(db, 'service', "update public.profiles set role = 'admin' where id = $1", [
         users.owner,
       ]),
-    ).rejects.toThrow(/profiles_single_admin_idx/)
+    ).rejects.toThrow(/ADMIN_IS_UNIQUE/)
   })
 
   it('admin oʻzini tushira olmaydi (oxirgi admin)', async () => {
