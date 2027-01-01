@@ -70,9 +70,12 @@ const FATAL: readonly string[] = ['S3_AUTH', 'S3_DENIED', 'S3_BUCKET', 'S3_QUOTA
 
 class FaylError extends Error {
   readonly code: FaylErrorCode
-  constructor(code: FaylErrorCode) {
+  /** UzCloud'ning o'z kodi, masalan "PUT 400 InvalidArgument" (kalitsiz) — sababini topish uchun */
+  readonly detail: string | undefined
+  constructor(code: FaylErrorCode, detail?: string) {
     super(code)
     this.code = code
+    this.detail = detail
   }
 }
 
@@ -181,9 +184,13 @@ const bucketUrl = (s3: S3Config) => `${s3.endpoint}/${encode(s3.bucket)}`
 const objectUrl = (s3: S3Config, key: string) =>
   `${bucketUrl(s3)}/${key.split('/').map(encode).join('/')}`
 
-function s3ErrorFrom(status: number, body: string): S3ErrorCode {
-  const code = /<Code>([A-Za-z0-9]+)<\/Code>/.exec(body)?.[1] ?? ''
-  if (/^(InvalidAccessKeyId|SignatureDoesNotMatch|InvalidToken)$/.test(code)) return 'S3_AUTH'
+const s3CodeOf = (body: string) => /<Code>([A-Za-z0-9]+)<\/Code>/.exec(body)?.[1] ?? ''
+
+function s3ErrorFrom(status: number, code: string): S3ErrorCode {
+  // InvalidArgument: Access Key maydonida "/" bor — odatda o'rniga Secret Key qo'yilgan bo'ladi
+  if (/^(InvalidAccessKeyId|SignatureDoesNotMatch|InvalidToken|InvalidArgument)$/.test(code)) {
+    return 'S3_AUTH'
+  }
   if (code === 'NoSuchBucket') return 'S3_BUCKET'
   if (/Quota|EntityTooLarge|InsufficientStorage/i.test(code) || status === 507) return 'S3_QUOTA'
   if (status === 401 || status === 403) return 'S3_DENIED'
@@ -200,6 +207,7 @@ async function s3Call(
 ): Promise<Response> {
   for (let attempt = 0; ; attempt += 1) {
     let failure: S3ErrorCode
+    let detail = method as string
     try {
       const response = await deps.fetch(presign(s3, method, target, deps.now(), LINK_SECONDS), {
         method,
@@ -209,14 +217,16 @@ async function s3Call(
       })
       // O'chirilayotgan fayl allaqachon yo'q bo'lsa — maqsadga erishilgan
       if (response.ok || (method === 'DELETE' && response.status === 404)) return response
-      failure = s3ErrorFrom(response.status, await response.text())
-      if (response.status < 500) throw new FaylError(failure)
+      const code = s3CodeOf(await response.text())
+      detail = `${method} ${response.status} ${code}`.trim()
+      failure = s3ErrorFrom(response.status, code)
+      if (response.status < 500) throw new FaylError(failure, detail)
     } catch (error) {
       if (error instanceof FaylError) throw error
       failure = 'S3_UNREACHABLE'
     }
     const wait = RETRY_WAITS_MS[attempt]
-    if (wait === undefined) throw new FaylError(failure)
+    if (wait === undefined) throw new FaylError(failure, detail)
     await deps.sleep(wait)
   }
 }
@@ -243,7 +253,8 @@ function json(status: number, body: unknown): Response {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   })
 }
-const fail = (code: FaylErrorCode) => json(STATUS[code] ?? 502, { ok: false, error: code })
+const fail = (code: FaylErrorCode, detail?: string) =>
+  json(STATUS[code] ?? 502, { ok: false, error: code, detail })
 const codeOf = (error: unknown): FaylErrorCode =>
   error instanceof FaylError ? error.code : 'UPSTREAM'
 
@@ -302,7 +313,7 @@ export async function handleFayl(request: Request, env: Env, deps: FaylDeps): Pr
     if (task === 'open') return await open(request, rpc, deps, s3)
     return await check(rpc, deps, s3)
   } catch (error) {
-    return fail(codeOf(error))
+    return fail(codeOf(error), error instanceof FaylError ? error.detail : undefined)
   }
 }
 
