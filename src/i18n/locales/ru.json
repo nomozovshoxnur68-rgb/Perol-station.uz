@@ -1300,7 +1300,7 @@
       },
       "errors": {
         "S3_NOT_CONFIGURED": "В настройках Vercel нет ключей UzCloud: S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY. После добавления сделайте повторный деплой.",
-        "S3_AUTH": "UzCloud не принял ключ. Проверьте S3_ACCESS_KEY_ID и S3_SECRET_ACCESS_KEY в Vercel.",
+        "S3_AUTH": "UzCloud не принял ключ. Проверьте S3_ACCESS_KEY_ID и S3_SECRET_ACCESS_KEY в Vercel: верны ли они и не перепутаны ли местами.",
         "S3_DENIED": "У ключа нет прав на это хранилище. Проверьте, что ключ создан для него.",
         "S3_BUCKET": "Бакет не найден. Укажите в S3_BUCKET полное имя (с номером в конце).",
         "S3_UNREACHABLE": "UzCloud не ответил. Повторите попытку чуть позже.",

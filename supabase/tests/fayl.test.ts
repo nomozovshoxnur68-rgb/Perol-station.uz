@@ -276,6 +276,16 @@ describe('ulanishni tekshirish', () => {
     expect((await call('check', { actor: users.admin })).body.error).toBe('S3_AUTH')
     s3.script = [() => xml(404, 'NoSuchBucket')]
     expect((await call('check', { actor: users.admin })).body.error).toBe('S3_BUCKET')
+    // Access Key o'rniga Secret Key qo'yilgan (ichida "/" bor): UzCloud shunday javob beradi
+    s3.script = [() => xml(400, 'InvalidArgument')]
+    expect((await call('check', { actor: users.admin })).body.error).toBe('S3_AUTH')
+    // Notanish xato: UzCloud'ning o'z kodi javobda qoladi
+    s3.script = [() => xml(400, 'NewCode')]
+    expect((await call('check', { actor: users.admin })).body).toEqual({
+      ok: false,
+      error: 'S3_FAILED',
+      detail: 'PUT 400 NewCode',
+    })
   })
 
   it('CORS qoidasini oʻzi qoʻyadi (faqat shu sayt, faqat oʻqish) va izini tozalaydi', async () => {

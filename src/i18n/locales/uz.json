@@ -1300,7 +1300,7 @@
       },
       "errors": {
         "S3_NOT_CONFIGURED": "Vercel sozlamalarida UzCloud kalitlari yoʻq: S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY. Qoʻshgandan keyin saytni qayta deploy qiling.",
-        "S3_AUTH": "UzCloud kalitni tanimadi. Vercel’dagi S3_ACCESS_KEY_ID va S3_SECRET_ACCESS_KEY ni tekshiring.",
+        "S3_AUTH": "UzCloud kalitni tanimadi. Vercel’dagi S3_ACCESS_KEY_ID va S3_SECRET_ACCESS_KEY toʻgʻri va oʻrni almashmaganini tekshiring.",
         "S3_DENIED": "Kalitning bu omborga huquqi yoʻq. Kalit shu ombor uchun yaratilganini tekshiring.",
         "S3_BUCKET": "Bunday bucket topilmadi. S3_BUCKET ga toʻliq nomini (oxiridagi raqami bilan) yozing.",
         "S3_UNREACHABLE": "UzCloud javob bermadi. Birozdan keyin qayta urinib koʻring.",
