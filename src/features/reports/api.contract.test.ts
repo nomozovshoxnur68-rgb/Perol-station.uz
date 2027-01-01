@@ -29,9 +29,11 @@ const key = (daysAgo: number) => toDateKey(addDays(new Date(), -daysAgo))
 const today = key(0)
 const span = { from: key(3), to: key(1) }
 
+let admin = ''
+
 beforeAll(async () => {
   const { db, createUser } = await openTestDb()
-  await createUser('admin@example.com', 'Admin')
+  admin = await createUser('admin@example.com', 'Admin')
   const owner = await createUser('ega@example.com', 'Ega')
   await db.query(
     "update public.profiles set role = 'owner'::public.app_role, is_active = true where id = $1",
@@ -154,5 +156,95 @@ describe('hisobot: uchta manba bir xil raqam beradi', () => {
     expect(sumFinance(days).income.total).toBe(2_030_000)
     const kinds = await fetchTerminalKinds(key(729), today)
     expect(kinds.reduce((sum, item) => sum + item.net, 0)).toBe(700_000)
+  })
+})
+
+describe('ikkita zapravka: raqamlar aralashmaydi', () => {
+  it('hisobot faqat tanlangan zapravkaniki, qaytilganda birinchisi oʻzgarmagan', async () => {
+    const owner = session.actor
+    session.actor = admin
+    const run = async (sql: string, params: unknown[] = []) =>
+      (await session.helpers!.queryAs(session.db!, admin, sql, params)).rows[0]
+    const totals = async () => {
+      const [report, days, kinds] = await Promise.all([
+        fetchReport(span.from, span.to),
+        fetchDailyFinance(span.from, span.to),
+        fetchTerminalKinds(span.from, span.to),
+      ])
+      const total = sumRows(moneyRows(days, report.fuel, report.fuelDaily))
+      return {
+        income: total.income,
+        card: total.card,
+        cash: total.cash,
+        expense: total.expense,
+        kinds: kinds.reduce((sum, item) => sum + item.net, 0),
+        categories: report.expenseCategories.reduce((sum, item) => sum + item.amount, 0),
+      }
+    }
+    try {
+      const first = String((await run('select id from public.branches limit 1'))?.id)
+      await run('select public.select_branch($1)', [first])
+      const before = await totals()
+      expect(before).toMatchObject({ income: 1_530_000, card: 700_000, kinds: 700_000 })
+
+      const made = await run('select public.admin_create_station($1::jsonb, $2::jsonb) as v', [
+        JSON.stringify({
+          name: 'Ikkinchi',
+          tax_id: '309876543',
+          address: 'Samarqand sh., Rudakiy koʻchasi 5',
+          owner_first_name: 'Anvar',
+          owner_last_name: 'Karimov',
+          owner_phone: '+998 90 111 22 33',
+          staff_count: 12,
+        }),
+        JSON.stringify([
+          { kind: 'propane', name_uz: 'Propan', name_ru: 'Пропан', unit: 'l', price: 9_000 },
+        ]),
+      ])
+      await run('select public.select_branch($1)', [(made!.v as { branch_id: string }).branch_id])
+      expect(await totals()).toEqual({
+        income: 0,
+        card: 0,
+        cash: 0,
+        expense: 0,
+        kinds: 0,
+        categories: 0,
+      })
+
+      const noon = `${key(2)}T12:00:00+05:00`
+      const fuelId = (await run('select id from public.fuel_categories limit 1'))?.id
+      await run(
+        "select public.save_vehicle_sale(null, $1::timestamptz, null, 'car', $2, 10, 90000, 'cash', null)",
+        [noon, fuelId],
+      )
+      await addTerminalPayment({
+        kind: 'humo',
+        amount: 40_000,
+        isRefund: false,
+        receiptNo: null,
+        note: null,
+        paidAt: noon,
+      })
+      const categoryId = (
+        await run("select id from public.finance_categories where code = 'electricity'")
+      )?.id
+      await run(
+        'insert into public.expenses (category_id, amount, spent_at) values ($1, 7000, $2::timestamptz)',
+        [categoryId, noon],
+      )
+      expect(await totals()).toEqual({
+        income: 90_000,
+        card: 40_000,
+        cash: 50_000,
+        expense: 7_000,
+        kinds: 40_000,
+        categories: 7_000,
+      })
+
+      await run('select public.select_branch($1)', [first])
+      expect(await totals()).toEqual(before)
+    } finally {
+      session.actor = owner
+    }
   })
 })
