@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ensureAffected, requireClient, toNumber } from '@/lib/api-client'
-import { dateFromKey, getTashkentDayRange } from '@/lib/dates'
+import { dateFromKey, getTashkentDayRange, splitSpan } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { type VoidTable, voidRecord } from '@/lib/void'
 import type { FinanceDayJson } from '@/types/database'
@@ -84,10 +84,21 @@ export function spanToTimes(from: string, to: string): { start: string; end: str
   }
 }
 
+/** daily_finance bitta so'rovda ko'pi bilan shuncha kun qaytaradi */
+const FINANCE_DAYS_MAX = 400
+
 export async function fetchDailyFinance(from: string, to: string): Promise<FinanceDay[]> {
-  const { data, error } = await requireClient().rpc('daily_finance', { p_from: from, p_to: to })
-  if (error) throw toAppError(error)
-  return (data?.days ?? []).map(mapFinanceDay)
+  const parts = await Promise.all(
+    splitSpan(from, to, FINANCE_DAYS_MAX).map(async (span) => {
+      const { data, error } = await requireClient().rpc('daily_finance', {
+        p_from: span.from,
+        p_to: span.to,
+      })
+      if (error) throw toAppError(error)
+      return (data?.days ?? []).map(mapFinanceDay)
+    }),
+  )
+  return parts.flat()
 }
 
 export async function fetchClosings(from: string, to: string): Promise<DayClosing[]> {

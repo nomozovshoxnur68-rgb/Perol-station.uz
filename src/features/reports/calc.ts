@@ -1,5 +1,5 @@
 import { addDays, dateFromKey, monthStartKey, toDateKey } from '@/lib/dates'
-import type { ReportData, ReportDay, ReportFuelDay, ReportTotals } from './types'
+import type { ReportDay, ReportFuelDay } from './types'
 
 /** Hisobot davrlari: Bugun | Hafta (7 kun) | Oy (30 kun) | Yil (12 oy) | tanlangan oraliq */
 export type ReportPeriod = 'today' | 'week' | 'month' | 'year' | 'custom'
@@ -37,30 +37,8 @@ export function chartSpan(span: DateSpan): DateSpan {
   return { from: toDateKey(addDays(dateFromKey(span.to), -6)), to: span.to }
 }
 
-/** Bir nechta oraliqni qamraydigan bitta so'rov oralig'i */
-export function coveringSpan(...spans: DateSpan[]): DateSpan {
-  return {
-    from: spans.reduce((min, span) => (span.from < min ? span.from : min), spans[0].from),
-    to: spans.reduce((max, span) => (span.to > max ? span.to : max), spans[0].to),
-  }
-}
-
 export function daysIn(days: readonly ReportDay[], span: DateSpan): ReportDay[] {
   return days.filter((day) => day.key >= span.from && day.key <= span.to)
-}
-
-export function sumDays(days: readonly ReportDay[]): ReportTotals {
-  return days.reduce<ReportTotals>(
-    (sum, day) => ({
-      vehicles: sum.vehicles + day.vehicles,
-      revenue: sum.revenue + day.revenue,
-      fuelRevenue: sum.fuelRevenue + day.fuelRevenue,
-      otherIncome: sum.otherIncome + day.otherIncome,
-      expenses: sum.expenses + day.expenses,
-      net: sum.net + day.net,
-    }),
-    { vehicles: 0, revenue: 0, fuelRevenue: 0, otherIncome: 0, expenses: 0, net: 0 },
-  )
 }
 
 /** Kunlarni oylarga yig'adi (yillik ko'rinish uchun); kalit — oyning 1-kuni */
@@ -125,8 +103,4 @@ export function fuelTotals(
 /** Grafik/jadval uchun: davr uzun bo'lsa (60 kundan ko'p) — oylarga yig'iladi */
 export function shouldGroupByMonth(span: DateSpan): boolean {
   return spanLength(span) > 62
-}
-
-export function hasReportData(report: ReportData): boolean {
-  return report.days.some((day) => day.vehicles > 0 || day.revenue > 0 || day.expenses > 0)
 }

@@ -19,8 +19,8 @@ interface DonutChartProps {
   /** Butun diagramma uchun ekran o'quvchi tavsifi */
   label: string
   className?: string
-  /** Afsona (legend) joylashuvi */
-  legend?: 'right' | 'bottom'
+  /** Afsona (legend) joylashuvi; 'none' — ranglarni yonidagi ro'yxat o'zi tushuntiradi */
+  legend?: 'right' | 'bottom' | 'none'
 }
 
 const RADIUS = 42
@@ -65,7 +65,7 @@ export function DonutChart({
       <div
         className={cn(
           'flex w-full items-center gap-5',
-          legend === 'bottom' ? 'flex-col' : 'flex-col @sm:flex-row',
+          legend === 'right' ? 'flex-col @sm:flex-row' : 'flex-col',
         )}
       >
         <div
@@ -117,44 +117,46 @@ export function DonutChart({
           </div>
         </div>
 
-        <ul
-          className={cn(
-            'w-full min-w-0 space-y-2.5',
-            legend === 'bottom' &&
-              'grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] space-y-0 gap-x-4 gap-y-2',
-          )}
-        >
-          {segments.map((segment) => {
-            const share = total > 0 ? (segment.value / total) * 100 : 0
-            return (
-              <li key={segment.key}>
-                <button
-                  type="button"
-                  onMouseEnter={() => setActiveKey(segment.key)}
-                  onMouseLeave={() => setActiveKey(null)}
-                  onFocus={() => setActiveKey(segment.key)}
-                  onBlur={() => setActiveKey(null)}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-1 py-0.5 text-left text-sm hover:bg-panel-3/40"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{
-                      backgroundColor: segment.color,
-                      boxShadow: `0 0 8px ${segment.color}`,
-                    }}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-ink-muted" title={segment.label}>
-                    {segment.label}
-                  </span>
-                  <span className="font-semibold text-ink tabular-nums">
-                    {formatPercent(share)}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        {legend !== 'none' && (
+          <ul
+            className={cn(
+              'w-full min-w-0 space-y-2.5',
+              legend === 'bottom' &&
+                'grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] space-y-0 gap-x-4 gap-y-2',
+            )}
+          >
+            {segments.map((segment) => {
+              const share = total > 0 ? (segment.value / total) * 100 : 0
+              return (
+                <li key={segment.key}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setActiveKey(segment.key)}
+                    onMouseLeave={() => setActiveKey(null)}
+                    onFocus={() => setActiveKey(segment.key)}
+                    onBlur={() => setActiveKey(null)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-1 py-0.5 text-left text-sm hover:bg-panel-3/40"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: segment.color,
+                        boxShadow: `0 0 8px ${segment.color}`,
+                      }}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-ink-muted" title={segment.label}>
+                      {segment.label}
+                    </span>
+                    <span className="font-semibold text-ink tabular-nums">
+                      {formatPercent(share)}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
     </div>
   )

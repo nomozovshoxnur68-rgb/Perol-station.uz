@@ -42,3 +42,14 @@ export const FLOW_COLORS = {
   income: SERIES_COLORS[2],
   expense: SERIES_COLORS[1],
 } as const
+
+/**
+ * To'lov turlari ranglari: naqd, terminal, o'tkazma, nasiya — hamma grafikda bir xil.
+ * Shu tartibda yonma-yon turganda rang ko'rlik (CVD) tekshiruvidan o'tgan.
+ */
+export const PAY_COLORS = {
+  cash: SERIES_COLORS[2],
+  card: SERIES_COLORS[0],
+  transfer: SERIES_COLORS[3],
+  credit: SERIES_COLORS[6],
+} as const

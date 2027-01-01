@@ -1,28 +1,25 @@
 import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Car,
+  Banknote,
   ChartColumn,
   ChartSpline,
+  Coins,
+  CreditCard,
   Download,
   FileSpreadsheet,
   FileText,
   Fuel,
+  HandCoins,
   LoaderCircle,
-  PieChart,
   Receipt,
   Scale,
   Wallet,
-  type LucideIcon,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { getNavItem } from '@/app/navigation'
 import { ChartLegend } from '@/components/charts/ChartTooltip'
-import { DonutChart } from '@/components/charts/DonutChart'
 import { FlowBarChart, type FlowPoint } from '@/components/charts/FlowBarChart'
 import { FuelLineChart, type LinePoint } from '@/components/charts/FuelLineChart'
+import { PayBarChart, type PayPoint } from '@/components/charts/PayBarChart'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -32,358 +29,221 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { canAccess, canSeeAll } from '@/features/auth/permissions'
+import { canSeeAll } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
 import { percentChange } from '@/features/dashboard/calc'
-import { changePercent, countedRevenue, profitMargin } from '@/features/panels/profit/profit'
-import { useProfitReport } from '@/features/panels/profit/useProfitReport'
 import { StatusBanner } from '@/features/dashboard/components/StatusBanner'
+import { sumFinance, type FinanceDay } from '@/features/finance/calc'
 import { useLanguage } from '@/i18n/useLanguage'
-import { FLOW_COLORS, seriesColor } from '@/lib/chart-colors'
+import { FLOW_COLORS, PAY_COLORS, seriesColor } from '@/lib/chart-colors'
 import { cn } from '@/lib/cn'
-import {
-  dateFromKey,
-  formatDayMonth,
-  formatLongDate,
-  formatShortMonth,
-  getTashkentDateParts,
-  toDateKey,
-} from '@/lib/dates'
-import {
-  formatCompactNumber,
-  formatNumber,
-  formatPercent,
-  formatQuantity,
-  formatUnit,
-  formatUZS,
-} from '@/lib/format'
-import type { Language } from '@/lib/language'
+import { dateFromKey, formatLongDate, toDateKey } from '@/lib/dates'
+import { formatNumber, formatPercent, formatQuantity, formatUnit, formatUZS } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
-import { exportXlsx } from '@/lib/xlsx'
 import {
   chartSpan,
-  coveringSpan,
-  daysIn,
   fuelSeries,
-  fuelTotals,
-  groupByMonth,
-  hasReportData,
   periodSpan,
   previousSpan,
   shouldGroupByMonth,
-  sumDays,
   type DateSpan,
   type ReportPeriod,
 } from './calc'
-import type { ReportData, ReportDay } from './types'
+import { moneyColumns } from './columns'
+import { FuelCard } from './components/FuelCard'
+import { MoneyScheme } from './components/MoneyScheme'
+import { MoneyTable } from './components/MoneyTable'
+import { ProfitStrip } from './components/ProfitStrip'
+import { ReportStat } from './components/ReportStat'
+import { TerminalKinds } from './components/TerminalKinds'
+import { exportReport } from './exportReport'
+import { rowLabel } from './labels'
+import {
+  countsCars,
+  dayStats,
+  moneyIssues,
+  moneyRows,
+  moneyScheme,
+  plainRows,
+  rowsByMonth,
+  shareOf,
+  soldFuels,
+  sumRows,
+  unitTotals,
+  usedPayKeys,
+  type KindTotal,
+} from './money'
+import type { ReportData } from './types'
+import { useReportMoney, useTerminalKinds } from './useMoney'
 import { useReport } from './useReport'
-
-/** Sana yozuvi: kun bo'yicha "6-dek", oy bo'yicha "Dek 2026" */
-function rowLabel(key: string, byMonth: boolean, language: Language) {
-  const date = dateFromKey(key)
-  if (byMonth) {
-    const label = `${formatShortMonth(date, language)} ${getTashkentDateParts(date).year}`
-    return { short: formatShortMonth(date, language), full: label }
-  }
-  return { short: formatDayMonth(date, language), full: formatLongDate(date, language) }
-}
-
-/** "06.12.2026" ko'rinishi (jadval va eksport uchun) */
-function dotted(key: string): string {
-  const [year, month, day] = key.split('-')
-  return `${day}.${month}.${year}`
-}
-
-/** Gorizontal ko'rsatkich kartasi (maketdagidek: chapda belgi, o'ngda raqam) */
-function ReportStat({
-  icon: Icon,
-  value,
-  unit,
-  label,
-  change,
-  upIsGood = true,
-}: {
-  icon: LucideIcon
-  value: string
-  unit?: string
-  label: string
-  change: number | null
-  upIsGood?: boolean
-}) {
-  const { t } = useTranslation()
-  const good = change !== null && (upIsGood ? change >= 0 : change <= 0)
-  const TrendIcon = change !== null && change >= 0 ? ArrowUpRight : ArrowDownRight
-  return (
-    <article className="flex min-w-0 flex-col rounded-xl border border-line bg-card p-3.5 shadow-card sm:p-4">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 text-xs font-medium text-ink-muted sm:text-sm">{label}</h3>
-        <Icon className="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
-      </div>
-      <div className="mt-1 min-w-0">
-        {/* Raqam hech qachon "…" bilan kesilmaydi: joy yetmasa birlik keyingi qatorga o'tadi */}
-        <p className="font-mono text-[15px] font-semibold tracking-tight break-words text-ink sm:text-lg">
-          {value}
-          {unit && (
-            <>
-              {' '}
-              <span className="font-sans text-xs font-medium whitespace-nowrap text-ink-muted">
-                {unit}
-              </span>
-            </>
-          )}
-        </p>
-        {change !== null && (
-          <p
-            className={cn(
-              'mt-0.5 flex items-center gap-0.5 text-xs font-semibold',
-              good ? 'text-success-ink' : 'text-danger-ink',
-            )}
-          >
-            <TrendIcon className="size-3.5" aria-hidden="true" />
-            {change >= 0 ? '+' : '-'}
-            {formatPercent(change)}
-            <span className="sr-only">{t('reports.vsPrevious')}</span>
-          </p>
-        )}
-      </div>
-    </article>
-  )
-}
-
-/**
- * Sof foyda (tushum − tannarx − xarajat − komissiya) — faqat foydani ko'rish huquqi borlarga
- * (ega, admin, buxgalter). Batafsil tahlil Rahbar panelining "Foyda va zarar" bo'limida.
- */
-function ProfitStrip({ span }: { span: DateSpan }) {
-  const profile = useCurrentProfile()
-  const allowed = canAccess(profile, 'rahbar') || canSeeAll(profile, 'finance')
-  return allowed ? <ProfitStripView span={span} link={canAccess(profile, 'rahbar')} /> : null
-}
-
-function ProfitStripView({ span, link }: { span: DateSpan; link: boolean }) {
-  const { t } = useTranslation()
-  const report = useProfitReport(span)
-  const data = report.data
-  if (!data) return null
-  const { current, previous } = data
-  const loss = current.profit < 0
-  const margin = profitMargin(current)
-  const delta = changePercent(current.profit, previous.profit)
-  const costs = current.cost + current.expense + current.commission
-  return (
-    <section
-      aria-label={t('panels.profit.title')}
-      className={cn(
-        'flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-card sm:flex-row sm:items-center sm:gap-6',
-        loss ? 'border-danger/30' : 'border-success/30',
-      )}
-    >
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-ink-muted sm:text-sm">
-          {loss ? t('panels.profit.loss') : t('panels.profit.net')}
-        </p>
-        <p
-          className={cn(
-            'text-2xl font-extrabold tracking-tight break-words tabular-nums',
-            loss ? 'text-danger-ink' : 'text-success-ink',
-          )}
-        >
-          {loss ? '−' : ''}
-          {formatNumber(Math.abs(current.profit))}{' '}
-          <span className="text-sm font-semibold text-ink-muted">{t('common.currency')}</span>
-        </p>
-        {delta !== null && (
-          <p
-            className={cn(
-              'text-xs font-semibold',
-              delta >= 0 ? 'text-success-ink' : 'text-danger-ink',
-            )}
-          >
-            {delta >= 0 ? '+' : '−'}
-            {formatPercent(Math.abs(delta))}{' '}
-            <span className="font-normal text-ink-muted">{t('panels.profit.vsPrev')}</span>
-          </p>
-        )}
-        {!current.complete && (
-          <p className="mt-1 text-xs text-warning-ink">{t('reports.profitPartial')}</p>
-        )}
-      </div>
-      <dl className="grid flex-1 grid-cols-3 gap-3 text-sm">
-        <div className="min-w-0">
-          <dt className="text-xs text-ink-muted">{t('panels.profit.revenue')}</dt>
-          <dd className="font-semibold break-words text-ink tabular-nums">
-            {formatNumber(countedRevenue(current))}
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-xs text-ink-muted">{t('panels.profit.costs')}</dt>
-          <dd className="font-semibold break-words text-ink tabular-nums">{formatNumber(costs)}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-xs text-ink-muted">{t('panels.profit.margin')}</dt>
-          <dd className="font-semibold text-ink tabular-nums">
-            {margin === null ? '—' : `${formatNumber(margin, 1)}%`}
-          </dd>
-        </div>
-      </dl>
-      {link && (
-        <Link
-          to={getNavItem('rahbar').path}
-          className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line-strong px-3 text-sm font-semibold text-accent hover:bg-panel-3"
-        >
-          {t('reports.profitMore')}
-        </Link>
-      )}
-    </section>
-  )
-}
 
 function ReportSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
+      <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @7xl:grid-cols-6">
+        {Array.from({ length: 6 }, (_, index) => (
           <Skeleton key={index} className="h-24 rounded-2xl" />
         ))}
       </div>
+      <Skeleton className="h-72 rounded-2xl" />
       <div className="grid gap-4 lg:grid-cols-3">
         <Skeleton className="h-80 rounded-2xl lg:col-span-2" />
         <Skeleton className="h-80 rounded-2xl" />
       </div>
-      <Skeleton className="h-72 rounded-2xl" />
     </div>
   )
 }
 
-interface ReportViewProps {
+/** Bitta davrning ma'lumoti: savdo va xarajat + (ruxsat bo'lsa) to'lov turlari */
+interface PeriodData {
   report: ReportData
-  span: DateSpan
-  previous: DateSpan
-  chart: DateSpan
+  /** null — to'lov turlarini ko'rishga ruxsat yo'q yoki olib bo'lmadi */
+  money: FinanceDay[] | null
 }
 
-function ReportView({ report, span, previous, chart }: ReportViewProps) {
+interface ReportViewProps {
+  span: DateSpan
+  chart: DateSpan
+  today: string
+  current: PeriodData
+  previous: PeriodData
+  chartData: PeriodData
+  /** null — terminal bo'limini ko'rishga ruxsat yo'q */
+  kinds: KindTotal[] | null
+  /** Davr almashdi, yangi raqamlar hali to'liq kelmagan */
+  stale: boolean
+}
+
+const rowsOf = ({ report, money }: PeriodData) =>
+  money
+    ? moneyRows(money, report.fuel, report.fuelDaily)
+    : plainRows(report.days, report.fuel, report.fuelDaily)
+
+function ReportView({
+  span,
+  chart,
+  today,
+  current,
+  previous,
+  chartData,
+  kinds,
+  stale,
+}: ReportViewProps) {
   const { t } = useTranslation()
   const language = useLanguage()
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(false)
+  const [measure, setMeasure] = useState<'quantity' | 'amount'>('quantity')
 
-  const current = sumDays(daysIn(report.days, span))
-  const before = sumDays(daysIn(report.days, previous))
-  const hasPrevious = daysIn(report.days, previous).length > 0
-  const change = (now: number, then: number) => (hasPrevious ? percentChange(now, then) : null)
+  const { report, money } = current
+  const split = money !== null
+  const rows = rowsOf(current)
+  const now = sumRows(rows)
+  const before = sumRows(rowsOf(previous))
+  const change = (value: number, then: number) => percentChange(value, then)
+
+  // Yoqilg'i: turlar bo'yicha miqdor × narx; litr va m³ alohida jamlanadi
+  const fuels = soldFuels(report.fuel, report.fuelDaily, span)
+  const units = unitTotals(fuels)
+  const mainUnit = units[0]?.unit ?? report.fuel[0]?.unit ?? 'l'
+  const volume = now.volume[mainUnit] ?? 0
+  const mainPrice = units[0] && units[0].quantity > 0 ? units[0].amount / units[0].quantity : null
+
+  const totals = money ? sumFinance(money) : null
+  const scheme = totals ? moneyScheme(totals, fuels, kinds ?? []) : []
+  const issues = money && !stale ? moneyIssues(money, scheme, today) : null
+  const stats = dayStats(rows, today)
 
   const byMonth = shouldGroupByMonth(chart)
-  const chartDays = byMonth ? groupByMonth(daysIn(report.days, chart)) : daysIn(report.days, chart)
-  const tableDays: ReportDay[] = shouldGroupByMonth(span)
-    ? groupByMonth(daysIn(report.days, span))
-    : daysIn(report.days, span)
+  const chartRows = byMonth ? rowsByMonth(rowsOf(chartData)) : rowsOf(chartData)
   const tableByMonth = shouldGroupByMonth(span)
+  const tableRows = tableByMonth ? rowsByMonth(rows) : rows
+  const columns = moneyColumns(
+    rows,
+    units.map((item) => item.unit),
+    split,
+    language,
+    t,
+  )
 
-  // Yoqilg'i: davrdagi jami (tur bo'yicha) va grafik chiziqlari
-  const totals = fuelTotals(report.fuelDaily, span)
-  const fuels = report.fuel.map((item) => ({
-    ...item,
-    color: seriesColor(item.colorSlot),
-    period: totals.get(item.id) ?? { quantity: 0, amount: 0 },
+  // Yoqilg'i grafigi: litr va m³ bitta o'qda turolmaydi — birlik har xil bo'lsa faqat so'm
+  const chartFuels = soldFuels(chartData.report.fuel, chartData.report.fuelDaily, chart)
+  const oneUnit = new Set(chartFuels.map((fuel) => fuel.unit)).size === 1
+  const shownMeasure = oneUnit ? measure : 'amount'
+  const lineSeries = chartFuels.map((fuel) => ({
+    key: fuel.id,
+    label: fuel.name[language],
+    color: seriesColor(fuel.colorSlot),
   }))
-  const primaryUnit = fuels[0]?.unit ?? 'm3'
-  const primaryQuantity = fuels
-    .filter((item) => item.unit === primaryUnit)
-    .reduce((sum, item) => sum + item.period.quantity, 0)
-  const previousTotals = fuelTotals(report.fuelDaily, previous)
-  const previousPrimary = fuels
-    .filter((item) => item.unit === primaryUnit)
-    .reduce((sum, item) => sum + (previousTotals.get(item.id)?.quantity ?? 0), 0)
-
   const linePoints: LinePoint[] = fuelSeries(
-    report.fuelDaily,
-    chartDays.map((day) => day.key),
-    'amount',
+    chartData.report.fuelDaily,
+    chartRows.map((row) => row.key),
+    shownMeasure,
     byMonth,
   ).map((row) => {
     const key = String(row.key)
     const labels = rowLabel(key, byMonth, language)
     const point: LinePoint = { ...row, key, label: labels.short, fullLabel: labels.full }
-    for (const fuel of fuels) if (typeof point[fuel.id] !== 'number') point[fuel.id] = 0
+    for (const fuel of chartFuels) if (typeof point[fuel.id] !== 'number') point[fuel.id] = 0
     return point
   })
-  const lineSeries = fuels.map((fuel) => ({
-    key: fuel.id,
-    label: fuel.name[language],
-    color: fuel.color,
-  }))
 
-  const flowPoints: FlowPoint[] = chartDays.map((day) => {
-    const labels = rowLabel(day.key, byMonth, language)
+  const payKeys = usedPayKeys(chartRows)
+  const paySeries = payKeys.map((key) => ({
+    key,
+    label: t(`reports.pay.${key}`),
+    color: PAY_COLORS[key],
+  }))
+  const payPoints: PayPoint[] = chartRows.map((row) => {
+    const labels = rowLabel(row.key, byMonth, language)
     return {
-      key: day.key,
+      key: row.key,
       label: labels.short,
       fullLabel: labels.full,
-      revenue: day.revenue,
-      expenses: day.expenses,
+      total: row.income,
+      cash: row.cash,
+      card: row.card,
+      transfer: row.transfer,
+      credit: row.credit,
     }
   })
+  const flowPoints: FlowPoint[] = chartRows.map((row) => {
+    const labels = rowLabel(row.key, byMonth, language)
+    return {
+      key: row.key,
+      label: labels.short,
+      fullLabel: labels.full,
+      revenue: row.income,
+      expenses: row.expense,
+    }
+  })
+  const hasFlow = chartRows.some((row) => row.income !== 0 || row.expense !== 0)
 
-  const fuelAmount = fuels.reduce((sum, fuel) => sum + fuel.period.amount, 0)
   const expensesTotal = report.expenseCategories.reduce((sum, item) => sum + item.amount, 0)
+  const long = (key: string) => formatLongDate(dateFromKey(key), language)
   const rangeLabel =
-    span.from === span.to
-      ? formatLongDate(dateFromKey(span.from), language)
-      : `${formatLongDate(dateFromKey(span.from), language)} — ${formatLongDate(dateFromKey(span.to), language)}`
+    span.from === span.to ? long(span.from) : `${long(span.from)} — ${long(span.to)}`
+  const share = (value: number) => {
+    const percent = shareOf(value, now.income)
+    return percent === null || value < 0
+      ? null
+      : t('reports.kpi.share', { value: formatPercent(percent) })
+  }
 
   async function exportExcel() {
     setExporting(true)
     setExportError(false)
     try {
-      const rows = tableDays.map((day) => [
-        tableByMonth ? rowLabel(day.key, true, language).full : dotted(day.key),
-        day.vehicles,
-        day.revenue,
-        day.expenses,
-        day.net,
-      ])
-      const last = rows.length + 1
-      await exportXlsx(`hisobot_${span.from}_${span.to}.xlsx`, [
-        {
-          name: t('reports.table.title'),
-          columns: [
-            { header: t('reports.table.date'), width: 16 },
-            { header: t('reports.table.vehicles'), width: 14, numFmt: '#,##0' },
-            { header: t('reports.table.income'), width: 18, numFmt: '#,##0' },
-            { header: t('reports.table.expense'), width: 18, numFmt: '#,##0' },
-            { header: t('reports.table.result'), width: 18, numFmt: '#,##0' },
-          ],
-          rows: [
-            ...rows,
-            [
-              t('reports.table.total'),
-              `=SUM(B2:B${last})`,
-              `=SUM(C2:C${last})`,
-              `=SUM(D2:D${last})`,
-              `=SUM(E2:E${last})`,
-            ],
-          ],
-          styles: Object.fromEntries(
-            [0, 1, 2, 3, 4].map((column) => [`${rows.length}:${column}`, { bold: true }]),
-          ),
-        },
-        {
-          name: t('reports.fuel.title'),
-          columns: [
-            { header: t('reports.fuel.name'), width: 20 },
-            { header: t('reports.fuel.quantity'), width: 16, numFmt: '#,##0.###' },
-            { header: t('reports.fuel.unit'), width: 10 },
-            { header: t('reports.fuel.amount'), width: 18, numFmt: '#,##0' },
-          ],
-          rows: fuels.map((fuel) => [
-            fuel.name[language],
-            fuel.period.quantity,
-            formatUnit(fuel.unit, language),
-            fuel.period.amount,
-          ]),
-        },
-      ])
+      await exportReport(span, {
+        rows: tableRows,
+        byMonth: tableByMonth,
+        columns,
+        fuels,
+        kinds: kinds ?? [],
+        scheme,
+        language,
+        t,
+      })
     } catch {
       setExportError(true)
     } finally {
@@ -393,38 +253,129 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <p className="text-sm text-ink-muted">{rangeLabel}</p>
+      <p className="text-sm text-ink-muted">
+        {rangeLabel}
+        {stats && span.from !== span.to && (
+          <>
+            {' · '}
+            {t('reports.stats', {
+              average: formatUZS(stats.average, language),
+              best: rowLabel(stats.best.key, false, language).short,
+              value: formatUZS(stats.best.income, language),
+            })}
+          </>
+        )}
+      </p>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <ReportStat
-          icon={Car}
-          value={formatNumber(current.vehicles)}
-          label={t('reports.kpi.vehicles')}
-          change={change(current.vehicles, before.vehicles)}
-        />
-        <ReportStat
-          icon={Fuel}
-          value={formatNumber(primaryQuantity, 1)}
-          unit={formatUnit(primaryUnit, language)}
-          label={t('reports.kpi.fuel')}
-          change={change(primaryQuantity, previousPrimary)}
-        />
+      <div
+        className={cn(
+          'grid grid-cols-2 gap-3 sm:gap-4',
+          split ? '@3xl:grid-cols-3 @7xl:grid-cols-6' : '@3xl:grid-cols-3',
+        )}
+      >
         <ReportStat
           icon={Wallet}
-          value={formatNumber(current.revenue)}
+          value={formatNumber(now.income)}
           unit={t('common.currency')}
           label={t('reports.kpi.revenue')}
-          change={change(current.revenue, before.revenue)}
+          hint={countsCars(rows) ? t('reports.kpi.cars', { n: formatNumber(now.vehicles) }) : null}
+          change={change(now.income, before.income)}
+        />
+        {split && (
+          <>
+            <ReportStat
+              icon={CreditCard}
+              color={PAY_COLORS.card}
+              value={formatNumber(now.card)}
+              unit={t('common.currency')}
+              label={t('reports.pay.card')}
+              hint={share(now.card)}
+              change={change(now.card, before.card)}
+            />
+            <ReportStat
+              icon={Banknote}
+              color={PAY_COLORS.cash}
+              value={formatNumber(now.cash)}
+              unit={t('common.currency')}
+              label={t('reports.pay.cash')}
+              hint={share(now.cash)}
+              negative={now.cash < 0}
+              change={before.cash > 0 ? change(now.cash, before.cash) : null}
+            />
+          </>
+        )}
+        <ReportStat
+          icon={Fuel}
+          value={formatNumber(volume, 1)}
+          unit={formatUnit(mainUnit, language)}
+          label={t('reports.kpi.fuel')}
+          hint={
+            units.length > 1
+              ? units
+                  .slice(1)
+                  .map((item) => `+ ${formatQuantity(item.quantity, item.unit, language)}`)
+                  .join(' ')
+              : mainPrice === null
+                ? null
+                : t('reports.kpi.price', {
+                    price: formatNumber(mainPrice),
+                    unit: formatUnit(mainUnit, language),
+                  })
+          }
+          change={change(volume, before.volume[mainUnit] ?? 0)}
         />
         <ReportStat
           icon={Receipt}
-          value={formatNumber(current.expenses)}
+          value={formatNumber(now.expense)}
           unit={t('common.currency')}
           label={t('reports.kpi.expenses')}
-          change={change(current.expenses, before.expenses)}
+          hint={share(now.expense)}
+          change={change(now.expense, before.expense)}
           upIsGood={false}
         />
+        {split && (
+          <ReportStat
+            icon={HandCoins}
+            value={formatNumber(now.cashLeft)}
+            unit={t('common.currency')}
+            label={t('reports.kpi.cashLeft')}
+            hint={t('reports.kpi.cashLeftHint')}
+            negative={now.cashLeft < 0}
+            change={before.cashLeft > 0 ? change(now.cashLeft, before.cashLeft) : null}
+          />
+        )}
       </div>
+
+      {totals && <MoneyScheme steps={scheme} issues={issues} />}
+
+      {split && (
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
+          <Card className={kinds ? 'lg:col-span-2' : 'lg:col-span-3'}>
+            <CardHeader
+              icon={<Coins className="size-5" aria-hidden="true" />}
+              title={t('reports.pay.title')}
+              description={
+                span.from === span.to ? t('reports.pay.lastWeek') : t('reports.pay.subtitle')
+              }
+            />
+            {chartRows.some((row) => row.income !== 0 || row.card !== 0) ? (
+              <>
+                <div className="mb-2">
+                  <ChartLegend items={paySeries} />
+                </div>
+                <PayBarChart points={payPoints} series={paySeries} label={t('reports.pay.title')} />
+              </>
+            ) : (
+              <EmptyState
+                icon={<Coins className="size-5" aria-hidden="true" />}
+                title={t('reports.empty')}
+                description={t('reports.emptyHint')}
+              />
+            )}
+          </Card>
+          {kinds && totals && <TerminalKinds totals={totals} kinds={kinds} />}
+        </div>
+      )}
 
       <ProfitStrip span={span} />
 
@@ -438,52 +389,50 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
                 ? t('reports.fuelChart.lastWeek')
                 : t('reports.fuelChart.subtitle')
             }
-            action={<ChartLegend items={lineSeries} />}
+            action={
+              oneUnit ? (
+                <SegmentedControl<'quantity' | 'amount'>
+                  label={t('reports.fuelChart.measure')}
+                  size="sm"
+                  className="print:hidden"
+                  options={[
+                    { value: 'quantity', label: formatUnit(chartFuels[0].unit, language) },
+                    { value: 'amount', label: t('common.currency') },
+                  ]}
+                  value={measure}
+                  onChange={setMeasure}
+                />
+              ) : undefined
+            }
           />
-          {lineSeries.length === 0 || fuelAmount === 0 ? (
+          {lineSeries.length === 0 ? (
             <EmptyState
               icon={<ChartSpline className="size-5" aria-hidden="true" />}
               title={t('reports.empty')}
               description={t('reports.emptyHint')}
             />
           ) : (
-            <FuelLineChart
-              points={linePoints}
-              series={lineSeries}
-              label={t('reports.fuelChart.title')}
-            />
+            <>
+              {lineSeries.length > 1 && (
+                <div className="mb-2">
+                  <ChartLegend items={lineSeries} />
+                </div>
+              )}
+              <FuelLineChart
+                points={linePoints}
+                series={lineSeries}
+                label={t('reports.fuelChart.title')}
+                format={
+                  shownMeasure === 'quantity'
+                    ? (value) => formatQuantity(value, chartFuels[0].unit, language)
+                    : undefined
+                }
+              />
+            </>
           )}
         </Card>
 
-        <Card className="flex flex-col">
-          <CardHeader
-            icon={<PieChart className="size-5" aria-hidden="true" />}
-            title={t('reports.share.title')}
-            description={t('reports.share.subtitle')}
-          />
-          {fuelAmount === 0 ? (
-            <EmptyState
-              className="flex-1"
-              icon={<PieChart className="size-5" aria-hidden="true" />}
-              title={t('reports.empty')}
-            />
-          ) : (
-            <DonutChart
-              className="flex-1 justify-center"
-              legend="bottom"
-              segments={fuels.map((fuel) => ({
-                key: fuel.id,
-                label: fuel.name[language],
-                value: fuel.period.amount,
-                color: fuel.color,
-                display: `${formatQuantity(fuel.period.quantity, fuel.unit, language)} · ${formatUZS(fuel.period.amount, language)}`,
-              }))}
-              centerValue={formatCompactNumber(fuelAmount, language)}
-              centerLabel={t('reports.share.center')}
-              label={t('reports.share.title')}
-            />
-          )}
-        </Card>
+        <FuelCard fuels={fuels} />
       </div>
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
@@ -492,24 +441,26 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
             icon={<ChartColumn className="size-5" aria-hidden="true" />}
             title={t('reports.flow.title')}
             description={t('reports.flow.subtitle', {
-              net: formatUZS(current.net, language),
+              net: formatUZS(now.net, language),
             })}
-            action={
-              <ChartLegend
-                items={[
-                  { key: 'income', label: t('charts.income'), color: FLOW_COLORS.income },
-                  { key: 'expense', label: t('charts.expense'), color: FLOW_COLORS.expense },
-                ]}
-              />
-            }
           />
-          {!hasReportData(report) ? (
+          {hasFlow ? (
+            <>
+              <div className="mb-2">
+                <ChartLegend
+                  items={[
+                    { key: 'income', label: t('charts.income'), color: FLOW_COLORS.income },
+                    { key: 'expense', label: t('charts.expense'), color: FLOW_COLORS.expense },
+                  ]}
+                />
+              </div>
+              <FlowBarChart points={flowPoints} label={t('reports.flow.title')} />
+            </>
+          ) : (
             <EmptyState
               icon={<ChartColumn className="size-5" aria-hidden="true" />}
               title={t('reports.empty')}
             />
-          ) : (
-            <FlowBarChart points={flowPoints} label={t('reports.flow.title')} />
           )}
         </Card>
 
@@ -527,7 +478,7 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
           ) : (
             <ul className="space-y-3.5">
               {report.expenseCategories.map((category) => {
-                const share = (category.amount / expensesTotal) * 100
+                const part = (category.amount / expensesTotal) * 100
                 return (
                   <li key={category.id}>
                     <div className="flex items-baseline justify-between gap-2 text-sm">
@@ -539,17 +490,21 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
                     <div className="mt-1.5 flex items-center gap-2">
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-panel-3">
                         <div
-                          className="h-full rounded-full bg-danger/80"
-                          style={{ width: `${share}%` }}
+                          className="h-full rounded-full"
+                          style={{ width: `${part}%`, backgroundColor: FLOW_COLORS.expense }}
                         />
                       </div>
                       <span className="w-11 text-right text-xs text-ink-muted tabular-nums">
-                        {formatPercent(share)}
+                        {formatPercent(part)}
                       </span>
                     </div>
                   </li>
                 )
               })}
+              <li className="flex justify-between gap-3 border-t border-line pt-2.5 text-sm font-semibold text-ink">
+                <span>{t('reports.table.total')}</span>
+                <span className="tabular-nums">{formatUZS(expensesTotal, language)}</span>
+              </li>
             </ul>
           )}
         </Card>
@@ -590,85 +545,60 @@ function ReportView({ report, span, previous, chart }: ReportViewProps) {
             {t('reports.exportError')}
           </Alert>
         )}
-        <div className="max-h-[28rem] overflow-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="sticky top-0 z-10 bg-panel/95 text-xs text-ink-muted backdrop-blur">
-              <tr className="border-y border-glass-line">
-                <th scope="col" className="px-4 py-3 font-medium sm:px-5">
-                  {t('reports.table.date')}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
-                  {t('reports.table.vehicles')}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
-                  {t('reports.table.income')}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
-                  {t('reports.table.expense')}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium sm:px-5">
-                  {t('reports.table.result')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-glass-line">
-              {[...tableDays].reverse().map((day) => (
-                <tr key={day.key} className="transition-colors hover:bg-panel-2">
-                  <td className="px-4 py-2.5 whitespace-nowrap text-ink tabular-nums sm:px-5">
-                    {tableByMonth ? rowLabel(day.key, true, language).full : dotted(day.key)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right text-ink tabular-nums">
-                    {formatNumber(day.vehicles)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right whitespace-nowrap text-ink tabular-nums">
-                    {formatNumber(day.revenue)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right whitespace-nowrap text-ink tabular-nums">
-                    {formatNumber(day.expenses)}
-                  </td>
-                  <td
-                    className={cn(
-                      'px-4 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums sm:px-5',
-                      day.net >= 0 ? 'text-success-ink' : 'text-danger-ink',
-                    )}
-                  >
-                    {formatNumber(day.net)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="sticky bottom-0 bg-panel/95 backdrop-blur">
-              <tr className="border-t border-glass-line font-semibold">
-                <th scope="row" className="px-4 py-3 text-left text-ink sm:px-5">
-                  {t('reports.table.total')}
-                </th>
-                <td className="px-4 py-3 text-right text-ink tabular-nums">
-                  {formatNumber(current.vehicles)}
-                </td>
-                <td className="px-4 py-3 text-right whitespace-nowrap text-ink tabular-nums">
-                  {formatNumber(current.revenue)}
-                </td>
-                <td className="px-4 py-3 text-right whitespace-nowrap text-ink tabular-nums">
-                  {formatNumber(current.expenses)}
-                </td>
-                <td
-                  className={cn(
-                    'px-4 py-3 text-right whitespace-nowrap tabular-nums sm:px-5',
-                    current.net >= 0 ? 'text-success-ink' : 'text-danger-ink',
-                  )}
-                >
-                  {formatNumber(current.net)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+        <MoneyTable rows={tableRows} columns={columns} byMonth={tableByMonth} />
       </Card>
     </div>
   )
 }
 
-/** Hisobotlar: davr bo'yicha to'liq statistika, grafiklar va eksport (PDF, Excel) */
+/**
+ * Davr, oldingi davr va grafik davri alohida so'raladi: har birining jami va xarajat toifalari
+ * faqat o'z kunlaridan yig'iladi. Bir xil oraliq ikki marta so'ralmaydi (kalit bir xil).
+ */
+function useReportPage(span: DateSpan, previous: DateSpan, chart: DateSpan) {
+  const profile = useCurrentProfile()
+  // To'lov turlari butun shoxobcha hisobidan chiqadi: qisman ko'rgan odamga noto'g'ri raqam
+  // ko'rsatilmaydi (masalan, o'z savdosidan hamma terminal puli ayrilib ketardi)
+  const split =
+    (canSeeAll(profile, 'vehicles') || canSeeAll(profile, 'kassa')) && canSeeAll(profile, 'finance')
+  const seesTerminal = canSeeAll(profile, 'terminal')
+
+  const reports = [useReport(span), useReport(previous), useReport(chart)] as const
+  const money = [
+    useReportMoney(span, split),
+    useReportMoney(previous, split),
+    useReportMoney(chart, split),
+  ] as const
+  const kinds = useTerminalKinds(span, split && seesTerminal)
+
+  const failed = reports.find((query) => query.isError)
+  const moneyFailed = split && (money.some((query) => query.isError) || kinds.isError)
+  const period = (index: 0 | 1 | 2): PeriodData | null => {
+    const report = reports[index].data
+    if (!report) return null
+    const connected = report.source !== 'not-connected'
+    const days = money[index].data ?? null
+    return { report, money: split && connected && !moneyFailed ? days : null }
+  }
+  const [current, before, chartData] = [period(0), period(1), period(2)]
+  const waiting = split && !moneyFailed && [...money, kinds].some((query) => query.isLoading)
+
+  return {
+    data:
+      current && before && chartData && !waiting
+        ? { current, previous: before, chartData, kinds: kinds.data ?? null }
+        : null,
+    error: failed?.error ?? null,
+    moneyFailed,
+    stale: [...reports, ...money, kinds].some((query) => query.isPlaceholderData),
+    refetch: () => {
+      for (const query of [...reports, ...(split ? money : [])]) void query.refetch()
+      if (split && seesTerminal) void kinds.refetch()
+    },
+  }
+}
+
+/** Hisobotlar: davr bo'yicha savdo, terminal, naqd, xarajat, hisoblash sxemasi va eksport */
 export function ReportsPage() {
   const { t } = useTranslation()
   const now = useNow()
@@ -682,9 +612,8 @@ export function ReportsPage() {
   )
   const previous = useMemo(() => previousSpan(span), [span])
   const chart = useMemo(() => chartSpan(span), [span])
-  const query = useReport(
-    useMemo(() => coveringSpan(previous, span, chart), [previous, span, chart]),
-  )
+  const page = useReportPage(span, previous, chart)
+  const source = page.data?.current.report.source
 
   const periodOptions = [
     { value: 'today', label: t('reports.period.today') },
@@ -720,20 +649,36 @@ export function ReportsPage() {
         }
       />
 
-      {query.data?.source === 'demo' && (
-        <StatusBanner tone="demo">{t('dashboard.demoBanner')}</StatusBanner>
-      )}
-      {query.data?.source === 'not-connected' && (
+      {source === 'demo' && <StatusBanner tone="demo">{t('dashboard.demoBanner')}</StatusBanner>}
+      {source === 'not-connected' && (
         <StatusBanner tone="info">{t('reports.notConnected')}</StatusBanner>
       )}
 
-      {query.isPending ? (
+      {page.error ? (
+        <ErrorState error={page.error} onRetry={page.refetch} />
+      ) : !page.data ? (
         <ReportSkeleton />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <div className={cn(query.isPlaceholderData && 'opacity-60 transition-opacity')}>
-          <ReportView report={query.data} span={span} previous={previous} chart={chart} />
+        <div className={cn('space-y-4', page.stale && 'opacity-60 transition-opacity')}>
+          {page.moneyFailed && (
+            <Alert tone="warning">
+              {t('reports.moneyFailed')}{' '}
+              <button
+                type="button"
+                className="font-semibold text-accent hover:underline"
+                onClick={page.refetch}
+              >
+                {t('common.retry')}
+              </button>
+            </Alert>
+          )}
+          <ReportView
+            {...page.data}
+            span={span}
+            chart={chart}
+            today={todayKey}
+            stale={page.stale}
+          />
         </div>
       )}
     </div>

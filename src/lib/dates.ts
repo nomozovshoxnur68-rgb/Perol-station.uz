@@ -227,3 +227,17 @@ export function formatDateTime(date: Date, language: Language, now: Date = new D
   const sameYear = year === getTashkentDateParts(now).year
   return `${formatDayMonth(date, language)}${sameYear ? '' : ` ${year}`}, ${formatTime(date)}`
 }
+
+/**
+ * Uzun oraliqni ketma-ket bo'laklarga ajratadi: baza bitta so'rovda cheklangan kun qaytaradi
+ * (masalan, daily_finance — 400 kun), ortig'i esa jimgina tushib qolardi.
+ */
+export function splitSpan(from: string, to: string, size: number): { from: string; to: string }[] {
+  const parts: { from: string; to: string }[] = []
+  for (let start = from; start <= to;) {
+    const end = toDateKey(addDays(dateFromKey(start), size - 1))
+    parts.push({ from: start, to: end < to ? end : to })
+    start = toDateKey(addDays(dateFromKey(end), 1))
+  }
+  return parts
+}

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   chartSpan,
-  coveringSpan,
   daysIn,
   fuelSeries,
   fuelTotals,
@@ -10,7 +9,6 @@ import {
   previousSpan,
   shouldGroupByMonth,
   spanLength,
-  sumDays,
 } from './calc'
 import type { ReportDay, ReportFuelDay } from './types'
 
@@ -50,7 +48,7 @@ describe('davrlar', () => {
     })
   })
 
-  it('bir kunlik davr grafigi — so‘nggi 7 kun; qamrov oralig‘i', () => {
+  it('bir kunlik davr grafigi — so‘nggi 7 kun', () => {
     expect(chartSpan({ from: '2026-12-07', to: '2026-12-07' })).toEqual({
       from: '2026-12-01',
       to: '2026-12-07',
@@ -59,12 +57,6 @@ describe('davrlar', () => {
       from: '2026-11-01',
       to: '2026-12-07',
     })
-    expect(
-      coveringSpan(
-        { from: '2026-12-01', to: '2026-12-07' },
-        { from: '2026-11-24', to: '2026-11-30' },
-      ),
-    ).toEqual({ from: '2026-11-24', to: '2026-12-07' })
   })
 
   it('uzun davr oylarga yig‘iladi', () => {
@@ -83,14 +75,6 @@ describe('yig‘indilar', () => {
   it('davrdagi kunlar va jami', () => {
     const inSpan = daysIn(days, { from: '2026-12-01', to: '2026-12-07' })
     expect(inSpan.map((item) => item.key)).toEqual(['2026-12-01', '2026-12-02'])
-    expect(sumDays(inSpan)).toEqual({
-      vehicles: 7,
-      revenue: 3000,
-      fuelRevenue: 3000,
-      otherIncome: 0,
-      expenses: 500,
-      net: 2500,
-    })
   })
 
   it('oylarga guruhlash', () => {
