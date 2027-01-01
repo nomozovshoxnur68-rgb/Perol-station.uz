@@ -54,12 +54,3 @@ export interface ReportData {
   fuel: ReportFuel[]
   expenseCategories: ReportExpenseCategory[]
 }
-
-export interface ReportTotals {
-  vehicles: number
-  revenue: number
-  fuelRevenue: number
-  otherIncome: number
-  expenses: number
-  net: number
-}

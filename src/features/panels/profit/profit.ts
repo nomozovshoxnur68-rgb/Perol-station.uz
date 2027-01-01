@@ -151,6 +151,20 @@ export function countedRevenue(span: ProfitSpan): number {
   return span.revenue - span.unknownRevenue + span.income
 }
 
+/**
+ * Foydani hisoblab bo'ladimi:
+ *   known   — hamma savdoning xarid narxi ma'lum;
+ *   partial — savdoning bir qismi hisobga kirmagan: xarajat esa to'liq ayirilgan,
+ *             shuning uchun raqam haqiqiydan past chiqadi;
+ *   unknown — birorta savdoning xarid narxi yo'q: «foyda» faqat xarajatning o'zi bo'lib qoladi.
+ */
+export type ProfitState = 'known' | 'partial' | 'unknown'
+
+export function profitState(span: ProfitSpan): ProfitState {
+  if (span.complete || span.unknownRevenue <= 0) return 'known'
+  return span.revenue - span.unknownRevenue < 1 ? 'unknown' : 'partial'
+}
+
 /** Hamma chiqim: tannarx + xarajatlar + bank komissiyasi */
 export function totalCosts(span: ProfitSpan): number {
   return span.cost + span.expense + span.commission

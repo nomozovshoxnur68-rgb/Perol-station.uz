@@ -12,7 +12,6 @@ import {
 import { useLanguage } from '@/i18n/useLanguage'
 import { CHART_CHROME } from '@/lib/chart-colors'
 import { formatCompactNumber, formatUZS } from '@/lib/format'
-import type { Language } from '@/lib/language'
 import { ChartTooltipBox } from './ChartTooltip'
 
 export interface LineSeries {
@@ -32,9 +31,13 @@ function LineTooltip({
   active,
   payload,
   series,
-  language,
   totalLabel,
-}: TooltipContentProps & { series: LineSeries[]; language: Language; totalLabel: string }) {
+  format,
+}: TooltipContentProps & {
+  series: LineSeries[]
+  totalLabel: string
+  format: (value: number) => string
+}) {
   const point = payload?.[0]?.payload as LinePoint | undefined
   if (!active || !point) return null
   const values = series.map((item) => ({
@@ -48,29 +51,32 @@ function LineTooltip({
       rows={values.map((item) => ({
         key: item.key,
         label: item.label,
-        value: formatUZS(item.value, language),
+        value: format(item.value),
         color: item.color,
       }))}
       footer={
         <span className="flex justify-between gap-3">
           <span className="text-ink-muted">{totalLabel}</span>
-          <span className="font-semibold text-ink tabular-nums">{formatUZS(total, language)}</span>
+          <span className="font-semibold text-ink tabular-nums">{format(total)}</span>
         </span>
       }
     />
   )
 }
 
-/** Yoqilg'i turlari bo'yicha savdo (so'm) — har bir tur alohida chiziq */
+/** Yoqilg'i turlari bo'yicha savdo (so'm yoki miqdor) — har bir tur alohida chiziq */
 export function FuelLineChart({
   points,
   series,
   label,
+  format,
   className = 'h-64 w-full sm:h-72',
 }: {
   points: readonly LinePoint[]
   series: LineSeries[]
   label: string
+  /** Tooltip'dagi yozuv; berilmasa — so'm */
+  format?: (value: number) => string
   className?: string
 }) {
   const { t } = useTranslation()
@@ -106,8 +112,8 @@ export function FuelLineChart({
               <LineTooltip
                 {...props}
                 series={series}
-                language={language}
                 totalLabel={t('charts.total')}
+                format={format ?? ((value) => formatUZS(value, language))}
               />
             )}
           />

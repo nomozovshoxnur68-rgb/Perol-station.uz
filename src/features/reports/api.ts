@@ -1,8 +1,11 @@
-import { toNumber } from '@/lib/api-client'
-import { addDays, dateFromKey, toDateKey } from '@/lib/dates'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { isTerminalKind } from '@/features/panels/types'
+import { requireClient, toNumber } from '@/lib/api-client'
+import { addDays, dateFromKey, splitSpan, toDateKey } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
 import { getSupabaseClient } from '@/lib/supabase'
 import type { ReportSummaryJson } from '@/types/database'
+import { sumKinds, type KindTotal } from './money'
 import type { ReportData, ReportDay } from './types'
 
 /** Bo'sh kunlar ro'yxati (baza ulanmaganda) — grafiklar o'qlari baribir chiziladi */
@@ -89,4 +92,27 @@ export async function fetchReport(from: string, to: string): Promise<ReportData>
   const { data, error } = await client.rpc('report_summary', { p_from: from, p_to: to })
   if (error) throw toAppError(error)
   return mapReportSummary(data)
+}
+
+/** terminal_days bitta so'rovda ko'pi bilan shuncha kun qaytaradi */
+const TERMINAL_DAYS_MAX = 400
+
+/** Davrda terminal orqali tushgan pul karta turlari bo'yicha (kassaga kiritilgani) */
+export async function fetchTerminalKinds(from: string, to: string): Promise<KindTotal[]> {
+  const client = requireClient() as unknown as SupabaseClient
+  const parts = await Promise.all(
+    splitSpan(from, to, TERMINAL_DAYS_MAX).map(async (span) => {
+      const { data, error } = await client.rpc('terminal_days', {
+        p_from: span.from,
+        p_to: span.to,
+      })
+      if (error) throw toAppError(error)
+      return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+        kind: isTerminalKind(row.kind) ? row.kind : ('other' as const),
+        count: toNumber(row.count),
+        net: toNumber(row.net),
+      }))
+    }),
+  )
+  return sumKinds(parts.flat())
 }

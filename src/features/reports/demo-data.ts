@@ -7,7 +7,9 @@
  */
 import type { FuelKind, LocalizedText } from '@/features/dashboard/types'
 import { addDays, dateFromKey, getTashkentDateParts, toDateKey } from '@/lib/dates'
+import { emptyDay, type FinanceDay } from '@/features/finance/calc'
 import type { FuelUnit } from '@/lib/format'
+import { sumKinds, type KindTotal } from './money'
 import type { ReportData, ReportDay, ReportFuelDay } from './types'
 
 export interface DemoFuel {
@@ -126,6 +128,53 @@ export function demoDay(key: string, todayKey: string): DemoDayDetail {
     day: { key, vehicles, fuelRevenue, otherIncome, revenue, expenses, net: revenue - expenses },
     fuel,
   }
+}
+
+/** Hisobotdagi kunlar bilan bir xil savdo — to'lov turlariga bo'lingan holda */
+export function createDemoMoney(from: string, to: string, now: Date): FinanceDay[] {
+  const todayKey = toDateKey(now)
+  // Tekshiruv ro'yxati ko'rinishi uchun: bitta kunda terminal kiritilmagan
+  const forgotten = toDateKey(addDays(now, -3))
+  const days: FinanceDay[] = []
+  for (let date = dateFromKey(from); toDateKey(date) <= to; date = addDays(date, 1)) {
+    const { day } = demoDay(toDateKey(date), todayKey)
+    const result = emptyDay(day.key)
+    const round = (value: number) => Math.round(value / 1000) * 1000
+    const total = day.fuelRevenue
+    const card = day.key === forgotten ? 0 : round(total * (0.34 + seeded(day.key, 21) * 0.14))
+    const transfer = round(total * 0.04)
+    const given = round(total * 0.03)
+    result.vehicles = day.vehicles
+    result.fuel = { total, card, transfer, cash: total - card - transfer - given }
+    result.credit = { given, backCash: round(given * 0.6), backCard: 0, backTransfer: 0 }
+    result.other = { total: day.otherIncome, cash: day.otherIncome, card: 0, transfer: 0 }
+    const transferred = round(day.expenses * 0.3)
+    result.expense = {
+      total: day.expenses,
+      cash: day.expenses - transferred,
+      card: 0,
+      transfer: transferred,
+    }
+    days.push(result)
+  }
+  return days
+}
+
+export function createDemoKinds(from: string, to: string, now: Date): KindTotal[] {
+  return sumKinds(
+    createDemoMoney(from, to, now).flatMap((day) => {
+      const card = day.fuel.card
+      if (card === 0) return []
+      const part = (share: number) => Math.round((card * share) / 1000) * 1000
+      const [humo, payme, click] = [part(0.37), part(0.09), part(0.05)]
+      return [
+        { kind: 'uzcard' as const, count: 46, net: card - humo - payme - click },
+        { kind: 'humo' as const, count: 35, net: humo },
+        { kind: 'payme' as const, count: 9, net: payme },
+        { kind: 'click' as const, count: 6, net: click },
+      ]
+    }),
+  )
 }
 
 export function createDemoReport(from: string, to: string, now: Date): ReportData {

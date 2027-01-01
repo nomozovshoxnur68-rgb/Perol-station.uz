@@ -906,7 +906,6 @@
     "to": "Tugash sanasi"
   },
   "reports": {
-    "profitPartial": "Baʼzi savdolarning xarid narxi kiritilmagan — foyda shu qismsiz hisoblandi",
     "profitMore": "Batafsil: foyda va zarar",
     "title": "Hisobotlar",
     "subtitle": "Toʻliq statistik maʼlumotlar",
@@ -926,17 +925,22 @@
     "kpi": {
       "vehicles": "Avtomobillar",
       "fuel": "Sotilgan yoqilgʻi",
-      "revenue": "Umumiy kirim",
-      "expenses": "Umumiy chiqim"
+      "revenue": "Umumiy tushum",
+      "expenses": "Umumiy xarajat",
+      "cashLeft": "Naqd qoldi",
+      "cashLeftHint": "naqd xarajatdan keyin",
+      "share": "tushumning {{value}}",
+      "price": "oʻrtacha {{price}} soʻm / {{unit}}",
+      "cars": "{{n}} ta mashina"
     },
     "fuelChart": {
       "title": "Yoqilgʻi savdosi grafigi",
-      "subtitle": "Turlar boʻyicha savdo (soʻm)",
-      "lastWeek": "Soʻnggi 7 kun, turlar boʻyicha (soʻm)"
+      "subtitle": "Har kuni qancha sotildi",
+      "lastWeek": "Soʻnggi 7 kun: har kuni qancha sotildi",
+      "measure": "Oʻlchov"
     },
     "share": {
       "title": "Umumiy taqsimot",
-      "subtitle": "Yoqilgʻi turlari ulushi (soʻm)",
       "center": "jami savdo"
     },
     "flow": {
@@ -953,17 +957,131 @@
       "monthlyTitle": "Oylik hisobot",
       "date": "Sana",
       "vehicles": "Avtomobillar",
-      "income": "Kirim",
-      "expense": "Chiqim",
+      "income": "Tushum",
+      "expense": "Xarajat",
       "result": "Natija",
-      "total": "Jami"
+      "total": "Jami",
+      "fuel": "Yoqilgʻi, {{unit}}",
+      "cashLeft": "Naqd qoldi"
     },
     "fuel": {
       "title": "Yoqilgʻi",
       "name": "Yoqilgʻi turi",
       "quantity": "Miqdor",
       "unit": "Birlik",
-      "amount": "Summa (soʻm)"
+      "amount": "Summa (soʻm)",
+      "price": "Oʻrtacha narx (soʻm)"
+    },
+    "moneyFailed": "Terminal va naqd hisobini olib boʻlmadi. Savdo va xarajat raqamlari toʻgʻri.",
+    "stats": "kuniga oʻrtacha {{average}} · eng koʻpi {{best}}: {{value}}",
+    "pay": {
+      "title": "Terminal va naqd kunma-kun",
+      "subtitle": "Har kungi tushum qanday toʻlangan",
+      "lastWeek": "Soʻnggi 7 kun: tushum qanday toʻlangan",
+      "total": "Tushum",
+      "cash": "Naqd",
+      "card": "Terminal",
+      "transfer": "Oʻtkazma",
+      "credit": "Nasiya"
+    },
+    "kinds": {
+      "title": "Terminal: karta turlari",
+      "subtitle": "Terminal orqali tushgan pul",
+      "empty": "Bu davrda terminal puli kiritilmagan",
+      "count": "{{n}} ta",
+      "total": "Terminal jami",
+      "open": "Terminal panelini ochish",
+      "kind": "Karta turi",
+      "payments": "Toʻlovlar soni"
+    },
+    "fuels": {
+      "title": "Yoqilgʻi turlari",
+      "subtitle": "Qancha sotildi va oʻrtacha narxi",
+      "price": "oʻrtacha {{price}} soʻm"
+    },
+    "profit": {
+      "unknownTitle": "Hisoblab boʻlmadi",
+      "unknownText": "Sotilgan yoqilgʻining xarid narxi kiritilmagan. Yoqilgʻi qabuliga litr va xarid narxini yozsangiz, foyda oʻzi hisoblanadi.",
+      "partial": "Toʻliq emas: {{amount}} soʻmlik savdoning xarid narxi kiritilmagan, shuning uchun foyda haqiqiydan kam koʻrinadi.",
+      "sales": "Yoqilgʻi savdosi",
+      "cost": "Tannarx",
+      "noCost": "kiritilmagan",
+      "expense": "Xarajatlar",
+      "enterCost": "Xarid narxini kiritish"
+    },
+    "scheme": {
+      "title": "Hisoblash sxemasi",
+      "subtitle": "Savdodan qoʻlda qolgan naqd pulgacha: har bir raqam qanday chiqqani",
+      "oneDay": "Bir kunni tekshirish",
+      "step": {
+        "sales": {
+          "title": "Savdo",
+          "how": "Sotilgan yoqilgʻi × narx"
+        },
+        "paid": {
+          "title": "Qanday toʻlandi",
+          "how": "Tushumdan terminal ayirilsa, naqd qoladi"
+        },
+        "cash": {
+          "title": "Naqd pul",
+          "how": "Naqd tushumdan naqd xarajat ayiriladi"
+        },
+        "result": {
+          "title": "Natija",
+          "how": "Hamma tushum − hamma xarajat. Bu sof foyda emas: yoqilgʻi tannarxi ayirilmagan"
+        }
+      },
+      "line": {
+        "fuel": "Yoqilgʻi",
+        "income": "Umumiy tushum",
+        "other": "Boshqa kirim",
+        "card": "Terminal",
+        "transfer": "Oʻtkazma",
+        "credit": "Nasiyaga berildi",
+        "cash": "Naqd tushum",
+        "backCash": "Qaytgan qarz (naqd)",
+        "cashIn": "Kassaga qoʻyildi",
+        "expenseCash": "Naqd xarajat",
+        "cashOut": "Kassadan olindi",
+        "cashLeft": "Qoʻlda qolishi kerak",
+        "expense": "Hamma xarajat",
+        "net": "Natija"
+      },
+      "extra": {
+        "cardSales": "Karta deb yozilgan sotuv",
+        "creditCard": "Qaytgan qarz (terminal)",
+        "otherCard": "Boshqa kirim (karta)"
+      },
+      "method": {
+        "cash": "naqd",
+        "card": "karta",
+        "transfer": "oʻtkazma"
+      }
+    },
+    "check": {
+      "title": "Tekshirish kerak",
+      "ok": "Hamma raqam bir-biriga mos: savdo, terminal, naqd va xarajat teng chiqdi.",
+      "more": "yana {{n}} kun",
+      "mismatch": {
+        "title": "Hisob teng chiqmadi, farq {{amount}} soʻm",
+        "text": "Savdo ikki joyda har xil. Hisob markazida kunni tekshiring."
+      },
+      "noSale": {
+        "title": "{{n}} kunda savdo kiritilmagan",
+        "text": "Bu kunlarning yoqilgʻisi hisobotga kirmagan. Kunni bosib, savdoni yozing."
+      },
+      "negativeCash": {
+        "title": "{{n}} kunda terminal savdodan koʻp",
+        "text": "Naqd minusda chiqdi: savdo toʻliq yozilmagan yoki toʻlov boshqa kunniki."
+      },
+      "noTerminal": {
+        "title": "{{n}} kunda terminal kiritilmagan",
+        "text": "Bu kunlarning hamma savdosi naqd deb hisoblandi. Kunni bosib, terminal summasini yozing."
+      },
+      "cashGap": {
+        "title": "Kassa sanogʻida farq: {{amount}} soʻm ({{n}} kun)",
+        "text": "Sanalgan pul hisobdagiga teng emas. Minus — kam, plus — ortiqcha."
+      }
     }
   },
   "cameras": {

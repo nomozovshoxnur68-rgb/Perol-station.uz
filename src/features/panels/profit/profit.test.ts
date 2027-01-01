@@ -7,6 +7,7 @@ import {
   mapProfitReport,
   profitBridge,
   profitMargin,
+  profitState,
   totalCosts,
 } from './profit'
 
@@ -63,6 +64,13 @@ describe('foyda-zarar maʼlumoti', () => {
   it('notoʻgʻri javobda yiqilmaydi', () => {
     const report = mapProfitReport(null)
     expect(report.current).toMatchObject({ revenue: 0, profit: 0, days: [], complete: true })
+  })
+
+  it('foyda holati: xarid narxi yoʻq boʻlsa foyda oʻrniga sababi aytiladi', () => {
+    const { current } = mapProfitReport(raw)
+    expect(profitState(current)).toBe('partial') // metan maʼlum, benzin nomaʼlum
+    expect(profitState({ ...current, unknownRevenue: 0, complete: true })).toBe('known')
+    expect(profitState({ ...current, unknownRevenue: 550000, cost: 0 })).toBe('unknown')
   })
 
   it('marja, jami chiqim va hisoblangan tushum', () => {
