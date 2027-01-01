@@ -18,16 +18,16 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-/** Jonli bazaga qo'shilgan oxirgi migratsiya (hujjatlar_oylik). */
-export const LIVE_MIGRATION = '20270106120000_hujjatlar_oylik.sql'
+/** Jonli bazaga qo'shilgan oxirgi migratsiya (ikkinchi_admin). */
+export const LIVE_MIGRATION = '20270107120000_ikkinchi_admin.sql'
 /** LIVE_MIGRATION yaratgan biror obyekt: bazada bo'lmasa, fayl hech narsa o'zgartirmay to'xtaydi */
-const LIVE_MARKER = "to_regprocedure('public.documents_panel()')"
+const LIVE_MARKER = "to_regprocedure('private.add_extra_admin(text, boolean)')"
 /**
  * Fayldagi oxirgi migratsiya yaratadigan obyekt: bazada bor bo'lsa — fayl allaqachon qo'shilgan,
  * qayta ishga tushirilsa hech narsa o'zgartirmay to'xtaydi. (Yangi migratsiya qo'shilganda —
  * o'shaning obyektiga almashtiring.)
  */
-export const APPLIED_MARKER = "to_regprocedure('private.add_extra_admin(text, boolean)')"
+export const APPLIED_MARKER = "to_regprocedure('public.file_open(text, uuid)')"
 
 export const OUTPUT_PATH = join(import.meta.dirname, 'bazani-yangilash.sql')
 const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations')

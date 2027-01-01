@@ -32,6 +32,9 @@ function contentSecurityPolicy(supabaseUrl: string | undefined, microsoft: boole
     ? ' https://login.microsoftonline.com https://login.live.com https://onedrive.live.com https://1drv.ms https://*.sharepoint.com https://*.officeapps.live.com'
     : ''
 
+  // UzCloud fayl ombori: hujjat va cheklar 5 daqiqalik havola bilan o'qiladi (src/lib/fayl-ombori.ts)
+  const files = new URL(process.env.S3_ENDPOINT?.trim() || 'https://s3.uzcstorage.uz').origin
+
   return {
     name: 'zapravka-csp',
     apply: 'build',
@@ -50,7 +53,7 @@ function contentSecurityPolicy(supabaseUrl: string | undefined, microsoft: boole
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob:",
           "font-src 'self' data:",
-          `connect-src 'self' ${connect}${msConnect}`,
+          `connect-src 'self' ${connect} ${files}${msConnect}`,
           "media-src 'self' blob:",
           "worker-src 'self' blob:",
           // Mijoz "Manzillar" sahifasidagi xarita (OpenStreetMap, kalitsiz)
