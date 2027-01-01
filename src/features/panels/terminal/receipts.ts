@@ -3,6 +3,7 @@ import { runAiTask, type AiTaskResult } from '@/lib/ai-task'
 import { requireClient, toNullableNumber } from '@/lib/api-client'
 import { addDays, fromTashkentInputValue, toDateKey, toTashkentInputValue } from '@/lib/dates'
 import { toAppError } from '@/lib/errors'
+import { openStored } from '@/lib/fayl-ombori'
 import { decimalToInput, parseDecimal, validateDecimal } from '@/lib/validation'
 import { isTerminalKind, type TerminalKind, type TerminalPayment } from '../types'
 import type { Bank } from './banks'
@@ -344,6 +345,8 @@ export async function fetchReceipts(from: string, to: string): Promise<ReceiptIn
 }
 
 export async function fetchReceiptImage(paymentId: string): Promise<string | null> {
+  const stored = await openStored('terminal', paymentId)
+  if (stored) return stored.dataUrl
   const { data, error } = await untyped().rpc('terminal_receipt_image', {
     p_payment_id: paymentId,
   })

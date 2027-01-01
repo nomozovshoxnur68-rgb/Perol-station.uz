@@ -5,6 +5,7 @@ import { mapShift } from '@/features/jamoa/api'
 import { runAiTask, type AiTaskResult } from '@/lib/ai-task'
 import { ensureAffected, requireClient, toNullableNumber, toNumber } from '@/lib/api-client'
 import { toAppError } from '@/lib/errors'
+import { openStored } from '@/lib/fayl-ombori'
 import { voidRecord } from '@/lib/void'
 import type { FuelUnit } from '@/lib/format'
 import type { FinanceDayJson } from '@/types/database'
@@ -104,6 +105,8 @@ async function receiptIds(ids: string[]): Promise<Set<string>> {
 
 /** Bitta xarajatning chek rasmi (data URL); yo'q bo'lsa — null */
 export async function fetchExpenseReceipt(id: string): Promise<string | null> {
+  const stored = await openStored('expense', id)
+  if (stored) return stored.dataUrl
   const { data, error } = await untyped().rpc('expense_receipt', { p_expense_id: id })
   if (error) throw toAppError(error)
   return typeof data === 'string' && data !== '' ? data : null

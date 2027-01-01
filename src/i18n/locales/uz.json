@@ -1279,6 +1279,41 @@
       },
       "sub": "Baza, migratsiyalar va jadvallar holati"
     },
+    "files": {
+      "title": "Fayl ombori (UzCloud)",
+      "hint": "Hujjat nusxalari, xarajat va terminal cheklari",
+      "on": "Ulangan",
+      "off": "Ulanmagan — fayllar bazada saqlanadi",
+      "progress": "Koʻchirilgan: {{copied}} / {{total}} ta fayl · {{size}} / {{totalSize}} MB",
+      "lastRun": "Oxirgi koʻchirish: {{time}}",
+      "failed": "Koʻchmagan fayllar: {{n}}. Ular bazada turibdi, qayta uriniladi.",
+      "migrationMissing": "Bazaga yangilanish hali qoʻshilmagan (bazani-yangilash.sql).",
+      "connect": "Ulash",
+      "check": "Ulanishni tekshirish",
+      "run": "Hozir koʻchirish",
+      "disconnect": "Uzish",
+      "done": {
+        "connect": "UzCloud ulandi, koʻchirish boshlandi",
+        "check": "Ulanish joyida: yozish, oʻqish va yopiqlik tekshirildi",
+        "run": "Koʻchirish boshlandi",
+        "disconnect": "Uzildi — fayllar yana bazadan ochiladi"
+      },
+      "errors": {
+        "S3_NOT_CONFIGURED": "Vercel sozlamalarida UzCloud kalitlari yoʻq: S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY. Qoʻshgandan keyin saytni qayta deploy qiling.",
+        "S3_AUTH": "UzCloud kalitni tanimadi. Vercel’dagi S3_ACCESS_KEY_ID va S3_SECRET_ACCESS_KEY ni tekshiring.",
+        "S3_DENIED": "Kalitning bu omborga huquqi yoʻq. Kalit shu ombor uchun yaratilganini tekshiring.",
+        "S3_BUCKET": "Bunday bucket topilmadi. S3_BUCKET ga toʻliq nomini (oxiridagi raqami bilan) yozing.",
+        "S3_UNREACHABLE": "UzCloud javob bermadi. Birozdan keyin qayta urinib koʻring.",
+        "S3_QUOTA": "UzCloud omborida joy tugagan.",
+        "S3_MISMATCH": "Yozilgan fayl asliga teng chiqmadi. Qayta urinib koʻring.",
+        "S3_PUBLIC": "Bucket hammaga ochiq! Uni UzCloud panelida yopiq (private) qiling, keyin ulang.",
+        "S3_CORS": "Brauzerga ruxsat (CORS) qoidasini qoʻyib boʻlmadi. UzCloud yordam xizmatiga murojaat qiling.",
+        "S3_FAILED": "UzCloud xato qaytardi. Birozdan keyin qayta urinib koʻring.",
+        "CONTENT_INVALID": "Bazadagi rasm buzilgan, uni koʻchirib boʻlmaydi.",
+        "NET_MISSING": "Supabase → Database → Extensions boʻlimida pg_net yoqilmagan.",
+        "SERVER": "Server qismi (/api/fayl) javob bermadi. U sayt Vercel’ga chiqqandan keyin ishlaydi."
+      }
+    },
     "new": "YANGI",
     "navLabel": "Admin panel menyusi",
     "toggleMenu": "Menyuni yigʻish / ochish",

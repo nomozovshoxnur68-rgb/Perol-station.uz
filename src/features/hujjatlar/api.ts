@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireClient, toNumber } from '@/lib/api-client'
 import { AppError, toAppError } from '@/lib/errors'
+import { openStored } from '@/lib/fayl-ombori'
 import { toDocumentImage } from '@/lib/image'
 import {
   DOC_KINDS,
@@ -90,6 +91,15 @@ export async function saveDocument(input: DocInput): Promise<void> {
 }
 
 export async function openDocument(fileId: string): Promise<DocUpload> {
+  // UzCloud'ga ko'chirilgan bo'lsa — o'sha yerdan; aks holda (yoki u javob bermasa) bazadan
+  const stored = await openStored('document', fileId)
+  if (stored) {
+    return {
+      name: stored.name,
+      mime: fileType(stored.mime),
+      data: stored.dataUrl.split(',', 2)[1] ?? '',
+    }
+  }
   const data = (await rpc('document_open', { p_file: fileId })) as Raw
   return { name: str(data.name), mime: fileType(data.mime), data: str(data.data) }
 }

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
  * 2026-12-13: Vercel'da eski SUPABASE_URL boshqa manzilni koʻrsatib qolgan va u ustun boʻlgani uchun
  * /api/ai, /api/kamera, /api/kolonka … bazaga ulana olmagan (sayt esa ishlayvergan).
  */
-const FILES = ['ai', 'kamera', 'kolonka', 'rezervuar', 'terminal'] as const
+const FILES = ['ai', 'fayl', 'kamera', 'kolonka', 'rezervuar', 'terminal'] as const
 const good = {
   VITE_SUPABASE_URL: 'https://ymoconhriageahdsmhaa.supabase.co',
   VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_good',

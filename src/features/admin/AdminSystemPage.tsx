@@ -17,6 +17,7 @@ import { isDemoMode } from '@/lib/demo'
 import { toAppError } from '@/lib/errors'
 import { formatNumber } from '@/lib/format'
 import { getSupabaseClient } from '@/lib/supabase'
+import { FileStoreCard } from './FileStoreCard'
 import { Skel } from './kit'
 import { useAdminOverview } from './queries'
 
@@ -134,6 +135,8 @@ export function AdminSystemPage() {
             level={demo ? 'warning' : 'ok'}
           />
         </div>
+
+        <FileStoreCard />
 
         <div className="card">
           <div className="section-head">

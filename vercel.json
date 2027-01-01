@@ -4,6 +4,9 @@
     "api/ai.ts": {
       "maxDuration": 60
     },
+    "api/fayl.ts": {
+      "maxDuration": 60
+    },
     "api/kamera.ts": {
       "maxDuration": 30
     }

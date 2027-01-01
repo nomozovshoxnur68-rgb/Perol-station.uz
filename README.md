@@ -102,6 +102,7 @@ supabase/
 ├─ migrations/          maʼlumotlar bazasi jadvallari va himoya qoidalari (SQL)
 └─ tests/               bazani kompyuterning oʻzida (PGlite) tekshiradigan testlar
 docs/design/            dizayn namunasi
+docs/uzcloud-s3.md      fayl ombori (UzCloud S3): qanday ishlaydi va qanday yoqiladi
 ```
 
 `supabase/tests` dagi testlar haqiqiy Supabase'ga ulanmaydi: SQL fayl kompyuterda
