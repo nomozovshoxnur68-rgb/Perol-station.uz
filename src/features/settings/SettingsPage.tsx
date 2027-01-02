@@ -1,29 +1,31 @@
-import { Building2, UserRound, Users } from 'lucide-react'
+import { Building2, Send, UserRound, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { TabBar } from '@/components/ui/TabBar'
 import { canSeeUsers } from '@/features/auth/permissions'
 import { useCurrentProfile } from '@/features/auth/useAuth'
+import { TelegramSection } from '@/features/telegram/TelegramSection'
 import { ProfileSection } from './ProfileSection'
 import { StationSection } from './StationSection'
 import { UsersSection } from './UsersSection'
 
-type TabKey = 'profile' | 'station' | 'users'
+type TabKey = 'profile' | 'station' | 'users' | 'telegram'
 
 const TAB_ICONS = {
   profile: UserRound,
   station: Building2,
   users: Users,
+  telegram: Send,
 } as const
 
-/** Sozlamalar: profil, shoxobcha va (admin va ega uchun) foydalanuvchilar */
+/** Sozlamalar: profil, shoxobcha va (admin va ega uchun) foydalanuvchilar hamda Telegram bot */
 export function SettingsPage() {
   const { t } = useTranslation()
   const { role } = useCurrentProfile()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const tabs: TabKey[] = canSeeUsers(role)
-    ? ['profile', 'station', 'users']
+    ? ['profile', 'station', 'users', 'telegram']
     : ['profile', 'station']
   const requested = searchParams.get('tab')
   const active: TabKey = tabs.find((tab) => tab === requested) ?? 'profile'
@@ -55,6 +57,7 @@ export function SettingsPage() {
         {active === 'profile' && <ProfileSection />}
         {active === 'station' && <StationSection />}
         {active === 'users' && <UsersSection />}
+        {active === 'telegram' && <TelegramSection />}
       </div>
     </div>
   )
