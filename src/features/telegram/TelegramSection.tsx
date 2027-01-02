@@ -31,7 +31,7 @@ const LINK_MS = 10 * 60_000
 const CHECK_MS = 3_000
 
 const SETUP_STEPS = ['create', 'token', 'redeploy', 'connect'] as const
-const EXAMPLES = ['slip', 'receipt', 'document', 'text'] as const
+const EXAMPLES = ['slip', 'receipt', 'document', 'text', 'report'] as const
 
 /** O'z Telegram'ini ulash oynasi: telefonda — tugma, kompyuterda — QR kod */
 function LinkSheet({ mine, onClose }: { mine: number; onClose: () => void }) {
@@ -83,7 +83,8 @@ function LinkSheet({ mine, onClose }: { mine: number; onClose: () => void }) {
                   <Send className="size-4" aria-hidden="true" />
                   {t('telegram.link.open')}
                 </a>
-                <div className="grid justify-items-center gap-2 max-sm:hidden">
+                {/* Faqat telefonda yashirin (u oʻzini skanerlay olmaydi); tor kompyuter oynasida koʻrinadi */}
+                <div className="grid justify-items-center gap-2 max-sm:pointer-coarse:hidden">
                   <QrCode value={url} label={t('telegram.link.qr')} className="size-52" />
                   <p className="text-center text-xs text-ink-muted">{t('telegram.link.qr')}</p>
                 </div>
