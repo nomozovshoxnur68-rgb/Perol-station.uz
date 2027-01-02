@@ -9,6 +9,9 @@
     },
     "api/kamera.ts": {
       "maxDuration": 30
+    },
+    "api/telegram.ts": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

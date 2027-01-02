@@ -19,7 +19,7 @@ export interface LegalDoc {
 }
 
 /** Oxirgi o'zgartirilgan sana (YYYY-MM-DD) */
-export const LEGAL_UPDATED = '2026-12-13'
+export const LEGAL_UPDATED = '2027-01-02'
 
 const privacyUz: LegalDoc = {
   title: LEGAL_TITLES.privacy.uz,
@@ -56,6 +56,7 @@ const privacyUz: LegalDoc = {
         'Vercel — sayt joylashgan server.',
         'OpenAI (ChatGPT) va Anthropic (Claude AI) — hisobotlarni, smena va oylikni tahlil qilish, chek va kamera rasmidan davlat raqamini oʻqish va AI yordamchi (bittasi asosiy, ikkinchisi zaxira). Xodimlarning ismi AIʼga yuborilmaydi; rasm faqat oʻqish uchun yuboriladi va saqlanmaydi; AI yordamchiga xodimning oʻz xabari va unga ruxsat berilgan raqamlar boradi.',
         'Ovoz bilan aytish (AI yordamchida, ixtiyoriy) — brauzerning nutqni tanish xizmati (masalan, Chrome’da Google). Ovoz bizda saqlanmaydi, faqat matni yuboriladi.',
+        'Telegram — faqat rahbar saytga Telegram bot ulaganda: botga yuborilgan xabar va rasmlar Telegram orqali keladi, ularni oʻqish uchun AI xizmatiga uzatiladi.',
         'Google — faqat “Google orqali kirish” tanlanganda.',
         'Microsoft — faqat Excel Online ulanganda: fayllar foydalanuvchining oʻz OneDrive’ida saqlanadi.',
         'OpenStreetMap va Open-Meteo — xarita va ob-havo; ularga shaxsiy maʼlumot yuborilmaydi.',
@@ -144,6 +145,7 @@ const privacyRu: LegalDoc = {
         'Vercel — сервер, на котором размещён сайт.',
         'OpenAI (ChatGPT) и Anthropic (Claude AI) — анализ отчётов, смен и зарплаты, чтение чеков и госномера по снимку камеры и AI-помощник (один основной, второй запасной). Имена сотрудников в AI не передаются; снимок отправляется только для чтения и не хранится; AI-помощник получает сообщение сотрудника и только те цифры, которые ему разрешено видеть.',
         'Голосовой ввод (в AI-помощнике, по желанию) — служба распознавания речи браузера (например, Google в Chrome). Голос у нас не хранится, отправляется только текст.',
+        'Telegram — только если руководитель подключил к сайту Telegram-бота: сообщения и снимки, отправленные боту, приходят через Telegram и передаются AI-сервису для чтения.',
         'Google — только если выбран «Вход через Google».',
         'Microsoft — только при подключении Excel Online: файлы хранятся в собственном OneDrive пользователя.',
         'OpenStreetMap и Open-Meteo — карта и погода; персональные данные им не передаются.',

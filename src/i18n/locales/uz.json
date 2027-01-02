@@ -626,7 +626,8 @@
     "tabs": {
       "profile": "Profil",
       "station": "Zapravka",
-      "users": "Foydalanuvchilar"
+      "users": "Foydalanuvchilar",
+      "telegram": "Telegram bot"
     },
     "profile": {
       "title": "Shaxsiy maʼlumotlar",
@@ -7219,6 +7220,61 @@
       "note": "Izoh",
       "saving": "Yuklanmoqda…",
       "saved": "Hujjat saqlandi"
+    }
+  },
+  "telegram": {
+    "title": "Telegram bot",
+    "hint": "Botga yuborgan narsangiz saytga oʻzi qoʻshiladi",
+    "on": "Bot ulangan:",
+    "adminOnly": "Bot hali ulanmagan. Uni administrator ulaydi.",
+    "migrationMissing": "Bazaga Telegram bot qismi hali qoʻshilmagan (SQL faylni ishga tushirish kerak).",
+    "steps": {
+      "create": "Telegram’da @BotFather’ni oching, /newbot deb yozing va botga nom bering. U sizga token (uzun kalit) beradi.",
+      "token": "Vercel → loyiha → Settings → Environment Variables: nomi TELEGRAM_BOT_TOKEN, qiymati — shu token.",
+      "redeploy": "Vercel → Deployments → oxirgisi → Redeploy (usiz yangi kalit ishlamaydi).",
+      "connect": "Shu yerga qaytib, “Botni ulash” tugmasini bosing."
+    },
+    "tokenWarning": "Tokenni hech kimga yubormang va chatga yozmang: tokeni bor odam botni boshqara oladi.",
+    "what": "Botga nima yuborish mumkin",
+    "examples": {
+      "slip": "Terminal cheki rasmi — Terminal boʻlimiga, rasmi bilan",
+      "receipt": "Xarid cheki yoki oʻtkazma skrinshoti — xarajatlarga",
+      "document": "Litsenziya, shartnoma (rasm yoki PDF) — Hujjatlarga",
+      "text": "Oddiy matn: “svetga 500 ming”, “92 dan 1200 litr sotildi”, “92 keldi 10000 litr, narxi 9800”"
+    },
+    "doubt": "Aniq oʻqilgani darhol yoziladi va “Bekor qilish” tugmasi chiqadi. Shubhali yoki takror boʻlsa — bot avval soʻraydi.",
+    "connect": "Botni ulash",
+    "reconnect": "Qayta ulash",
+    "disconnect": "Botni oʻchirish",
+    "disconnectTitle": "Bot oʻchirilsinmi?",
+    "disconnectBody": "Botga yuborilgan xabarlar saytga tushmay qoladi. Avval qoʻshilgan yozuvlar saqlanadi.",
+    "errors": {
+      "NOT_CONFIGURED": "Server sozlanmagan: Vercel’da Supabase manzili va kaliti yoʻq.",
+      "BOT_TOKEN_MISSING": "Vercel’da TELEGRAM_BOT_TOKEN topilmadi. Tokenni qoʻshib, saytni Redeploy qiling.",
+      "BOT_TOKEN_INVALID": "Telegram tokenni qabul qilmadi. @BotFather’dan qayta nusxalab, Vercel’ga qoʻying va Redeploy qiling.",
+      "TELEGRAM_FAILED": "Telegram javob bermadi. Bir daqiqadan keyin qayta urinib koʻring.",
+      "UPSTREAM": "Server bazaga ulana olmadi. Birozdan keyin qayta urinib koʻring."
+    },
+    "links": {
+      "title": "Ulangan Telegram akkauntlar",
+      "hint": "Bot faqat shu odamlardan maʼlumot qabul qiladi",
+      "add": "Telegramimni ulash",
+      "none": "Hali hech kim ulanmagan. “Telegramimni ulash” tugmasini bosing.",
+      "noPlace": "zapravka tanlanmagan",
+      "lastUsed": "oxirgi marta: {{time}}",
+      "remove": "Uzish",
+      "removeTitle": "Telegram uzilsinmi?",
+      "removeBody": "{{name}} botga yuborgan narsalar endi saytga tushmaydi. Avvalgi yozuvlar saqlanadi."
+    },
+    "link": {
+      "title": "Telegramimni ulash",
+      "hint": "Botni Telegram’da oching va “Start” tugmasini bosing.",
+      "open": "Telegram’da ochish",
+      "qr": "Yoki telefon kamerasi bilan skanerlang",
+      "valid": "Havola bir martalik va 10 daqiqa ishlaydi. Uni boshqaga yubormang: kim bossa, oʻsha sizning nomingizdan yozadigan boʻlib qoladi.",
+      "done": "Telegram ulandi. Endi botga rasm yoki matn yuborishingiz mumkin.",
+      "expired": "Havolaning vaqti tugadi.",
+      "renew": "Yangi havola"
     }
   }
 }

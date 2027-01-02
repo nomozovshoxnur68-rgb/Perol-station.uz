@@ -422,7 +422,7 @@ const ReceiptSchema = z.object({
   confidence: z.number(),
 })
 
-const SlipSchema = z.object({
+export const SlipSchema = z.object({
   document: z.enum(['payment', 'zreport', 'other']),
   kind: z.enum(SLIP_KINDS).nullable(),
   amount: z.number().nullable(),
@@ -531,10 +531,14 @@ const BUDGET_MS = 55_000
 const FALLBACK_WINDOW_MS = 20_000
 const CALL_TIMEOUT_MS = 50_000
 
-type Part = { type: 'text'; text: string } | { type: 'image'; image: ReceiptImage }
+/** pdf — base64 (Telegram bot: zapravka hujjatlari) */
+export type Part =
+  | { type: 'text'; text: string }
+  | { type: 'image'; image: ReceiptImage }
+  | { type: 'pdf'; data: string }
 
 /** Bitta AI soʻrovi — provayderga bogʻliq emas */
-interface Ask<T> {
+export interface Ask<T> {
   /** Tez va arzon model (chek oʻqish) */
   fast?: boolean
   system: string
@@ -661,15 +665,21 @@ export function openaiEngine(
       const parts =
         typeof ask.content === 'string'
           ? [{ type: 'input_text', text: ask.content }]
-          : ask.content.map((part) =>
-              part.type === 'text'
-                ? { type: 'input_text', text: part.text }
-                : {
-                    type: 'input_image',
-                    image_url: `data:${part.image.mediaType};base64,${part.image.data}`,
-                    detail: 'high',
-                  },
-            )
+          : ask.content.map((part) => {
+              if (part.type === 'text') return { type: 'input_text', text: part.text }
+              if (part.type === 'pdf') {
+                return {
+                  type: 'input_file',
+                  filename: 'document.pdf',
+                  file_data: `data:application/pdf;base64,${part.data}`,
+                }
+              }
+              return {
+                type: 'input_image',
+                image_url: `data:${part.image.mediaType};base64,${part.image.data}`,
+                detail: 'high',
+              }
+            })
       const result = await call(
         {
           model: ask.fast ? models.fast : models.main,
@@ -738,18 +748,27 @@ export function claudeEngine(apiKey: string): AiEngine {
       const content =
         typeof ask.content === 'string'
           ? ask.content
-          : ask.content.map((part) =>
-              part.type === 'text'
-                ? { type: 'text' as const, text: part.text }
-                : {
-                    type: 'image' as const,
-                    source: {
-                      type: 'base64' as const,
-                      media_type: part.image.mediaType,
-                      data: part.image.data,
-                    },
+          : ask.content.map((part) => {
+              if (part.type === 'text') return { type: 'text' as const, text: part.text }
+              if (part.type === 'pdf') {
+                return {
+                  type: 'document' as const,
+                  source: {
+                    type: 'base64' as const,
+                    media_type: 'application/pdf' as const,
+                    data: part.data,
                   },
-            )
+                }
+              }
+              return {
+                type: 'image' as const,
+                source: {
+                  type: 'base64' as const,
+                  media_type: part.image.mediaType,
+                  data: part.image.data,
+                },
+              }
+            })
       const messages = [
         ...(ask.history ?? []).flatMap((turn) => [
           { role: 'user' as const, content: turn.q },
@@ -868,26 +887,36 @@ const PayrollSchema = z.object({
 })
 export type PayrollAnswer = z.infer<typeof PayrollSchema>
 
+/** Soʻrovni navbat bilan beradi: birinchi AI xato bersa va vaqt qolsa — ikkinchisi */
+export async function runAsk<T>(
+  engines: readonly AiEngine[],
+  ask: Ask<T>,
+  budget = BUDGET_MS,
+): Promise<{ value: T; model: string }> {
+  const started = Date.now()
+  let failure: unknown = new Error('AI_ERROR')
+  for (const [index, engine] of engines.entries()) {
+    const elapsed = Date.now() - started
+    // Birinchisi uzoq oʻylab xato bersa — ikkinchisiga vaqt qolmaydi
+    if (index > 0 && elapsed > FALLBACK_WINDOW_MS) break
+    try {
+      const value = await engine.run(ask, Math.min(CALL_TIMEOUT_MS, budget - elapsed))
+      return { value, model: ask.fast ? engine.fast : engine.main }
+    } catch (error) {
+      failure = error
+    }
+  }
+  throw failure
+}
+
 /** Prompt matnlari bitta — qaysi AI javob bersa ham bir xil vazifa */
 export function makeWriter(engines: readonly AiEngine[]): AiWriter {
   if (engines.length === 0) throw new Error('AI_NOT_CONFIGURED')
   let last = ''
   async function run<T>(ask: Ask<T>): Promise<T> {
-    const started = Date.now()
-    let failure: unknown = new Error('AI_ERROR')
-    for (const [index, engine] of engines.entries()) {
-      const elapsed = Date.now() - started
-      // Birinchisi uzoq oʻylab xato bersa — ikkinchisiga vaqt qolmaydi
-      if (index > 0 && elapsed > FALLBACK_WINDOW_MS) break
-      try {
-        const result = await engine.run(ask, Math.min(CALL_TIMEOUT_MS, BUDGET_MS - elapsed))
-        last = ask.fast ? engine.fast : engine.main
-        return result
-      } catch (error) {
-        failure = error
-      }
-    }
-    throw failure
+    const { value, model } = await runAsk(engines, ask)
+    last = model
+    return value
   }
   const languageOf = (lang: AskLang) =>
     lang === 'ru' ? 'Russian (Cyrillic)' : 'Uzbek (Latin script, with the letters oʻ and gʻ)'
@@ -1671,7 +1700,7 @@ export function receiptImage(value: unknown): ReceiptImage | null {
 }
 
 /** Toʻliq karta raqami (13–19 raqam) koʻrinib qolsa — faqat oxirgi 4 tasi qoladi */
-function maskCard(value: string): string {
+export function maskCard(value: string): string {
   return value.replace(/\b(?:\d[ -]?){12,18}(\d{4})\b/g, '•••• $1')
 }
 
@@ -1897,7 +1926,7 @@ async function aiStatus(
 }
 
 /** AI band yoki ulgurmadi — birozdan keyin qayta bosish kifoya */
-function isBusy(error: unknown): boolean {
+export function isBusy(error: unknown): boolean {
   return (
     (error instanceof OpenAiError &&
       (error.code === 'AI_BUSY' || error.code === 'AI_RATE_LIMIT')) ||
@@ -1908,7 +1937,7 @@ function isBusy(error: unknown): boolean {
 }
 
 /** Xatoni sahifa tushunadigan qisqa kodga aylantiradi (kalit va matnlar chiqmaydi) */
-function describe(error: unknown): string {
+export function describe(error: unknown): string {
   if (error instanceof RpcError) return error.code
   if (error instanceof OpenAiError) return error.code
   if (error instanceof Anthropic.AuthenticationError) return 'AI_KEY_INVALID'
