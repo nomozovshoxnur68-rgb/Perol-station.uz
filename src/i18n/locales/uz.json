@@ -7240,7 +7240,8 @@
       "slip": "Terminal cheki rasmi — Terminal boʻlimiga, rasmi bilan",
       "receipt": "Xarid cheki yoki oʻtkazma skrinshoti — xarajatlarga",
       "document": "Litsenziya, shartnoma (rasm yoki PDF) — Hujjatlarga",
-      "text": "Oddiy matn: “svetga 500 ming”, “92 dan 1200 litr sotildi”, “92 keldi 10000 litr, narxi 9800”"
+      "text": "Oddiy matn: “svetga 500 ming”, “92 dan 1200 litr sotildi”, “92 keldi 10000 litr, narxi 9800”",
+      "report": "Hisobot: “bugun”, “kecha”, “25.12”, “dekabr” yoki botdagi tugmalar — savdo, kirim, chiqim va natija"
     },
     "doubt": "Aniq oʻqilgani darhol yoziladi va “Bekor qilish” tugmasi chiqadi. Shubhali yoki takror boʻlsa — bot avval soʻraydi.",
     "connect": "Botni ulash",
@@ -7272,7 +7273,7 @@
       "open": "Telegram’da ochish",
       "qr": "Yoki telefon kamerasi bilan skanerlang",
       "valid": "Havola bir martalik va 10 daqiqa ishlaydi. Uni boshqaga yubormang: kim bossa, oʻsha sizning nomingizdan yozadigan boʻlib qoladi.",
-      "done": "Telegram ulandi. Endi botga rasm yoki matn yuborishingiz mumkin.",
+      "done": "Telegram ulandi. Endi botga rasm yoki matn yuborishingiz, pastdagi tugmalardan hisobot olishingiz mumkin.",
       "expired": "Havolaning vaqti tugadi.",
       "renew": "Yangi havola"
     }

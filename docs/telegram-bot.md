@@ -15,8 +15,27 @@ Rahbar botga rasm, PDF yoki oddiy matn yuboradi, bot uni o'qib saytga yozadi.
 
 Ovozli xabar va Excel qabul qilinmaydi (bank fayli — saytda Terminal bo'limiga yuklanadi).
 
-Buyruqlar: `/bugun` — bugungi hisob, `/zapravka` — qaysi zapravkaga yozish, `/uzish` — Telegram'ni
-saytdan uzish, `/yordam`.
+## Hisobotlar
+
+Faqat Telegram'ini ulagan ega (o'z zapravkasi) va administrator (tanlagan zapravkasi) oladi.
+
+| Tugma        | Buyruq    | Nima chiqadi                                                                      |
+| ------------ | --------- | --------------------------------------------------------------------------------- |
+| 📊 Bugun     | `/bugun`  | Savdo, boshqa kirim, chiqim, natija, naqd, terminal, kassa va sof foyda           |
+| 📅 Kecha     | `/kecha`  | Xuddi shu, kechagi kun va undan oldingi kunga nisbatan o'zgarish                  |
+| 🗓 Shu oy     | `/oy`     | Oy jami, kuniga o'rtacha, eng ko'p savdo, o'tgan oyga nisbatan, savdosiz kunlar   |
+| 📆 Kunma-kun | `/kunlar` | Har kun: savdo, kirim, chiqim. Kun raqami bosilsa — o'sha kunning to'liq hisoboti |
+| 🧾 Chiqimlar | `/chiqim` | Oy chiqimlari turkum bo'yicha                                                     |
+
+Yozib ham so'rasa bo'ladi: "25.12", "dekabr", "o'tgan oy", "chiqimlar" (AI ishlatilmaydi) yoki oddiy
+savol bilan. Savolda AI faqat hisobot turini tanlaydi, raqamlar doim bazadan.
+
+Raqamlar saytdagi Hisobotlar bilan bir xil funksiyalardan olinadi. **Natija** = savdo + boshqa kirim −
+hamma chiqim (yoqilg'i xaridi ham). **Sof foyda** — Rahbar panelidagidek, yoqilg'i tannarxi bilan; kelish
+narxi to'liq kiritilmagan bo'lsa, ko'rsatilmaydi.
+
+Boshqa buyruqlar: `/zapravka` — zapravkani tanlash, `/uzish` — Telegram'ni saytdan uzish, `/yordam`.
+Pastdagi tugmalar ko'rinmasa — `/start` ni bosing. Buyruqlar ro'yxati "Qayta ulash"da yangilanadi.
 
 ## Qachon o'zi yozadi, qachon so'raydi
 
@@ -56,6 +75,6 @@ Sozlamalar → Telegram bot → **Botni o'chirish**. Qo'shilgan yozuvlar qoladi.
 
 ## Kod
 
-- Server: `api/telegram.ts` (AI qismi — `api/ai.ts`) · Sahifa: `src/features/telegram/`
-- Baza: `supabase/migrations/20270109120000_telegram_bot.sql`
-- Testlar: `supabase/tests/telegram.test.ts`, `src/features/telegram/telegram.test.tsx`
+- Server: `api/telegram.ts` (hisobotlar — `api/_hisobot.ts`, AI qismi — `api/ai.ts`) · Sahifa: `src/features/telegram/`
+- Baza: `supabase/migrations/20270109120000_telegram_bot.sql`, `20270110120000_telegram_hisobot.sql`
+- Testlar: `supabase/tests/telegram.test.ts`, `supabase/tests/telegram-hisobot.test.ts`, `src/features/telegram/telegram.test.tsx`

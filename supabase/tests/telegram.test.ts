@@ -9,6 +9,7 @@ import {
   InboxSchema,
   MAX_RECEIPT_BYTES,
 } from '../../api/telegram.ts'
+import { monthShift, shift, spanOf } from '../../api/_hisobot.ts'
 import { type Actor, createAuthUser, createTestDatabase, queryAs } from './db.ts'
 
 /**
@@ -32,6 +33,8 @@ const CHAT = { admin: 1001, owner: 1002, stranger: 1003, ownerB: 1004 }
 let db: PGlite
 let day = ''
 let yesterday = ''
+/** Oʻtgan oyning 10-kuni */
+let lastMonth = ''
 const users = { admin: '', owner: '', ownerB: '', manager: '' }
 const ids = {
   main: '',
@@ -89,12 +92,14 @@ const engine: AiEngine = {
   run: async (ask) => {
     ai.asked.push(ask.content as Part[])
     if (ai.answer instanceof Error) throw ai.answer
-    const { reply = '', ...lists } = ai.answer ?? {}
+    const { reply = '', report, report_date, ...lists } = ai.answer ?? {}
     const rows = (key: 'money' | 'terminal' | 'fuel' | 'deliveries' | 'documents') =>
       (lists[key] ?? []).map(wire)
     // AI javobi haqiqiy sxemadan o'tadi — testdagi namuna ham shunga mos bo'lsin
     return ask.schema!.parse({
       reply,
+      report: report ?? 'none',
+      report_date: report_date ?? '',
       money: rows('money'),
       terminal: rows('terminal'),
       fuel: rows('fuel'),
@@ -191,10 +196,14 @@ async function press(id: number, data: string) {
 function last() {
   const shown = tg.calls.filter((call) => /^(sendMessage|editMessageText)$/.test(call.method))
   const body = shown.at(-1)?.body
-  const markup = body?.reply_markup as { inline_keyboard: Keyboard } | undefined
+  const markup = body?.reply_markup as
+    { inline_keyboard?: Keyboard; keyboard?: object[]; remove_keyboard?: boolean } | undefined
   return {
     text: String(body?.text ?? ''),
     buttons: (markup?.inline_keyboard ?? []).flat(),
+    /** Pastdagi doimiy menyu: true — chiqdi, false — olib tashlandi, null — tegilmadi */
+    menu: markup?.keyboard ? true : markup?.remove_keyboard ? false : null,
+    method: shown.at(-1)?.method,
     all: shown.map((call) => String(call.body.text)).join('\n---\n'),
   }
 }
@@ -476,6 +485,14 @@ describe('Telegram akkauntni ulash', () => {
     const ask = await link(users.admin, CHAT.admin)
     expect(ask.text).toContain('Qaysi zapravkaga')
     expect(ask.buttons).toHaveLength(2)
+    // Hisobot soʻrasa ham avval zapravka; tanlagach — oʻsha hisobot darhol chiqadi
+    const which = await say(CHAT.admin, '📅 Kecha')
+    expect(which.text).toContain('Qaysi zapravkaning hisoboti')
+    const shown = await press(CHAT.admin, button(which, 'Boshqa'))
+    expect(shown.text).toMatch(/Kunlik hisobot\n⛽ Boshqa · /)
+    await raw('update private.telegram_links set branch_id = null where telegram_id = $1', [
+      CHAT.admin,
+    ])
     // Tanlamaguncha hech narsa yozilmaydi
     const reply = await say(CHAT.admin, 'non 50 ming', { money: [expense()] })
     expect(reply.text).toContain('Avval zapravkani tanlang')
@@ -513,6 +530,7 @@ describe('matndan yozuv', () => {
     expect(asked).not.toContain('Metan')
     const undone = await press(CHAT.owner, button(reply, 'Bekor qilish'))
     expect(undone.text).toContain('bekor qilindi')
+    // Bekor qilingan yozuvda hisobot tugmasi ham yoʻq
     expect(undone.buttons).toEqual([])
     expect(await count('expenses', "voided_at is not null and void_reason like 'Telegram%'")).toBe(
       1,
@@ -610,7 +628,7 @@ describe('matndan yozuv', () => {
     expect(second.text).toContain('ustiga qoʻshiladi')
     expect((await press(CHAT.owner, button(second, 'Qoʻshish'))).text).toContain('✅')
     // Oʻtgan kunga bir nechta yozuv bir-biriga xalaqit bermaydi
-    const past = await say(CHAT.owner, 'kecha', {
+    const past = await say(CHAT.owner, 'kecha 92 dan 10, 20 va 30 litr', {
       fuel: [10, 20, 30].map((value) => sold({ date: yesterday, value })),
     })
     expect(past.text.match(/✅/g)).toHaveLength(3)
@@ -821,6 +839,202 @@ describe('rasm va PDF', () => {
   })
 })
 
+describe('hisobotlar', () => {
+  const sum = (rows: Record<string, unknown>[], key: string) =>
+    rows.reduce((total, item) => total + Number(item[key]), 0)
+  const som = (value: number) =>
+    `${String(Math.round(value * 100) / 100)
+      .replace('.', ',')
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} soʻm`
+  /** Saytning oʻz funksiyasi: Hisobotlar sahifasi shundan oladi */
+  const site = (actor: string, branch: string, from: string, to: string) =>
+    one<{ days: Record<string, unknown>[] }>(
+      actor,
+      'select public.daily_finance($1, $2) as v',
+      [from, to],
+      { headers: { 'x-branch-id': branch } },
+    )
+
+  beforeAll(async () => {
+    // Oʻtgan oyning 9 va 10-kuni ("kecha" bilan hech qachon ustma-ust tushmaydi): sotuv, kirim, chiqim va terminal; shu kunlarda ikkinchi zapravkada ham
+    lastMonth = await raw(
+      "select (date_trunc('month', private.tashkent_date(now())::timestamp)::date - interval '1 month' + interval '9 days')::date::text as v",
+    )
+    const sale = (fuelId: string, branch: string, at: string, quantity: number, price: number) =>
+      db.query(
+        `insert into data.fuel_transactions (branch_id, fuel_category_id, quantity, unit_price, amount, payment_method, sold_at)
+         values ($1, $2, $3, $4, $5, 'cash', $6)`,
+        [branch, fuelId, quantity, price, quantity * price, at],
+      )
+    const methane = await raw<string>(
+      'select id as v from data.fuel_categories where branch_id = $1 limit 1',
+      [ids.other],
+    )
+    await sale(ids.petrol, ids.main, `${lastMonth}T00:00:00+05:00`, 100, 12_000)
+    await sale(ids.diesel, ids.main, `${lastMonth}T23:59:59+05:00`, 200, 13_000)
+    await sale(ids.petrol, ids.main, `${shift(lastMonth, -1)}T12:00:00+05:00`, 200, 12_000)
+    await sale(methane, ids.other, `${lastMonth}T12:00:00+05:00`, 1000, 4700)
+    const move = (table: string, column: string, category_: string, amount: number, note: string) =>
+      db.query(
+        `insert into data.${table} (branch_id, category_id, amount, payment_method, ${column}, description)
+         values ($1, $2, $3, 'cash', $4, $5)`,
+        [ids.main, category_, amount, `${lastMonth}T15:00:00+05:00`, note],
+      )
+    await move('expenses', 'spent_at', ids.rent, 400_000, 'dekabr ijarasi')
+    await move('income', 'received_at', ids.income, 90_000, 'avtomoyka')
+    await db.query(
+      `insert into data.terminal_payments (branch_id, kind, amount, paid_at) values ($1, 'humo', 700000, $2)`,
+      [ids.main, `${lastMonth}T16:00:00+05:00`],
+    )
+  })
+
+  it('kunlik: bugungi savdo, kirim va chiqim; sana, tugma va soʻz bilan ham', async () => {
+    const reply = await say(CHAT.owner, '/bugun')
+    expect(reply.text).toContain('📊 Bugungi hisobot')
+    expect(reply.text).toContain('💰 Savdo: 3 600 000 soʻm')
+    expect(reply.text).toContain('AI-92: 300 litr — 3 600 000 soʻm')
+    const [now] = (await site(users.owner, ids.main, day, day)).days
+    expect(reply.text).toContain(`➖ Chiqim: ${som(Number(now!.expense_total))}`)
+    expect(reply.text).toContain(
+      `💳 Terminal: ${som(sum([now!], 'fuel_card') + sum([now!], 'income_card'))}`,
+    )
+    // Hisobot AI'siz ishlaydi
+    expect(ai.asked).toEqual([])
+    expect((await say(CHAT.owner, '📊 Bugun')).text).toContain('💰 Savdo: 3 600 000 soʻm')
+
+    const old = await say(CHAT.owner, lastMonth.split('-').reverse().join('.'))
+    // Yarim tunga yaqin sotuvlar ham oʻz kunida
+    expect(old.text).toContain('💰 Savdo: 3 800 000 soʻm')
+    expect(old.text).toContain('Dizel: 200 litr — 2 600 000 soʻm')
+    expect(old.text).toContain('➕ Boshqa kirim: 90 000 soʻm')
+    expect(old.text).toContain('➖ Chiqim: 400 000 soʻm')
+    expect(old.text).toContain('🟰 Natija: 3 490 000 soʻm')
+    expect(old.text).toContain('💵 Naqd tushum: 3 190 000 soʻm')
+    expect(old.text).toContain('💳 Terminal: 700 000 soʻm')
+    expect(old.text).toContain('🔺 Savdo oldingi kunga nisbatan 58% koʻp')
+    expect(old.method).toBe('sendMessage')
+
+    const moves = await press(CHAT.owner, button(old, 'Kirim va chiqimlar'))
+    expect(moves.method).toBe('editMessageText')
+    expect(moves.text).toMatch(/• 400 000 soʻm — .+ \(dekabr ijarasi · naqd\)/)
+    expect(moves.text).toContain('(avtomoyka · naqd)')
+    const before = await press(CHAT.owner, button(old, '◀️'))
+    expect(before.text).toContain('💰 Savdo: 2 400 000 soʻm')
+  })
+
+  it('oylik va kunma-kun: raqamlar saytning oʻz hisobi bilan bir xil', async () => {
+    for (const month of [monthShift(day, -1), day]) {
+      const span = spanOf({ view: 'month', day: month }, day)
+      const { days } = await site(users.owner, ids.main, span.from, span.to)
+      const words = month === day ? '🗓 Shu oy' : 'oʻtgan oy'
+      const reply = await say(CHAT.owner, words)
+      const income = sum(days, 'income_total')
+      const net = sum(days, 'fuel_total') + income - sum(days, 'expense_total')
+      for (const line of [
+        `💰 Savdo: ${som(sum(days, 'fuel_total'))}`,
+        `➕ Boshqa kirim: ${som(income)}`,
+        `➖ Chiqim: ${som(sum(days, 'expense_total'))}`,
+        `🟰 Natija: ${som(net)}`,
+        `💵 Naqd tushum: ${som(sum(days, 'fuel_cash') + sum(days, 'income_cash'))}`,
+      ]) {
+        expect(reply.text).toContain(line)
+      }
+      const list = await press(CHAT.owner, button(reply, 'Kunma-kun'))
+      const active = days.filter((item) =>
+        ['fuel_total', 'income_total', 'expense_total'].some((key) => Number(item[key]) !== 0),
+      )
+      expect(active.length).toBeGreaterThan(0)
+      const numbers = list.buttons.filter((item) => /^\d+$/.test(item.text))
+      expect(numbers.map((item) => Number(item.text))).toEqual(
+        active.map((item) => Number(String(item.day).slice(8))),
+      )
+      // Kun raqamini bossa — oʻsha kunning toʻliq hisoboti
+      const one_ = await press(CHAT.owner, numbers.at(-1)!.callback_data)
+      expect(one_.text).toContain(`💰 Savdo: ${som(Number(active.at(-1)!.fuel_total))}`)
+      // Chiqimlar turkumlari jamiga teng
+      const spent = await press(CHAT.owner, button(reply, 'Chiqimlar'))
+      const parts = [...spent.text.matchAll(/^• .+: ([\d ,]+) soʻm \(/gm)].map((match) =>
+        Number(match[1]!.replaceAll(' ', '').replace(',', '.')),
+      )
+      expect(parts.reduce((total, value) => total + value, 0)).toBe(sum(days, 'expense_total'))
+    }
+  })
+
+  it('savol bilan soʻrasa — AI faqat hisobot turini tanlaydi, raqam bazadan', async () => {
+    const reply = await say(CHAT.owner, 'oʻtgan oyda nimalarga pul ketdi', {
+      report: 'spent',
+      report_date: lastMonth,
+    })
+    expect(reply.text).toContain('🧾 Chiqimlar — ')
+    expect(reply.text).toContain('400 000 soʻm (')
+    // Kelajakdagi sana — bugungi hisobot; yozuv ham boʻlsa — yozuv ustun
+    const future = { report: 'day' as const, report_date: '2099-01-01' }
+    expect((await say(CHAT.owner, 'ertaga qancha boʻladi', future)).text).toContain('Bugungi')
+    const both = await say(CHAT.owner, 'non 21 ming, bugun qancha chiqdi', {
+      ...future,
+      money: [expense({ amount: 21_000 })],
+    })
+    expect(both.text).toContain('✅ Xarajat: 21 000 soʻm')
+    // Yozuv ostidagi tugma yangi xabar ochadi — "Bekor qilish" joyida qoladi
+    const opened = await press(CHAT.owner, button(both, 'Bugungi hisobot'))
+    expect(opened.method).toBe('sendMessage')
+    expect(opened.text).toContain('📊 Bugungi hisobot')
+    await press(CHAT.owner, button(both, 'Bekor qilish'))
+  })
+
+  it('egaga faqat oʻz zapravkasi; begona zapravka kodi bilan soʻrov oʻtmaydi', async () => {
+    const mine = await say(CHAT.ownerB, 'oʻtgan oy')
+    expect(mine.text).toContain('💰 Savdo: 4 700 000 soʻm')
+    expect(mine.text).not.toContain('AI-92')
+    const forged = await press(CHAT.ownerB, `r:m:${lastMonth}:${ids.main}`)
+    expect(forged.text).toBe('')
+    expect(tg.calls.at(-1)).toMatchObject({
+      method: 'answerCallbackQuery',
+      body: { text: expect.stringContaining('ochiq emas') },
+    })
+    // Admin ikkalasini ham koʻra oladi, tanlangani oʻzgarmaydi
+    expect((await press(CHAT.admin, `r:m:${lastMonth}:${ids.other}`)).text).toContain('4 700 000')
+    expect((await say(CHAT.admin, lastMonth.split('-').reverse().join('.'))).text).toContain(
+      '💰 Savdo: 3 800 000 soʻm',
+    )
+  })
+
+  it('bazaning oʻzi ham tekshiradi: menejer, notoʻgʻri davr va begona shoxobcha', async () => {
+    const ask = (actor: string, branch: string | null, from: string | null, to: string | null) =>
+      one(actor, 'select private.telegram_report($1, $2, $3, null, null) as v', [branch, from, to])
+    await expect(ask(users.owner, ids.other, day, day)).rejects.toThrow('BRANCH_FORBIDDEN')
+    await expect(ask(users.owner, null, day, day)).rejects.toThrow('BRANCH_MISSING')
+    await expect(ask('anon', ids.main, day, day)).rejects.toThrow(/permission denied/)
+    await expect(ask(users.owner, ids.main, null, day)).rejects.toThrow('INVALID_RANGE')
+    await expect(ask(users.owner, ids.main, '2020-01-01', day)).rejects.toThrow('INVALID_RANGE')
+    const ahead = shift(day, 3)
+    await expect(ask(users.owner, ids.main, ahead, ahead)).rejects.toThrow('INVALID_RANGE')
+    // Buzilgan tugmalar jim oʻtadi
+    for (const data of ['r:d', 'r:d:2099-01-01:x', `r:d:${day}:x`, `n:q:${day}:${ids.main}`]) {
+      await press(CHAT.owner, data)
+      expect(tg.calls.map((call) => call.method)).toEqual(['answerCallbackQuery'])
+    }
+  })
+
+  it('pastdagi menyu: yordam bilan chiqadi, uzilganda yoʻqoladi; buyruqlar roʻyxati yangi', async () => {
+    const reply = await say(CHAT.owner, '/start')
+    expect(reply.menu).toBe(true)
+    expect(reply.text).toContain('Kunma-kun')
+    expect((await say(CHAT.owner, '❓ Yordam')).menu).toBe(true)
+    const station = await say(CHAT.owner, '⛽ Zapravka')
+    expect(station.text).toContain('Hozir: ')
+    expect(station.buttons).toMatchObject([{ text: expect.stringMatching(/^✅ /) }])
+    for (const command of ['/kecha', '/oy', '/kunlar', '/chiqim']) {
+      expect((await say(CHAT.owner, command)).text).toContain('⛽ ')
+    }
+    expect(ai.asked).toEqual([])
+    // Hali ulanmagan odamga menyu ham, hisobot ham yoʻq
+    const stranger = await say(CHAT.stranger, '📊 Bugun')
+    expect(stranger).toMatchObject({ menu: null, buttons: [] })
+    expect(stranger.text).toContain('hali ulanmagan')
+  })
+})
+
 describe('chegaralar', () => {
   it('har kim faqat oʻz zapravkasiga yozadi va faqat oʻz yozuvini boshqaradi', async () => {
     const reply = await say(CHAT.ownerB, 'non 33 ming', { money: [expense({ amount: 33_000 })] })
@@ -854,13 +1068,6 @@ describe('chegaralar', () => {
     expect(await count('expenses', 'amount = 34000 and voided_at is null')).toBe(0)
   })
 
-  it('/bugun — bugungi hisob', async () => {
-    const reply = await say(CHAT.owner, '/bugun')
-    expect(reply.text).toContain('Yoqilgʻi savdosi: 3 600 000 soʻm')
-    expect(reply.text).toContain('AI-92: 300 litr — 3 600 000 soʻm')
-    expect(reply.text).toMatch(/Xarajat: [\d ]+ soʻm/)
-  })
-
   it('guruhda jim; uzilgan, roli olingan yoki faolsiz odam yoza olmaydi', async () => {
     tg.calls = []
     const group = { ...person(CHAT.owner), chat: { id: -5, type: 'group' }, text: '/bugun' }
@@ -881,7 +1088,9 @@ describe('chegaralar', () => {
     await expect(unlink(users.owner, CHAT.ownerB)).rejects.toThrow('NOT_FOUND')
     await unlink(users.admin, CHAT.ownerB)
     expect((await say(CHAT.ownerB, '/bugun')).text).toContain('hali ulanmagan')
-    expect((await say(CHAT.owner, '/uzish')).text).toContain('uzildi')
+    const left = await say(CHAT.owner, '/uzish')
+    expect(left.text).toContain('uzildi')
+    expect(left.menu).toBe(false)
     expect((await state(users.owner)).links).toEqual([])
   })
 
